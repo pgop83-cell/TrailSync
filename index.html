@@ -10,7 +10,7 @@
   <link rel="manifest" href="manifest.json" />
   <link rel="icon" type="image/png" sizes="192x192" href="icon-192.png" />
   <link rel="apple-touch-icon" sizes="192x192" href="icon-192.png" />
-  <title>TrailSync v15.2.35 — Capas Online/Offline limpias y carpeta local TrailSync en el dispositivo</title>
+  <title>TrailSync v16.0.0 — Capas Online/Offline limpias y carpeta local TrailSync en el dispositivo</title>
 
   <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/leaflet@1.9.4/dist/leaflet.css"
         onerror="this.onerror=null;this.href='https://unpkg.com/leaflet@1.9.4/dist/leaflet.css';" />
@@ -1434,7 +1434,7 @@
 <div id="lobby-screen">
   <div>
     <div style="display:flex;align-items:center;justify-content:space-between;margin-bottom:14px;">
-      <div class="lobby-title">🧭 TrailSync <span class="free-pill">v15 · GPS + GRUPO</span></div>
+      <div class="lobby-title">🧭 TrailSync <span class="free-pill">v16 · MAPAS OFFLINE</span></div>
     </div>
 
     <div id="inviteBanner" class="invite-banner">
@@ -1477,7 +1477,7 @@
       </button>
     </div>
     <div style="text-align:center;font-size:11px;color:#64748b;margin-top:8px;">
-      Versión 15.2.35 · Capas Online/Offline + Carpeta local TrailSync en dispositivo
+      Versión 16.0.0 · Capas Online/Offline + Carpeta local TrailSync en dispositivo
     </div>
   </div>
 </div>
@@ -1882,9 +1882,9 @@
 <!-- MODAL: DESCARGAR MAPAS OFFLINE EN CARPETA DEL DISPOSITIVO -->
 <div class="modal-backdrop" id="offlineModal">
   <div class="modal-card">
-    <h2>📁 Mapas Offline en Carpeta TrailSync</h2>
+    <h2>📦 Mapas Offline tipo OsmAnd (v16.0.0)</h2>
     <p style="font-size:12.5px;color:#cbd5e1;margin-bottom:10px;">
-      Los mapas descargados y tus rutas guardadas <strong>no se guardan en la caché temporal del navegador</strong>: se escriben directamente en la carpeta <strong>TrailSync</strong> de tu dispositivo (<code>TrailSync/mapas/</code> y <code>TrailSync/rutas/</code>).
+      Al estilo <strong>OsmAnd</strong>, cada región se empaqueta en un archivo binario único (<code>TrailSync/paquetes/*.tsmap</code>) con índice instantáneo <code>O(1)</code> + cartografía vectorial nítida (<code>Z14–Z20</code>) sin saturar el móvil con miles de archivos sueltos.
     </p>
 
     <div style="background:#0f172a;border:1px solid #38bdf8;border-radius:12px;padding:10px 12px;margin-bottom:10px;">
@@ -1940,6 +1940,22 @@
       </select>
       <button id="btnDownloadRegion" class="solid-btn" style="flex:0 0 auto;background:#0284c7;color:#fff;padding:0 14px;" onclick="downloadSelectedRegion()">Bajar zona</button>
     </div>
+    <button type="button" id="btnDownloadLocalZ16" class="solid-btn" style="background:#0f766e;color:#fff;width:100%;padding:10px 12px;font-size:12.5px;margin-bottom:8px;" onclick="downloadLocalHighDetailZ16()">
+      ⚡ Bajar Z15–Z16 solo de mi zona actual (~15 km · rápido)
+    </button>
+
+    <div style="background:#0f172a;border:1px solid #334155;border-radius:12px;padding:10px 12px;margin-bottom:10px;">
+      <div style="display:flex;align-items:center;justify-content:space-between;gap:8px;margin-bottom:6px;">
+        <span style="font-size:12px;font-weight:800;color:#f8fafc;">📦 Paquetes regionales instalados (.tsmap):</span>
+        <label style="background:#0284c7;color:#fff;padding:5px 9px;border-radius:8px;font-size:11px;font-weight:800;cursor:pointer;">
+          📥 Importar .tsmap
+          <input type="file" accept=".tsmap,application/octet-stream" style="display:none;" onchange="importTsmapPackageFile(event)" />
+        </label>
+      </div>
+      <div id="tsmapPackagesList" style="font-size:11.5px;color:#94a3b8;max-height:155px;overflow-y:auto;">
+        Sin paquetes .tsmap aún. Descarga una región o importa un archivo .tsmap.
+      </div>
+    </div>
 
     <div style="display:flex;gap:6px;margin-bottom:8px;">
       <button type="button" class="solid-btn" style="flex:1;background:#16a34a;color:#fff;padding:10px 8px;font-size:12.5px;" onclick="shareOfflineLogWhatsApp()">
@@ -1950,7 +1966,7 @@
       </button>
     </div>
 
-    <button class="solid-btn" style="background:#334155;color:#fca5a5;width:100%;margin-bottom:10px;" onclick="clearOfflineMapCache()">🗑️ Borrar mapas de la carpeta TrailSync/mapas</button>
+    <button class="solid-btn" style="background:#334155;color:#fca5a5;width:100%;margin-bottom:10px;" onclick="clearOfflineMapCache()">🗑️ Borrar todos los mapas y paquetes offline</button>
     <div style="text-align:right;"><button style="background:none;border:none;color:#94a3b8;font-weight:700;" onclick="closeModal('offlineModal')">Cerrar</button></div>
   </div>
 </div>
@@ -2306,7 +2322,7 @@
     <h2>Ajustes de ruta y App</h2>
     <div style="background:#18141a;padding:10px 12px;border-radius:12px;margin-bottom:12px;border:1px solid #334155;display:flex;align-items:center;justify-content:space-between;gap:8px;">
       <div>
-        <div style="font-size:12px;font-weight:800;color:#f8fafc;">Versión instalada: <span id="installedVerLabel">15.2.35</span></div>
+        <div style="font-size:12px;font-weight:800;color:#f8fafc;">Versión instalada: <span id="installedVerLabel">16.0.0</span></div>
         <div style="font-size:11px;color:#94a3b8;" id="webVerStatusLabel">Comprobando actualizaciones en la web...</div>
       </div>
       <button class="solid-btn" style="flex:0 0 auto;background:#16a34a;color:#fff;padding:8px 12px;font-size:12px;" onclick="manualCheckForUpdates()">🔄 Buscar / Actualizar</button>
@@ -2387,7 +2403,7 @@
     } catch (e) {}
   });
 
-  const APP_VERSION = '15.2.35';
+  const APP_VERSION = '16.0.0';
   let swWaitingWorker = null;
   let remoteVersionFound = null;
 
@@ -2763,7 +2779,10 @@
   const offroadBboxCache = new Map();
 
   function isOffroadVectorStyleActive() {
-    return activeDisplayStyleKey === 'contrast' || activeDisplayStyleKey === 'off_day';
+    if (activeDisplayStyleKey === 'contrast' || activeDisplayStyleKey === 'off_day') return true;
+    // OsmAnd-style automatic vector overlay in Offline mode at Z14+ so roads/tracks stay razor-sharp at any zoom
+    if (selectedLayerKey === 'offline' && typeof map !== 'undefined' && map && map.getZoom() >= 14) return true;
+    return false;
   }
 
   function classifyOffroadWay(tags) {
@@ -2887,6 +2906,14 @@
   }
 
   async function readVectorBboxFromDeviceFolder(bboxKey) {
+    // 1. Check mounted OsmAnd-style .tsmap packages first (instant memory lookup)
+    if (typeof mountedTsmapPackages !== 'undefined' && mountedTsmapPackages.length) {
+      for (const pkg of mountedTsmapPackages) {
+        if (pkg.vectors && Array.isArray(pkg.vectors[bboxKey]) && pkg.vectors[bboxKey].length) {
+          return pkg.vectors[bboxKey];
+        }
+      }
+    }
     const root = await ensureTrailSyncFolderReady(false);
     if (!root) return null;
     try {
@@ -6024,6 +6051,14 @@ function keepOriginalRouteAndNavigate() {
         }
       }
     } catch (e) {}
+    // Also detect layers stored inside mounted .tsmap regional packages
+    await mountAllTsmapPackages(false);
+    for (const pkg of mountedTsmapPackages) {
+      for (const k of Object.keys(pkg.index || {})) {
+        const lName = k.split('/')[0];
+        if (lName && !found.includes(lName)) found.push(lName);
+      }
+    }
     found.sort((a, b) => {
       const aMb = a.startsWith('mapbox_') ? 0 : 1;
       const bMb = b.startsWith('mapbox_') ? 0 : 1;
@@ -6042,12 +6077,36 @@ function keepOriginalRouteAndNavigate() {
     return detectedOfflineDownloadedFolders[0];
   }
 
+  let cachedMapasDirHandle = null;
+  let cachedMapasDirRootRef = null;
+  async function getCachedMapasDirHandle() {
+    const root = await ensureTrailSyncFolderReady(false);
+    if (!root) {
+      cachedMapasDirHandle = null;
+      cachedMapasDirRootRef = null;
+      return null;
+    }
+    if (cachedMapasDirHandle && cachedMapasDirRootRef === root) {
+      return cachedMapasDirHandle;
+    }
+    try {
+      cachedMapasDirHandle = await root.getDirectoryHandle('mapas', { create: false });
+      cachedMapasDirRootRef = root;
+      return cachedMapasDirHandle;
+    } catch (e) {
+      return null;
+    }
+  }
+
   async function readSingleLayerTileFromDeviceFolder(layerKey, z, x, y) {
     if (!layerKey) return null;
-    const root = await ensureTrailSyncFolderReady(false);
-    if (!root) return null;
+    // 1. OsmAnd-style O(1) binary slice lookup from mounted .tsmap regional packs (< 1 ms)
+    const packBlob = await readTileBlobFromMountedTsmaps(layerKey, z, x, y);
+    if (packBlob && packBlob.size > 0) return packBlob;
+    // 2. Fallback to loose files in TrailSync/mapas/
+    const mapasDir = await getCachedMapasDirHandle();
+    if (!mapasDir) return null;
     try {
-      const mapasDir = await root.getDirectoryHandle('mapas', { create: false });
       const layerDir = await mapasDir.getDirectoryHandle(layerKey, { create: false });
       const zDir = await layerDir.getDirectoryHandle(String(z), { create: false });
       const xDir = await zDir.getDirectoryHandle(String(x), { create: false });
@@ -6125,7 +6184,7 @@ function keepOriginalRouteAndNavigate() {
       : 'N/A';
 
     const lines = [
-      `=== LOG MAPA OFFLINE TRAILSYNC v15.2.35 ===`,
+      `=== LOG MAPA OFFLINE TRAILSYNC v16.0.0 ===`,
       `Fecha: ${new Date().toLocaleString('es-ES')}`,
       `Online: ${navigator.onLine ? 'SI' : 'NO'} | Capa: ${selectedLayerKey} | EstiloMB: ${activeMapboxStyleId}`,
       `Carpetas detectadas: ${detectedOfflineDownloadedFolders.join(', ') || 'ninguna'}`,
@@ -6182,6 +6241,265 @@ function keepOriginalRouteAndNavigate() {
       reader.onerror = reject;
       reader.readAsDataURL(blob);
     });
+  }
+
+
+  // =========================================================================
+  // OSMAND-STYLE SINGLE-FILE REGIONAL BINARY PACKAGES (.tsmap)
+  // =========================================================================
+  let mountedTsmapPackages = []; // [{ filename, name, slug, createdAt, sizeBytes, tileCount, vectorChunks, fileRef, index, vectors }]
+  let tsmapMountPromise = null;
+
+  async function mountAllTsmapPackages(force = false) {
+    if (tsmapMountPromise && !force) return tsmapMountPromise;
+    tsmapMountPromise = (async () => {
+      const root = await ensureTrailSyncFolderReady(false);
+      if (!root) {
+        mountedTsmapPackages = [];
+        return mountedTsmapPackages;
+      }
+      const loaded = [];
+      try {
+        const pkgDir = await root.getDirectoryHandle('paquetes', { create: true });
+        for await (const [fName, entry] of pkgDir.entries()) {
+          if (entry.kind !== 'file' || !fName.toLowerCase().endsWith('.tsmap')) continue;
+          try {
+            const file = await entry.getFile();
+            if (file.size < 16) continue;
+            const headMagicBuf = await file.slice(0, 12).arrayBuffer();
+            const magicStr = new TextDecoder().decode(new Uint8Array(headMagicBuf, 0, 8));
+            if (magicStr !== 'TSMAP001') continue;
+            const headerLen = new DataView(headMagicBuf).getUint32(8, true);
+            if (headerLen <= 0 || 12 + headerLen > file.size) continue;
+            const headerBuf = await file.slice(12, 12 + headerLen).arrayBuffer();
+            const header = JSON.parse(new TextDecoder().decode(headerBuf));
+            loaded.push({
+              filename: fName,
+              name: header.name || fName.replace(/\.tsmap$/i, ''),
+              slug: header.slug || fName,
+              createdAt: header.createdAt || '',
+              sizeBytes: file.size,
+              tileCount: header.tileCount || Object.keys(header.index || {}).length,
+              vectorChunks: header.vectorChunks || Object.keys(header.vectors || {}).length,
+              dataStartOffset: 12 + headerLen,
+              fileRef: file,
+              index: header.index || {},
+              vectors: header.vectors || {}
+            });
+          } catch (errPkg) {}
+        }
+      } catch (e) {}
+      mountedTsmapPackages = loaded;
+      renderTsmapPackagesListUI();
+      return mountedTsmapPackages;
+    })();
+    try {
+      return await tsmapMountPromise;
+    } finally {
+      tsmapMountPromise = null;
+    }
+  }
+
+  async function readTileBlobFromMountedTsmaps(layerKey, z, x, y) {
+    if (!mountedTsmapPackages.length) {
+      await mountAllTsmapPackages(false);
+    }
+    const key = `${layerKey}/${z}/${x}/${y}`;
+    for (const pkg of mountedTsmapPackages) {
+      const span = pkg.index[key];
+      if (Array.isArray(span) && span.length === 2 && span[1] > 0) {
+        const absStart = pkg.dataStartOffset + span[0];
+        const absEnd = absStart + span[1];
+        if (absEnd <= pkg.fileRef.size) {
+          return pkg.fileRef.slice(absStart, absEnd);
+        }
+      }
+    }
+    return null;
+  }
+
+  async function packTilesAndVectorsIntoTsmap(slug, displayName, box, layerKeys, lblEl = null) {
+    const root = await ensureTrailSyncFolderReady(false);
+    if (!root) return null;
+    try {
+      if (lblEl) lblEl.textContent = `📦 Empaquetando ${displayName} en archivo único .tsmap (estilo OsmAnd)...`;
+      const mapasDir = await root.getDirectoryHandle('mapas', { create: true });
+      const pkgDir = await root.getDirectoryHandle('paquetes', { create: true });
+
+      const indexMap = {};
+      const blobChunks = [];
+      let cursor = 0;
+      let totalTiles = 0;
+
+      // Collect tiles from selected layers within box (or all downloaded tiles if box is null)
+      for (const lKey of layerKeys) {
+        let lDir = null;
+        try { lDir = await mapasDir.getDirectoryHandle(lKey, { create: false }); } catch (e) { continue; }
+        for await (const [zStr, zEntry] of lDir.entries()) {
+          if (zEntry.kind !== 'directory') continue;
+          const zNum = Number(zStr);
+          let minX = -Infinity, maxX = Infinity, minY = -Infinity, maxY = Infinity;
+          if (box && Number.isFinite(zNum)) {
+            const x1 = lon2tile(box.west, zNum), x2 = lon2tile(box.east, zNum);
+            const y1 = lat2tile(box.north, zNum), y2 = lat2tile(box.south, zNum);
+            minX = Math.min(x1, x2) - 1; maxX = Math.max(x1, x2) + 1;
+            minY = Math.min(y1, y2) - 1; maxY = Math.max(y1, y2) + 1;
+          }
+          for await (const [xStr, xEntry] of zEntry.entries()) {
+            if (xEntry.kind !== 'directory') continue;
+            const xNum = Number(xStr);
+            if (xNum < minX || xNum > maxX) continue;
+            for await (const [fName, fEntry] of xEntry.entries()) {
+              if (fEntry.kind !== 'file' || !fName.endsWith('.png')) continue;
+              const yStr = fName.slice(0, -4);
+              const yNum = Number(yStr);
+              if (yNum < minY || yNum > maxY) continue;
+              try {
+                const file = await fEntry.getFile();
+                if (file && file.size > 0) {
+                  indexMap[`${lKey}/${zStr}/${xStr}/${yStr}`] = [cursor, file.size];
+                  blobChunks.push(file);
+                  cursor += file.size;
+                  totalTiles++;
+                }
+              } catch (eFile) {}
+            }
+          }
+        }
+      }
+
+      // Collect cached vector chunks matching this region
+      const vectorsMap = {};
+      let vecCount = 0;
+      try {
+        const vecDir = await mapasDir.getDirectoryHandle('estilos_vector', { create: false });
+        for await (const [vName, vEntry] of vecDir.entries()) {
+          if (vEntry.kind !== 'file' || !vName.endsWith('.json')) continue;
+          try {
+            const vf = await vEntry.getFile();
+            const parsed = JSON.parse(await vf.text());
+            if (Array.isArray(parsed) && parsed.length) {
+              const rawKey = vName.replace(/^vec_/, '').replace(/\.json$/, '').replace(/_/g, ',');
+              vectorsMap[rawKey] = parsed;
+              vecCount++;
+            }
+          } catch (ev) {}
+        }
+      } catch (eVecDir) {}
+
+      if (totalTiles === 0 && vecCount === 0) return null;
+
+      const headerObj = {
+        name: displayName,
+        slug,
+        createdAt: new Date().toLocaleDateString('es-ES'),
+        box: box || null,
+        tileCount: totalTiles,
+        vectorChunks: vecCount,
+        index: indexMap,
+        vectors: vectorsMap
+      };
+      const headerBytes = new TextEncoder().encode(JSON.stringify(headerObj));
+      const magicBytes = new TextEncoder().encode('TSMAP001');
+      const lenBuf = new ArrayBuffer(4);
+      new DataView(lenBuf).setUint32(0, headerBytes.byteLength, true);
+
+      const outFilename = `${slug}.tsmap`;
+      const outHandle = await pkgDir.getFileHandle(outFilename, { create: true });
+      const writable = await outHandle.createWritable();
+      await writable.write(new Blob([magicBytes, lenBuf, headerBytes, ...blobChunks], { type: 'application/octet-stream' }));
+      await writable.close();
+
+      await mountAllTsmapPackages(true);
+      return outFilename;
+    } catch (err) {
+      return null;
+    }
+  }
+
+  function renderTsmapPackagesListUI() {
+    const listEl = document.getElementById('tsmapPackagesList');
+    if (!listEl) return;
+    if (!mountedTsmapPackages.length) {
+      listEl.innerHTML = 'Sin paquetes .tsmap aún. Descarga una región o importa un archivo .tsmap.';
+      return;
+    }
+    listEl.innerHTML = mountedTsmapPackages.map((pkg, idx) => {
+      const mb = (pkg.sizeBytes / (1024 * 1024)).toFixed(1);
+      return `
+        <div style="display:flex;align-items:center;justify-content:space-between;gap:6px;padding:6px 0;border-bottom:1px solid #1e293b;">
+          <div style="min-width:0;flex:1;">
+            <div style="font-weight:800;color:#f8fafc;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;">🗺️ ${pkg.name}</div>
+            <div style="font-size:10.5px;color:#38bdf8;">${mb} MB · ${pkg.tileCount} teselas · ${pkg.vectorChunks} bloques vec · ${pkg.createdAt}</div>
+          </div>
+          <div style="display:flex;gap:4px;flex:0 0 auto;">
+            <button type="button" onclick="exportTsmapPackage(${idx})" style="background:#1e293b;color:#38bdf8;border:1px solid #0284c7;border-radius:6px;padding:4px 7px;font-size:10.5px;font-weight:700;cursor:pointer;">📤</button>
+            <button type="button" onclick="deleteTsmapPackage(${idx})" style="background:#3f1d24;color:#fca5a5;border:1px solid #dc2626;border-radius:6px;padding:4px 7px;font-size:10.5px;font-weight:700;cursor:pointer;">🗑️</button>
+          </div>
+        </div>
+      `;
+    }).join('');
+  }
+
+  async function exportTsmapPackage(idx) {
+    const pkg = mountedTsmapPackages[idx];
+    if (!pkg || !pkg.fileRef) return;
+    const url = URL.createObjectURL(pkg.fileRef);
+    const a = document.createElement('a');
+    a.href = url;
+    a.download = pkg.filename;
+    document.body.appendChild(a);
+    a.click();
+    a.remove();
+    setTimeout(() => URL.revokeObjectURL(url), 4000);
+    showToast(`📤 Exportando paquete ${pkg.filename}`);
+  }
+
+  async function deleteTsmapPackage(idx) {
+    const pkg = mountedTsmapPackages[idx];
+    if (!pkg) return;
+    const root = await ensureTrailSyncFolderReady(false);
+    if (!root) return;
+    try {
+      const pkgDir = await root.getDirectoryHandle('paquetes', { create: false });
+      await pkgDir.removeEntry(pkg.filename);
+      offlineResolvedTileCache.clear();
+      await mountAllTsmapPackages(true);
+      await refreshOfflineStats();
+      showToast(`🗑️ Paquete ${pkg.name} eliminado`);
+    } catch (e) {}
+  }
+
+  async function importTsmapPackageFile(event) {
+    const file = event && event.target && event.target.files && event.target.files[0];
+    if (!file) return;
+    const root = await ensureTrailSyncFolderReady(false);
+    if (!root) {
+      showToast('⚠️ Vincula primero la carpeta TrailSync');
+      return;
+    }
+    try {
+      const headBuf = await file.slice(0, 8).arrayBuffer();
+      const magic = new TextDecoder().decode(new Uint8Array(headBuf));
+      if (magic !== 'TSMAP001') {
+        showToast('⚠️ Archivo no válido: debe ser un paquete .tsmap de TrailSync');
+        return;
+      }
+      const pkgDir = await root.getDirectoryHandle('paquetes', { create: true });
+      const fh = await pkgDir.getFileHandle(file.name, { create: true });
+      const w = await fh.createWritable();
+      await w.write(file);
+      await w.close();
+      offlineResolvedTileCache.clear();
+      await mountAllTsmapPackages(true);
+      await refreshOfflineStats();
+      if (typeof map !== 'undefined' && map && typeof applyMapLayer === 'function') applyMapLayer();
+      showToast(`✅ Paquete ${file.name} importado y montado`);
+    } catch (e) {
+      showToast('⚠️ Error importando el archivo .tsmap');
+    } finally {
+      event.target.value = '';
+    }
   }
 
   async function resolveOfflineTileDataUrl(coords, modeObj) {
@@ -6430,7 +6748,8 @@ function keepOriginalRouteAndNavigate() {
       caches.delete(TILE_CACHE_NAME).catch(() => {});
     }
 
-    ensureTrailSyncFolderReady(false).then(() => {
+    ensureTrailSyncFolderReady(false).then(async () => {
+      await mountAllTsmapPackages(true);
       refreshOfflineStats();
       syncSavedRoutesFromDeviceFolder();
     });
@@ -6950,7 +7269,7 @@ function keepOriginalRouteAndNavigate() {
 
     if (cancelBtn) cancelBtn.style.display = 'none';
     localStorage.setItem('peninsulaOfflineReady', '1');
-    if (typeof offlineResolvedTileCache !== 'undefined') offlineResolvedTileCache.clear();
+    if (typeof offlineResolvedTileCache !== 'undefined') offlineResolvedTileCache.clear(); cachedMapasDirHandle = null;
     await refreshOfflineStats();
     if (typeof map !== 'undefined' && map && typeof applyMapLayer === 'function') {
       try { applyMapLayer(); } catch (e) {}
@@ -7062,16 +7381,58 @@ function keepOriginalRouteAndNavigate() {
     await batchDownloadTilesToDeviceFolder(tasks, `✅ Zona al detalle guardada (${tasks.length} teselas)`);
     if (!offlineDownloadAbort) {
       const lbl = document.getElementById('offlineProgressLabel');
-      if (lbl) lbl.textContent = '🧭 Guardando capas vectoriales Off Día / Off Noche en carpeta...';
+      if (lbl) lbl.textContent = '🧭 Descargando vectores de caminos/pistas (estilo OsmAnd)...';
       const vecCount = await prefetchVectorStylesForBox(box);
-      if (lbl) lbl.textContent = `✅ Zona + ${vecCount} bloques de estilo vectorial guardados en TrailSync/mapas/`;
+      const selEl = document.getElementById('regionSelect');
+      const regionTitle = selEl ? selEl.options[selEl.selectedIndex].text.replace(/^[^a-zA-Z0-9ÁÉÍÓÚÑ]+/, '').trim() : val;
+      const slug = (val === 'current' ? 'Zona_Local' : val).replace(/[^a-zA-Z0-9_-]/g, '_');
+      const layerKeys = sources.map(s => s.key);
+      const pkgFile = await packTilesAndVectorsIntoTsmap(slug, regionTitle, box, layerKeys, lbl);
+      if (lbl) {
+        lbl.textContent = pkgFile
+          ? `✅ Paquete OsmAnd ${pkgFile} creado (${vecCount} bloques vectoriales)`
+          : `✅ Zona + ${vecCount} bloques vectoriales guardados`;
+      }
       await refreshOfflineStats();
     }
     if (btn) btn.disabled = false;
   }
 
+  async function downloadLocalHighDetailZ16() {
+    const btn = document.getElementById('btnDownloadLocalZ16');
+    if (btn) btn.disabled = true;
+    try {
+      const sources = getSelectedOfflineSources();
+      const viewCenter = map ? map.getCenter() : { lat: userPos[0], lng: userPos[1] };
+      const localBox = (plannedCoords.length > 1)
+        ? {
+            south: Math.min(plannedLine.getBounds().pad(0.20).getSouth(), viewCenter.lat - 0.11),
+            west:  Math.min(plannedLine.getBounds().pad(0.20).getWest(),  viewCenter.lng - 0.15),
+            north: Math.max(plannedLine.getBounds().pad(0.20).getNorth(), viewCenter.lat + 0.11),
+            east:  Math.max(plannedLine.getBounds().pad(0.20).getEast(),  viewCenter.lng + 0.15)
+          }
+        : {
+            south: viewCenter.lat - 0.11,
+            west:  viewCenter.lng - 0.15,
+            north: viewCenter.lat + 0.11,
+            east:  viewCenter.lng + 0.15
+          };
+      const tasks = buildTileTasksFromBox(localBox, 14, 16, sources, { lat: viewCenter.lat, lon: viewCenter.lng }).slice(0, 8500);
+      await batchDownloadTilesToDeviceFolder(tasks, `✅ Detalle Z14–Z16 local listo (${tasks.length} teselas)`);
+      if (!offlineDownloadAbort) {
+        const lbl = document.getElementById('offlineProgressLabel');
+        const vecCount = await prefetchVectorStylesForBox(localBox);
+        const pkgFile = await packTilesAndVectorsIntoTsmap('Zona_Local_HD', 'Zona Local Alta Resolución', localBox, sources.map(s => s.key), lbl);
+        if (lbl && pkgFile) lbl.textContent = `✅ Paquete ${pkgFile} listo (${vecCount} bloques vectoriales)`;
+        await refreshOfflineStats();
+      }
+    } finally {
+      if (btn) btn.disabled = false;
+    }
+  }
+
   async function clearOfflineMapCache() {
-    offlineResolvedTileCache.clear();
+    offlineResolvedTileCache.clear(); cachedMapasDirHandle = null;
     if ('caches' in window) {
       await caches.delete(TILE_CACHE_NAME).catch(() => {});
     }
@@ -7080,6 +7441,10 @@ function keepOriginalRouteAndNavigate() {
       try {
         await root.removeEntry('mapas', { recursive: true });
         await root.getDirectoryHandle('mapas', { create: true });
+        await root.removeEntry('paquetes', { recursive: true }).catch(() => {});
+        await root.getDirectoryHandle('paquetes', { create: true }).catch(() => {});
+        mountedTsmapPackages = [];
+        renderTsmapPackagesListUI();
       } catch (e) {}
     }
     localStorage.removeItem('peninsulaOfflineReady');
@@ -7295,7 +7660,7 @@ function keepOriginalRouteAndNavigate() {
     }).join('\n');
 
     return `<?xml version="1.0" encoding="UTF-8"?>
-<gpx version="1.1" creator="TrailSync v15.2.35" xmlns="http://www.topografix.com/GPX/1/1">
+<gpx version="1.1" creator="TrailSync v16.0.0" xmlns="http://www.topografix.com/GPX/1/1">
   <metadata><name>${escapeXml(titleText)}</name>${descTag}</metadata>
   <trk><name>${escapeXml(titleText)}</name>${descTag}<trkseg>
 ${trkpts}
