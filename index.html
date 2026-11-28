@@ -10,7 +10,7 @@
   <link rel="manifest" href="manifest.json" />
   <link rel="icon" type="image/png" sizes="192x192" href="icon-192.png" />
   <link rel="apple-touch-icon" sizes="192x192" href="icon-192.png" />
-  <title>TrailSync v15.2.30 — Capas Online/Offline limpias y carpeta local TrailSync en el dispositivo</title>
+  <title>TrailSync v15.2.31 — Capas Online/Offline limpias y carpeta local TrailSync en el dispositivo</title>
 
   <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/leaflet@1.9.4/dist/leaflet.css"
         onerror="this.onerror=null;this.href='https://unpkg.com/leaflet@1.9.4/dist/leaflet.css';" />
@@ -1477,7 +1477,7 @@
       </button>
     </div>
     <div style="text-align:center;font-size:11px;color:#64748b;margin-top:8px;">
-      Versión 15.2.30 · Capas Online/Offline + Carpeta local TrailSync en dispositivo
+      Versión 15.2.31 · Capas Online/Offline + Carpeta local TrailSync en dispositivo
     </div>
   </div>
 </div>
@@ -2297,7 +2297,7 @@
     <h2>Ajustes de ruta y App</h2>
     <div style="background:#18141a;padding:10px 12px;border-radius:12px;margin-bottom:12px;border:1px solid #334155;display:flex;align-items:center;justify-content:space-between;gap:8px;">
       <div>
-        <div style="font-size:12px;font-weight:800;color:#f8fafc;">Versión instalada: <span id="installedVerLabel">15.2.30</span></div>
+        <div style="font-size:12px;font-weight:800;color:#f8fafc;">Versión instalada: <span id="installedVerLabel">15.2.31</span></div>
         <div style="font-size:11px;color:#94a3b8;" id="webVerStatusLabel">Comprobando actualizaciones en la web...</div>
       </div>
       <button class="solid-btn" style="flex:0 0 auto;background:#16a34a;color:#fff;padding:8px 12px;font-size:12px;" onclick="manualCheckForUpdates()">🔄 Buscar / Actualizar</button>
@@ -2378,7 +2378,7 @@
     } catch (e) {}
   });
 
-  const APP_VERSION = '15.2.30';
+  const APP_VERSION = '15.2.31';
   let swWaitingWorker = null;
   let remoteVersionFound = null;
 
@@ -5767,7 +5767,7 @@ function keepOriginalRouteAndNavigate() {
   function createOverscaledFromParentBitmap(bitmap, dz, dx, dy, isPista) {
     const imgW = bitmap.naturalWidth || bitmap.width || 256;
     const imgH = bitmap.naturalHeight || bitmap.height || 256;
-    const outSize = imgW >= 512 ? 512 : 256;
+    const outSize = 256;
     const canvas = document.createElement('canvas');
     canvas.width = outSize;
     canvas.height = outSize;
@@ -6872,9 +6872,9 @@ function keepOriginalRouteAndNavigate() {
     const sources = getSelectedOfflineSources();
     const viewCenter = map ? map.getCenter() : { lat: userPos[0], lng: userPos[1] };
     const box = val === 'current'
-      ? { south: map.getBounds().pad(0.65).getSouth(), west: map.getBounds().pad(0.65).getWest(), north: map.getBounds().pad(0.65).getNorth(), east: map.getBounds().pad(0.65).getEast() }
+      ? { south: map.getBounds().pad(1.15).getSouth(), west: map.getBounds().pad(1.15).getWest(), north: map.getBounds().pad(1.15).getNorth(), east: map.getBounds().pad(1.15).getEast() }
       : REGION_BOXES[val];
-    const tasks = buildTileTasksFromBox(box, 11, 17, sources, { lat: viewCenter.lat, lon: viewCenter.lng }).slice(0, 28000);
+    const tasks = buildTileTasksFromBox(box, 11, 16, sources, { lat: viewCenter.lat, lon: viewCenter.lng }).slice(0, 45000);
     await batchDownloadTilesToDeviceFolder(tasks, `✅ Zona al detalle guardada (${tasks.length} teselas)`);
     if (!offlineDownloadAbort) {
       const lbl = document.getElementById('offlineProgressLabel');
@@ -7111,7 +7111,7 @@ function keepOriginalRouteAndNavigate() {
     }).join('\n');
 
     return `<?xml version="1.0" encoding="UTF-8"?>
-<gpx version="1.1" creator="TrailSync v15.2.30" xmlns="http://www.topografix.com/GPX/1/1">
+<gpx version="1.1" creator="TrailSync v15.2.31" xmlns="http://www.topografix.com/GPX/1/1">
   <metadata><name>${escapeXml(titleText)}</name>${descTag}</metadata>
   <trk><name>${escapeXml(titleText)}</name>${descTag}<trkseg>
 ${trkpts}
