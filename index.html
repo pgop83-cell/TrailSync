@@ -10,7 +10,7 @@
   <link rel="manifest" href="manifest.json" />
   <link rel="icon" type="image/png" sizes="192x192" href="icon-192.png" />
   <link rel="apple-touch-icon" sizes="192x192" href="icon-192.png" />
-  <title>TrailSync v15.2.34 — Capas Online/Offline limpias y carpeta local TrailSync en el dispositivo</title>
+  <title>TrailSync v15.2.35 — Capas Online/Offline limpias y carpeta local TrailSync en el dispositivo</title>
 
   <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/leaflet@1.9.4/dist/leaflet.css"
         onerror="this.onerror=null;this.href='https://unpkg.com/leaflet@1.9.4/dist/leaflet.css';" />
@@ -1477,7 +1477,7 @@
       </button>
     </div>
     <div style="text-align:center;font-size:11px;color:#64748b;margin-top:8px;">
-      Versión 15.2.34 · Capas Online/Offline + Carpeta local TrailSync en dispositivo
+      Versión 15.2.35 · Capas Online/Offline + Carpeta local TrailSync en dispositivo
     </div>
   </div>
 </div>
@@ -2306,7 +2306,7 @@
     <h2>Ajustes de ruta y App</h2>
     <div style="background:#18141a;padding:10px 12px;border-radius:12px;margin-bottom:12px;border:1px solid #334155;display:flex;align-items:center;justify-content:space-between;gap:8px;">
       <div>
-        <div style="font-size:12px;font-weight:800;color:#f8fafc;">Versión instalada: <span id="installedVerLabel">15.2.34</span></div>
+        <div style="font-size:12px;font-weight:800;color:#f8fafc;">Versión instalada: <span id="installedVerLabel">15.2.35</span></div>
         <div style="font-size:11px;color:#94a3b8;" id="webVerStatusLabel">Comprobando actualizaciones en la web...</div>
       </div>
       <button class="solid-btn" style="flex:0 0 auto;background:#16a34a;color:#fff;padding:8px 12px;font-size:12px;" onclick="manualCheckForUpdates()">🔄 Buscar / Actualizar</button>
@@ -2387,7 +2387,7 @@
     } catch (e) {}
   });
 
-  const APP_VERSION = '15.2.34';
+  const APP_VERSION = '15.2.35';
   let swWaitingWorker = null;
   let remoteVersionFound = null;
 
@@ -6125,7 +6125,7 @@ function keepOriginalRouteAndNavigate() {
       : 'N/A';
 
     const lines = [
-      `=== LOG MAPA OFFLINE TRAILSYNC v15.2.34 ===`,
+      `=== LOG MAPA OFFLINE TRAILSYNC v15.2.35 ===`,
       `Fecha: ${new Date().toLocaleString('es-ES')}`,
       `Online: ${navigator.onLine ? 'SI' : 'NO'} | Capa: ${selectedLayerKey} | EstiloMB: ${activeMapboxStyleId}`,
       `Carpetas detectadas: ${detectedOfflineDownloadedFolders.join(', ') || 'ninguna'}`,
@@ -6239,7 +6239,7 @@ function keepOriginalRouteAndNavigate() {
             const bitmap = await createImageBitmap(parentBlob);
             const dataUrl = createOverscaledFromParentBitmap(bitmap, dz, dx, dy, modeObj.pistaStyle);
             if (bitmap.close) bitmap.close();
-            putOfflineMemCache(memKey, dataUrl);
+            if (dz <= 1) putOfflineMemCache(memKey, dataUrl);
             recordOfflineTileDiag({ mode: modeObj.key, z: tz, x: tx, y: ty, status: 'PARENT_SCALE', layer: layerKey, dz, ms: Math.round(performance.now() - t0) });
             return dataUrl;
           } catch (e) {
@@ -6950,7 +6950,11 @@ function keepOriginalRouteAndNavigate() {
 
     if (cancelBtn) cancelBtn.style.display = 'none';
     localStorage.setItem('peninsulaOfflineReady', '1');
+    if (typeof offlineResolvedTileCache !== 'undefined') offlineResolvedTileCache.clear();
     await refreshOfflineStats();
+    if (typeof map !== 'undefined' && map && typeof applyMapLayer === 'function') {
+      try { applyMapLayer(); } catch (e) {}
+    }
 
     const totalNow = skippedExisting + newlySavedCount;
     if (cancelOfflineDownloadFlag) {
@@ -7032,24 +7036,25 @@ function keepOriginalRouteAndNavigate() {
       };
       tasks = buildTileTasksFromBox(box, 11, 16, sources, { lat: viewCenter.lat, lon: viewCenter.lng }).slice(0, 24000);
     } else {
-      // Full region at Z11..Z15 (~150-220 MB) + Z16 high-detail around active route / current position (~12 km radius)
-      const regMidTasks = buildTileTasksFromBox(box, 11, 15, sources, { lat: viewCenter.lat, lon: viewCenter.lng });
-      const z16Box = (plannedCoords.length > 1)
+      // 1) Immediate Z11..Z16 around active route / current position (~15 km radius) so your local area is 100% sharp right away
+      const localBox = (plannedCoords.length > 1)
         ? {
-            south: plannedLine.getBounds().pad(0.25).getSouth(),
-            west:  plannedLine.getBounds().pad(0.25).getWest(),
-            north: plannedLine.getBounds().pad(0.25).getNorth(),
-            east:  plannedLine.getBounds().pad(0.25).getEast()
+            south: Math.min(plannedLine.getBounds().pad(0.25).getSouth(), viewCenter.lat - 0.12),
+            west:  Math.min(plannedLine.getBounds().pad(0.25).getWest(),  viewCenter.lng - 0.16),
+            north: Math.max(plannedLine.getBounds().pad(0.25).getNorth(), viewCenter.lat + 0.12),
+            east:  Math.max(plannedLine.getBounds().pad(0.25).getEast(),  viewCenter.lng + 0.16)
           }
         : {
-            south: viewCenter.lat - 0.11,
-            west:  viewCenter.lng - 0.15,
-            north: viewCenter.lat + 0.11,
-            east:  viewCenter.lng + 0.15
+            south: viewCenter.lat - 0.12,
+            west:  viewCenter.lng - 0.16,
+            north: viewCenter.lat + 0.12,
+            east:  viewCenter.lng + 0.16
           };
-      const z16LocalTasks = buildTileTasksFromBox(z16Box, 16, 16, sources, { lat: viewCenter.lat, lon: viewCenter.lng }).slice(0, 12000);
+      const localPriorityTasks = buildTileTasksFromBox(localBox, 11, 16, sources, { lat: viewCenter.lat, lon: viewCenter.lng }).slice(0, 10000);
+      // 2) Full region at Z11..Z15 (~140-190 MB compressed)
+      const regMidTasks = buildTileTasksFromBox(box, 11, 15, sources, { lat: viewCenter.lat, lon: viewCenter.lng });
       const seenReg = new Set();
-      for (const t of [...regMidTasks, ...z16LocalTasks]) {
+      for (const t of [...localPriorityTasks, ...regMidTasks]) {
         const k = `${t.layerKey}/${t.z}/${t.x}/${t.y}`;
         if (!seenReg.has(k)) { seenReg.add(k); tasks.push(t); }
       }
@@ -7290,7 +7295,7 @@ function keepOriginalRouteAndNavigate() {
     }).join('\n');
 
     return `<?xml version="1.0" encoding="UTF-8"?>
-<gpx version="1.1" creator="TrailSync v15.2.34" xmlns="http://www.topografix.com/GPX/1/1">
+<gpx version="1.1" creator="TrailSync v15.2.35" xmlns="http://www.topografix.com/GPX/1/1">
   <metadata><name>${escapeXml(titleText)}</name>${descTag}</metadata>
   <trk><name>${escapeXml(titleText)}</name>${descTag}<trkseg>
 ${trkpts}
