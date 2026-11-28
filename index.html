@@ -10,7 +10,7 @@
   <link rel="manifest" href="manifest.json" />
   <link rel="icon" type="image/png" sizes="192x192" href="icon-192.png" />
   <link rel="apple-touch-icon" sizes="192x192" href="icon-192.png" />
-  <title>TrailSync v15.2.31 — Capas Online/Offline limpias y carpeta local TrailSync en el dispositivo</title>
+  <title>TrailSync v15.2.32 — Capas Online/Offline limpias y carpeta local TrailSync en el dispositivo</title>
 
   <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/leaflet@1.9.4/dist/leaflet.css"
         onerror="this.onerror=null;this.href='https://unpkg.com/leaflet@1.9.4/dist/leaflet.css';" />
@@ -1477,7 +1477,7 @@
       </button>
     </div>
     <div style="text-align:center;font-size:11px;color:#64748b;margin-top:8px;">
-      Versión 15.2.31 · Capas Online/Offline + Carpeta local TrailSync en dispositivo
+      Versión 15.2.32 · Capas Online/Offline + Carpeta local TrailSync en dispositivo
     </div>
   </div>
 </div>
@@ -1941,6 +1941,15 @@
       <button id="btnDownloadRegion" class="solid-btn" style="flex:0 0 auto;background:#0284c7;color:#fff;padding:0 14px;" onclick="downloadSelectedRegion()">Bajar zona</button>
     </div>
 
+    <div style="display:flex;gap:6px;margin-bottom:8px;">
+      <button type="button" class="solid-btn" style="flex:1;background:#16a34a;color:#fff;padding:10px 8px;font-size:12.5px;" onclick="shareOfflineLogWhatsApp()">
+        📤 Enviar log mapa por WhatsApp
+      </button>
+      <button type="button" class="solid-btn" style="flex:0 0 auto;background:#1e293b;color:#38bdf8;border:1px solid #0284c7;padding:10px 10px;font-size:12px;" onclick="copyOfflineLogClipboard()">
+        📋 Copiar log
+      </button>
+    </div>
+
     <button class="solid-btn" style="background:#334155;color:#fca5a5;width:100%;margin-bottom:10px;" onclick="clearOfflineMapCache()">🗑️ Borrar mapas de la carpeta TrailSync/mapas</button>
     <div style="text-align:right;"><button style="background:none;border:none;color:#94a3b8;font-weight:700;" onclick="closeModal('offlineModal')">Cerrar</button></div>
   </div>
@@ -2297,7 +2306,7 @@
     <h2>Ajustes de ruta y App</h2>
     <div style="background:#18141a;padding:10px 12px;border-radius:12px;margin-bottom:12px;border:1px solid #334155;display:flex;align-items:center;justify-content:space-between;gap:8px;">
       <div>
-        <div style="font-size:12px;font-weight:800;color:#f8fafc;">Versión instalada: <span id="installedVerLabel">15.2.31</span></div>
+        <div style="font-size:12px;font-weight:800;color:#f8fafc;">Versión instalada: <span id="installedVerLabel">15.2.32</span></div>
         <div style="font-size:11px;color:#94a3b8;" id="webVerStatusLabel">Comprobando actualizaciones en la web...</div>
       </div>
       <button class="solid-btn" style="flex:0 0 auto;background:#16a34a;color:#fff;padding:8px 12px;font-size:12px;" onclick="manualCheckForUpdates()">🔄 Buscar / Actualizar</button>
@@ -2378,7 +2387,7 @@
     } catch (e) {}
   });
 
-  const APP_VERSION = '15.2.31';
+  const APP_VERSION = '15.2.32';
   let swWaitingWorker = null;
   let remoteVersionFound = null;
 
@@ -6061,7 +6070,97 @@ function keepOriginalRouteAndNavigate() {
   }
 
   const offlineResolvedTileCache = new Map();
-  const OFFLINE_MEM_CACHE_MAX = 320;
+  const OFFLINE_MEM_CACHE_MAX = 480;
+  const offlineTileDiagHistory = [];
+  const OFFLINE_DIAG_MAX = 35;
+
+  function recordOfflineTileDiag(entry) {
+    offlineTileDiagHistory.push({
+      t: new Date().toISOString().slice(11, 23),
+      ...entry
+    });
+    if (offlineTileDiagHistory.length > OFFLINE_DIAG_MAX) {
+      offlineTileDiagHistory.shift();
+    }
+  }
+
+  async function inspectOfflineZoomBreakdown(root) {
+    const summary = [];
+    if (!root) return ['Sin acceso a carpeta raíz'];
+    try {
+      const mapasDir = await root.getDirectoryHandle('mapas', { create: false });
+      for await (const [layerName, layerEntry] of mapasDir.entries()) {
+        if (layerEntry.kind !== 'directory') continue;
+        const zCounts = [];
+        for await (const [zName, zEntry] of layerEntry.entries()) {
+          if (zEntry.kind !== 'directory') continue;
+          let count = 0;
+          for await (const [, xEntry] of zEntry.entries()) {
+            if (xEntry.kind !== 'directory') continue;
+            for await (const [fName, fEntry] of xEntry.entries()) {
+              if (fEntry.kind === 'file' && fName.endsWith('.png')) count++;
+            }
+          }
+          zCounts.push(`Z${zName}:${count}`);
+        }
+        zCounts.sort((a, b) => Number(a.slice(1).split(':')[0]) - Number(b.slice(1).split(':')[0]));
+        summary.push(`${layerName} -> ${zCounts.length ? zCounts.join(', ') : '0 png'}`);
+      }
+    } catch (e) {
+      summary.push(`Error leyendo mapas/: ${e.message || e}`);
+    }
+    return summary.length ? summary : ['Carpeta mapas/ vacía'];
+  }
+
+  async function buildOfflineMapDiagnosticReport() {
+    const root = await ensureTrailSyncFolderReady(false);
+    const zoomBreakdown = await inspectOfflineZoomBreakdown(root);
+    const center = map ? map.getCenter() : { lat: userPos[0], lng: userPos[1] };
+    const zoom = map ? map.getZoom() : 'N/A';
+    const boundsStr = map
+      ? `[S:${map.getBounds().getSouth().toFixed(4)}, W:${map.getBounds().getWest().toFixed(4)}, N:${map.getBounds().getNorth().toFixed(4)}, E:${map.getBounds().getEast().toFixed(4)}]`
+      : 'N/A';
+
+    const lines = [
+      `=== LOG MAPA OFFLINE TRAILSYNC v15.2.32 ===`,
+      `Fecha: ${new Date().toLocaleString('es-ES')}`,
+      `Online: ${navigator.onLine ? 'SI' : 'NO'} | Capa: ${selectedLayerKey} | EstiloMB: ${activeMapboxStyleId}`,
+      `Carpetas detectadas: ${detectedOfflineDownloadedFolders.join(', ') || 'ninguna'}`,
+      `Almacenamiento: ${root ? (trailSyncUsingPrivateOpfs ? 'OPFS interno app' : 'Carpeta fisica (' + root.name + ')') : 'NO VINCULADO'}`,
+      `Centro mapa: ${Number(center.lat).toFixed(5)}, ${Number(center.lng).toFixed(5)} | Zoom: ${zoom}`,
+      `Bounds: ${boundsStr}`,
+      `Desglose teselas en disco:`,
+      ...zoomBreakdown.map(s => `  - ${s}`),
+      `Ultimas ${offlineTileDiagHistory.length} teselas:`,
+      ...offlineTileDiagHistory.map(d =>
+        `  [${d.t}] ${d.mode} z${d.z}/${d.x}/${d.y} -> ${d.status}${d.layer ? ' (' + d.layer + ')' : ''}${d.dz ? ' dz=' + d.dz : ''} [${d.ms}ms]`
+      )
+    ];
+    return lines.join('
+');
+  }
+
+  async function shareOfflineLogWhatsApp() {
+    showToast('⏳ Generando informe técnico del mapa...');
+    const report = await buildOfflineMapDiagnosticReport();
+    const waUrl = `https://wa.me/?text=${encodeURIComponent(report)}`;
+    try {
+      if (navigator.clipboard && navigator.clipboard.writeText) {
+        await navigator.clipboard.writeText(report).catch(() => {});
+      }
+    } catch (e) {}
+    window.open(waUrl, '_blank', 'noopener');
+  }
+
+  async function copyOfflineLogClipboard() {
+    const report = await buildOfflineMapDiagnosticReport();
+    try {
+      await navigator.clipboard.writeText(report);
+      showToast('✅ Log técnico copiado al portapapeles');
+    } catch (e) {
+      prompt('Copia este log técnico:', report);
+    }
+  }
 
   function putOfflineMemCache(cacheKey, dataUrl) {
     if (!dataUrl || !dataUrl.startsWith('data:')) return;
@@ -6096,8 +6195,10 @@ function keepOriginalRouteAndNavigate() {
             ? (modeObj.key === 'osm' ? 'osm_base' : modeObj.key)
             : (getPreferredDetectedOfflineFolder() || (isMapboxLayerActiveOrOffline() ? ('mapbox_' + getActiveMapboxStyleObj().id) : 'opentopo'))));
 
+    const t0 = performance.now();
     const memKey = `${primaryLayer}/${tz}/${tx}/${ty}`;
     if (offlineResolvedTileCache.has(memKey)) {
+      recordOfflineTileDiag({ mode: modeObj.key, z: tz, x: tx, y: ty, status: 'MEM_HIT', layer: primaryLayer, ms: Math.round(performance.now() - t0) });
       return offlineResolvedTileCache.get(memKey);
     }
 
@@ -6114,8 +6215,10 @@ function keepOriginalRouteAndNavigate() {
         try {
           const dUrl = await blobToDataUrl(exactBlob);
           putOfflineMemCache(memKey, dUrl);
+          recordOfflineTileDiag({ mode: modeObj.key, z: tz, x: tx, y: ty, status: 'DISK_EXACT', layer: layerKey, ms: Math.round(performance.now() - t0) });
           return dUrl;
         } catch (e) {
+          recordOfflineTileDiag({ mode: modeObj.key, z: tz, x: tx, y: ty, status: 'DISK_BLOB', layer: layerKey, ms: Math.round(performance.now() - t0) });
           return URL.createObjectURL(exactBlob);
         }
       }
@@ -6135,6 +6238,7 @@ function keepOriginalRouteAndNavigate() {
             const dataUrl = createOverscaledFromParentBitmap(bitmap, dz, dx, dy, modeObj.pistaStyle);
             if (bitmap.close) bitmap.close();
             putOfflineMemCache(memKey, dataUrl);
+            recordOfflineTileDiag({ mode: modeObj.key, z: tz, x: tx, y: ty, status: 'PARENT_SCALE', layer: layerKey, dz, ms: Math.round(performance.now() - t0) });
             return dataUrl;
           } catch (e) {
             const pUrl = URL.createObjectURL(parentBlob);
@@ -6153,6 +6257,7 @@ function keepOriginalRouteAndNavigate() {
             });
             if (dataUrl) {
               putOfflineMemCache(memKey, dataUrl);
+              recordOfflineTileDiag({ mode: modeObj.key, z: tz, x: tx, y: ty, status: 'PARENT_SCALE_IMG', layer: layerKey, dz, ms: Math.round(performance.now() - t0) });
               return dataUrl;
             }
           }
@@ -6160,6 +6265,7 @@ function keepOriginalRouteAndNavigate() {
       }
     }
 
+    recordOfflineTileDiag({ mode: modeObj.key, z: tz, x: tx, y: ty, status: 'FALLBACK_CANVAS', layer: primaryLayer, ms: Math.round(performance.now() - t0) });
     return createFallbackTopoCanvas({ z: tz, x: tx, y: ty }, modeObj.pistaStyle);
   }
 
@@ -6520,9 +6626,10 @@ function keepOriginalRouteAndNavigate() {
 
     for (const src of sources) {
       const mirrorList = Array.isArray(src.mirrors) && src.mirrors.length ? src.mirrors : [src.tpl];
-      // Order zoom levels so intermediate & high-detail zooms around the current screen/route are fetched first
+      // Order zoom levels from broad to detailed (minZ -> maxZ) so the entire region/area gets 100% solid
+      // intermediate coverage first, and then high-detail zooms fill outward from priorityCenter!
       const zoomOrder = [];
-      for (let z = maxZ; z >= minZ; z--) zoomOrder.push(z);
+      for (let z = minZ; z <= maxZ; z++) zoomOrder.push(z);
 
       for (const z of zoomOrder) {
         const x1 = lon2tile(box.west, z), x2 = lon2tile(box.east, z);
@@ -6823,7 +6930,8 @@ function keepOriginalRouteAndNavigate() {
     btn.textContent = '⏳ Preparando descarga España + Portugal en carpeta...';
     const sources = getSelectedOfflineSources();
 
-    const peninsulaFullTasks = buildTileTasksFromBox(IBERIAN_BOUNDS, 5, 13, sources).slice(0, 36000);
+    const pCenterInit = map ? { lat: map.getCenter().lat, lon: map.getCenter().lng } : { lat: userPos[0], lon: userPos[1] };
+    const peninsulaFullTasks = buildTileTasksFromBox(IBERIAN_BOUNDS, 5, 13, sources, pCenterInit).slice(0, 65000);
 
     const baseBounds = plannedCoords.length > 1
       ? plannedLine.getBounds().extend(userPos).pad(0.35)
@@ -6835,7 +6943,7 @@ function keepOriginalRouteAndNavigate() {
       east: baseBounds.getEast()
     };
     const pCenter = map ? { lat: map.getCenter().lat, lon: map.getCenter().lng } : { lat: userPos[0], lon: userPos[1] };
-    const localHighDetailTasks = buildTileTasksFromBox(localDetailBox, 14, 17, sources, pCenter).slice(0, 16000);
+    const localHighDetailTasks = buildTileTasksFromBox(localDetailBox, 14, 16, sources, pCenter).slice(0, 35000);
 
     const seen = new Set(peninsulaFullTasks.map(t => `${t.layerKey}/${t.z}/${t.x}/${t.y}`));
     const mergedTasks = [...peninsulaFullTasks];
@@ -6871,10 +6979,20 @@ function keepOriginalRouteAndNavigate() {
     if (btn) btn.disabled = true;
     const sources = getSelectedOfflineSources();
     const viewCenter = map ? map.getCenter() : { lat: userPos[0], lng: userPos[1] };
-    const box = val === 'current'
-      ? { south: map.getBounds().pad(1.15).getSouth(), west: map.getBounds().pad(1.15).getWest(), north: map.getBounds().pad(1.15).getNorth(), east: map.getBounds().pad(1.15).getEast() }
-      : REGION_BOXES[val];
-    const tasks = buildTileTasksFromBox(box, 11, 16, sources, { lat: viewCenter.lat, lon: viewCenter.lng }).slice(0, 45000);
+    let box = REGION_BOXES[val];
+    if (val === 'current') {
+      const padded = map.getBounds().pad(1.15);
+      // Guarantee at least ~15 km radius (0.14 deg lat / 0.19 deg lon) even when zoomed in close
+      const minLatSpan = 0.14;
+      const minLonSpan = 0.19;
+      box = {
+        south: Math.min(padded.getSouth(), viewCenter.lat - minLatSpan),
+        west:  Math.min(padded.getWest(),  viewCenter.lng - minLonSpan),
+        north: Math.max(padded.getNorth(), viewCenter.lat + minLatSpan),
+        east:  Math.max(padded.getEast(),  viewCenter.lng + minLonSpan)
+      };
+    }
+    const tasks = buildTileTasksFromBox(box, 11, 16, sources, { lat: viewCenter.lat, lon: viewCenter.lng }).slice(0, 120000);
     await batchDownloadTilesToDeviceFolder(tasks, `✅ Zona al detalle guardada (${tasks.length} teselas)`);
     if (!offlineDownloadAbort) {
       const lbl = document.getElementById('offlineProgressLabel');
@@ -7111,7 +7229,7 @@ function keepOriginalRouteAndNavigate() {
     }).join('\n');
 
     return `<?xml version="1.0" encoding="UTF-8"?>
-<gpx version="1.1" creator="TrailSync v15.2.31" xmlns="http://www.topografix.com/GPX/1/1">
+<gpx version="1.1" creator="TrailSync v15.2.32" xmlns="http://www.topografix.com/GPX/1/1">
   <metadata><name>${escapeXml(titleText)}</name>${descTag}</metadata>
   <trk><name>${escapeXml(titleText)}</name>${descTag}<trkseg>
 ${trkpts}
