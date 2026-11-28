@@ -10,7 +10,7 @@
   <link rel="manifest" href="manifest.json" />
   <link rel="icon" type="image/png" sizes="192x192" href="icon-192.png" />
   <link rel="apple-touch-icon" sizes="192x192" href="icon-192.png" />
-  <title>TrailSync v15.2.33 — Capas Online/Offline limpias y carpeta local TrailSync en el dispositivo</title>
+  <title>TrailSync v15.2.34 — Capas Online/Offline limpias y carpeta local TrailSync en el dispositivo</title>
 
   <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/leaflet@1.9.4/dist/leaflet.css"
         onerror="this.onerror=null;this.href='https://unpkg.com/leaflet@1.9.4/dist/leaflet.css';" />
@@ -1477,7 +1477,7 @@
       </button>
     </div>
     <div style="text-align:center;font-size:11px;color:#64748b;margin-top:8px;">
-      Versión 15.2.33 · Capas Online/Offline + Carpeta local TrailSync en dispositivo
+      Versión 15.2.34 · Capas Online/Offline + Carpeta local TrailSync en dispositivo
     </div>
   </div>
 </div>
@@ -2306,7 +2306,7 @@
     <h2>Ajustes de ruta y App</h2>
     <div style="background:#18141a;padding:10px 12px;border-radius:12px;margin-bottom:12px;border:1px solid #334155;display:flex;align-items:center;justify-content:space-between;gap:8px;">
       <div>
-        <div style="font-size:12px;font-weight:800;color:#f8fafc;">Versión instalada: <span id="installedVerLabel">15.2.33</span></div>
+        <div style="font-size:12px;font-weight:800;color:#f8fafc;">Versión instalada: <span id="installedVerLabel">15.2.34</span></div>
         <div style="font-size:11px;color:#94a3b8;" id="webVerStatusLabel">Comprobando actualizaciones en la web...</div>
       </div>
       <button class="solid-btn" style="flex:0 0 auto;background:#16a34a;color:#fff;padding:8px 12px;font-size:12px;" onclick="manualCheckForUpdates()">🔄 Buscar / Actualizar</button>
@@ -2387,7 +2387,7 @@
     } catch (e) {}
   });
 
-  const APP_VERSION = '15.2.33';
+  const APP_VERSION = '15.2.34';
   let swWaitingWorker = null;
   let remoteVersionFound = null;
 
@@ -3320,6 +3320,9 @@
   }
   function buildMapboxTileUrl(stylePath) {
     return `https://api.mapbox.com/styles/v1/${stylePath}/tiles/256/{z}/{x}/{y}@2x?access_token=${encodeURIComponent(getMapboxAccessToken())}`;
+  }
+  function buildMapboxOfflineTileUrl(stylePath) {
+    return `https://api.mapbox.com/styles/v1/${stylePath}/tiles/256/{z}/{x}/{y}?access_token=${encodeURIComponent(getMapboxAccessToken())}`;
   }
 
   const LAYER_MODES = [
@@ -6122,7 +6125,7 @@ function keepOriginalRouteAndNavigate() {
       : 'N/A';
 
     const lines = [
-      `=== LOG MAPA OFFLINE TRAILSYNC v15.2.33 ===`,
+      `=== LOG MAPA OFFLINE TRAILSYNC v15.2.34 ===`,
       `Fecha: ${new Date().toLocaleString('es-ES')}`,
       `Online: ${navigator.onLine ? 'SI' : 'NO'} | Capa: ${selectedLayerKey} | EstiloMB: ${activeMapboxStyleId}`,
       `Carpetas detectadas: ${detectedOfflineDownloadedFolders.join(', ') || 'ninguna'}`,
@@ -6387,11 +6390,14 @@ function keepOriginalRouteAndNavigate() {
         return tile;
       }
     });
+    const effectiveMaxNativeZoom = (modeObj.cacheOnly || !navigator.onLine)
+      ? Math.min(modeObj.maxNativeZoom || 16, 16)
+      : (modeObj.maxNativeZoom || modeObj.maxZoom || 18);
     return new OfflineLayer(modeObj.url, {
       tileSize: 256,
       attribution: '&copy; OpenTopoMap / OpenStreetMap / IGN / Google Maps',
       subdomains: ['a', 'b', 'c'],
-      maxNativeZoom: modeObj.maxNativeZoom || modeObj.maxZoom || 18,
+      maxNativeZoom: effectiveMaxNativeZoom,
       maxZoom: Math.max(20, modeObj.maxZoom || 18),
       keepBuffer: 8,
       updateWhenIdle: false,
@@ -6594,14 +6600,14 @@ function keepOriginalRouteAndNavigate() {
       localStorage.setItem('trailsync_mapbox_style_id', styleObj.id);
       activeMapboxStyleId = styleObj.id;
       return [
-        { key: 'mapbox_' + styleObj.id, mirrors: [buildMapboxTileUrl(styleObj.stylePath)] }
+        { key: 'mapbox_' + styleObj.id, mirrors: [buildMapboxOfflineTileUrl(styleObj.stylePath)] }
       ];
     }
 
     if (choice === 'mapbox_plus_osm') {
       const mbStyle = getActiveMapboxStyleObj();
       return [
-        { key: 'mapbox_' + mbStyle.id, mirrors: [buildMapboxTileUrl(mbStyle.stylePath)] },
+        { key: 'mapbox_' + mbStyle.id, mirrors: [buildMapboxOfflineTileUrl(mbStyle.stylePath)] },
         { key: 'opentopo', mirrors: openTopoMirrors },
         { key: 'osm_base', mirrors: osmMirrors }
       ];
@@ -6682,6 +6688,40 @@ function keepOriginalRouteAndNavigate() {
     } catch (e) {}
   }
 
+  async function compressOfflineTileBlob(blob) {
+    try {
+      if (!blob || blob.size <= 14000) return blob;
+      const bmp = await createImageBitmap(blob);
+      const targetSize = 256;
+      if (typeof OffscreenCanvas !== 'undefined') {
+        const oc = new OffscreenCanvas(targetSize, targetSize);
+        const ctx = oc.getContext('2d');
+        ctx.imageSmoothingEnabled = true;
+        ctx.imageSmoothingQuality = 'high';
+        ctx.drawImage(bmp, 0, 0, targetSize, targetSize);
+        if (bmp.close) bmp.close();
+        const webpBlob = await oc.convertToBlob({ type: 'image/webp', quality: 0.80 });
+        if (webpBlob && webpBlob.size > 200 && webpBlob.size < blob.size) return webpBlob;
+        const jpgBlob = await oc.convertToBlob({ type: 'image/jpeg', quality: 0.82 });
+        if (jpgBlob && jpgBlob.size > 200 && jpgBlob.size < blob.size) return jpgBlob;
+        return blob;
+      }
+      const c = document.createElement('canvas');
+      c.width = targetSize;
+      c.height = targetSize;
+      const ctx = c.getContext('2d');
+      ctx.imageSmoothingEnabled = true;
+      ctx.imageSmoothingQuality = 'high';
+      ctx.drawImage(bmp, 0, 0, targetSize, targetSize);
+      if (bmp.close) bmp.close();
+      const outBlob = await new Promise(res => c.toBlob(res, 'image/webp', 0.80));
+      if (outBlob && outBlob.size > 200 && outBlob.size < blob.size) return outBlob;
+      return blob;
+    } catch (e) {
+      return blob;
+    }
+  }
+
   async function fetchTileBlobWithTimeout(url, timeoutMs = 6500) {
     const ctrl = typeof AbortController !== 'undefined' ? new AbortController() : null;
     const timer = ctrl ? setTimeout(() => ctrl.abort(), timeoutMs) : null;
@@ -6692,9 +6732,9 @@ function keepOriginalRouteAndNavigate() {
         signal: ctrl ? ctrl.signal : undefined
       });
       if (!res || !res.ok) return null;
-      const blob = await res.blob();
-      if (!blob || blob.size < 120) return null;
-      return blob;
+      const rawBlob = await res.blob();
+      if (!rawBlob || rawBlob.size < 120) return null;
+      return await compressOfflineTileBlob(rawBlob);
     } catch (e) {
       return null;
     } finally {
@@ -6930,11 +6970,11 @@ function keepOriginalRouteAndNavigate() {
     const sources = getSelectedOfflineSources();
 
     const pCenterInit = map ? { lat: map.getCenter().lat, lon: map.getCenter().lng } : { lat: userPos[0], lon: userPos[1] };
-    const peninsulaFullTasks = buildTileTasksFromBox(IBERIAN_BOUNDS, 5, 13, sources, pCenterInit).slice(0, 65000);
+    const peninsulaFullTasks = buildTileTasksFromBox(IBERIAN_BOUNDS, 5, 12, sources, pCenterInit).slice(0, 26000);
 
     const baseBounds = plannedCoords.length > 1
-      ? plannedLine.getBounds().extend(userPos).pad(0.35)
-      : L.latLngBounds([userPos, userPos]).pad(0.55);
+      ? plannedLine.getBounds().extend(userPos).pad(0.30)
+      : L.latLngBounds([userPos, userPos]).pad(0.22);
     const localDetailBox = {
       south: baseBounds.getSouth(),
       west: baseBounds.getWest(),
@@ -6942,7 +6982,7 @@ function keepOriginalRouteAndNavigate() {
       east: baseBounds.getEast()
     };
     const pCenter = map ? { lat: map.getCenter().lat, lon: map.getCenter().lng } : { lat: userPos[0], lon: userPos[1] };
-    const localHighDetailTasks = buildTileTasksFromBox(localDetailBox, 14, 16, sources, pCenter).slice(0, 35000);
+    const localHighDetailTasks = buildTileTasksFromBox(localDetailBox, 13, 16, sources, pCenter).slice(0, 18000);
 
     const seen = new Set(peninsulaFullTasks.map(t => `${t.layerKey}/${t.z}/${t.x}/${t.y}`));
     const mergedTasks = [...peninsulaFullTasks];
@@ -6979,19 +7019,41 @@ function keepOriginalRouteAndNavigate() {
     const sources = getSelectedOfflineSources();
     const viewCenter = map ? map.getCenter() : { lat: userPos[0], lng: userPos[1] };
     let box = REGION_BOXES[val];
+    let tasks = [];
     if (val === 'current') {
       const padded = map.getBounds().pad(1.15);
-      // Guarantee at least ~15 km radius (0.14 deg lat / 0.19 deg lon) even when zoomed in close
-      const minLatSpan = 0.14;
-      const minLonSpan = 0.19;
+      const minLatSpan = 0.12;
+      const minLonSpan = 0.16;
       box = {
         south: Math.min(padded.getSouth(), viewCenter.lat - minLatSpan),
         west:  Math.min(padded.getWest(),  viewCenter.lng - minLonSpan),
         north: Math.max(padded.getNorth(), viewCenter.lat + minLatSpan),
         east:  Math.max(padded.getEast(),  viewCenter.lng + minLonSpan)
       };
+      tasks = buildTileTasksFromBox(box, 11, 16, sources, { lat: viewCenter.lat, lon: viewCenter.lng }).slice(0, 24000);
+    } else {
+      // Full region at Z11..Z15 (~150-220 MB) + Z16 high-detail around active route / current position (~12 km radius)
+      const regMidTasks = buildTileTasksFromBox(box, 11, 15, sources, { lat: viewCenter.lat, lon: viewCenter.lng });
+      const z16Box = (plannedCoords.length > 1)
+        ? {
+            south: plannedLine.getBounds().pad(0.25).getSouth(),
+            west:  plannedLine.getBounds().pad(0.25).getWest(),
+            north: plannedLine.getBounds().pad(0.25).getNorth(),
+            east:  plannedLine.getBounds().pad(0.25).getEast()
+          }
+        : {
+            south: viewCenter.lat - 0.11,
+            west:  viewCenter.lng - 0.15,
+            north: viewCenter.lat + 0.11,
+            east:  viewCenter.lng + 0.15
+          };
+      const z16LocalTasks = buildTileTasksFromBox(z16Box, 16, 16, sources, { lat: viewCenter.lat, lon: viewCenter.lng }).slice(0, 12000);
+      const seenReg = new Set();
+      for (const t of [...regMidTasks, ...z16LocalTasks]) {
+        const k = `${t.layerKey}/${t.z}/${t.x}/${t.y}`;
+        if (!seenReg.has(k)) { seenReg.add(k); tasks.push(t); }
+      }
     }
-    const tasks = buildTileTasksFromBox(box, 11, 16, sources, { lat: viewCenter.lat, lon: viewCenter.lng }).slice(0, 120000);
     await batchDownloadTilesToDeviceFolder(tasks, `✅ Zona al detalle guardada (${tasks.length} teselas)`);
     if (!offlineDownloadAbort) {
       const lbl = document.getElementById('offlineProgressLabel');
@@ -7228,7 +7290,7 @@ function keepOriginalRouteAndNavigate() {
     }).join('\n');
 
     return `<?xml version="1.0" encoding="UTF-8"?>
-<gpx version="1.1" creator="TrailSync v15.2.33" xmlns="http://www.topografix.com/GPX/1/1">
+<gpx version="1.1" creator="TrailSync v15.2.34" xmlns="http://www.topografix.com/GPX/1/1">
   <metadata><name>${escapeXml(titleText)}</name>${descTag}</metadata>
   <trk><name>${escapeXml(titleText)}</name>${descTag}<trkseg>
 ${trkpts}
