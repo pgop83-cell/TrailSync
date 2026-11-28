@@ -10,7 +10,7 @@
   <link rel="manifest" href="manifest.json" />
   <link rel="icon" type="image/png" sizes="192x192" href="icon-192.png" />
   <link rel="apple-touch-icon" sizes="192x192" href="icon-192.png" />
-  <title>TrailSync v15.2.29 — Capas Online/Offline limpias y carpeta local TrailSync en el dispositivo</title>
+  <title>TrailSync v15.2.30 — Capas Online/Offline limpias y carpeta local TrailSync en el dispositivo</title>
 
   <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/leaflet@1.9.4/dist/leaflet.css"
         onerror="this.onerror=null;this.href='https://unpkg.com/leaflet@1.9.4/dist/leaflet.css';" />
@@ -1477,7 +1477,7 @@
       </button>
     </div>
     <div style="text-align:center;font-size:11px;color:#64748b;margin-top:8px;">
-      Versión 15.2.29 · Capas Online/Offline + Carpeta local TrailSync en dispositivo
+      Versión 15.2.30 · Capas Online/Offline + Carpeta local TrailSync en dispositivo
     </div>
   </div>
 </div>
@@ -2297,7 +2297,7 @@
     <h2>Ajustes de ruta y App</h2>
     <div style="background:#18141a;padding:10px 12px;border-radius:12px;margin-bottom:12px;border:1px solid #334155;display:flex;align-items:center;justify-content:space-between;gap:8px;">
       <div>
-        <div style="font-size:12px;font-weight:800;color:#f8fafc;">Versión instalada: <span id="installedVerLabel">15.2.29</span></div>
+        <div style="font-size:12px;font-weight:800;color:#f8fafc;">Versión instalada: <span id="installedVerLabel">15.2.30</span></div>
         <div style="font-size:11px;color:#94a3b8;" id="webVerStatusLabel">Comprobando actualizaciones en la web...</div>
       </div>
       <button class="solid-btn" style="flex:0 0 auto;background:#16a34a;color:#fff;padding:8px 12px;font-size:12px;" onclick="manualCheckForUpdates()">🔄 Buscar / Actualizar</button>
@@ -2378,7 +2378,7 @@
     } catch (e) {}
   });
 
-  const APP_VERSION = '15.2.29';
+  const APP_VERSION = '15.2.30';
   let swWaitingWorker = null;
   let remoteVersionFound = null;
 
@@ -3395,7 +3395,7 @@
       fallbackUrl: OSM_BASE_TILE_URL,
       cacheOnly: true,
       pistaStyle: false,
-      maxNativeZoom: 16,
+      maxNativeZoom: 17,
       maxZoom: 20
     }
   ];
@@ -6508,28 +6508,52 @@ function keepOriginalRouteAndNavigate() {
     ];
   }
 
-  function buildTileTasksFromBox(box, minZ, maxZ, sources) {
+  function buildTileTasksFromBox(box, minZ, maxZ, sources, priorityCenter = null) {
     const tasks = [];
     const seen = new Set();
+    const centerLat = (priorityCenter && typeof priorityCenter.lat === 'number')
+      ? priorityCenter.lat
+      : ((box.north + box.south) / 2);
+    const centerLon = (priorityCenter && typeof priorityCenter.lon === 'number')
+      ? priorityCenter.lon
+      : ((box.east + box.west) / 2);
+
     for (const src of sources) {
       const mirrorList = Array.isArray(src.mirrors) && src.mirrors.length ? src.mirrors : [src.tpl];
-      for (let z = minZ; z <= maxZ; z++) {
+      // Order zoom levels so intermediate & high-detail zooms around the current screen/route are fetched first
+      const zoomOrder = [];
+      for (let z = maxZ; z >= minZ; z--) zoomOrder.push(z);
+
+      for (const z of zoomOrder) {
         const x1 = lon2tile(box.west, z), x2 = lon2tile(box.east, z);
         const y1 = lat2tile(box.north, z), y2 = lat2tile(box.south, z);
-        for (let x = Math.min(x1, x2); x <= Math.max(x1, x2); x++) {
-          for (let y = Math.min(y1, y2); y <= Math.max(y1, y2); y++) {
+        const minX = Math.min(x1, x2), maxX = Math.max(x1, x2);
+        const minY = Math.min(y1, y2), maxY = Math.max(y1, y2);
+        const cxTile = lon2tile(centerLon, z);
+        const cyTile = lat2tile(centerLat, z);
+
+        const zTasks = [];
+        for (let x = minX; x <= maxX; x++) {
+          for (let y = minY; y <= maxY; y++) {
             const id = `${src.key}/${z}/${x}/${y}`;
             if (seen.has(id)) continue;
             seen.add(id);
+            const distScore = Math.hypot(x - cxTile, y - cyTile);
             const urls = mirrorList.map(m => m.replace('{z}', z).replace('{x}', x).replace('{y}', y));
-            tasks.push({
+            zTasks.push({
               layerKey: src.key,
               z,
               x,
               y,
-              urls
+              urls,
+              _dist: distScore
             });
           }
+        }
+        zTasks.sort((a, b) => a._dist - b._dist);
+        for (const item of zTasks) {
+          delete item._dist;
+          tasks.push(item);
         }
       }
     }
@@ -6810,7 +6834,8 @@ function keepOriginalRouteAndNavigate() {
       north: baseBounds.getNorth(),
       east: baseBounds.getEast()
     };
-    const localHighDetailTasks = buildTileTasksFromBox(localDetailBox, 14, 16, sources).slice(0, 12000);
+    const pCenter = map ? { lat: map.getCenter().lat, lon: map.getCenter().lng } : { lat: userPos[0], lon: userPos[1] };
+    const localHighDetailTasks = buildTileTasksFromBox(localDetailBox, 14, 17, sources, pCenter).slice(0, 16000);
 
     const seen = new Set(peninsulaFullTasks.map(t => `${t.layerKey}/${t.z}/${t.x}/${t.y}`));
     const mergedTasks = [...peninsulaFullTasks];
@@ -6845,10 +6870,11 @@ function keepOriginalRouteAndNavigate() {
     const btn = document.getElementById('btnDownloadRegion');
     if (btn) btn.disabled = true;
     const sources = getSelectedOfflineSources();
+    const viewCenter = map ? map.getCenter() : { lat: userPos[0], lng: userPos[1] };
     const box = val === 'current'
-      ? { south: map.getBounds().pad(0.35).getSouth(), west: map.getBounds().pad(0.35).getWest(), north: map.getBounds().pad(0.35).getNorth(), east: map.getBounds().pad(0.35).getEast() }
+      ? { south: map.getBounds().pad(0.65).getSouth(), west: map.getBounds().pad(0.65).getWest(), north: map.getBounds().pad(0.65).getNorth(), east: map.getBounds().pad(0.65).getEast() }
       : REGION_BOXES[val];
-    const tasks = buildTileTasksFromBox(box, 10, 16, sources).slice(0, 22000);
+    const tasks = buildTileTasksFromBox(box, 11, 17, sources, { lat: viewCenter.lat, lon: viewCenter.lng }).slice(0, 28000);
     await batchDownloadTilesToDeviceFolder(tasks, `✅ Zona al detalle guardada (${tasks.length} teselas)`);
     if (!offlineDownloadAbort) {
       const lbl = document.getElementById('offlineProgressLabel');
@@ -7085,7 +7111,7 @@ function keepOriginalRouteAndNavigate() {
     }).join('\n');
 
     return `<?xml version="1.0" encoding="UTF-8"?>
-<gpx version="1.1" creator="TrailSync v15.2.29" xmlns="http://www.topografix.com/GPX/1/1">
+<gpx version="1.1" creator="TrailSync v15.2.30" xmlns="http://www.topografix.com/GPX/1/1">
   <metadata><name>${escapeXml(titleText)}</name>${descTag}</metadata>
   <trk><name>${escapeXml(titleText)}</name>${descTag}<trkseg>
 ${trkpts}
