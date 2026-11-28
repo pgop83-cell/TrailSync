@@ -10,7 +10,7 @@
   <link rel="manifest" href="manifest.json" />
   <link rel="icon" type="image/png" sizes="192x192" href="icon-192.png" />
   <link rel="apple-touch-icon" sizes="192x192" href="icon-192.png" />
-  <title>TrailSync v16.0.0 — Capas Online/Offline limpias y carpeta local TrailSync en el dispositivo</title>
+  <title>TrailSync v16.0.1 — Capas Online/Offline limpias y carpeta local TrailSync en el dispositivo</title>
 
   <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/leaflet@1.9.4/dist/leaflet.css"
         onerror="this.onerror=null;this.href='https://unpkg.com/leaflet@1.9.4/dist/leaflet.css';" />
@@ -1477,7 +1477,7 @@
       </button>
     </div>
     <div style="text-align:center;font-size:11px;color:#64748b;margin-top:8px;">
-      Versión 16.0.0 · Capas Online/Offline + Carpeta local TrailSync en dispositivo
+      Versión 16.0.1 · Capas Online/Offline + Carpeta local TrailSync en dispositivo
     </div>
   </div>
 </div>
@@ -1882,7 +1882,7 @@
 <!-- MODAL: DESCARGAR MAPAS OFFLINE EN CARPETA DEL DISPOSITIVO -->
 <div class="modal-backdrop" id="offlineModal">
   <div class="modal-card">
-    <h2>📦 Mapas Offline tipo OsmAnd (v16.0.0)</h2>
+    <h2>📦 Mapas Offline tipo OsmAnd (v16.0.1)</h2>
     <p style="font-size:12.5px;color:#cbd5e1;margin-bottom:10px;">
       Al estilo <strong>OsmAnd</strong>, cada región se empaqueta en un archivo binario único (<code>TrailSync/paquetes/*.tsmap</code>) con índice instantáneo <code>O(1)</code> + cartografía vectorial nítida (<code>Z14–Z20</code>) sin saturar el móvil con miles de archivos sueltos.
     </p>
@@ -2322,7 +2322,7 @@
     <h2>Ajustes de ruta y App</h2>
     <div style="background:#18141a;padding:10px 12px;border-radius:12px;margin-bottom:12px;border:1px solid #334155;display:flex;align-items:center;justify-content:space-between;gap:8px;">
       <div>
-        <div style="font-size:12px;font-weight:800;color:#f8fafc;">Versión instalada: <span id="installedVerLabel">16.0.0</span></div>
+        <div style="font-size:12px;font-weight:800;color:#f8fafc;">Versión instalada: <span id="installedVerLabel">16.0.1</span></div>
         <div style="font-size:11px;color:#94a3b8;" id="webVerStatusLabel">Comprobando actualizaciones en la web...</div>
       </div>
       <button class="solid-btn" style="flex:0 0 auto;background:#16a34a;color:#fff;padding:8px 12px;font-size:12px;" onclick="manualCheckForUpdates()">🔄 Buscar / Actualizar</button>
@@ -2403,7 +2403,7 @@
     } catch (e) {}
   });
 
-  const APP_VERSION = '16.0.0';
+  const APP_VERSION = '16.0.1';
   let swWaitingWorker = null;
   let remoteVersionFound = null;
 
@@ -3349,7 +3349,7 @@
     return `https://api.mapbox.com/styles/v1/${stylePath}/tiles/256/{z}/{x}/{y}@2x?access_token=${encodeURIComponent(getMapboxAccessToken())}`;
   }
   function buildMapboxOfflineTileUrl(stylePath) {
-    return `https://api.mapbox.com/styles/v1/${stylePath}/tiles/256/{z}/{x}/{y}?access_token=${encodeURIComponent(getMapboxAccessToken())}`;
+    return `https://api.mapbox.com/styles/v1/${stylePath}/tiles/256/{z}/{x}/{y}@2x?access_token=${encodeURIComponent(getMapboxAccessToken())}`;
   }
 
   const LAYER_MODES = [
@@ -6184,7 +6184,7 @@ function keepOriginalRouteAndNavigate() {
       : 'N/A';
 
     const lines = [
-      `=== LOG MAPA OFFLINE TRAILSYNC v16.0.0 ===`,
+      `=== LOG MAPA OFFLINE TRAILSYNC v16.0.1 ===`,
       `Fecha: ${new Date().toLocaleString('es-ES')}`,
       `Online: ${navigator.onLine ? 'SI' : 'NO'} | Capa: ${selectedLayerKey} | EstiloMB: ${activeMapboxStyleId}`,
       `Carpetas detectadas: ${detectedOfflineDownloadedFolders.join(', ') || 'ninguna'}`,
@@ -6919,7 +6919,10 @@ function keepOriginalRouteAndNavigate() {
       localStorage.setItem('trailsync_mapbox_style_id', styleObj.id);
       activeMapboxStyleId = styleObj.id;
       return [
-        { key: 'mapbox_' + styleObj.id, mirrors: [buildMapboxOfflineTileUrl(styleObj.stylePath)] }
+        {
+          key: 'mapbox_' + styleObj.id,
+          mirrors: [buildMapboxOfflineTileUrl(styleObj.stylePath), ...openTopoMirrors]
+        }
       ];
     }
 
@@ -7050,7 +7053,10 @@ function keepOriginalRouteAndNavigate() {
         cache: 'no-store',
         signal: ctrl ? ctrl.signal : undefined
       });
-      if (!res || !res.ok) return null;
+      if (!res || !res.ok) {
+        if (res && res.status) window._lastOfflineHttpStatus = res.status;
+        return null;
+      }
       const rawBlob = await res.blob();
       if (!rawBlob || rawBlob.size < 120) return null;
       return await compressOfflineTileBlob(rawBlob);
@@ -7192,7 +7198,8 @@ function keepOriginalRouteAndNavigate() {
       if (bar) bar.style.width = pct + '%';
       const newMb = (newlySavedBytes / (1024 * 1024)).toFixed(1);
       const resumeNote = skippedExisting > 0 ? `${skippedExisting} previas + ` : '';
-      const failNote = failedCount > 0 ? ` · ${failedCount} omitidas` : '';
+      const httpHint = (failedCount > 0 && window._lastOfflineHttpStatus) ? ` (HTTP ${window._lastOfflineHttpStatus})` : '';
+      const failNote = failedCount > 0 ? ` · ${failedCount} omitidas${httpHint}` : '';
       if (lbl) {
         lbl.textContent = `Guardando (${resumeNote}${newlySavedCount} nuevas): ${done}/${totalTasks} · ${pct}% · +${newMb} MB${failNote}`;
       }
@@ -7660,7 +7667,7 @@ function keepOriginalRouteAndNavigate() {
     }).join('\n');
 
     return `<?xml version="1.0" encoding="UTF-8"?>
-<gpx version="1.1" creator="TrailSync v16.0.0" xmlns="http://www.topografix.com/GPX/1/1">
+<gpx version="1.1" creator="TrailSync v16.0.1" xmlns="http://www.topografix.com/GPX/1/1">
   <metadata><name>${escapeXml(titleText)}</name>${descTag}</metadata>
   <trk><name>${escapeXml(titleText)}</name>${descTag}<trkseg>
 ${trkpts}
