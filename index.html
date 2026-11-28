@@ -10,7 +10,7 @@
   <link rel="manifest" href="manifest.json" />
   <link rel="icon" type="image/png" sizes="192x192" href="icon-192.png" />
   <link rel="apple-touch-icon" sizes="192x192" href="icon-192.png" />
-  <title>TrailSync v15.2.32 — Capas Online/Offline limpias y carpeta local TrailSync en el dispositivo</title>
+  <title>TrailSync v15.2.33 — Capas Online/Offline limpias y carpeta local TrailSync en el dispositivo</title>
 
   <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/leaflet@1.9.4/dist/leaflet.css"
         onerror="this.onerror=null;this.href='https://unpkg.com/leaflet@1.9.4/dist/leaflet.css';" />
@@ -1477,7 +1477,7 @@
       </button>
     </div>
     <div style="text-align:center;font-size:11px;color:#64748b;margin-top:8px;">
-      Versión 15.2.32 · Capas Online/Offline + Carpeta local TrailSync en dispositivo
+      Versión 15.2.33 · Capas Online/Offline + Carpeta local TrailSync en dispositivo
     </div>
   </div>
 </div>
@@ -2306,7 +2306,7 @@
     <h2>Ajustes de ruta y App</h2>
     <div style="background:#18141a;padding:10px 12px;border-radius:12px;margin-bottom:12px;border:1px solid #334155;display:flex;align-items:center;justify-content:space-between;gap:8px;">
       <div>
-        <div style="font-size:12px;font-weight:800;color:#f8fafc;">Versión instalada: <span id="installedVerLabel">15.2.32</span></div>
+        <div style="font-size:12px;font-weight:800;color:#f8fafc;">Versión instalada: <span id="installedVerLabel">15.2.33</span></div>
         <div style="font-size:11px;color:#94a3b8;" id="webVerStatusLabel">Comprobando actualizaciones en la web...</div>
       </div>
       <button class="solid-btn" style="flex:0 0 auto;background:#16a34a;color:#fff;padding:8px 12px;font-size:12px;" onclick="manualCheckForUpdates()">🔄 Buscar / Actualizar</button>
@@ -2387,7 +2387,7 @@
     } catch (e) {}
   });
 
-  const APP_VERSION = '15.2.32';
+  const APP_VERSION = '15.2.33';
   let swWaitingWorker = null;
   let remoteVersionFound = null;
 
@@ -6122,7 +6122,7 @@ function keepOriginalRouteAndNavigate() {
       : 'N/A';
 
     const lines = [
-      `=== LOG MAPA OFFLINE TRAILSYNC v15.2.32 ===`,
+      `=== LOG MAPA OFFLINE TRAILSYNC v15.2.33 ===`,
       `Fecha: ${new Date().toLocaleString('es-ES')}`,
       `Online: ${navigator.onLine ? 'SI' : 'NO'} | Capa: ${selectedLayerKey} | EstiloMB: ${activeMapboxStyleId}`,
       `Carpetas detectadas: ${detectedOfflineDownloadedFolders.join(', ') || 'ninguna'}`,
@@ -6136,8 +6136,7 @@ function keepOriginalRouteAndNavigate() {
         `  [${d.t}] ${d.mode} z${d.z}/${d.x}/${d.y} -> ${d.status}${d.layer ? ' (' + d.layer + ')' : ''}${d.dz ? ' dz=' + d.dz : ''} [${d.ms}ms]`
       )
     ];
-    return lines.join('
-');
+    return lines.join('\n');
   }
 
   async function shareOfflineLogWhatsApp() {
@@ -7229,7 +7228,7 @@ function keepOriginalRouteAndNavigate() {
     }).join('\n');
 
     return `<?xml version="1.0" encoding="UTF-8"?>
-<gpx version="1.1" creator="TrailSync v15.2.32" xmlns="http://www.topografix.com/GPX/1/1">
+<gpx version="1.1" creator="TrailSync v15.2.33" xmlns="http://www.topografix.com/GPX/1/1">
   <metadata><name>${escapeXml(titleText)}</name>${descTag}</metadata>
   <trk><name>${escapeXml(titleText)}</name>${descTag}<trkseg>
 ${trkpts}
