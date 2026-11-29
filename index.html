@@ -10,7 +10,7 @@
   <link rel="manifest" href="manifest.json" />
   <link rel="icon" type="image/png" sizes="192x192" href="icon-192.png" />
   <link rel="apple-touch-icon" sizes="192x192" href="icon-192.png" />
-  <title>TrailSync v16.0.12 — Capas Online/Offline limpias y carpeta local TrailSync en el dispositivo</title>
+  <title>TrailSync v16.0.13 — Capas Online/Offline limpias y carpeta local TrailSync en el dispositivo</title>
 
   <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/leaflet@1.9.4/dist/leaflet.css"
         onerror="this.onerror=null;this.href='https://unpkg.com/leaflet@1.9.4/dist/leaflet.css';" />
@@ -1485,7 +1485,7 @@
       </button>
     </div>
     <div style="text-align:center;font-size:11px;color:#64748b;margin-top:8px;">
-      Versión 16.0.12 · Capas Online/Offline + Carpeta local TrailSync en dispositivo
+      Versión 16.0.13 · Capas Online/Offline + Carpeta local TrailSync en dispositivo
     </div>
   </div>
 </div>
@@ -1890,7 +1890,7 @@
 <!-- MODAL: DESCARGAR MAPAS OFFLINE EN CARPETA DEL DISPOSITIVO -->
 <div class="modal-backdrop" id="offlineModal">
   <div class="modal-card">
-    <h2>🗺️ Mapas Offline de España (v16.0.12)</h2>
+    <h2>🗺️ Mapas Offline de España (v16.0.13)</h2>
     <p style="font-size:12.5px;color:#cbd5e1;margin-bottom:12px;">
       Todos los mapas se guardan y se leen siempre automáticamente desde la misma carpeta fija: <code>TrailSync/mapas/</code>.
     </p>
@@ -1914,6 +1914,15 @@
 
       <div id="spainMapsDownloadStatus" style="font-size:11.5px;color:#cbd5e1;background:#161b26;border:1px solid #263042;border-radius:8px;padding:8px;">
         Carpeta fija: <code>TrailSync/mapas/</code> · Pulsa un mapa para descargarlo.
+      </div>
+
+      <div style="display:flex;gap:8px;margin-top:10px;">
+        <button type="button" class="solid-btn" style="background:#334155;color:#f8fafc;flex:1;padding:9px 10px;font-size:12px;" onclick="copyOfflineLogClipboard()">
+          📋 Copiar log de carga
+        </button>
+        <button type="button" class="solid-btn" style="background:#15803d;color:#fff;flex:1;padding:9px 10px;font-size:12px;" onclick="shareOfflineLogWhatsApp()">
+          💬 Enviar log WhatsApp
+        </button>
       </div>
     </div>
 
@@ -2274,7 +2283,7 @@
     <h2>Ajustes de ruta y App</h2>
     <div style="background:#18141a;padding:10px 12px;border-radius:12px;margin-bottom:12px;border:1px solid #334155;display:flex;align-items:center;justify-content:space-between;gap:8px;">
       <div>
-        <div style="font-size:12px;font-weight:800;color:#f8fafc;">Versión instalada: <span id="installedVerLabel">16.0.12</span></div>
+        <div style="font-size:12px;font-weight:800;color:#f8fafc;">Versión instalada: <span id="installedVerLabel">16.0.13</span></div>
         <div style="font-size:11px;color:#94a3b8;" id="webVerStatusLabel">Comprobando actualizaciones en la web...</div>
       </div>
       <button class="solid-btn" style="flex:0 0 auto;background:#16a34a;color:#fff;padding:8px 12px;font-size:12px;" onclick="manualCheckForUpdates()">🔄 Buscar / Actualizar</button>
@@ -2366,7 +2375,7 @@
     localStorage.removeItem('trailsync_mapbox_token');
     localStorage.setItem('trailsync_offline_prefer_mapbox', '0');
   } catch (e) {}
-  const APP_VERSION = '16.0.12';
+  const APP_VERSION = '16.0.13';
   let swWaitingWorker = null;
   let remoteVersionFound = null;
 
@@ -6580,11 +6589,18 @@ function keepOriginalRouteAndNavigate() {
       ? `[S:${map.getBounds().getSouth().toFixed(4)}, W:${map.getBounds().getWest().toFixed(4)}, N:${map.getBounds().getNorth().toFixed(4)}, E:${map.getBounds().getEast().toFixed(4)}]`
       : 'N/A';
 
+    const spainMapsSummary = (typeof detectedSpainOfflineMapInfo === 'object' && detectedSpainOfflineMapInfo)
+      ? Object.entries(detectedSpainOfflineMapInfo)
+          .filter(([, info]) => info && info.exists)
+          .map(([k, info]) => `${k} (${info.fileName || ''}${info.sizeBytes ? ', ' + (info.sizeBytes / (1024 * 1024)).toFixed(1) + ' MB' : ''})`)
+          .join(', ')
+      : '';
     const lines = [
-      `=== LOG MAPA OFFLINE TRAILSYNC v16.0.12 ===`,
+      `=== LOG MAPA OFFLINE TRAILSYNC v16.0.13 ===`,
       `Fecha: ${new Date().toLocaleString('es-ES')}`,
       `Online: ${navigator.onLine ? 'SI' : 'NO'} | Capa: ${selectedLayerKey}`,
       `Carpetas detectadas: ${detectedOfflineDownloadedFolders.join(', ') || 'ninguna'}`,
+      `Mapas España detectados: ${spainMapsSummary || 'ninguno'}`,
       `Almacenamiento: ${root ? (trailSyncUsingPrivateOpfs ? 'OPFS interno app' : 'Carpeta fisica (' + root.name + ')') : 'NO VINCULADO'}`,
       `Centro mapa: ${Number(center.lat).toFixed(5)}, ${Number(center.lng).toFixed(5)} | Zoom: ${zoom}`,
       `Bounds: ${boundsStr}`,
@@ -8012,7 +8028,7 @@ function keepOriginalRouteAndNavigate() {
     }).join('\n');
 
     return `<?xml version="1.0" encoding="UTF-8"?>
-<gpx version="1.1" creator="TrailSync v16.0.12" xmlns="http://www.topografix.com/GPX/1/1">
+<gpx version="1.1" creator="TrailSync v16.0.13" xmlns="http://www.topografix.com/GPX/1/1">
   <metadata><name>${escapeXml(titleText)}</name>${descTag}</metadata>
   <trk><name>${escapeXml(titleText)}</name>${descTag}<trkseg>
 ${trkpts}
