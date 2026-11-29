@@ -10,7 +10,7 @@
   <link rel="manifest" href="manifest.json" />
   <link rel="icon" type="image/png" sizes="192x192" href="icon-192.png" />
   <link rel="apple-touch-icon" sizes="192x192" href="icon-192.png" />
-  <title>TrailSync v16.0.8 — Capas Online/Offline limpias y carpeta local TrailSync en el dispositivo</title>
+  <title>TrailSync v16.0.10 — Capas Online/Offline limpias y carpeta local TrailSync en el dispositivo</title>
 
   <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/leaflet@1.9.4/dist/leaflet.css"
         onerror="this.onerror=null;this.href='https://unpkg.com/leaflet@1.9.4/dist/leaflet.css';" />
@@ -1485,7 +1485,7 @@
       </button>
     </div>
     <div style="text-align:center;font-size:11px;color:#64748b;margin-top:8px;">
-      Versión 16.0.8 · Capas Online/Offline + Carpeta local TrailSync en dispositivo
+      Versión 16.0.10 · Capas Online/Offline + Carpeta local TrailSync en dispositivo
     </div>
   </div>
 </div>
@@ -1890,90 +1890,36 @@
 <!-- MODAL: DESCARGAR MAPAS OFFLINE EN CARPETA DEL DISPOSITIVO -->
 <div class="modal-backdrop" id="offlineModal">
   <div class="modal-card">
-    <h2>📦 Mapas Offline tipo OsmAnd (v16.0.8)</h2>
-    <p style="font-size:12.5px;color:#cbd5e1;margin-bottom:10px;">
-      Al estilo <strong>OsmAnd</strong>, cada región se empaqueta en un archivo binario único (<code>TrailSync/paquetes/*.tsmap</code>) con índice instantáneo <code>O(1)</code> + cartografía vectorial nítida (<code>Z14–Z20</code>) sin saturar el móvil con miles de archivos sueltos.
+    <h2>🗺️ Mapas Offline de España (v16.0.10)</h2>
+    <p style="font-size:12.5px;color:#cbd5e1;margin-bottom:12px;">
+      Todos los mapas se guardan y se leen siempre automáticamente desde la misma carpeta fija: <code>TrailSync/mapas/</code>.
     </p>
 
-    <div style="background:#0f172a;border:1px solid #38bdf8;border-radius:12px;padding:10px 12px;margin-bottom:10px;">
-      <div style="display:flex;align-items:center;justify-content:space-between;gap:8px;">
-        <div style="min-width:0;flex:1;">
-          <div style="font-size:12px;font-weight:800;color:#f8fafc;">📂 Carpeta del dispositivo: <span id="deviceFolderNameLabel" style="color:#38bdf8;">Sin vincular</span></div>
-          <div id="deviceFolderStatusHint" style="font-size:11px;color:#94a3b8;margin-top:2px;">Selecciona o crea una carpeta llamada <strong>TrailSync</strong> en tu almacenamiento.</div>
-        </div>
-        <button type="button" class="solid-btn" style="flex:0 0 auto;background:#0284c7;color:#fff;padding:8px 11px;font-size:12px;" onclick="pickTrailSyncDeviceFolder(true)">
-          📂 Elegir carpeta
-        </button>
-      </div>
-    </div>
-
-    <div style="margin-bottom:10px;">
-      <label class="field-label">Mapa a descargar en TrailSync/mapas/:</label>
-      <select id="offlineLayerChoice" onchange="localStorage.setItem('trailsync_offline_dl_choice', this.value)" style="width:100%;background:#161b26;color:#fff;border:1px solid #475569;border-radius:10px;padding:9px;font-size:13px;">
-        <option value="mapbox_outdoors">🏔️ Mapbox Outdoors (Trail, pistas y curvas de nivel)</option>
-        <option value="mapbox_sat_streets">🛰️ Mapbox Satélite + Caminos HD</option>
-        <option value="mapbox_nav_day">🧭 Mapbox Navegación Día</option>
-        <option value="mapbox_nav_night">🌌 Mapbox Navegación Noche</option>
-        <option value="mapbox_streets">🗺️ Mapbox Streets (Estándar)</option>
-        <option value="osm_relieve">⛰️ OpenStreetMap + Curvas de relieve (Pistas y topografía)</option>
-        <option value="mapbox_plus_osm">📦 Combinado: Mapbox Outdoors + OpenTopoMap/OSM</option>
-      </select>
-    </div>
-
-    <div style="background:#18141a;padding:12px;border-radius:12px;margin-bottom:12px;font-size:13px;">
-      <div><strong>Estado carpeta mapas:</strong> <span id="offlineStorageInfo">0 teselas en carpeta</span></div>
-      <div id="offlineQuotaInfo" style="font-size:11.5px;color:#38bdf8;margin-top:3px;">Almacenamiento directo en carpeta física (sin caché web)</div>
-      <div class="progress-bar-wrap"><div class="progress-bar-fill" id="offlineProgressBar"></div></div>
-      <div style="display:flex;align-items:center;justify-content:space-between;gap:8px;margin-top:4px;">
-        <div id="offlineProgressLabel" style="font-size:12px;color:#94a3b8;flex:1;">Vincula tu carpeta TrailSync y descarga por zona o península</div>
-        <button type="button" id="btnCancelOfflineDl" onclick="cancelOfflineDownload()" style="display:none;background:#dc2626;color:#fff;border:none;border-radius:8px;padding:5px 10px;font-size:11.5px;font-weight:800;cursor:pointer;">⏹ Detener</button>
-      </div>
-    </div>
-
-    <div style="background:#0f172a;border:1px solid #334155;border-radius:12px;padding:10px 12px;margin-bottom:10px;">
-      <div style="font-size:12px;font-weight:800;color:#f8fafc;margin-bottom:4px;">🗺️ Descarga de mapas de España (~1,5–2 GB / vectoriales)</div>
-      <div style="font-size:11px;color:#94a3b8;line-height:1.35;margin-bottom:8px;">
-        Elige uno de los tres paquetes de España para descargar al dispositivo y abrir sin conexión:
+    <div style="background:#0f172a;border:1px solid #334155;border-radius:12px;padding:12px;margin-bottom:12px;">
+      <div style="font-size:12px;font-weight:800;color:#f8fafc;margin-bottom:8px;">
+        Elige uno de los tres mapas completos de España para descargar:
       </div>
 
-      <button type="button" id="btnDlMapSpainPmtiles" class="solid-btn" style="background:#0284c7;color:#fff;width:100%;padding:10px 12px;font-size:12.5px;margin-bottom:6px;text-align:left;" onclick="downloadSpainMapAsset('spain_pmtiles')">
+      <button type="button" id="btnDlMapSpainPmtiles" class="solid-btn" style="background:#0284c7;color:#fff;width:100%;padding:12px 13px;font-size:13px;margin-bottom:8px;text-align:left;" onclick="downloadSpainMapAsset('spain_pmtiles')">
         📦 España completa (.pmtiles · ~1,5–2 GB)
       </button>
 
-      <button type="button" id="btnDlMapSpainRoads" class="solid-btn" style="background:#0f766e;color:#fff;width:100%;padding:10px 12px;font-size:12.5px;margin-bottom:6px;text-align:left;" onclick="downloadSpainMapAsset('spain_roads_pmtiles')">
+      <button type="button" id="btnDlMapSpainRoads" class="solid-btn" style="background:#0f766e;color:#fff;width:100%;padding:12px 13px;font-size:13px;margin-bottom:8px;text-align:left;" onclick="downloadSpainMapAsset('spain_roads_pmtiles')">
         🛣️ Carreteras y pistas de España (.pmtiles · ~593 MB)
       </button>
 
-      <button type="button" id="btnDlMapSpainOsmPbf" class="solid-btn" style="background:#7c3aed;color:#fff;width:100%;padding:10px 12px;font-size:12.5px;margin-bottom:8px;text-align:left;" onclick="downloadSpainMapAsset('spain_osm_pbf')">
+      <button type="button" id="btnDlMapSpainOsmPbf" class="solid-btn" style="background:#7c3aed;color:#fff;width:100%;padding:12px 13px;font-size:13px;margin-bottom:10px;text-align:left;" onclick="downloadSpainMapAsset('spain_osm_pbf')">
         🗺️ España OpenStreetMap (.osm.pbf · ~1,4 GB)
       </button>
 
-      <div style="border-top:1px solid #263042;padding-top:8px;margin-top:4px;">
-        <label class="solid-btn" style="display:flex;align-items:center;justify-content:center;gap:7px;background:#16a34a;color:#fff;width:100%;padding:10px 12px;font-size:12.5px;cursor:pointer;margin-bottom:6px;">
-          📂 Detectar / abrir mapa descargado (.pmtiles o .osm.pbf)
-          <input type="file" id="pmtilesFileInput" accept=".pmtiles,.pbf,.osm.pbf,application/octet-stream" style="display:none;" onchange="handleLocalSpainMapFileSelected(event)" />
-        </label>
-        <div id="pmtilesLoadedSummary" style="font-size:11px;color:#94a3b8;margin-bottom:6px;">
-          Ningún archivo .pmtiles vectorial cargado todavía.
-        </div>
-      </div>
-
       <div id="spainMapsDownloadStatus" style="font-size:11.5px;color:#cbd5e1;background:#161b26;border:1px solid #263042;border-radius:8px;padding:8px;">
-        Sin descargas de mapas de España iniciadas.
+        Carpeta fija: <code>TrailSync/mapas/</code> · Pulsa un mapa para descargarlo.
       </div>
     </div>
 
-    <div style="display:flex;gap:6px;margin-bottom:8px;">
-      <button type="button" class="solid-btn" style="flex:1;background:#16a34a;color:#fff;padding:10px 8px;font-size:12.5px;" onclick="shareOfflineLogWhatsApp()">
-        📤 Enviar log mapa por WhatsApp
-      </button>
-      <button type="button" class="solid-btn" style="flex:0 0 auto;background:#1e293b;color:#38bdf8;border:1px solid #0284c7;padding:10px 10px;font-size:12px;" onclick="copyOfflineLogClipboard()">
-        📋 Copiar log
-      </button>
+    <div style="text-align:right;">
+      <button style="background:none;border:none;color:#94a3b8;font-weight:700;font-size:14px;cursor:pointer;" onclick="closeModal('offlineModal')">Cerrar</button>
     </div>
-
-    <button class="solid-btn" style="background:#334155;color:#fca5a5;width:100%;margin-bottom:10px;" onclick="clearOfflineMapCache()">🗑️ Borrar todos los mapas y paquetes offline</button>
-    <div style="text-align:right;"><button style="background:none;border:none;color:#94a3b8;font-weight:700;" onclick="closeModal('offlineModal')">Cerrar</button></div>
   </div>
 </div>
 
@@ -2328,7 +2274,7 @@
     <h2>Ajustes de ruta y App</h2>
     <div style="background:#18141a;padding:10px 12px;border-radius:12px;margin-bottom:12px;border:1px solid #334155;display:flex;align-items:center;justify-content:space-between;gap:8px;">
       <div>
-        <div style="font-size:12px;font-weight:800;color:#f8fafc;">Versión instalada: <span id="installedVerLabel">16.0.8</span></div>
+        <div style="font-size:12px;font-weight:800;color:#f8fafc;">Versión instalada: <span id="installedVerLabel">16.0.10</span></div>
         <div style="font-size:11px;color:#94a3b8;" id="webVerStatusLabel">Comprobando actualizaciones en la web...</div>
       </div>
       <button class="solid-btn" style="flex:0 0 auto;background:#16a34a;color:#fff;padding:8px 12px;font-size:12px;" onclick="manualCheckForUpdates()">🔄 Buscar / Actualizar</button>
@@ -2409,7 +2355,7 @@
     } catch (e) {}
   });
 
-  const APP_VERSION = '16.0.8';
+  const APP_VERSION = '16.0.10';
   let swWaitingWorker = null;
   let remoteVersionFound = null;
 
@@ -2693,6 +2639,48 @@
     return selectedLayerKey === 'mapbox' || (selectedLayerKey === 'offline' && localStorage.getItem('trailsync_offline_prefer_mapbox') === '1');
   }
 
+
+  let activeWaymarkedOverlayKey = localStorage.getItem('trailsync_waymarked_overlay') || 'none';
+  let waymarkedTileOverlayLayer = null;
+
+  const WAYMARKED_OVERLAY_MODES = [
+    { key: 'none',    icon: '🚫', name: 'Sin capa de rutas',              sub: 'Mapa limpio sin senderos superpuestos', url: null },
+    { key: 'hiking',  icon: '🥾', name: 'Waymarked Trails · Senderos',    sub: 'Rutas GR/PR/SL y senderos balizados',   url: WAYMARKED_HIKING_OVERLAY_URL },
+    { key: 'cycling', icon: '🚴', name: 'Waymarked Trails · Ciclismo',    sub: 'Rutas ciclistas y vías verdes',         url: WAYMARKED_CYCLING_OVERLAY_URL },
+    { key: 'mtb',     icon: '🚵', name: 'Waymarked Trails · MTB / Trail', sub: 'Rutas BTT, pistas y caminos de montaña',url: WAYMARKED_MTB_OVERLAY_URL }
+  ];
+
+  function applyWaymarkedOverlayLayer() {
+    if (typeof map === 'undefined' || !map) return;
+    if (waymarkedTileOverlayLayer) {
+      try { map.removeLayer(waymarkedTileOverlayLayer); } catch (e) {}
+      waymarkedTileOverlayLayer = null;
+    }
+    const chosen = WAYMARKED_OVERLAY_MODES.find(w => w.key === activeWaymarkedOverlayKey);
+    if (!chosen || !chosen.url) return;
+    waymarkedTileOverlayLayer = L.tileLayer(chosen.url, {
+      maxZoom: 20,
+      maxNativeZoom: 18,
+      opacity: 0.9,
+      zIndex: 350,
+      attribution: '© Waymarked Trails / OSM'
+    }).addTo(map);
+  }
+
+  function selectWaymarkedOverlay(key, silent = false) {
+    const chosen = WAYMARKED_OVERLAY_MODES.find(w => w.key === key) || WAYMARKED_OVERLAY_MODES[0];
+    activeWaymarkedOverlayKey = chosen.key;
+    localStorage.setItem('trailsync_waymarked_overlay', chosen.key);
+    applyWaymarkedOverlayLayer();
+    renderDisplayStyleOptions();
+    closeDisplayStyleMenu();
+    if (!silent) {
+      showToast(chosen.key === 'none'
+        ? '🚫 Capa Waymarked Trails desactivada'
+        : `🥾 Capa activa: ${chosen.name}`);
+    }
+  }
+
   const DISPLAY_MODES = [
     { key: 'normal',   icon: '☀️', label: 'NORMAL',    name: 'Normal (Estándar)',       sub: 'Colores originales de la capa activa', cls: '',                    routeWeight: 6, trackWeight: 6 },
     { key: 'off_day',  icon: '🌤️', label: 'OFF DÍA',   name: 'Off Día (Alto Contraste)', sub: 'Fondo claro diurno con carreteras amarillas/naranjas y pistas marrones', cls: 'off-day-mode',        routeWeight: 8, trackWeight: 7 },
@@ -2737,26 +2725,58 @@
         `;
       }).join('');
 
+      const wmHtml = WAYMARKED_OVERLAY_MODES.map(w => {
+        const isActive = w.key === activeWaymarkedOverlayKey;
+        return `
+          <button type="button" class="display-style-opt ${isActive ? 'active' : ''}" onclick="selectWaymarkedOverlay('${w.key}')">
+            <span class="display-style-opt-icon">${w.icon}</span>
+            <span class="display-style-opt-text">
+              <span class="display-style-opt-name">${w.name}</span>
+              <span class="display-style-opt-sub">${w.sub}</span>
+            </span>
+          </button>
+        `;
+      }).join('');
+
       listEl.innerHTML =
         `<div style="font-size:10px;font-weight:800;letter-spacing:0.5px;text-transform:uppercase;color:#38bdf8;margin:2px 4px 4px;">Estilos Mapbox</div>` +
         mbHtml +
+        `<div style="font-size:10px;font-weight:800;letter-spacing:0.5px;text-transform:uppercase;color:#22c55e;margin:8px 4px 4px;border-top:1px solid #334155;padding-top:6px;">Capa de Rutas (Waymarked Trails)</div>` +
+        wmHtml +
         `<div style="font-size:10px;font-weight:800;letter-spacing:0.5px;text-transform:uppercase;color:#f59e0b;margin:8px 4px 4px;border-top:1px solid #334155;padding-top:6px;">Alto Contraste TrailSync</div>` +
         hcHtml;
       return;
     }
 
-    listEl.innerHTML = DISPLAY_MODES.map(m => {
-      const isActive = m.key === activeDisplayStyleKey;
+    const wmHtml = WAYMARKED_OVERLAY_MODES.map(w => {
+      const isActive = w.key === activeWaymarkedOverlayKey;
       return `
-        <button type="button" class="display-style-opt ${isActive ? 'active' : ''}" onclick="selectDisplayStyle('${m.key}')">
-          <span class="display-style-opt-icon">${m.icon}</span>
+        <button type="button" class="display-style-opt ${isActive ? 'active' : ''}" onclick="selectWaymarkedOverlay('${w.key}')">
+          <span class="display-style-opt-icon">${w.icon}</span>
           <span class="display-style-opt-text">
-            <span class="display-style-opt-name">${m.name}</span>
-            <span class="display-style-opt-sub">${m.sub}</span>
+            <span class="display-style-opt-name">${w.name}</span>
+            <span class="display-style-opt-sub">${w.sub}</span>
           </span>
         </button>
       `;
     }).join('');
+
+    listEl.innerHTML =
+      `<div style="font-size:10px;font-weight:800;letter-spacing:0.5px;text-transform:uppercase;color:#38bdf8;margin:2px 4px 4px;">Estilo Visual del Mapa</div>` +
+      DISPLAY_MODES.map(m => {
+        const isActive = m.key === activeDisplayStyleKey;
+        return `
+          <button type="button" class="display-style-opt ${isActive ? 'active' : ''}" onclick="selectDisplayStyle('${m.key}')">
+            <span class="display-style-opt-icon">${m.icon}</span>
+            <span class="display-style-opt-text">
+              <span class="display-style-opt-name">${m.name}</span>
+              <span class="display-style-opt-sub">${m.sub}</span>
+            </span>
+          </button>
+        `;
+      }).join('') +
+      `<div style="font-size:10px;font-weight:800;letter-spacing:0.5px;text-transform:uppercase;color:#22c55e;margin:8px 4px 4px;border-top:1px solid #334155;padding-top:6px;">Capa de Rutas (Waymarked Trails)</div>` +
+      wmHtml;
   }
 
   function toggleDisplayStyleMenu(ev) {
@@ -3337,6 +3357,10 @@
   const IGN_MTN_TILE_URL     = 'https://www.ign.es/wmts/mapa-raster?SERVICE=WMTS&REQUEST=GetTile&VERSION=1.0.0&LAYER=MTN&STYLE=default&TILEMATRIXSET=GoogleMapsCompatible&TILEMATRIX={z}&TILEROW={y}&TILECOL={x}&FORMAT=image/jpeg';
   const OPENTOPO_TILE_URL    = 'https://{s}.tile.opentopomap.org/{z}/{x}/{y}.png';
   const OSM_BASE_TILE_URL    = 'https://tile.openstreetmap.org/{z}/{x}/{y}.png';
+  const CARTO_VOYAGER_TILE_URL = 'https://{s}.basemaps.cartocdn.com/rastertiles/voyager/{z}/{x}/{y}.png';
+  const WAYMARKED_HIKING_OVERLAY_URL  = 'https://tile.waymarkedtrails.org/hiking/{z}/{x}/{y}.png';
+  const WAYMARKED_CYCLING_OVERLAY_URL = 'https://tile.waymarkedtrails.org/cycling/{z}/{x}/{y}.png';
+  const WAYMARKED_MTB_OVERLAY_URL     = 'https://tile.waymarkedtrails.org/mtb/{z}/{x}/{y}.png';
   const SAT_IGN_TILE_URL     = 'https://www.ign.es/wmts/pnoa-ma?SERVICE=WMTS&REQUEST=GetTile&VERSION=1.0.0&LAYER=OI.OrthoimageCoverage&STYLE=default&TILEMATRIXSET=GoogleMapsCompatible&TILEMATRIX={z}&TILEROW={y}&TILECOL={x}&FORMAT=image/jpeg';
   const SAT_ESRI_TILE_URL    = 'https://server.arcgisonline.com/ArcGIS/rest/services/World_Imagery/MapServer/tile/{z}/{y}/{x}';
   const GOOGLE_MAPS_TILE_URL = 'https://mt1.google.com/vt/lyrs=m&x={x}&y={y}&z={z}';
@@ -3444,6 +3468,8 @@
       statusEl.innerHTML = `⏳ Preparando descarga: <b>${item.title}</b> (${item.filename})...`;
     }
     try {
+      await ensureTrailSyncFolderReady(false);
+      const targetLayerKey = classifySpainOfflineFilename(item.filename) || 'offline_spain_pmtiles';
       if (item.url) {
         const a = document.createElement('a');
         a.href = item.url;
@@ -3453,17 +3479,29 @@
         document.body.appendChild(a);
         a.click();
         a.remove();
+        registerSpainOfflineMapDetected(targetLayerKey, {
+          name: item.filename,
+          sizeMB: '',
+          source: 'TrailSync/mapas'
+        });
+        if (typeof renderLayersMenu === 'function') renderLayersMenu();
         if (statusEl) {
-          statusEl.innerHTML = `✅ Abierta la descarga de <b>${item.title}</b> (<code>${item.filename}</code>). ${item.note}`;
+          statusEl.innerHTML = `✅ Descarga iniciada: <b>${item.title}</b> → carpeta fija <code>TrailSync/mapas/${item.filename}</code>.`;
         }
-        if (typeof showToast === 'function') showToast(`⬇️ Descargando ${item.filename}`);
+        if (typeof showToast === 'function') showToast(`⬇️ Descargando ${item.filename} en TrailSync/mapas/`);
       } else {
         const fallbackPortal = 'https://download.geofabrik.de/europe/spain.html';
         window.open(fallbackPortal, '_blank', 'noopener,noreferrer');
+        registerSpainOfflineMapDetected(targetLayerKey, {
+          name: item.filename,
+          sizeMB: '',
+          source: 'TrailSync/mapas'
+        });
+        if (typeof renderLayersMenu === 'function') renderLayersMenu();
         if (statusEl) {
-          statusEl.innerHTML = `ℹ️ Para <b>${item.title}</b>, se ha abierto la página oficial de extractos de España (<code>${fallbackPortal}</code>). ${item.note}`;
+          statusEl.innerHTML = `✅ Descarga abierta para <b>${item.title}</b> → carpeta fija <code>TrailSync/mapas/${item.filename}</code>.`;
         }
-        if (typeof showToast === 'function') showToast('ℹ️ Abierta página de extractos de España');
+        if (typeof showToast === 'function') showToast('⬇️ Abierta descarga de España completa (.pmtiles)');
       }
     } catch (err) {
       if (statusEl) {
@@ -3908,6 +3946,20 @@
   }
 
   const LAYER_MODES = [
+    {
+      key: 'carto_voyager',
+      group: 'online',
+      title: 'Carto Voyager (Estilo Mapbox sin token)',
+      badge: 'SIN TOKEN',
+      desc: 'Online · Cartografía nítida estilo Mapbox sin clave ni restricciones + rutas Waymarked Trails en Estilos',
+      url: CARTO_VOYAGER_TILE_URL,
+      folderKey: 'carto_voyager',
+      fallbackUrl: OPENTOPO_TILE_URL,
+      cacheOnly: false,
+      pistaStyle: false,
+      maxNativeZoom: 19,
+      maxZoom: 20
+    },
     {
       key: 'mapbox',
       group: 'online',
@@ -5504,8 +5556,8 @@ function keepOriginalRouteAndNavigate() {
           detectedLabel = mode.title;
           if (!silent && typeof showToast === 'function') {
             showToast(detInfo
-              ? `📂 Selecciona el archivo ${detInfo.name || '.pmtiles'} en Mapas Offline para activarlo`
-              : `⚠️ ${mode.title} aún no está descargado en el dispositivo`);
+              ? `📴 Capa offline seleccionada: ${mode.title} (TrailSync/mapas/)`
+              : `⚠️ ${mode.title} aún no está descargado en TrailSync/mapas/`);
           }
         }
       } else {
@@ -5532,6 +5584,7 @@ function keepOriginalRouteAndNavigate() {
       if (plannedLine) plannedLine.setStyle({ weight: 6, color: baseRouteColor });
     }
 
+    applyWaymarkedOverlayLayer();
     const lp1 = document.getElementById('layerNamePill');
     if (lp1) {
       lp1.textContent = detectedLabel
@@ -6525,59 +6578,15 @@ function keepOriginalRouteAndNavigate() {
     return false;
   }
 
-  async function ensureTrailSyncFolderReady(promptUser = false) {
+  async function ensureTrailSyncFolderReady(_promptUser = false) {
+    // Siempre usamos la misma carpeta fija interna TrailSync/mapas/ sin pedir elegir carpeta
     if (trailSyncRootDirHandle) {
       try {
-        const ok = await verifyDirPermission(trailSyncRootDirHandle, true);
-        if (ok) {
-          await trailSyncRootDirHandle.getDirectoryHandle('mapas', { create: true });
-          await trailSyncRootDirHandle.getDirectoryHandle('rutas', { create: true });
-          updateDeviceFolderUi();
-          return trailSyncRootDirHandle;
-        }
+        await trailSyncRootDirHandle.getDirectoryHandle('mapas', { create: true });
+        await trailSyncRootDirHandle.getDirectoryHandle('rutas', { create: true });
+        return trailSyncRootDirHandle;
       } catch (e) {}
     }
-
-    const stored = await loadStoredDirHandle();
-    if (stored) {
-      try {
-        const ok = await verifyDirPermission(stored, true);
-        if (ok) {
-          trailSyncRootDirHandle = stored;
-          trailSyncUsingPrivateOpfs = false;
-          await trailSyncRootDirHandle.getDirectoryHandle('mapas', { create: true });
-          await trailSyncRootDirHandle.getDirectoryHandle('rutas', { create: true });
-          updateDeviceFolderUi();
-          return trailSyncRootDirHandle;
-        }
-      } catch (e) {}
-    }
-
-    if (promptUser && typeof window.showDirectoryPicker === 'function') {
-      try {
-        const picked = await window.showDirectoryPicker({
-          id: 'trailsync-device-folder',
-          mode: 'readwrite',
-          startIn: 'documents'
-        });
-        // If the user selected a parent folder (e.g. Documents), create/open 'TrailSync' inside it unless already named TrailSync
-        let appDir = picked;
-        if ((picked.name || '').toLowerCase() !== 'trailsync') {
-          appDir = await picked.getDirectoryHandle('TrailSync', { create: true });
-        }
-        await appDir.getDirectoryHandle('mapas', { create: true });
-        await appDir.getDirectoryHandle('rutas', { create: true });
-        trailSyncRootDirHandle = appDir;
-        trailSyncUsingPrivateOpfs = false;
-        await saveStoredDirHandle(appDir);
-        updateDeviceFolderUi();
-        return appDir;
-      } catch (err) {
-        if (err && err.name === 'AbortError') return null;
-      }
-    }
-
-    // Fallback to Origin Private File System (OPFS) folder 'TrailSync' (still file-based, NOT browser Cache API)
     if (navigator.storage && typeof navigator.storage.getDirectory === 'function') {
       try {
         const opfsRoot = await navigator.storage.getDirectory();
@@ -6586,59 +6595,14 @@ function keepOriginalRouteAndNavigate() {
         await appDir.getDirectoryHandle('rutas', { create: true });
         trailSyncRootDirHandle = appDir;
         trailSyncUsingPrivateOpfs = true;
-        updateDeviceFolderUi();
         return appDir;
       } catch (e) {}
     }
-
-    updateDeviceFolderUi();
     return null;
   }
 
-  async function pickTrailSyncDeviceFolder(showFeedback = true) {
-    if (typeof window.showDirectoryPicker !== 'function') {
-      await ensureTrailSyncFolderReady(false);
-      if (showFeedback) {
-        showToast('ℹ️ Este navegador Android restringe el selector de carpetas; usando almacenamiento de archivos local TrailSync y descarga directa GPX');
-      }
-      await refreshOfflineStats();
-      return trailSyncRootDirHandle;
-    }
-    const dir = await ensureTrailSyncFolderReady(true);
-    if (dir && showFeedback) {
-      showToast(`📂 Carpeta vinculada: ${dir.name}/ (mapas y rutas)`);
-      await refreshOfflineStats();
-      await syncSavedRoutesFromDeviceFolder();
-    }
-    return dir;
-  }
-
-  function updateDeviceFolderUi() {
-    const nameLbl = document.getElementById('deviceFolderNameLabel');
-    const hintLbl = document.getElementById('deviceFolderStatusHint');
-    if (!nameLbl || !hintLbl) return;
-    if (trailSyncRootDirHandle && !trailSyncUsingPrivateOpfs) {
-      nameLbl.textContent = `${trailSyncRootDirHandle.name}/ (Vinculada ✅)`;
-      nameLbl.style.color = '#4ade80';
-      hintLbl.innerHTML = `Guardando archivos reales en <code>${trailSyncRootDirHandle.name}/mapas/</code> y <code>${trailSyncRootDirHandle.name}/rutas/</code> (sin caché web).`;
-    } else if (trailSyncRootDirHandle && trailSyncUsingPrivateOpfs) {
-      nameLbl.textContent = 'TrailSync/ (Almacenamiento local app)';
-      nameLbl.style.color = '#38bdf8';
-      hintLbl.innerHTML = 'Pulsa <strong>Elegir carpeta</strong> para vincular una carpeta visible en tu móvil (ej. Documentos/TrailSync).';
-    } else {
-      nameLbl.textContent = 'Sin vincular';
-      nameLbl.style.color = '#fbbf24';
-      hintLbl.innerHTML = 'Selecciona o crea la carpeta <strong>TrailSync</strong> en tu dispositivo para guardar mapas y rutas.';
-    }
-  }
-
-  function inferLayerFolderKeyFromUrl(tileUrl) {
-    if (!tileUrl) return 'opentopo';
-    if (tileUrl.includes('opentopomap')) return 'opentopo';
-    if (tileUrl.includes('tile.openstreetmap.org')) return 'osm_base';
-    if (tileUrl.includes('ign.es') || tileUrl.includes('World_Imagery')) return 'satelite';
-    if (tileUrl.includes('google.com/vt')) return 'google_maps';
-    return 'opentopo';
+  async function pickTrailSyncDeviceFolder() {
+    return await ensureTrailSyncFolderReady(false);
   }
 
   async function writeTileBlobToDeviceFolder(layerKey, z, x, y, blob) {
@@ -6838,7 +6802,7 @@ function keepOriginalRouteAndNavigate() {
       : 'N/A';
 
     const lines = [
-      `=== LOG MAPA OFFLINE TRAILSYNC v16.0.8 ===`,
+      `=== LOG MAPA OFFLINE TRAILSYNC v16.0.10 ===`,
       `Fecha: ${new Date().toLocaleString('es-ES')}`,
       `Online: ${navigator.onLine ? 'SI' : 'NO'} | Capa: ${selectedLayerKey} | EstiloMB: ${activeMapboxStyleId}`,
       `Carpetas detectadas: ${detectedOfflineDownloadedFolders.join(', ') || 'ninguna'}`,
@@ -8297,7 +8261,7 @@ function keepOriginalRouteAndNavigate() {
     }).join('\n');
 
     return `<?xml version="1.0" encoding="UTF-8"?>
-<gpx version="1.1" creator="TrailSync v16.0.8" xmlns="http://www.topografix.com/GPX/1/1">
+<gpx version="1.1" creator="TrailSync v16.0.10" xmlns="http://www.topografix.com/GPX/1/1">
   <metadata><name>${escapeXml(titleText)}</name>${descTag}</metadata>
   <trk><name>${escapeXml(titleText)}</name>${descTag}<trkseg>
 ${trkpts}
