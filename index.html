@@ -10,7 +10,7 @@
   <link rel="manifest" href="manifest.json" />
   <link rel="icon" type="image/png" sizes="192x192" href="icon-192.png" />
   <link rel="apple-touch-icon" sizes="192x192" href="icon-192.png" />
-  <title>TrailSync v16.0.11 — Capas Online/Offline limpias y carpeta local TrailSync en el dispositivo</title>
+  <title>TrailSync v16.0.13 — Capas Online/Offline limpias y carpeta local TrailSync en el dispositivo</title>
 
   <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/leaflet@1.9.4/dist/leaflet.css"
         onerror="this.onerror=null;this.href='https://unpkg.com/leaflet@1.9.4/dist/leaflet.css';" />
@@ -1485,7 +1485,7 @@
       </button>
     </div>
     <div style="text-align:center;font-size:11px;color:#64748b;margin-top:8px;">
-      Versión 16.0.11 · Capas Online/Offline + Carpeta local TrailSync en dispositivo
+      Versión 16.0.13 · Capas Online/Offline + Carpeta local TrailSync en dispositivo
     </div>
   </div>
 </div>
@@ -1890,7 +1890,7 @@
 <!-- MODAL: DESCARGAR MAPAS OFFLINE EN CARPETA DEL DISPOSITIVO -->
 <div class="modal-backdrop" id="offlineModal">
   <div class="modal-card">
-    <h2>🗺️ Mapas Offline de España (v16.0.11)</h2>
+    <h2>🗺️ Mapas Offline de España (v16.0.13)</h2>
     <p style="font-size:12.5px;color:#cbd5e1;margin-bottom:12px;">
       Todos los mapas se guardan y se leen siempre automáticamente desde la misma carpeta fija: <code>TrailSync/mapas/</code>.
     </p>
@@ -2274,7 +2274,7 @@
     <h2>Ajustes de ruta y App</h2>
     <div style="background:#18141a;padding:10px 12px;border-radius:12px;margin-bottom:12px;border:1px solid #334155;display:flex;align-items:center;justify-content:space-between;gap:8px;">
       <div>
-        <div style="font-size:12px;font-weight:800;color:#f8fafc;">Versión instalada: <span id="installedVerLabel">16.0.11</span></div>
+        <div style="font-size:12px;font-weight:800;color:#f8fafc;">Versión instalada: <span id="installedVerLabel">16.0.13</span></div>
         <div style="font-size:11px;color:#94a3b8;" id="webVerStatusLabel">Comprobando actualizaciones en la web...</div>
       </div>
       <button class="solid-btn" style="flex:0 0 auto;background:#16a34a;color:#fff;padding:8px 12px;font-size:12px;" onclick="manualCheckForUpdates()">🔄 Buscar / Actualizar</button>
@@ -2355,7 +2355,15 @@
     } catch (e) {}
   });
 
-  const APP_VERSION = '16.0.11';
+  var isFamilySpectator = false;
+  var groupCode = safeStorageGet('trailsync_active_group_code', '');
+  var groupName = safeStorageGet('trailsync_active_group_name', '') || safeStorageGet('trailsync_last_group_name', '');
+  var userNick = safeStorageGet('trailsync_nick', '');
+  var myPeerId = safeStorageGet('trailsync_peer_id', '') || ('peer_' + Math.random().toString(36).slice(2, 10));
+  safeStorageSet('trailsync_peer_id', myPeerId);
+  var heartbeatTimer = null;
+
+  const APP_VERSION = '16.0.13';
   let swWaitingWorker = null;
   let remoteVersionFound = null;
 
@@ -3945,6 +3953,18 @@
     }
   }
 
+
+  function getSafeGroupCodeValue() {
+    try {
+      if (typeof groupCode === 'string' && groupCode) return groupCode;
+    } catch (e) {}
+    try {
+      return localStorage.getItem('trailsync_active_group_code') || '';
+    } catch (e) {
+      return '';
+    }
+  }
+
   const LAYER_MODES = [
     {
       key: 'carto_voyager',
@@ -4094,12 +4114,7 @@
   let realGpsWatch = null;
   let backtrackOn = false;
   let walkieActive = false;
-  let isFamilySpectator = false;
-  let groupCode = localStorage.getItem('trailsync_active_group_code') || '';
-  let groupName = localStorage.getItem('trailsync_active_group_name') || localStorage.getItem('trailsync_last_group_name') || '';
-  let userNick = localStorage.getItem('trailsync_nick') || '';
-  let myPeerId = localStorage.getItem('trailsync_peer_id') || ('peer_' + Math.random().toString(36).slice(2, 10));
-  localStorage.setItem('trailsync_peer_id', myPeerId);
+  // Session state hoisted to top of script to prevent TDZ ReferenceError
 
   
   let hasValidGpsFix = false;
@@ -5907,18 +5922,21 @@ function keepOriginalRouteAndNavigate() {
   }
 
   window.addEventListener('pagehide', () => {
-    if (!isFamilySpectator && groupCode && mqttClients.length) {
+    const _gc = getSafeGroupCodeValue();
+    if ((typeof isFamilySpectator === 'undefined' || !isFamilySpectator) && _gc && typeof mqttClients !== 'undefined' && mqttClients.length) {
       publishGroupLeaveNotice();
     }
   });
 
   // Keep user inside the active group when pressing hardware/browser Back button
   window.addEventListener('popstate', () => {
-    if (!isFamilySpectator && localStorage.getItem('trailsync_active_group_code')) {
+    const _gc = getSafeGroupCodeValue();
+    if (!isFamilySpectator && _gc) {
+      const _gn = (typeof groupName === 'string' && groupName) ? groupName : (safeStorageGet('trailsync_active_group_name', '') || 'Grupo');
       try {
-        window.history.pushState({ inTracker: true, groupCode }, '', window.location.pathname);
+        window.history.pushState({ inTracker: true, groupCode: _gc }, '', window.location.pathname);
       } catch (e) {}
-      showToast(`Sigues en el grupo ${groupName} (#${groupCode}). Usa ← arriba si quieres salir.`);
+      showToast(`Sigues en el grupo ${_gn} (#${_gc}). Usa ← arriba si quieres salir.`);
     }
   });
 
@@ -6802,7 +6820,7 @@ function keepOriginalRouteAndNavigate() {
       : 'N/A';
 
     const lines = [
-      `=== LOG MAPA OFFLINE TRAILSYNC v16.0.11 ===`,
+      `=== LOG MAPA OFFLINE TRAILSYNC v16.0.13 ===`,
       `Fecha: ${new Date().toLocaleString('es-ES')}`,
       `Online: ${navigator.onLine ? 'SI' : 'NO'} | Capa: ${selectedLayerKey} | EstiloMB: ${activeMapboxStyleId}`,
       `Carpetas detectadas: ${detectedOfflineDownloadedFolders.join(', ') || 'ninguna'}`,
@@ -7435,8 +7453,8 @@ function keepOriginalRouteAndNavigate() {
     refreshOfflineStats();
     updateDynamicMapScale();
 
-    const savedActiveCode = (localStorage.getItem('trailsync_active_group_code') || '').trim().toUpperCase();
-    const savedActiveName = (localStorage.getItem('trailsync_active_group_name') || '').trim();
+    const savedActiveCode = (safeStorageGet('trailsync_active_group_code', '') || '').trim().toUpperCase();
+    const savedActiveName = (safeStorageGet('trailsync_active_group_name', '') || '').trim();
 
     if (familyToken) {
       if (familyExpParam && Date.now() > familyExpParam) {
@@ -7445,32 +7463,17 @@ function keepOriginalRouteAndNavigate() {
         isFamilySpectator = true;
         groupCode = familyToken;
         groupName = 'Seguimiento Familiar';
-        document.getElementById('lobby').style.display = 'none';
-        document.getElementById('app').classList.add('active');
-        document.getElementById('spectatorBanner').style.display = 'flex';
-        const gnh2 = document.getElementById('groupNameHeader'); if (gnh2) gnh2.textContent = 'Modo Espectador Familiar';
-        document.getElementById('groupCodeHeader').textContent = `Código: ${groupCode}`;
-        updateBottomControlsVisibility();
-        connectGroupSync();
-        startHeartbeatLoop();
+        userNick = familyRiderParam ? `Familiar (${decodeURIComponent(familyRiderParam)})` : 'Familiar';
+        enterTracker(true);
       }
-    } else if (urlGroupParam && !savedActiveCode) {
-      const gInput = document.getElementById('lobbyGroupCode');
-      if (gInput) {
-        gInput.value = urlGroupParam;
-        cacheLobbyFields();
-      }
+    } else if (invitedCode && !savedActiveCode) {
+      const cInput = document.getElementById('lobbyJoinCodeInput');
+      if (cInput) cInput.value = invitedCode.toUpperCase();
     } else if (savedActiveCode && savedActiveName) {
       groupCode = savedActiveCode;
       groupName = savedActiveName;
-      document.getElementById('lobby').style.display = 'none';
-      document.getElementById('app').classList.add('active');
-      const gnh1 = document.getElementById('groupNameHeader'); if (gnh1) gnh1.textContent = groupName;
-      document.getElementById('groupCodeHeader').textContent = `Grupo: ${groupCode}`;
-      updateBottomControlsVisibility();
-      startRealGpsTracking();
-      connectGroupSync();
-      startHeartbeatLoop();
+      userNick = safeStorageGet('trailsync_nick', '') || ('Piloto-' + myPeerId.slice(-4).toUpperCase());
+      enterTracker(true);
     }
   }
 
@@ -8261,7 +8264,7 @@ function keepOriginalRouteAndNavigate() {
     }).join('\n');
 
     return `<?xml version="1.0" encoding="UTF-8"?>
-<gpx version="1.1" creator="TrailSync v16.0.11" xmlns="http://www.topografix.com/GPX/1/1">
+<gpx version="1.1" creator="TrailSync v16.0.13" xmlns="http://www.topografix.com/GPX/1/1">
   <metadata><name>${escapeXml(titleText)}</name>${descTag}</metadata>
   <trk><name>${escapeXml(titleText)}</name>${descTag}<trkseg>
 ${trkpts}
