@@ -1,4 +1,4 @@
-const APP_CACHE = 'trailsync-app-shell-v16-0-10';
+const APP_CACHE = 'trailsync-app-shell-v16-0-12';
 const APP_ASSETS = [
   './',
   './index.html',
