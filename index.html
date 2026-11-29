@@ -10,7 +10,7 @@
   <link rel="manifest" href="manifest.json" />
   <link rel="icon" type="image/png" sizes="192x192" href="icon-192.png" />
   <link rel="apple-touch-icon" sizes="192x192" href="icon-192.png" />
-  <title>TrailSync v16.0.18 — Capas Online/Offline limpias y carpeta local TrailSync en el dispositivo</title>
+  <title>TrailSync v16.0.19 — Capas Online/Offline limpias y carpeta local TrailSync en el dispositivo</title>
 
   <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/leaflet@1.9.4/dist/leaflet.css"
         onerror="this.onerror=null;this.href='https://unpkg.com/leaflet@1.9.4/dist/leaflet.css';" />
@@ -1485,7 +1485,7 @@
       </button>
     </div>
     <div style="text-align:center;font-size:11px;color:#64748b;margin-top:8px;">
-      Versión 16.0.18 · Capas Online/Offline + Carpeta local TrailSync en dispositivo
+      Versión 16.0.19 · Capas Online/Offline + Carpeta local TrailSync en dispositivo
     </div>
   </div>
 </div>
@@ -1890,7 +1890,7 @@
 <!-- MODAL: DESCARGAR MAPAS OFFLINE EN CARPETA DEL DISPOSITIVO -->
 <div class="modal-backdrop" id="offlineModal">
   <div class="modal-card">
-    <h2>🗺️ Mapas Offline de España (v16.0.18)</h2>
+    <h2>🗺️ Mapas Offline de España (v16.0.19)</h2>
     <p style="font-size:12.5px;color:#cbd5e1;margin-bottom:12px;">
       Todos los mapas se guardan y se leen siempre automáticamente desde la misma carpeta fija: <code>TrailSync/mapas/</code>.
     </p>
@@ -2284,7 +2284,7 @@
     <h2>Ajustes de ruta y App</h2>
     <div style="background:#18141a;padding:10px 12px;border-radius:12px;margin-bottom:12px;border:1px solid #334155;display:flex;align-items:center;justify-content:space-between;gap:8px;">
       <div>
-        <div style="font-size:12px;font-weight:800;color:#f8fafc;">Versión instalada: <span id="installedVerLabel">16.0.18</span></div>
+        <div style="font-size:12px;font-weight:800;color:#f8fafc;">Versión instalada: <span id="installedVerLabel">16.0.19</span></div>
         <div style="font-size:11px;color:#94a3b8;" id="webVerStatusLabel">Comprobando actualizaciones en la web...</div>
       </div>
       <button class="solid-btn" style="flex:0 0 auto;background:#16a34a;color:#fff;padding:8px 12px;font-size:12px;" onclick="manualCheckForUpdates()">🔄 Buscar / Actualizar</button>
@@ -2376,7 +2376,7 @@
     localStorage.removeItem('trailsync_mapbox_token');
     localStorage.setItem('trailsync_offline_prefer_mapbox', '0');
   } catch (e) {}
-  const APP_VERSION = '16.0.18';
+  const APP_VERSION = '16.0.19';
   let swWaitingWorker = null;
   let remoteVersionFound = null;
 
@@ -5427,6 +5427,16 @@ function keepOriginalRouteAndNavigate() {
               : `⚠️ ${mode.title} aún no está descargado en TrailSync/mapas/`);
           }
         }
+      } else if (mode.key === 'offline_spain_osm' && detInfo) {
+        baseTileLayer = buildOfflineTileLayer({
+          ...mode,
+          pistaStyle: true,
+          fallbackUrl: OSM_BASE_TILE_URL
+        }).addTo(map);
+        detectedLabel = `${mode.title} · ${detInfo.name}`;
+        if (!silent && typeof showToast === 'function') {
+          showToast(`✅ Activado ${mode.title} (${detInfo.name} · ${detInfo.sizeMB || ''} MB)`);
+        }
       } else {
         baseTileLayer = buildOfflineTileLayer(mode).addTo(map);
         const fallbackRasterKey = getPreferredDetectedOfflineFolder();
@@ -6671,7 +6681,7 @@ function keepOriginalRouteAndNavigate() {
       : '';
     const activeRasterFallback = getPreferredDetectedOfflineFolder();
     const lines = [
-      `=== LOG MAPA OFFLINE TRAILSYNC v16.0.18 ===`,
+      `=== LOG MAPA OFFLINE TRAILSYNC v16.0.19 ===`,
       `Fecha: ${new Date().toLocaleString('es-ES')}`,
       `Online: ${navigator.onLine ? 'SI' : 'NO'} | Capa seleccionada: ${selectedLayerKey}`,
       `Fuente offline efectiva: ${activePmtilesMeta ? 'PMTiles (' + activePmtilesMeta.name + ')' : (activeRasterFallback ? (OFFLINE_FOLDER_LABELS[activeRasterFallback] || activeRasterFallback) + ' (teselas cacheadas)' : 'ninguna')}`,
@@ -7012,11 +7022,18 @@ function keepOriginalRouteAndNavigate() {
       return offlineResolvedTileCache.get(memKey);
     }
 
-    const candidateLayers = [
-      primaryLayer,
-      ...detectedOfflineDownloadedFolders,
-      'opentopo', 'ign_mtn', 'osm_base', 'satelite', 'google_maps'
-    ].filter((v, idx, arr) => v && arr.indexOf(v) === idx);
+    const hasLocalSpainOsmPbf = Boolean(detectedSpainOfflineMapInfo && detectedSpainOfflineMapInfo.offline_spain_osm);
+    const candidateLayers = hasLocalSpainOsmPbf
+      ? [
+          ...detectedOfflineDownloadedFolders,
+          'osm_base', 'opentopo', 'ign_mtn', 'google_maps',
+          primaryLayer
+        ].filter((v, idx, arr) => v && arr.indexOf(v) === idx)
+      : [
+          primaryLayer,
+          ...detectedOfflineDownloadedFolders,
+          'opentopo', 'ign_mtn', 'osm_base', 'satelite', 'google_maps'
+        ].filter((v, idx, arr) => v && arr.indexOf(v) === idx);
 
     for (const layerKey of candidateLayers) {
       const exactBlob = await readSingleLayerTileFromDeviceFolder(layerKey, tz, tx, ty);
@@ -8105,7 +8122,7 @@ function keepOriginalRouteAndNavigate() {
     }).join('\n');
 
     return `<?xml version="1.0" encoding="UTF-8"?>
-<gpx version="1.1" creator="TrailSync v16.0.18" xmlns="http://www.topografix.com/GPX/1/1">
+<gpx version="1.1" creator="TrailSync v16.0.19" xmlns="http://www.topografix.com/GPX/1/1">
   <metadata><name>${escapeXml(titleText)}</name>${descTag}</metadata>
   <trk><name>${escapeXml(titleText)}</name>${descTag}<trkseg>
 ${trkpts}
