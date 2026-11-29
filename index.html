@@ -10,10 +10,18 @@
   <link rel="manifest" href="manifest.json" />
   <link rel="icon" type="image/png" sizes="192x192" href="icon-192.png" />
   <link rel="apple-touch-icon" sizes="192x192" href="icon-192.png" />
-  <title>TrailSync v16.0.2 — Capas Online/Offline limpias y carpeta local TrailSync en el dispositivo</title>
+  <title>TrailSync v16.0.8 — Capas Online/Offline limpias y carpeta local TrailSync en el dispositivo</title>
 
   <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/leaflet@1.9.4/dist/leaflet.css"
         onerror="this.onerror=null;this.href='https://unpkg.com/leaflet@1.9.4/dist/leaflet.css';" />
+  <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/maplibre-gl@4.7.1/dist/maplibre-gl.css"
+        onerror="this.onerror=null;this.href='https://unpkg.com/maplibre-gl@4.7.1/dist/maplibre-gl.css';" />
+  <script src="https://cdn.jsdelivr.net/npm/maplibre-gl@4.7.1/dist/maplibre-gl.js"
+          onerror="this.onerror=null;this.src='https://unpkg.com/maplibre-gl@4.7.1/dist/maplibre-gl.js';"></script>
+  <script src="https://cdn.jsdelivr.net/npm/pmtiles@3.2.0/dist/pmtiles.js"
+          onerror="this.onerror=null;this.src='https://unpkg.com/pmtiles@3.2.0/dist/pmtiles.js';"></script>
+  <script src="https://cdn.jsdelivr.net/npm/@maplibre/maplibre-gl-leaflet@0.0.22/leaflet-maplibre-gl.js"
+          onerror="this.onerror=null;this.src='https://unpkg.com/@maplibre/maplibre-gl-leaflet@0.0.22/leaflet-maplibre-gl.js';"></script>
 
   <style>
     * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
@@ -1477,7 +1485,7 @@
       </button>
     </div>
     <div style="text-align:center;font-size:11px;color:#64748b;margin-top:8px;">
-      Versión 16.0.2 · Capas Online/Offline + Carpeta local TrailSync en dispositivo
+      Versión 16.0.8 · Capas Online/Offline + Carpeta local TrailSync en dispositivo
     </div>
   </div>
 </div>
@@ -1882,7 +1890,7 @@
 <!-- MODAL: DESCARGAR MAPAS OFFLINE EN CARPETA DEL DISPOSITIVO -->
 <div class="modal-backdrop" id="offlineModal">
   <div class="modal-card">
-    <h2>📦 Mapas Offline tipo OsmAnd (v16.0.2)</h2>
+    <h2>📦 Mapas Offline tipo OsmAnd (v16.0.8)</h2>
     <p style="font-size:12.5px;color:#cbd5e1;margin-bottom:10px;">
       Al estilo <strong>OsmAnd</strong>, cada región se empaqueta en un archivo binario único (<code>TrailSync/paquetes/*.tsmap</code>) con índice instantáneo <code>O(1)</code> + cartografía vectorial nítida (<code>Z14–Z20</code>) sin saturar el móvil con miles de archivos sueltos.
     </p>
@@ -1922,38 +1930,36 @@
       </div>
     </div>
 
-    <button class="solid-btn" style="background:#f97316;color:#fff;width:100%;padding:13px;font-size:14px;margin-bottom:8px;" id="btnDownloadPeninsula" onclick="downloadIberianPeninsulaOneClick()">
-      ⬇️ Descarga COMPLETA España + Portugal en carpeta (Z5–13 + Zona/Ruta Z14–16)
-    </button>
-
-    <label class="field-label" style="margin-top:6px;">O descarga de alta resolución por zona (Zoom 10–16) en TrailSync/mapas/:</label>
-    <div style="display:flex;gap:6px;margin-bottom:10px;">
-      <select id="regionSelect" style="flex:1;background:#161b26;color:#fff;border:1px solid #475569;border-radius:10px;padding:9px;font-size:13px;">
-        <option value="current">📍 Zona visible en pantalla / Ruta activa</option>
-        <option value="cantabria">🏔️ Cantabria y Picos de Europa</option>
-        <option value="euskadi">🌲 País Vasco y Navarra</option>
-        <option value="asturias">⛰️ Asturias y León</option>
-        <option value="pirineos">🗻 Pirineos (Aragón / Cataluña)</option>
-        <option value="centro">🧭 Sistema Central (Madrid / Gredos)</option>
-        <option value="sur">☀️ Andalucía y Sierra Nevada</option>
-        <option value="portugal">🇵🇹 Portugal Norte y Centro</option>
-      </select>
-      <button id="btnDownloadRegion" class="solid-btn" style="flex:0 0 auto;background:#0284c7;color:#fff;padding:0 14px;" onclick="downloadSelectedRegion()">Bajar zona</button>
-    </div>
-    <button type="button" id="btnDownloadLocalZ16" class="solid-btn" style="background:#0f766e;color:#fff;width:100%;padding:10px 12px;font-size:12.5px;margin-bottom:8px;" onclick="downloadLocalHighDetailZ16()">
-      ⚡ Bajar Z15–Z16 solo de mi zona actual (~15 km · rápido)
-    </button>
-
     <div style="background:#0f172a;border:1px solid #334155;border-radius:12px;padding:10px 12px;margin-bottom:10px;">
-      <div style="display:flex;align-items:center;justify-content:space-between;gap:8px;margin-bottom:6px;">
-        <span style="font-size:12px;font-weight:800;color:#f8fafc;">📦 Paquetes regionales instalados (.tsmap):</span>
-        <label style="background:#0284c7;color:#fff;padding:5px 9px;border-radius:8px;font-size:11px;font-weight:800;cursor:pointer;">
-          📥 Importar .tsmap
-          <input type="file" accept=".tsmap,application/octet-stream" style="display:none;" onchange="importTsmapPackageFile(event)" />
-        </label>
+      <div style="font-size:12px;font-weight:800;color:#f8fafc;margin-bottom:4px;">🗺️ Descarga de mapas de España (~1,5–2 GB / vectoriales)</div>
+      <div style="font-size:11px;color:#94a3b8;line-height:1.35;margin-bottom:8px;">
+        Elige uno de los tres paquetes de España para descargar al dispositivo y abrir sin conexión:
       </div>
-      <div id="tsmapPackagesList" style="font-size:11.5px;color:#94a3b8;max-height:155px;overflow-y:auto;">
-        Sin paquetes .tsmap aún. Descarga una región o importa un archivo .tsmap.
+
+      <button type="button" id="btnDlMapSpainPmtiles" class="solid-btn" style="background:#0284c7;color:#fff;width:100%;padding:10px 12px;font-size:12.5px;margin-bottom:6px;text-align:left;" onclick="downloadSpainMapAsset('spain_pmtiles')">
+        📦 España completa (.pmtiles · ~1,5–2 GB)
+      </button>
+
+      <button type="button" id="btnDlMapSpainRoads" class="solid-btn" style="background:#0f766e;color:#fff;width:100%;padding:10px 12px;font-size:12.5px;margin-bottom:6px;text-align:left;" onclick="downloadSpainMapAsset('spain_roads_pmtiles')">
+        🛣️ Carreteras y pistas de España (.pmtiles · ~593 MB)
+      </button>
+
+      <button type="button" id="btnDlMapSpainOsmPbf" class="solid-btn" style="background:#7c3aed;color:#fff;width:100%;padding:10px 12px;font-size:12.5px;margin-bottom:8px;text-align:left;" onclick="downloadSpainMapAsset('spain_osm_pbf')">
+        🗺️ España OpenStreetMap (.osm.pbf · ~1,4 GB)
+      </button>
+
+      <div style="border-top:1px solid #263042;padding-top:8px;margin-top:4px;">
+        <label class="solid-btn" style="display:flex;align-items:center;justify-content:center;gap:7px;background:#16a34a;color:#fff;width:100%;padding:10px 12px;font-size:12.5px;cursor:pointer;margin-bottom:6px;">
+          📂 Detectar / abrir mapa descargado (.pmtiles o .osm.pbf)
+          <input type="file" id="pmtilesFileInput" accept=".pmtiles,.pbf,.osm.pbf,application/octet-stream" style="display:none;" onchange="handleLocalSpainMapFileSelected(event)" />
+        </label>
+        <div id="pmtilesLoadedSummary" style="font-size:11px;color:#94a3b8;margin-bottom:6px;">
+          Ningún archivo .pmtiles vectorial cargado todavía.
+        </div>
+      </div>
+
+      <div id="spainMapsDownloadStatus" style="font-size:11.5px;color:#cbd5e1;background:#161b26;border:1px solid #263042;border-radius:8px;padding:8px;">
+        Sin descargas de mapas de España iniciadas.
       </div>
     </div>
 
@@ -2322,7 +2328,7 @@
     <h2>Ajustes de ruta y App</h2>
     <div style="background:#18141a;padding:10px 12px;border-radius:12px;margin-bottom:12px;border:1px solid #334155;display:flex;align-items:center;justify-content:space-between;gap:8px;">
       <div>
-        <div style="font-size:12px;font-weight:800;color:#f8fafc;">Versión instalada: <span id="installedVerLabel">16.0.2</span></div>
+        <div style="font-size:12px;font-weight:800;color:#f8fafc;">Versión instalada: <span id="installedVerLabel">16.0.8</span></div>
         <div style="font-size:11px;color:#94a3b8;" id="webVerStatusLabel">Comprobando actualizaciones en la web...</div>
       </div>
       <button class="solid-btn" style="flex:0 0 auto;background:#16a34a;color:#fff;padding:8px 12px;font-size:12px;" onclick="manualCheckForUpdates()">🔄 Buscar / Actualizar</button>
@@ -2403,7 +2409,7 @@
     } catch (e) {}
   });
 
-  const APP_VERSION = '16.0.2';
+  const APP_VERSION = '16.0.8';
   let swWaitingWorker = null;
   let remoteVersionFound = null;
 
@@ -3349,6 +3355,558 @@
     return `https://api.mapbox.com/styles/v1/${stylePath}/tiles/256/{z}/{x}/{y}@2x?access_token=${encodeURIComponent(getMapboxAccessToken())}`;
   }
 
+
+  const onlinePersistedTileKeys = new Set();
+
+  function resolveOnlineLayerFolderKey(modeObj, tileUrl) {
+    if (modeObj && modeObj.folderKey) return modeObj.folderKey;
+    if (modeObj && modeObj.key) {
+      if (modeObj.key === 'mapbox') return 'mapbox_' + getActiveMapboxStyleObj().id;
+      if (modeObj.key === 'osm') return 'osm_base';
+      if (modeObj.key !== 'offline') return modeObj.key;
+    }
+    if (typeof detectOfflineLayerFolderFromUrl === 'function') {
+      return detectOfflineLayerFolderFromUrl(tileUrl || '');
+    }
+    return 'opentopo';
+  }
+
+  async function persistLoadedOnlineTileToStorage(tileImg, coords, modeObj, tileUrl) {
+    try {
+      if (!tileImg || !coords || typeof writeTileBlobToDeviceFolder !== 'function') return;
+      const folderKey = resolveOnlineLayerFolderKey(modeObj, tileUrl);
+      if (!folderKey) return;
+      const dedupeKey = `${folderKey}/${coords.z}/${coords.x}/${coords.y}`;
+      if (onlinePersistedTileKeys.has(dedupeKey)) return;
+      if (onlinePersistedTileKeys.size >= 6000) {
+        const firstKey = onlinePersistedTileKeys.values().next().value;
+        onlinePersistedTileKeys.delete(firstKey);
+      }
+      onlinePersistedTileKeys.add(dedupeKey);
+
+      let rawBlob = null;
+      if (typeof OffscreenCanvas !== 'undefined' && tileImg.naturalWidth > 0 && tileImg.naturalHeight > 0) {
+        try {
+          const oc = new OffscreenCanvas(256, 256);
+          const ctx = oc.getContext('2d');
+          ctx.drawImage(tileImg, 0, 0, 256, 256);
+          rawBlob = await oc.convertToBlob({ type: 'image/png' });
+        } catch (eCanvas) {
+          rawBlob = null;
+        }
+      }
+      if (!rawBlob && tileImg.currentSrc) {
+        try {
+          const resp = await fetch(tileImg.currentSrc);
+          if (resp && resp.ok) rawBlob = await resp.blob();
+        } catch (eFetch) {
+          rawBlob = null;
+        }
+      }
+      if (!rawBlob || rawBlob.size < 120) return;
+
+      const finalBlob = (typeof compressOfflineTileBlob === 'function')
+        ? await compressOfflineTileBlob(rawBlob)
+        : rawBlob;
+      await writeTileBlobToDeviceFolder(folderKey, coords.z, coords.x, coords.y, finalBlob);
+    } catch (e) {}
+  }
+
+
+  const SPAIN_MAP_CATALOG = {
+    spain_pmtiles: {
+      id: 'spain_pmtiles',
+      title: 'España completa (.pmtiles · ~1,5–2 GB)',
+      filename: 'spain-osm.pmtiles',
+      note: 'Si el servidor bloquea la descarga directa o exige seleccionar un extracto concreto, abre el catálogo de Protomaps / Geofabrik y guarda el .pmtiles en tu carpeta TrailSync.'
+    },
+    spain_roads_pmtiles: {
+      id: 'spain_roads_pmtiles',
+      title: 'Carreteras y pistas de España (.pmtiles · ~593 MB)',
+      filename: 'hotosm_esp_roads.pmtiles',
+      url: 'https://data.humdata.org/dataset/hotosm_esp_roads',
+      note: 'Descarga el archivo .pmtiles de carreteras y pistas de España desde HDX y guárdalo en la carpeta del dispositivo para uso offline.'
+    },
+    spain_osm_pbf: {
+      id: 'spain_osm_pbf',
+      title: 'España OpenStreetMap (.osm.pbf · ~1,4 GB)',
+      filename: 'spain-latest.osm.pbf',
+      url: 'https://download.geofabrik.de/europe/spain-latest.osm.pbf',
+      note: 'Descarga directa de Geofabrik (spain-latest.osm.pbf, ~1,4 GB) para guardar en tu dispositivo y abrir sin conexión.'
+    }
+  };
+
+  async function downloadSpainMapAsset(mapId) {
+    const item = SPAIN_MAP_CATALOG[mapId];
+    const statusEl = document.getElementById('spainMapsDownloadStatus');
+    if (!item) return;
+    if (statusEl) {
+      statusEl.innerHTML = `⏳ Preparando descarga: <b>${item.title}</b> (${item.filename})...`;
+    }
+    try {
+      if (item.url) {
+        const a = document.createElement('a');
+        a.href = item.url;
+        a.target = '_blank';
+        a.rel = 'noopener noreferrer';
+        a.download = item.filename;
+        document.body.appendChild(a);
+        a.click();
+        a.remove();
+        if (statusEl) {
+          statusEl.innerHTML = `✅ Abierta la descarga de <b>${item.title}</b> (<code>${item.filename}</code>). ${item.note}`;
+        }
+        if (typeof showToast === 'function') showToast(`⬇️ Descargando ${item.filename}`);
+      } else {
+        const fallbackPortal = 'https://download.geofabrik.de/europe/spain.html';
+        window.open(fallbackPortal, '_blank', 'noopener,noreferrer');
+        if (statusEl) {
+          statusEl.innerHTML = `ℹ️ Para <b>${item.title}</b>, se ha abierto la página oficial de extractos de España (<code>${fallbackPortal}</code>). ${item.note}`;
+        }
+        if (typeof showToast === 'function') showToast('ℹ️ Abierta página de extractos de España');
+      }
+    } catch (err) {
+      if (statusEl) {
+        statusEl.innerHTML = `⚠️ No se pudo lanzar la descarga automática de <b>${item.title}</b>. ${item.note}`;
+      }
+    }
+  }
+
+
+  // =========================================================================
+  // MOTOR VECTORIAL OFFLINE (MAPLIBRE GL + PMTILES) PARA ARCHIVOS LOCALES ~2 GB
+  // =========================================================================
+  let activePmtilesArchive = null;
+  let activePmtilesMeta = null;
+  let activePmtilesProtocolRegistered = false;
+  let activeVectorMapLibreLayer = null;
+
+  function buildTrailSyncVectorMapLibreStyle(pmtilesUrl, vectorLayersMeta) {
+    const layers = [
+      {
+        id: 'ts-bg',
+        type: 'background',
+        paint: { 'background-color': '#ebe7dd' }
+      }
+    ];
+    const ids = Array.isArray(vectorLayersMeta)
+      ? vectorLayersMeta.map(l => l.id || l).filter(Boolean)
+      : [];
+    const hasGeneric = ids.length > 0;
+    const waterLayer = ids.find(id => /water|agua/i.test(id));
+    const landuseLayer = ids.find(id => /landuse|landcover|natural|park|earth/i.test(id));
+    const roadLayer = ids.find(id => /road|transport|highway|street|path|track/i.test(id));
+    const buildingLayer = ids.find(id => /building|edific/i.test(id));
+    const placeLayer = ids.find(id => /place|poi|label|admin|boundary/i.test(id));
+
+    if (landuseLayer) {
+      layers.push({
+        id: 'ts-landuse',
+        type: 'fill',
+        source: 'tsvec',
+        'source-layer': landuseLayer,
+        paint: { 'fill-color': '#dce6cf', 'fill-opacity': 0.55 }
+      });
+    }
+    if (waterLayer) {
+      layers.push({
+        id: 'ts-water',
+        type: 'fill',
+        source: 'tsvec',
+        'source-layer': waterLayer,
+        paint: { 'fill-color': '#93c5fd', 'fill-opacity': 0.85 }
+      });
+    }
+    if (buildingLayer) {
+      layers.push({
+        id: 'ts-buildings',
+        type: 'fill',
+        source: 'tsvec',
+        'source-layer': buildingLayer,
+        minzoom: 13,
+        paint: { 'fill-color': '#cbd5e1', 'fill-opacity': 0.7 }
+      });
+    }
+    if (roadLayer) {
+      // Casing oscuro para contraste off-road en pistas y carreteras
+      layers.push({
+        id: 'ts-roads-casing',
+        type: 'line',
+        source: 'tsvec',
+        'source-layer': roadLayer,
+        layout: { 'line-cap': 'round', 'line-join': 'round' },
+        paint: {
+          'line-color': '#475569',
+          'line-width': ['interpolate', ['linear'], ['zoom'], 8, 1.2, 13, 3.2, 16, 6.2, 19, 10]
+        }
+      });
+      // Núcleo claro / naranja suave en pistas y vías
+      layers.push({
+        id: 'ts-roads-core',
+        type: 'line',
+        source: 'tsvec',
+        'source-layer': roadLayer,
+        layout: { 'line-cap': 'round', 'line-join': 'round' },
+        paint: {
+          'line-color': [
+            'case',
+            ['in', ['get', 'highway'], ['literal', ['track', 'path', 'bridleway', 'footway', 'cycleway']]],
+            '#fed7aa',
+            '#ffffff'
+          ],
+          'line-width': ['interpolate', ['linear'], ['zoom'], 8, 0.6, 13, 2.0, 16, 4.4, 19, 7.5]
+        }
+      });
+    } else if (hasGeneric) {
+      // Fallback genérico para cualquier esquema de capas vectoriales (Protomaps, HOTOSM, Geofabrik, etc.)
+      ids.forEach((srcLayer, idx) => {
+        layers.push({
+          id: `ts-vec-line-${idx}`,
+          type: 'line',
+          source: 'tsvec',
+          'source-layer': srcLayer,
+          layout: { 'line-cap': 'round', 'line-join': 'round' },
+          paint: {
+            'line-color': idx % 2 === 0 ? '#334155' : '#ea580c',
+            'line-width': ['interpolate', ['linear'], ['zoom'], 8, 0.8, 14, 2.2, 18, 4.5]
+          }
+        });
+      });
+    }
+
+    if (placeLayer) {
+      layers.push({
+        id: 'ts-places',
+        type: 'circle',
+        source: 'tsvec',
+        'source-layer': placeLayer,
+        paint: {
+          'circle-radius': 3.5,
+          'circle-color': '#f97316',
+          'circle-stroke-width': 1,
+          'circle-stroke-color': '#ffffff'
+        }
+      });
+    }
+
+    return {
+      version: 8,
+      sources: {
+        tsvec: {
+          type: 'vector',
+          url: pmtilesUrl
+        }
+      },
+      layers
+    };
+  }
+
+  function ensurePmtilesProtocolReady() {
+    if (activePmtilesProtocolRegistered) return true;
+    if (typeof window.pmtiles === 'undefined' || typeof window.maplibregl === 'undefined') {
+      return false;
+    }
+    const protocol = new window.pmtiles.Protocol();
+    window.maplibregl.addProtocol('pmtiles', protocol.tile);
+    activePmtilesProtocolRegistered = true;
+    return true;
+  }
+
+  function removeActiveVectorMapLibreLayer() {
+    if (activeVectorMapLibreLayer && typeof map !== 'undefined' && map) {
+      try { map.removeLayer(activeVectorMapLibreLayer); } catch (e) {}
+    }
+    activeVectorMapLibreLayer = null;
+  }
+
+  async function buildVectorPmtilesLeafletLayer() {
+    if (!activePmtilesArchive || !activePmtilesMeta) return null;
+    if (!ensurePmtilesProtocolReady() || typeof L.maplibreGL !== 'function') {
+      return null;
+    }
+    const pmtilesVirtualUrl = `pmtiles://${activePmtilesMeta.virtualKey}`;
+    const styleObj = buildTrailSyncVectorMapLibreStyle(pmtilesVirtualUrl, activePmtilesMeta.vectorLayers);
+    const glLayer = L.maplibreGL({
+      style: styleObj,
+      interactive: false,
+      pane: 'tilePane'
+    });
+    activeVectorMapLibreLayer = glLayer;
+    return glLayer;
+  }
+
+  async function mountPmtilesFileObject(file, opts = {}) {
+    const { autoSelectLayer = true, silent = false } = opts;
+    const summaryEl = document.getElementById('pmtilesLoadedSummary');
+    if (!file) return false;
+    if (typeof window.pmtiles === 'undefined' || typeof window.maplibregl === 'undefined' || typeof L.maplibreGL !== 'function') {
+      if (!silent && summaryEl) {
+        summaryEl.innerHTML = '⚠️ El motor vectorial (MapLibre/PMTiles) no pudo cargarse sin conexión inicial. Abre la app una vez con red para cachearlo.';
+      }
+      if (!silent && typeof showToast === 'function') showToast('⚠️ Motor vectorial no cacheado aún en el navegador');
+      return false;
+    }
+    try {
+      ensurePmtilesProtocolReady();
+      const fileSource = new window.pmtiles.FileAPISource(file);
+      const archive = new window.pmtiles.PMTiles(fileSource);
+      const header = await archive.getHeader();
+      const metadata = await archive.getMetadata().catch(() => ({}));
+      const virtualKey = `local-pmtiles-${Date.now()}-${file.name}`;
+
+      const customProtocol = new window.pmtiles.Protocol();
+      customProtocol.add(archive);
+      window.maplibregl.removeProtocol('pmtiles');
+      window.maplibregl.addProtocol('pmtiles', customProtocol.tile);
+      activePmtilesProtocolRegistered = true;
+
+      const sizeMB = (file.size / (1024 * 1024)).toFixed(1);
+      const matchedLayerKey = classifySpainOfflineFilename(file.name) || 'offline_spain_pmtiles';
+
+      activePmtilesArchive = archive;
+      activePmtilesMeta = {
+        name: file.name,
+        sizeMB,
+        matchedLayerKey,
+        minZoom: header.minZoom ?? 0,
+        maxZoom: header.maxZoom ?? 16,
+        centerLon: header.centerLon,
+        centerLat: header.centerLat,
+        centerZoom: header.centerZoom,
+        bounds: [header.minLat, header.minLon, header.maxLat, header.maxLon],
+        vectorLayers: metadata && Array.isArray(metadata.vector_layers) ? metadata.vector_layers : [],
+        virtualKey
+      };
+
+      registerSpainOfflineMapDetected(matchedLayerKey, {
+        name: file.name,
+        sizeMB,
+        source: 'local'
+      });
+
+      if (summaryEl) {
+        summaryEl.innerHTML = `✅ Vectorial detectado y listo: <b>${activePmtilesMeta.name}</b> (${activePmtilesMeta.sizeMB} MB · Z${activePmtilesMeta.minZoom}–Z${activePmtilesMeta.maxZoom})`;
+      }
+      if (!silent && typeof showToast === 'function') {
+        showToast(`🧭 Mapa vectorial detectado (${activePmtilesMeta.sizeMB} MB)`);
+      }
+
+      if (autoSelectLayer) {
+        await selectMapLayer(matchedLayerKey);
+        if (typeof map !== 'undefined' && map && Number.isFinite(header.centerLat) && Number.isFinite(header.centerLon)) {
+          const cur = map.getCenter();
+          const inBounds = cur.lat >= header.minLat && cur.lat <= header.maxLat && cur.lng >= header.minLon && cur.lng <= header.maxLon;
+          if (!inBounds && (header.centerLat !== 0 || header.centerLon !== 0)) {
+            map.setView([header.centerLat, header.centerLon], Math.max(11, Math.min(15, header.centerZoom || 12)));
+          }
+        }
+        if (typeof closeModal === 'function') closeModal('offlineModal');
+      }
+      return true;
+    } catch (err) {
+      if (!silent && summaryEl) {
+        summaryEl.innerHTML = `❌ Error leyendo el archivo .pmtiles: ${err && err.message ? err.message : 'archivo no válido'}`;
+      }
+      if (!silent && typeof showToast === 'function') showToast('❌ No se pudo abrir el archivo .pmtiles');
+      return false;
+    }
+  }
+
+  async function loadLocalPmtilesFile(event) {
+    const file = event && event.target && event.target.files && event.target.files[0];
+    if (!file) return;
+    await mountPmtilesFileObject(file, { autoSelectLayer: true, silent: false });
+  }
+
+
+  const SPAIN_OFFLINE_LAYER_KEYS = [
+    'offline_spain_pmtiles',
+    'offline_spain_roads',
+    'offline_spain_osm_pbf'
+  ];
+
+  let detectedSpainOfflineMapInfo = {};
+  try {
+    detectedSpainOfflineMapInfo = JSON.parse(localStorage.getItem('trailsync_detected_spain_maps') || '{}') || {};
+  } catch (e) {
+    detectedSpainOfflineMapInfo = {};
+  }
+
+  function saveDetectedSpainOfflineMapInfo() {
+    try {
+      localStorage.setItem('trailsync_detected_spain_maps', JSON.stringify(detectedSpainOfflineMapInfo));
+    } catch (e) {}
+  }
+
+  function classifySpainOfflineFilename(fileName) {
+    const low = (fileName || '').toLowerCase();
+    if (!low) return null;
+    if (low.endsWith('.osm.pbf') || low.endsWith('.pbf')) {
+      return 'offline_spain_osm_pbf';
+    }
+    if (low.endsWith('.pmtiles')) {
+      if (low.includes('road') || low.includes('hotosm') || low.includes('pista') || low.includes('carretera')) {
+        return 'offline_spain_roads';
+      }
+      return 'offline_spain_pmtiles';
+    }
+    return null;
+  }
+
+  function registerSpainOfflineMapDetected(layerKey, infoObj) {
+    if (!layerKey) return;
+    detectedSpainOfflineMapInfo[layerKey] = {
+      name: infoObj.name || '',
+      sizeMB: infoObj.sizeMB || '',
+      source: infoObj.source || 'local',
+      ts: Date.now()
+    };
+    saveDetectedSpainOfflineMapInfo();
+  }
+
+  async function scanSpainOfflineMapsOnDevice() {
+    if (activePmtilesMeta && activePmtilesMeta.name) {
+      const k = classifySpainOfflineFilename(activePmtilesMeta.name) || 'offline_spain_pmtiles';
+      registerSpainOfflineMapDetected(k, {
+        name: activePmtilesMeta.name,
+        sizeMB: activePmtilesMeta.sizeMB,
+        source: 'memory'
+      });
+    }
+
+    const root = await ensureTrailSyncFolderReady(false);
+    if (root) {
+      const dirsToCheck = [root];
+      for (const subName of ['mapas', 'paquetes', 'rutas']) {
+        try {
+          const subDir = await root.getDirectoryHandle(subName, { create: false });
+          if (subDir) dirsToCheck.push(subDir);
+        } catch (e) {}
+      }
+      for (const dirHandle of dirsToCheck) {
+        try {
+          for await (const [entryName, entryHandle] of dirHandle.entries()) {
+            if (entryHandle.kind === 'file') {
+              const matchedKey = classifySpainOfflineFilename(entryName);
+              if (matchedKey) {
+                let sizeMB = '';
+                try {
+                  const f = await entryHandle.getFile();
+                  if (f && f.size > 0) sizeMB = (f.size / (1024 * 1024)).toFixed(1);
+                  if ((matchedKey === 'offline_spain_pmtiles' || matchedKey === 'offline_spain_roads') && !activePmtilesArchive && f) {
+                    await mountPmtilesFileObject(f, { autoSelectLayer: false, silent: true });
+                  }
+                } catch (eFile) {}
+                registerSpainOfflineMapDetected(matchedKey, {
+                  name: entryName,
+                  sizeMB,
+                  source: 'folder'
+                });
+              }
+            }
+          }
+        } catch (eScan) {}
+      }
+    }
+    return detectedSpainOfflineMapInfo;
+  }
+
+  function getFirstDetectedSpainOfflineLayerKey() {
+    for (const k of SPAIN_OFFLINE_LAYER_KEYS) {
+      if (detectedSpainOfflineMapInfo && detectedSpainOfflineMapInfo[k]) return k;
+    }
+    return null;
+  }
+
+
+  async function handleLocalSpainMapFileSelected(event) {
+    const file = event && event.target && event.target.files && event.target.files[0];
+    if (!file) return;
+    const low = (file.name || '').toLowerCase();
+    if (low.endsWith('.osm.pbf') || low.endsWith('.pbf')) {
+      const sizeMB = (file.size / (1024 * 1024)).toFixed(1);
+      registerSpainOfflineMapDetected('offline_spain_osm_pbf', {
+        name: file.name,
+        sizeMB,
+        source: 'local'
+      });
+      const summaryEl = document.getElementById('pmtilesLoadedSummary');
+      if (summaryEl) {
+        summaryEl.innerHTML = `✅ Detectado: <b>${file.name}</b> (${sizeMB} MB). Marcado con check en el selector de capas.`;
+      }
+      renderLayersMenu();
+      await selectMapLayer('offline_spain_osm_pbf');
+      if (typeof closeModal === 'function') closeModal('offlineModal');
+      return;
+    }
+    await mountPmtilesFileObject(file, { autoSelectLayer: true, silent: false });
+  }
+
+
+  let consecutiveMapLoadFailures = 0;
+  let lastAutoOfflineSwitchTs = 0;
+  let switchedToOfflineByApp = false;
+  let onlineProbeTimerId = null;
+
+  function isCurrentLayerOnline() {
+    const cur = getActiveLayerObj();
+    return Boolean(cur && cur.group === 'online' && !cur.cacheOnly);
+  }
+
+  function startOnlineCoverageProbeLoop() {
+    if (onlineProbeTimerId) return;
+    onlineProbeTimerId = setInterval(async () => {
+      if (!switchedToOfflineByApp) return;
+      if (!navigator.onLine) return;
+      const reachable = await checkRealNetworkReachable();
+      if (reachable) {
+        consecutiveMapLoadFailures = 0;
+        switchedToOfflineByApp = false;
+        await handleConnectionRestoredAutoOnline();
+      }
+    }, 10000);
+  }
+
+  async function checkRealNetworkReachable() {
+    if (!navigator.onLine) return false;
+    try {
+      const controller = typeof AbortController !== 'undefined' ? new AbortController() : null;
+      const timer = controller ? setTimeout(() => controller.abort(), 3200) : null;
+      // Fetch a tiny live tile/manifest probe with no-store so stale caches never fake connectivity
+      const probeUrl = `https://a.tile.openstreetmap.org/12/2010/1512.png?_probe=${Date.now()}`;
+      const resp = await fetch(probeUrl, {
+        cache: 'no-store',
+        mode: 'cors',
+        signal: controller ? controller.signal : undefined
+      });
+      if (timer) clearTimeout(timer);
+      return Boolean(resp && resp.ok);
+    } catch (e) {
+      return false;
+    }
+  }
+
+  function noteOnlineTileLoadSuccess() {
+    consecutiveMapLoadFailures = 0;
+    if (switchedToOfflineByApp && isCurrentLayerOnline()) {
+      switchedToOfflineByApp = false;
+    }
+  }
+
+  async function triggerAutoOfflineFromMapLoadFailure() {
+    if (!isCurrentLayerOnline()) return;
+    consecutiveMapLoadFailures += 1;
+    const now = Date.now();
+    // Switch automatically after 2 failed tile loads (or immediately when navigator.onLine is false), with 8s cooldown
+    if ((!navigator.onLine || consecutiveMapLoadFailures >= 2) && (now - lastAutoOfflineSwitchTs > 8000)) {
+      lastAutoOfflineSwitchTs = now;
+      consecutiveMapLoadFailures = 0;
+      switchedToOfflineByApp = true;
+      await handleConnectionLostAutoOffline();
+      startOnlineCoverageProbeLoop();
+    }
+  }
+
   const LAYER_MODES = [
     {
       key: 'mapbox',
@@ -3422,14 +3980,45 @@
       maxZoom: 20
     },
     {
-      key: 'offline',
+      key: 'offline_spain_pmtiles',
       group: 'offline',
-      title: 'Mapa Offline (Carpeta TrailSync)',
-      badge: 'OFFLINE',
-      desc: 'Sin conexión · Lee los mapas guardados en la carpeta TrailSync del dispositivo',
+      title: 'España completa (.pmtiles · ~1,5–2 GB)',
+      badge: 'VECTOR',
+      desc: 'Sin conexión · Cartografía vectorial completa de España (MapLibre + PMTiles)',
       url: PISTAS_TOPO_TILE_URL,
       fallbackUrl: OSM_BASE_TILE_URL,
       cacheOnly: true,
+      vectorPmtiles: true,
+      spainMapId: 'spain_pmtiles',
+      pistaStyle: false,
+      maxNativeZoom: 16,
+      maxZoom: 20
+    },
+    {
+      key: 'offline_spain_roads',
+      group: 'offline',
+      title: 'Carreteras y pistas de España (.pmtiles · ~593 MB)',
+      badge: 'PISTAS',
+      desc: 'Sin conexión · Red viaria, caminos y pistas forestales de España (.pmtiles)',
+      url: PISTAS_TOPO_TILE_URL,
+      fallbackUrl: OSM_BASE_TILE_URL,
+      cacheOnly: true,
+      vectorPmtiles: true,
+      spainMapId: 'spain_roads_pmtiles',
+      pistaStyle: false,
+      maxNativeZoom: 16,
+      maxZoom: 20
+    },
+    {
+      key: 'offline_spain_osm_pbf',
+      group: 'offline',
+      title: 'España OpenStreetMap (.osm.pbf · ~1,4 GB)',
+      badge: 'OSM PBF',
+      desc: 'Sin conexión · Extracto Geofabrik de España (spain-latest.osm.pbf)',
+      url: PISTAS_TOPO_TILE_URL,
+      fallbackUrl: OSM_BASE_TILE_URL,
+      cacheOnly: true,
+      spainMapId: 'spain_osm_pbf',
       pistaStyle: false,
       maxNativeZoom: 17,
       maxZoom: 20
@@ -4768,7 +5357,9 @@ function keepOriginalRouteAndNavigate() {
   function getActiveLayerObj() {
     if (selectedLayerKey === 'satelite_ign') selectedLayerKey = 'satelite';
     if (selectedLayerKey === 'auto' || selectedLayerKey === 'outdoors' || selectedLayerKey === 'opentopo') selectedLayerKey = 'opentopo';
-    if (selectedLayerKey === 'offline_pista') selectedLayerKey = 'offline';
+    if (selectedLayerKey === 'offline_pista' || selectedLayerKey === 'offline' || selectedLayerKey === 'vector_pmtiles') {
+      selectedLayerKey = 'offline_spain_pmtiles';
+    }
     return LAYER_MODES.find(l => l.key === selectedLayerKey) || LAYER_MODES[0];
   }
 
@@ -4776,23 +5367,39 @@ function keepOriginalRouteAndNavigate() {
     const container = document.getElementById('layersListContainer');
     const onlineLayers = LAYER_MODES.filter(l => l.group === 'online');
     const offlineLayers = LAYER_MODES.filter(l => l.group === 'offline');
-    const detectedNames = detectedOfflineDownloadedFolders.map(k => OFFLINE_FOLDER_LABELS[k] || k);
-    const detectedSummary = detectedNames.length
-      ? `Detectados en carpeta: ${detectedNames.join(', ')}`
-      : 'Ningún mapa descargado detectado aún en TrailSync/mapas/';
 
     const renderGroup = (headerTitle, items) => {
       const rows = items.map(layer => {
         const isSelected = layer.key === selectedLayerKey;
         const badgeHtml = layer.badge ? `<span class="layer-badge-tag">${layer.badge}</span>` : '';
-        const descText = layer.key === 'offline'
-          ? `${layer.desc} · <strong style="color:${detectedNames.length ? '#4ade80' : '#fbbf24'};">${detectedSummary}</strong>`
-          : layer.desc;
+        const isOfflineGroup = layer.group === 'offline';
+        const detInfo = isOfflineGroup ? detectedSpainOfflineMapInfo[layer.key] : null;
+        const isDetected = Boolean(detInfo);
+
+        let descText = layer.desc;
+        if (isOfflineGroup) {
+          if (isDetected) {
+            const fileLabel = detInfo.name ? ` (${detInfo.name}${detInfo.sizeMB ? ' · ' + detInfo.sizeMB + ' MB' : ''})` : '';
+            descText = `${layer.desc} · <strong style="color:#4ade80;">Descargado y detectado${fileLabel}</strong>`;
+          } else {
+            descText = `${layer.desc} · <span style="color:#94a3b8;">No detectado aún en el dispositivo</span>`;
+          }
+        }
+
+        // Left check box for detected offline maps, empty square for non-downloaded offline maps, radio for online maps
+        const leftControlHtml = isOfflineGroup
+          ? `<div style="width:22px;height:22px;min-width:22px;border-radius:6px;margin-top:2px;display:flex;align-items:center;justify-content:center;font-size:14px;font-weight:900;border:2px solid ${isDetected ? '#22c55e' : '#64748b'};background:${isDetected ? 'rgba(34,197,94,0.24)' : 'transparent'};color:${isDetected ? '#4ade80' : 'transparent'};">${isDetected ? '✓' : ''}</div>`
+          : `<div class="custom-radio"><div class="custom-radio-dot"></div></div>`;
+
+        const activePillHtml = isSelected
+          ? `<span style="background:#ef5350;color:#fff;font-size:10px;font-weight:800;padding:1px 6px;border-radius:6px;">ACTIVO</span>`
+          : '';
+
         return `
-          <div class="layer-option-row ${isSelected ? 'selected' : ''}" onclick="selectMapLayer('${layer.key}')">
-            <div class="custom-radio"><div class="custom-radio-dot"></div></div>
-            <div>
-              <div class="layer-opt-title">${layer.title} ${badgeHtml}</div>
+          <div class="layer-option-row ${isSelected ? 'selected' : ''}" style="${isOfflineGroup && isDetected ? 'background:rgba(34,197,94,0.08);border:1px solid rgba(34,197,94,0.28);padding:10px 8px;' : ''}" onclick="selectMapLayer('${layer.key}')">
+            ${leftControlHtml}
+            <div style="flex:1;min-width:0;">
+              <div class="layer-opt-title">${layer.title} ${badgeHtml} ${activePillHtml}</div>
               <div class="layer-opt-desc">${descText}</div>
             </div>
           </div>
@@ -4839,6 +5446,7 @@ function keepOriginalRouteAndNavigate() {
 
   async function openLayersModal() {
     await scanDownloadedMapFolders();
+    await scanSpainOfflineMapsOnDevice();
     renderLayersMenu();
     openModal('layersModal');
   }
@@ -4874,9 +5482,44 @@ function keepOriginalRouteAndNavigate() {
       localStorage.setItem('trailsync_offline_prefer_mapbox', '0');
     }
 
+    if (SPAIN_OFFLINE_LAYER_KEYS.includes(key)) {
+      await scanSpainOfflineMapsOnDevice();
+    }
     const mode = getActiveLayerObj();
-    if (baseTileLayer) map.removeLayer(baseTileLayer);
-    baseTileLayer = buildOfflineTileLayer(mode).addTo(map);
+    if (baseTileLayer) {
+      try { map.removeLayer(baseTileLayer); } catch (e) {}
+      baseTileLayer = null;
+    }
+    removeActiveVectorMapLibreLayer();
+
+    if (mode.group === 'offline') {
+      const detInfo = detectedSpainOfflineMapInfo[mode.key];
+      if (mode.vectorPmtiles) {
+        const vecLayer = await buildVectorPmtilesLeafletLayer();
+        if (vecLayer) {
+          baseTileLayer = vecLayer.addTo(map);
+          detectedLabel = activePmtilesMeta ? `${mode.title} · ${activePmtilesMeta.name}` : mode.title;
+        } else {
+          baseTileLayer = buildOfflineTileLayer(mode).addTo(map);
+          detectedLabel = mode.title;
+          if (!silent && typeof showToast === 'function') {
+            showToast(detInfo
+              ? `📂 Selecciona el archivo ${detInfo.name || '.pmtiles'} en Mapas Offline para activarlo`
+              : `⚠️ ${mode.title} aún no está descargado en el dispositivo`);
+          }
+        }
+      } else {
+        baseTileLayer = buildOfflineTileLayer(mode).addTo(map);
+        detectedLabel = mode.title;
+        if (!silent && typeof showToast === 'function') {
+          showToast(detInfo
+            ? `✅ Seleccionado ${mode.title} (${detInfo.name})`
+            : `⚠️ ${mode.title} (.osm.pbf) aún no está descargado en el dispositivo`);
+        }
+      }
+    } else {
+      baseTileLayer = buildOfflineTileLayer(mode).addTo(map);
+    }
 
     const mapEl = document.getElementById('map');
     mapEl.classList.remove('offline-pista-mode');
@@ -5307,33 +5950,39 @@ function keepOriginalRouteAndNavigate() {
     const banner = document.getElementById('noCoverageBanner');
     const bannerText = document.getElementById('noCoverageBannerText');
     await scanDownloadedMapFolders();
-    const detectedKey = getPreferredDetectedOfflineFolder();
-    const detectedName = detectedKey ? (OFFLINE_FOLDER_LABELS[detectedKey] || detectedKey) : '';
+    await scanSpainOfflineMapsOnDevice();
+    const detectedSpainKey = getFirstDetectedSpainOfflineLayerKey();
+    const detectedSpainMode = detectedSpainKey ? LAYER_MODES.find(l => l.key === detectedSpainKey) : null;
+    const detectedName = detectedSpainMode ? detectedSpainMode.title : '';
 
     if (banner) {
       banner.style.display = 'inline-flex';
       if (bannerText) {
         bannerText.textContent = detectedName
-          ? `Zona sin cobertura · Offline (${detectedName})`
+          ? `Zona sin cobertura · ${detectedName}`
           : 'Zona sin cobertura';
       }
     }
 
-    if (selectedLayerKey !== 'offline') {
+    if (!SPAIN_OFFLINE_LAYER_KEYS.includes(selectedLayerKey)) {
       preOfflineSavedLayerKey = selectedLayerKey;
     }
 
-    if (detectedKey) {
-      await selectMapLayer('offline', { isAutoOfflineSwitch: true, silent: true });
-      showToast(`📵 Zona sin cobertura: cargando mapa descargado (${detectedName})`);
+    switchedToOfflineByApp = true;
+    startOnlineCoverageProbeLoop();
+    if (detectedSpainKey) {
+      await selectMapLayer(detectedSpainKey, { isAutoOfflineSwitch: true, silent: true });
+      showToast(`📵 Zona sin cobertura: cargando ${detectedName}`);
     } else if (map && baseTileLayer) {
       map.removeLayer(baseTileLayer);
       baseTileLayer = buildOfflineTileLayer(getActiveLayerObj()).addTo(map);
-      showToast('📵 Zona sin cobertura (sin mapa descargado en carpeta)');
+      showToast('📵 Zona sin cobertura (sin mapa offline de España detectado aún)');
     }
   }
 
   async function handleConnectionRestoredAutoOnline() {
+    consecutiveMapLoadFailures = 0;
+    switchedToOfflineByApp = false;
     const banner = document.getElementById('noCoverageBanner');
     if (banner) banner.style.display = 'none';
     flushOfflineQueue();
@@ -6189,7 +6838,7 @@ function keepOriginalRouteAndNavigate() {
       : 'N/A';
 
     const lines = [
-      `=== LOG MAPA OFFLINE TRAILSYNC v16.0.2 ===`,
+      `=== LOG MAPA OFFLINE TRAILSYNC v16.0.8 ===`,
       `Fecha: ${new Date().toLocaleString('es-ES')}`,
       `Online: ${navigator.onLine ? 'SI' : 'NO'} | Capa: ${selectedLayerKey} | EstiloMB: ${activeMapboxStyleId}`,
       `Carpetas detectadas: ${detectedOfflineDownloadedFolders.join(', ') || 'ninguna'}`,
@@ -6654,57 +7303,38 @@ function keepOriginalRouteAndNavigate() {
             clearLoadTimer();
             if (!navigator.onLine) {
               serveOfflineFromFolderOrFallback();
+              triggerAutoOfflineFromMapLoadFailure();
               return;
             }
-            // Retry the SAME exact layer once (never mix IGN/Mapbox/OSM styles on the same screen)
+            // Fast single retry on the same layer before switching to offline so dead zones don't stall
             if (retries < 1) {
               retries++;
-              loadTimer = setTimeout(handleNetFail, 6500);
+              loadTimer = setTimeout(handleNetFail, 3200);
               tile.src = url + (url.includes('?') ? '&' : '?') + '_r=' + retries;
             } else {
-              done(null, tile);
+              serveOfflineFromFolderOrFallback();
+              triggerAutoOfflineFromMapLoadFailure();
             }
           };
           tile.onload = () => {
             clearLoadTimer();
             done(null, tile);
+            noteOnlineTileLoadSuccess();
+            persistLoadedOnlineTileToStorage(tile, coords, modeObj, url);
           };
           tile.onerror = handleNetFail;
-          loadTimer = setTimeout(handleNetFail, 7500);
+          loadTimer = setTimeout(handleNetFail, 4200);
           tile.src = url;
         };
 
-        // Offline layer OR device without network: read exclusively from TrailSync/mapas folder
+        // Offline layer OR device without network (no Wi-Fi / no mobile data): read from TrailSync offline storage
         if (modeObj.cacheOnly || !navigator.onLine) {
           serveOfflineFromFolderOrFallback();
           return tile;
         }
 
-        // Prioritize exact local tile from TrailSync/mapas if already downloaded on device, otherwise load from network
-        const preferredFolderKey = modeObj && modeObj.folderKey
-          ? modeObj.folderKey
-          : (modeObj && modeObj.key && modeObj.key !== 'offline'
-            ? (modeObj.key === 'osm' ? 'osm_base' : modeObj.key)
-            : (isMapboxLayerActiveOrOffline() ? ('mapbox_' + getActiveMapboxStyleObj().id) : 'opentopo'));
-
-        readTileBlobFromDeviceFolder(preferredFolderKey, coords.z, coords.x, coords.y).then(localBlob => {
-          if (localBlob && localBlob.size > 0) {
-            const objUrl = URL.createObjectURL(localBlob);
-            tile.onload = () => {
-              URL.revokeObjectURL(objUrl);
-              done(null, tile);
-            };
-            tile.onerror = () => {
-              URL.revokeObjectURL(objUrl);
-              loadFromNetwork();
-            };
-            tile.src = objUrl;
-          } else {
-            loadFromNetwork();
-          }
-        }).catch(() => {
-          loadFromNetwork();
-        });
+        // Online layer with active connection: always download fresh high-resolution tiles from Internet
+        loadFromNetwork();
         return tile;
       }
     });
@@ -6813,12 +7443,12 @@ function keepOriginalRouteAndNavigate() {
     recordedLine = L.polyline([], { color: '#16a34a', weight: 6 }).addTo(map);
     selectDisplayStyle(activeDisplayStyleKey, true);
     checkIncomingExternalGpx();
-    scanDownloadedMapFolders().then(() => {
+    Promise.all([scanDownloadedMapFolders(), scanSpainOfflineMapsOnDevice()]).then(() => {
       if (!navigator.onLine) {
         lastKnownOnlineState = false;
         handleConnectionLostAutoOffline();
-      } else if (selectedLayerKey === 'offline') {
-        selectMapLayer('offline', { isAutoOfflineSwitch: true, silent: true });
+      } else if (SPAIN_OFFLINE_LAYER_KEYS.includes(selectedLayerKey)) {
+        selectMapLayer(selectedLayerKey, { isAutoOfflineSwitch: true, silent: true });
       }
     });
     backtrackLine = L.polyline([], { color: '#4f46e5', weight: 4, dashArray: '5, 6' }).addTo(map);
@@ -7667,7 +8297,7 @@ function keepOriginalRouteAndNavigate() {
     }).join('\n');
 
     return `<?xml version="1.0" encoding="UTF-8"?>
-<gpx version="1.1" creator="TrailSync v16.0.2" xmlns="http://www.topografix.com/GPX/1/1">
+<gpx version="1.1" creator="TrailSync v16.0.8" xmlns="http://www.topografix.com/GPX/1/1">
   <metadata><name>${escapeXml(titleText)}</name>${descTag}</metadata>
   <trk><name>${escapeXml(titleText)}</name>${descTag}<trkseg>
 ${trkpts}

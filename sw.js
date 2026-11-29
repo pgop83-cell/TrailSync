@@ -1,4 +1,4 @@
-const APP_CACHE = 'trailsync-app-shell-v16-0-2';
+const APP_CACHE = 'trailsync-app-shell-v16-0-8';
 const APP_ASSETS = [
   './',
   './index.html',
@@ -74,7 +74,7 @@ self.addEventListener('fetch', event => {
   event.respondWith(
     caches.match(event.request).then(cached => {
       return cached || fetch(event.request).then(resp => {
-        if (resp && resp.ok && (url.includes('leaflet') || url.includes('mqtt'))) {
+        if (resp && resp.ok && (url.includes('leaflet') || url.includes('mqtt') || url.includes('maplibre') || url.includes('pmtiles'))) {
           const clone = resp.clone();
           caches.open(APP_CACHE).then(c => c.put(event.request, clone));
         }
