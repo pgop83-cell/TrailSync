@@ -10,7 +10,7 @@
   <link rel="manifest" href="manifest.json" />
   <link rel="icon" type="image/png" sizes="192x192" href="icon-192.png" />
   <link rel="apple-touch-icon" sizes="192x192" href="icon-192.png" />
-  <title>TrailSync v16.0.13 — Capas Online/Offline limpias y carpeta local TrailSync en el dispositivo</title>
+  <title>TrailSync v16.0.15 — Capas Online/Offline limpias y carpeta local TrailSync en el dispositivo</title>
 
   <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/leaflet@1.9.4/dist/leaflet.css"
         onerror="this.onerror=null;this.href='https://unpkg.com/leaflet@1.9.4/dist/leaflet.css';" />
@@ -1485,7 +1485,7 @@
       </button>
     </div>
     <div style="text-align:center;font-size:11px;color:#64748b;margin-top:8px;">
-      Versión 16.0.13 · Capas Online/Offline + Carpeta local TrailSync en dispositivo
+      Versión 16.0.15 · Capas Online/Offline + Carpeta local TrailSync en dispositivo
     </div>
   </div>
 </div>
@@ -1890,30 +1890,31 @@
 <!-- MODAL: DESCARGAR MAPAS OFFLINE EN CARPETA DEL DISPOSITIVO -->
 <div class="modal-backdrop" id="offlineModal">
   <div class="modal-card">
-    <h2>🗺️ Mapas Offline de España (v16.0.13)</h2>
+    <h2>🗺️ Mapas Offline de España (v16.0.15)</h2>
     <p style="font-size:12.5px;color:#cbd5e1;margin-bottom:12px;">
       Todos los mapas se guardan y se leen siempre automáticamente desde la misma carpeta fija: <code>TrailSync/mapas/</code>.
     </p>
 
     <div style="background:#0f172a;border:1px solid #334155;border-radius:12px;padding:12px;margin-bottom:12px;">
       <div style="font-size:12px;font-weight:800;color:#f8fafc;margin-bottom:8px;">
-        Elige uno de los tres mapas completos de España para descargar:
+        Elige uno de los dos mapas completos de España para descargar:
       </div>
-
-      <button type="button" id="btnDlMapSpainPmtiles" class="solid-btn" style="background:#0284c7;color:#fff;width:100%;padding:12px 13px;font-size:13px;margin-bottom:8px;text-align:left;" onclick="downloadSpainMapAsset('spain_pmtiles')">
-        📦 España completa (.pmtiles · ~1,5–2 GB)
-      </button>
 
       <button type="button" id="btnDlMapSpainRoads" class="solid-btn" style="background:#0f766e;color:#fff;width:100%;padding:12px 13px;font-size:13px;margin-bottom:8px;text-align:left;" onclick="downloadSpainMapAsset('spain_roads_pmtiles')">
         🛣️ Carreteras y pistas de España (.pmtiles · ~593 MB)
       </button>
 
-      <button type="button" id="btnDlMapSpainOsmPbf" class="solid-btn" style="background:#7c3aed;color:#fff;width:100%;padding:12px 13px;font-size:13px;margin-bottom:10px;text-align:left;" onclick="downloadSpainMapAsset('spain_osm_pbf')">
-        🗺️ España OpenStreetMap (.osm.pbf · ~1,4 GB)
+      <button type="button" id="btnDlMapSpainOsmPbf" class="solid-btn" style="background:#7c3aed;color:#fff;width:100%;padding:12px 13px;font-size:13px;margin-bottom:8px;text-align:left;" onclick="downloadSpainMapAsset('spain_osm_pbf')">
+        🗺️ España OpenStreetMap (.osm.pbf · ~1,4 GB · datos brutos)
+      </button>
+
+      <input type="file" id="spainLocalMapFileInput" accept=".pmtiles,.osm.pbf,.pbf,application/octet-stream" style="display:none;" onchange="handleLocalSpainMapFileSelected(event)">
+      <button type="button" class="solid-btn" style="background:#2563eb;color:#fff;width:100%;padding:11px 13px;font-size:12.5px;margin-bottom:10px;text-align:left;" onclick="document.getElementById('spainLocalMapFileInput').click()">
+        📂 Cargar mapa descargado (.pmtiles) desde Descargas / dispositivo
       </button>
 
       <div id="spainMapsDownloadStatus" style="font-size:11.5px;color:#cbd5e1;background:#161b26;border:1px solid #263042;border-radius:8px;padding:8px;">
-        Carpeta fija: <code>TrailSync/mapas/</code> · Pulsa un mapa para descargarlo.
+        Carpeta fija: <code>TrailSync/mapas/</code> · Para mapa vectorial completo offline usa un archivo <b>.pmtiles</b>.
       </div>
 
       <div style="display:flex;gap:8px;margin-top:10px;">
@@ -2283,7 +2284,7 @@
     <h2>Ajustes de ruta y App</h2>
     <div style="background:#18141a;padding:10px 12px;border-radius:12px;margin-bottom:12px;border:1px solid #334155;display:flex;align-items:center;justify-content:space-between;gap:8px;">
       <div>
-        <div style="font-size:12px;font-weight:800;color:#f8fafc;">Versión instalada: <span id="installedVerLabel">16.0.13</span></div>
+        <div style="font-size:12px;font-weight:800;color:#f8fafc;">Versión instalada: <span id="installedVerLabel">16.0.15</span></div>
         <div style="font-size:11px;color:#94a3b8;" id="webVerStatusLabel">Comprobando actualizaciones en la web...</div>
       </div>
       <button class="solid-btn" style="flex:0 0 auto;background:#16a34a;color:#fff;padding:8px 12px;font-size:12px;" onclick="manualCheckForUpdates()">🔄 Buscar / Actualizar</button>
@@ -2375,7 +2376,7 @@
     localStorage.removeItem('trailsync_mapbox_token');
     localStorage.setItem('trailsync_offline_prefer_mapbox', '0');
   } catch (e) {}
-  const APP_VERSION = '16.0.13';
+  const APP_VERSION = '16.0.15';
   let swWaitingWorker = null;
   let remoteVersionFound = null;
 
@@ -3271,12 +3272,6 @@
 
 
   const SPAIN_MAP_CATALOG = {
-    spain_pmtiles: {
-      id: 'spain_pmtiles',
-      title: 'España completa (.pmtiles · ~1,5–2 GB)',
-      filename: 'spain-osm.pmtiles',
-      note: 'Si el servidor bloquea la descarga directa o exige seleccionar un extracto concreto, abre el catálogo de Protomaps / Geofabrik y guarda el .pmtiles en tu carpeta TrailSync.'
-    },
     spain_roads_pmtiles: {
       id: 'spain_roads_pmtiles',
       title: 'Carreteras y pistas de España (.pmtiles · ~593 MB)',
@@ -3298,11 +3293,10 @@
     const statusEl = document.getElementById('spainMapsDownloadStatus');
     if (!item) return;
     if (statusEl) {
-      statusEl.innerHTML = `⏳ Preparando descarga: <b>${item.title}</b> (${item.filename})...`;
+      statusEl.innerHTML = `⏳ Abriendo descarga de <b>${item.title}</b> (${item.filename})...`;
     }
     try {
       await ensureTrailSyncFolderReady(false);
-      const targetLayerKey = classifySpainOfflineFilename(item.filename) || 'offline_spain_pmtiles';
       if (item.url) {
         const a = document.createElement('a');
         a.href = item.url;
@@ -3312,29 +3306,17 @@
         document.body.appendChild(a);
         a.click();
         a.remove();
-        registerSpainOfflineMapDetected(targetLayerKey, {
-          name: item.filename,
-          sizeMB: '',
-          source: 'TrailSync/mapas'
-        });
-        if (typeof renderLayersMenu === 'function') renderLayersMenu();
         if (statusEl) {
-          statusEl.innerHTML = `✅ Descarga iniciada: <b>${item.title}</b> → carpeta fija <code>TrailSync/mapas/${item.filename}</code>.`;
+          statusEl.innerHTML = `⬇️ Descarga iniciada en el navegador: <b>${item.filename}</b>.<br>⚠️ El navegador guarda en <code>Descargas/</code>. Cuando termine, pulsa <b>«📂 Cargar mapa descargado (.pmtiles)»</b> para abrirlo o muévelo a <code>TrailSync/mapas/</code>.`;
         }
-        if (typeof showToast === 'function') showToast(`⬇️ Descargando ${item.filename} en TrailSync/mapas/`);
+        if (typeof showToast === 'function') showToast(`⬇️ Descargando ${item.filename}. Luego selecciónalo para montarlo.`);
       } else {
         const fallbackPortal = 'https://download.geofabrik.de/europe/spain.html';
         window.open(fallbackPortal, '_blank', 'noopener,noreferrer');
-        registerSpainOfflineMapDetected(targetLayerKey, {
-          name: item.filename,
-          sizeMB: '',
-          source: 'TrailSync/mapas'
-        });
-        if (typeof renderLayersMenu === 'function') renderLayersMenu();
         if (statusEl) {
-          statusEl.innerHTML = `✅ Descarga abierta para <b>${item.title}</b> → carpeta fija <code>TrailSync/mapas/${item.filename}</code>.`;
+          statusEl.innerHTML = `⬇️ Portal abierto para <b>${item.title}</b>.<br>⚠️ Cuando descargues el <code>.pmtiles</code> en <code>Descargas/</code>, pulsa <b>«📂 Cargar mapa descargado (.pmtiles)»</b> para cargarlo.`;
         }
-        if (typeof showToast === 'function') showToast('⬇️ Abierta descarga de España completa (.pmtiles)');
+        if (typeof showToast === 'function') showToast('⬇️ Abierto portal de descarga de España (.pmtiles)');
       }
     } catch (err) {
       if (statusEl) {
@@ -3532,7 +3514,7 @@
       activePmtilesProtocolRegistered = true;
 
       const sizeMB = (file.size / (1024 * 1024)).toFixed(1);
-      const matchedLayerKey = classifySpainOfflineFilename(file.name) || 'offline_spain_pmtiles';
+      const matchedLayerKey = classifySpainOfflineFilename(file.name) || 'offline_spain_roads';
 
       activePmtilesArchive = archive;
       activePmtilesMeta = {
@@ -3591,7 +3573,6 @@
 
 
   const SPAIN_OFFLINE_LAYER_KEYS = [
-    'offline_spain_pmtiles',
     'offline_spain_roads',
     'offline_spain_osm_pbf'
   ];
@@ -3619,7 +3600,7 @@
       if (low.includes('road') || low.includes('hotosm') || low.includes('pista') || low.includes('carretera')) {
         return 'offline_spain_roads';
       }
-      return 'offline_spain_pmtiles';
+      return 'offline_spain_roads';
     }
     return null;
   }
@@ -3636,13 +3617,15 @@
   }
 
   async function scanSpainOfflineMapsOnDevice() {
+    const freshDetected = {};
     if (activePmtilesMeta && activePmtilesMeta.name) {
-      const k = classifySpainOfflineFilename(activePmtilesMeta.name) || 'offline_spain_pmtiles';
-      registerSpainOfflineMapDetected(k, {
+      const k = classifySpainOfflineFilename(activePmtilesMeta.name) || 'offline_spain_roads';
+      freshDetected[k] = {
         name: activePmtilesMeta.name,
-        sizeMB: activePmtilesMeta.sizeMB,
-        source: 'memory'
-      });
+        sizeMB: activePmtilesMeta.sizeMB || '',
+        source: 'memory',
+        ts: Date.now()
+      };
     }
 
     const root = await ensureTrailSyncFolderReady(false);
@@ -3661,24 +3644,33 @@
               const matchedKey = classifySpainOfflineFilename(entryName);
               if (matchedKey) {
                 let sizeMB = '';
+                let validFile = false;
                 try {
                   const f = await entryHandle.getFile();
-                  if (f && f.size > 0) sizeMB = (f.size / (1024 * 1024)).toFixed(1);
-                  if ((matchedKey === 'offline_spain_pmtiles' || matchedKey === 'offline_spain_roads') && !activePmtilesArchive && f) {
+                  if (f && f.size > 0) {
+                    sizeMB = (f.size / (1024 * 1024)).toFixed(1);
+                    validFile = true;
+                  }
+                  if (matchedKey === 'offline_spain_roads' && !activePmtilesArchive && f && f.size > 0) {
                     await mountPmtilesFileObject(f, { autoSelectLayer: false, silent: true });
                   }
                 } catch (eFile) {}
-                registerSpainOfflineMapDetected(matchedKey, {
-                  name: entryName,
-                  sizeMB,
-                  source: 'folder'
-                });
+                if (validFile) {
+                  freshDetected[matchedKey] = {
+                    name: entryName,
+                    sizeMB,
+                    source: 'folder',
+                    ts: Date.now()
+                  };
+                }
               }
             }
           }
         } catch (eScan) {}
       }
     }
+    detectedSpainOfflineMapInfo = freshDetected;
+    saveDetectedSpainOfflineMapInfo();
     return detectedSpainOfflineMapInfo;
   }
 
@@ -3701,13 +3693,12 @@
         sizeMB,
         source: 'local'
       });
-      const summaryEl = document.getElementById('pmtilesLoadedSummary');
-      if (summaryEl) {
-        summaryEl.innerHTML = `✅ Detectado: <b>${file.name}</b> (${sizeMB} MB). Marcado con check en el selector de capas.`;
+      const statusEl = document.getElementById('spainMapsDownloadStatus');
+      if (statusEl) {
+        statusEl.innerHTML = `ℹ️ Detectado <b>${file.name}</b> (${sizeMB} MB). El formato bruto <code>.osm.pbf</code> contiene datos OSM pero el navegador no puede dibujarlo como teselas; usa un archivo <b>.pmtiles</b>. Mientras tanto, TrailSync usará tus teselas cacheadas (<b>IGN MTN / OpenTopoMap / Google Maps</b>).`;
       }
       renderLayersMenu();
       await selectMapLayer('offline_spain_osm_pbf');
-      if (typeof closeModal === 'function') closeModal('offlineModal');
       return;
     }
     await mountPmtilesFileObject(file, { autoSelectLayer: true, silent: false });
@@ -3864,21 +3855,6 @@
       fallbackUrl: OSM_BASE_TILE_URL,
       cacheOnly: false,
       pistaStyle: false,
-      maxZoom: 20
-    },
-    {
-      key: 'offline_spain_pmtiles',
-      group: 'offline',
-      title: 'España completa (.pmtiles · ~1,5–2 GB)',
-      badge: 'VECTOR',
-      desc: 'Sin conexión · Cartografía vectorial completa de España (MapLibre + PMTiles)',
-      url: PISTAS_TOPO_TILE_URL,
-      fallbackUrl: OSM_BASE_TILE_URL,
-      cacheOnly: true,
-      vectorPmtiles: true,
-      spainMapId: 'spain_pmtiles',
-      pistaStyle: false,
-      maxNativeZoom: 16,
       maxZoom: 20
     },
     {
@@ -5245,7 +5221,7 @@ function keepOriginalRouteAndNavigate() {
     if (selectedLayerKey === 'satelite_ign') selectedLayerKey = 'satelite';
     if (selectedLayerKey === 'mapbox' || (selectedLayerKey && selectedLayerKey.startsWith('mapbox_')) || selectedLayerKey === 'auto' || selectedLayerKey === 'outdoors' || selectedLayerKey === 'opentopo') selectedLayerKey = 'opentopo';
     if (selectedLayerKey === 'offline_pista' || selectedLayerKey === 'offline' || selectedLayerKey === 'vector_pmtiles') {
-      selectedLayerKey = 'offline_spain_pmtiles';
+      selectedLayerKey = 'offline_spain_roads';
     }
     return LAYER_MODES.find(l => l.key === selectedLayerKey) || LAYER_MODES[0];
   }
@@ -5359,11 +5335,21 @@ function keepOriginalRouteAndNavigate() {
         }
       } else {
         baseTileLayer = buildOfflineTileLayer(mode).addTo(map);
+        const fallbackRasterKey = getPreferredDetectedOfflineFolder();
+        const fallbackRasterName = fallbackRasterKey ? (OFFLINE_FOLDER_LABELS[fallbackRasterKey] || fallbackRasterKey) : '';
         detectedLabel = mode.title;
         if (!silent && typeof showToast === 'function') {
-          showToast(detInfo
-            ? `✅ Seleccionado ${mode.title} (${detInfo.name})`
-            : `⚠️ ${mode.title} (.osm.pbf) aún no está descargado en el dispositivo`);
+          if (mode.key === 'offline_spain_osm_pbf') {
+            showToast(fallbackRasterName
+              ? `ℹ️ .osm.pbf es solo datos brutos; usando teselas cacheadas de ${fallbackRasterName}`
+              : '⚠️ .osm.pbf no es renderizable en navegador; usa .pmtiles o descarga zona offline');
+          } else {
+            showToast(detInfo
+              ? `✅ Seleccionado ${mode.title} (${detInfo.name})`
+              : (fallbackRasterName
+                  ? `⚠️ ${mode.title} no encontrado; usando caché de ${fallbackRasterName}`
+                  : `⚠️ ${mode.title} aún no está descargado en TrailSync/mapas/`));
+          }
         }
       }
     } else {
@@ -6591,14 +6577,16 @@ function keepOriginalRouteAndNavigate() {
 
     const spainMapsSummary = (typeof detectedSpainOfflineMapInfo === 'object' && detectedSpainOfflineMapInfo)
       ? Object.entries(detectedSpainOfflineMapInfo)
-          .filter(([, info]) => info && info.exists)
-          .map(([k, info]) => `${k} (${info.fileName || ''}${info.sizeBytes ? ', ' + (info.sizeBytes / (1024 * 1024)).toFixed(1) + ' MB' : ''})`)
+          .filter(([, info]) => info && info.name)
+          .map(([k, info]) => `${k} -> ${info.name}${info.sizeMB ? ' (' + info.sizeMB + ' MB)' : ''} [${info.source || 'local'}]`)
           .join(', ')
       : '';
+    const activeRasterFallback = getPreferredDetectedOfflineFolder();
     const lines = [
-      `=== LOG MAPA OFFLINE TRAILSYNC v16.0.13 ===`,
+      `=== LOG MAPA OFFLINE TRAILSYNC v16.0.15 ===`,
       `Fecha: ${new Date().toLocaleString('es-ES')}`,
-      `Online: ${navigator.onLine ? 'SI' : 'NO'} | Capa: ${selectedLayerKey}`,
+      `Online: ${navigator.onLine ? 'SI' : 'NO'} | Capa seleccionada: ${selectedLayerKey}`,
+      `Fuente offline efectiva: ${activePmtilesMeta ? 'PMTiles (' + activePmtilesMeta.name + ')' : (activeRasterFallback ? (OFFLINE_FOLDER_LABELS[activeRasterFallback] || activeRasterFallback) + ' (teselas cacheadas)' : 'ninguna')}`,
       `Carpetas detectadas: ${detectedOfflineDownloadedFolders.join(', ') || 'ninguna'}`,
       `Mapas España detectados: ${spainMapsSummary || 'ninguno'}`,
       `Almacenamiento: ${root ? (trailSyncUsingPrivateOpfs ? 'OPFS interno app' : 'Carpeta fisica (' + root.name + ')') : 'NO VINCULADO'}`,
@@ -8028,7 +8016,7 @@ function keepOriginalRouteAndNavigate() {
     }).join('\n');
 
     return `<?xml version="1.0" encoding="UTF-8"?>
-<gpx version="1.1" creator="TrailSync v16.0.13" xmlns="http://www.topografix.com/GPX/1/1">
+<gpx version="1.1" creator="TrailSync v16.0.15" xmlns="http://www.topografix.com/GPX/1/1">
   <metadata><name>${escapeXml(titleText)}</name>${descTag}</metadata>
   <trk><name>${escapeXml(titleText)}</name>${descTag}<trkseg>
 ${trkpts}
