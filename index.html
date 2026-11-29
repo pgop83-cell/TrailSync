@@ -10,7 +10,7 @@
   <link rel="manifest" href="manifest.json" />
   <link rel="icon" type="image/png" sizes="192x192" href="icon-192.png" />
   <link rel="apple-touch-icon" sizes="192x192" href="icon-192.png" />
-  <title>TrailSync v16.0.13 — Capas Online/Offline limpias y carpeta local TrailSync en el dispositivo</title>
+  <title>TrailSync v16.0.9 — Capas Online/Offline limpias y carpeta local TrailSync en el dispositivo</title>
 
   <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/leaflet@1.9.4/dist/leaflet.css"
         onerror="this.onerror=null;this.href='https://unpkg.com/leaflet@1.9.4/dist/leaflet.css';" />
@@ -1485,7 +1485,7 @@
       </button>
     </div>
     <div style="text-align:center;font-size:11px;color:#64748b;margin-top:8px;">
-      Versión 16.0.13 · Capas Online/Offline + Carpeta local TrailSync en dispositivo
+      Versión 16.0.9 · Capas Online/Offline + Carpeta local TrailSync en dispositivo
     </div>
   </div>
 </div>
@@ -1890,7 +1890,7 @@
 <!-- MODAL: DESCARGAR MAPAS OFFLINE EN CARPETA DEL DISPOSITIVO -->
 <div class="modal-backdrop" id="offlineModal">
   <div class="modal-card">
-    <h2>🗺️ Mapas Offline de España (v16.0.13)</h2>
+    <h2>🗺️ Mapas Offline de España (v16.0.9)</h2>
     <p style="font-size:12.5px;color:#cbd5e1;margin-bottom:12px;">
       Todos los mapas se guardan y se leen siempre automáticamente desde la misma carpeta fija: <code>TrailSync/mapas/</code>.
     </p>
@@ -2274,7 +2274,7 @@
     <h2>Ajustes de ruta y App</h2>
     <div style="background:#18141a;padding:10px 12px;border-radius:12px;margin-bottom:12px;border:1px solid #334155;display:flex;align-items:center;justify-content:space-between;gap:8px;">
       <div>
-        <div style="font-size:12px;font-weight:800;color:#f8fafc;">Versión instalada: <span id="installedVerLabel">16.0.13</span></div>
+        <div style="font-size:12px;font-weight:800;color:#f8fafc;">Versión instalada: <span id="installedVerLabel">16.0.9</span></div>
         <div style="font-size:11px;color:#94a3b8;" id="webVerStatusLabel">Comprobando actualizaciones en la web...</div>
       </div>
       <button class="solid-btn" style="flex:0 0 auto;background:#16a34a;color:#fff;padding:8px 12px;font-size:12px;" onclick="manualCheckForUpdates()">🔄 Buscar / Actualizar</button>
@@ -2355,15 +2355,7 @@
     } catch (e) {}
   });
 
-  var isFamilySpectator = false;
-  var groupCode = safeStorageGet('trailsync_active_group_code', '');
-  var groupName = safeStorageGet('trailsync_active_group_name', '') || safeStorageGet('trailsync_last_group_name', '');
-  var userNick = safeStorageGet('trailsync_nick', '');
-  var myPeerId = safeStorageGet('trailsync_peer_id', '') || ('peer_' + Math.random().toString(36).slice(2, 10));
-  safeStorageSet('trailsync_peer_id', myPeerId);
-  var heartbeatTimer = null;
-
-  const APP_VERSION = '16.0.13';
+  const APP_VERSION = '16.0.9';
   let swWaitingWorker = null;
   let remoteVersionFound = null;
 
@@ -2647,48 +2639,6 @@
     return selectedLayerKey === 'mapbox' || (selectedLayerKey === 'offline' && localStorage.getItem('trailsync_offline_prefer_mapbox') === '1');
   }
 
-
-  let activeWaymarkedOverlayKey = localStorage.getItem('trailsync_waymarked_overlay') || 'none';
-  let waymarkedTileOverlayLayer = null;
-
-  const WAYMARKED_OVERLAY_MODES = [
-    { key: 'none',    icon: '🚫', name: 'Sin capa de rutas',              sub: 'Mapa limpio sin senderos superpuestos', url: null },
-    { key: 'hiking',  icon: '🥾', name: 'Waymarked Trails · Senderos',    sub: 'Rutas GR/PR/SL y senderos balizados',   url: WAYMARKED_HIKING_OVERLAY_URL },
-    { key: 'cycling', icon: '🚴', name: 'Waymarked Trails · Ciclismo',    sub: 'Rutas ciclistas y vías verdes',         url: WAYMARKED_CYCLING_OVERLAY_URL },
-    { key: 'mtb',     icon: '🚵', name: 'Waymarked Trails · MTB / Trail', sub: 'Rutas BTT, pistas y caminos de montaña',url: WAYMARKED_MTB_OVERLAY_URL }
-  ];
-
-  function applyWaymarkedOverlayLayer() {
-    if (typeof map === 'undefined' || !map) return;
-    if (waymarkedTileOverlayLayer) {
-      try { map.removeLayer(waymarkedTileOverlayLayer); } catch (e) {}
-      waymarkedTileOverlayLayer = null;
-    }
-    const chosen = WAYMARKED_OVERLAY_MODES.find(w => w.key === activeWaymarkedOverlayKey);
-    if (!chosen || !chosen.url) return;
-    waymarkedTileOverlayLayer = L.tileLayer(chosen.url, {
-      maxZoom: 20,
-      maxNativeZoom: 18,
-      opacity: 0.9,
-      zIndex: 350,
-      attribution: '© Waymarked Trails / OSM'
-    }).addTo(map);
-  }
-
-  function selectWaymarkedOverlay(key, silent = false) {
-    const chosen = WAYMARKED_OVERLAY_MODES.find(w => w.key === key) || WAYMARKED_OVERLAY_MODES[0];
-    activeWaymarkedOverlayKey = chosen.key;
-    localStorage.setItem('trailsync_waymarked_overlay', chosen.key);
-    applyWaymarkedOverlayLayer();
-    renderDisplayStyleOptions();
-    closeDisplayStyleMenu();
-    if (!silent) {
-      showToast(chosen.key === 'none'
-        ? '🚫 Capa Waymarked Trails desactivada'
-        : `🥾 Capa activa: ${chosen.name}`);
-    }
-  }
-
   const DISPLAY_MODES = [
     { key: 'normal',   icon: '☀️', label: 'NORMAL',    name: 'Normal (Estándar)',       sub: 'Colores originales de la capa activa', cls: '',                    routeWeight: 6, trackWeight: 6 },
     { key: 'off_day',  icon: '🌤️', label: 'OFF DÍA',   name: 'Off Día (Alto Contraste)', sub: 'Fondo claro diurno con carreteras amarillas/naranjas y pistas marrones', cls: 'off-day-mode',        routeWeight: 8, trackWeight: 7 },
@@ -2733,58 +2683,26 @@
         `;
       }).join('');
 
-      const wmHtml = WAYMARKED_OVERLAY_MODES.map(w => {
-        const isActive = w.key === activeWaymarkedOverlayKey;
-        return `
-          <button type="button" class="display-style-opt ${isActive ? 'active' : ''}" onclick="selectWaymarkedOverlay('${w.key}')">
-            <span class="display-style-opt-icon">${w.icon}</span>
-            <span class="display-style-opt-text">
-              <span class="display-style-opt-name">${w.name}</span>
-              <span class="display-style-opt-sub">${w.sub}</span>
-            </span>
-          </button>
-        `;
-      }).join('');
-
       listEl.innerHTML =
         `<div style="font-size:10px;font-weight:800;letter-spacing:0.5px;text-transform:uppercase;color:#38bdf8;margin:2px 4px 4px;">Estilos Mapbox</div>` +
         mbHtml +
-        `<div style="font-size:10px;font-weight:800;letter-spacing:0.5px;text-transform:uppercase;color:#22c55e;margin:8px 4px 4px;border-top:1px solid #334155;padding-top:6px;">Capa de Rutas (Waymarked Trails)</div>` +
-        wmHtml +
         `<div style="font-size:10px;font-weight:800;letter-spacing:0.5px;text-transform:uppercase;color:#f59e0b;margin:8px 4px 4px;border-top:1px solid #334155;padding-top:6px;">Alto Contraste TrailSync</div>` +
         hcHtml;
       return;
     }
 
-    const wmHtml = WAYMARKED_OVERLAY_MODES.map(w => {
-      const isActive = w.key === activeWaymarkedOverlayKey;
+    listEl.innerHTML = DISPLAY_MODES.map(m => {
+      const isActive = m.key === activeDisplayStyleKey;
       return `
-        <button type="button" class="display-style-opt ${isActive ? 'active' : ''}" onclick="selectWaymarkedOverlay('${w.key}')">
-          <span class="display-style-opt-icon">${w.icon}</span>
+        <button type="button" class="display-style-opt ${isActive ? 'active' : ''}" onclick="selectDisplayStyle('${m.key}')">
+          <span class="display-style-opt-icon">${m.icon}</span>
           <span class="display-style-opt-text">
-            <span class="display-style-opt-name">${w.name}</span>
-            <span class="display-style-opt-sub">${w.sub}</span>
+            <span class="display-style-opt-name">${m.name}</span>
+            <span class="display-style-opt-sub">${m.sub}</span>
           </span>
         </button>
       `;
     }).join('');
-
-    listEl.innerHTML =
-      `<div style="font-size:10px;font-weight:800;letter-spacing:0.5px;text-transform:uppercase;color:#38bdf8;margin:2px 4px 4px;">Estilo Visual del Mapa</div>` +
-      DISPLAY_MODES.map(m => {
-        const isActive = m.key === activeDisplayStyleKey;
-        return `
-          <button type="button" class="display-style-opt ${isActive ? 'active' : ''}" onclick="selectDisplayStyle('${m.key}')">
-            <span class="display-style-opt-icon">${m.icon}</span>
-            <span class="display-style-opt-text">
-              <span class="display-style-opt-name">${m.name}</span>
-              <span class="display-style-opt-sub">${m.sub}</span>
-            </span>
-          </button>
-        `;
-      }).join('') +
-      `<div style="font-size:10px;font-weight:800;letter-spacing:0.5px;text-transform:uppercase;color:#22c55e;margin:8px 4px 4px;border-top:1px solid #334155;padding-top:6px;">Capa de Rutas (Waymarked Trails)</div>` +
-      wmHtml;
   }
 
   function toggleDisplayStyleMenu(ev) {
@@ -3320,7 +3238,7 @@
       if (keepScreenAwakeEnabled) {
         ensureWakeLockActive(false);
       }
-      if ((typeof isFamilySpectator === 'undefined' || !isFamilySpectator) && navigator.geolocation) {
+      if (!isFamilySpectator && navigator.geolocation) {
         navigator.geolocation.getCurrentPosition(pos => {
           const newPos = [pos.coords.latitude, pos.coords.longitude];
           userPos = newPos;
@@ -3365,10 +3283,6 @@
   const IGN_MTN_TILE_URL     = 'https://www.ign.es/wmts/mapa-raster?SERVICE=WMTS&REQUEST=GetTile&VERSION=1.0.0&LAYER=MTN&STYLE=default&TILEMATRIXSET=GoogleMapsCompatible&TILEMATRIX={z}&TILEROW={y}&TILECOL={x}&FORMAT=image/jpeg';
   const OPENTOPO_TILE_URL    = 'https://{s}.tile.opentopomap.org/{z}/{x}/{y}.png';
   const OSM_BASE_TILE_URL    = 'https://tile.openstreetmap.org/{z}/{x}/{y}.png';
-  const CARTO_VOYAGER_TILE_URL = 'https://{s}.basemaps.cartocdn.com/rastertiles/voyager/{z}/{x}/{y}.png';
-  const WAYMARKED_HIKING_OVERLAY_URL  = 'https://tile.waymarkedtrails.org/hiking/{z}/{x}/{y}.png';
-  const WAYMARKED_CYCLING_OVERLAY_URL = 'https://tile.waymarkedtrails.org/cycling/{z}/{x}/{y}.png';
-  const WAYMARKED_MTB_OVERLAY_URL     = 'https://tile.waymarkedtrails.org/mtb/{z}/{x}/{y}.png';
   const SAT_IGN_TILE_URL     = 'https://www.ign.es/wmts/pnoa-ma?SERVICE=WMTS&REQUEST=GetTile&VERSION=1.0.0&LAYER=OI.OrthoimageCoverage&STYLE=default&TILEMATRIXSET=GoogleMapsCompatible&TILEMATRIX={z}&TILEROW={y}&TILECOL={x}&FORMAT=image/jpeg';
   const SAT_ESRI_TILE_URL    = 'https://server.arcgisonline.com/ArcGIS/rest/services/World_Imagery/MapServer/tile/{z}/{y}/{x}';
   const GOOGLE_MAPS_TILE_URL = 'https://mt1.google.com/vt/lyrs=m&x={x}&y={y}&z={z}';
@@ -3953,33 +3867,7 @@
     }
   }
 
-
-  function getSafeGroupCodeValue() {
-    try {
-      if (typeof groupCode === 'string' && groupCode) return groupCode;
-    } catch (e) {}
-    try {
-      return localStorage.getItem('trailsync_active_group_code') || '';
-    } catch (e) {
-      return '';
-    }
-  }
-
   const LAYER_MODES = [
-    {
-      key: 'carto_voyager',
-      group: 'online',
-      title: 'Carto Voyager (Estilo Mapbox sin token)',
-      badge: 'SIN TOKEN',
-      desc: 'Online · Cartografía nítida estilo Mapbox sin clave ni restricciones + rutas Waymarked Trails en Estilos',
-      url: CARTO_VOYAGER_TILE_URL,
-      folderKey: 'carto_voyager',
-      fallbackUrl: OPENTOPO_TILE_URL,
-      cacheOnly: false,
-      pistaStyle: false,
-      maxNativeZoom: 19,
-      maxZoom: 20
-    },
     {
       key: 'mapbox',
       group: 'online',
@@ -4114,7 +4002,12 @@
   let realGpsWatch = null;
   let backtrackOn = false;
   let walkieActive = false;
-  // Session state hoisted to top of script to prevent TDZ ReferenceError
+  let isFamilySpectator = false;
+  let groupCode = localStorage.getItem('trailsync_active_group_code') || '';
+  let groupName = localStorage.getItem('trailsync_active_group_name') || localStorage.getItem('trailsync_last_group_name') || '';
+  let userNick = localStorage.getItem('trailsync_nick') || '';
+  let myPeerId = localStorage.getItem('trailsync_peer_id') || ('peer_' + Math.random().toString(36).slice(2, 10));
+  localStorage.setItem('trailsync_peer_id', myPeerId);
 
   
   let hasValidGpsFix = false;
@@ -5599,7 +5492,6 @@ function keepOriginalRouteAndNavigate() {
       if (plannedLine) plannedLine.setStyle({ weight: 6, color: baseRouteColor });
     }
 
-    applyWaymarkedOverlayLayer();
     const lp1 = document.getElementById('layerNamePill');
     if (lp1) {
       lp1.textContent = detectedLabel
@@ -5922,21 +5814,18 @@ function keepOriginalRouteAndNavigate() {
   }
 
   window.addEventListener('pagehide', () => {
-    const _gc = getSafeGroupCodeValue();
-    if ((typeof isFamilySpectator === 'undefined' || !isFamilySpectator) && _gc && typeof mqttClients !== 'undefined' && mqttClients.length) {
+    if (!isFamilySpectator && groupCode && mqttClients.length) {
       publishGroupLeaveNotice();
     }
   });
 
   // Keep user inside the active group when pressing hardware/browser Back button
   window.addEventListener('popstate', () => {
-    const _gc = getSafeGroupCodeValue();
-    if (!isFamilySpectator && _gc) {
-      const _gn = (typeof groupName === 'string' && groupName) ? groupName : (safeStorageGet('trailsync_active_group_name', '') || 'Grupo');
+    if (!isFamilySpectator && localStorage.getItem('trailsync_active_group_code')) {
       try {
-        window.history.pushState({ inTracker: true, groupCode: _gc }, '', window.location.pathname);
+        window.history.pushState({ inTracker: true, groupCode }, '', window.location.pathname);
       } catch (e) {}
-      showToast(`Sigues en el grupo ${_gn} (#${_gc}). Usa ← arriba si quieres salir.`);
+      showToast(`Sigues en el grupo ${groupName} (#${groupCode}). Usa ← arriba si quieres salir.`);
     }
   });
 
@@ -6820,7 +6709,7 @@ function keepOriginalRouteAndNavigate() {
       : 'N/A';
 
     const lines = [
-      `=== LOG MAPA OFFLINE TRAILSYNC v16.0.13 ===`,
+      `=== LOG MAPA OFFLINE TRAILSYNC v16.0.9 ===`,
       `Fecha: ${new Date().toLocaleString('es-ES')}`,
       `Online: ${navigator.onLine ? 'SI' : 'NO'} | Capa: ${selectedLayerKey} | EstiloMB: ${activeMapboxStyleId}`,
       `Carpetas detectadas: ${detectedOfflineDownloadedFolders.join(', ') || 'ninguna'}`,
@@ -7453,8 +7342,8 @@ function keepOriginalRouteAndNavigate() {
     refreshOfflineStats();
     updateDynamicMapScale();
 
-    const savedActiveCode = (safeStorageGet('trailsync_active_group_code', '') || '').trim().toUpperCase();
-    const savedActiveName = (safeStorageGet('trailsync_active_group_name', '') || '').trim();
+    const savedActiveCode = (localStorage.getItem('trailsync_active_group_code') || '').trim().toUpperCase();
+    const savedActiveName = (localStorage.getItem('trailsync_active_group_name') || '').trim();
 
     if (familyToken) {
       if (familyExpParam && Date.now() > familyExpParam) {
@@ -7463,17 +7352,32 @@ function keepOriginalRouteAndNavigate() {
         isFamilySpectator = true;
         groupCode = familyToken;
         groupName = 'Seguimiento Familiar';
-        userNick = familyRiderParam ? `Familiar (${decodeURIComponent(familyRiderParam)})` : 'Familiar';
-        enterTracker(true);
+        document.getElementById('lobby').style.display = 'none';
+        document.getElementById('app').classList.add('active');
+        document.getElementById('spectatorBanner').style.display = 'flex';
+        const gnh2 = document.getElementById('groupNameHeader'); if (gnh2) gnh2.textContent = 'Modo Espectador Familiar';
+        document.getElementById('groupCodeHeader').textContent = `Código: ${groupCode}`;
+        updateBottomControlsVisibility();
+        connectGroupSync();
+        startHeartbeatLoop();
       }
-    } else if (invitedCode && !savedActiveCode) {
-      const cInput = document.getElementById('lobbyJoinCodeInput');
-      if (cInput) cInput.value = invitedCode.toUpperCase();
+    } else if (urlGroupParam && !savedActiveCode) {
+      const gInput = document.getElementById('lobbyGroupCode');
+      if (gInput) {
+        gInput.value = urlGroupParam;
+        cacheLobbyFields();
+      }
     } else if (savedActiveCode && savedActiveName) {
       groupCode = savedActiveCode;
       groupName = savedActiveName;
-      userNick = safeStorageGet('trailsync_nick', '') || ('Piloto-' + myPeerId.slice(-4).toUpperCase());
-      enterTracker(true);
+      document.getElementById('lobby').style.display = 'none';
+      document.getElementById('app').classList.add('active');
+      const gnh1 = document.getElementById('groupNameHeader'); if (gnh1) gnh1.textContent = groupName;
+      document.getElementById('groupCodeHeader').textContent = `Grupo: ${groupCode}`;
+      updateBottomControlsVisibility();
+      startRealGpsTracking();
+      connectGroupSync();
+      startHeartbeatLoop();
     }
   }
 
@@ -8264,7 +8168,7 @@ function keepOriginalRouteAndNavigate() {
     }).join('\n');
 
     return `<?xml version="1.0" encoding="UTF-8"?>
-<gpx version="1.1" creator="TrailSync v16.0.13" xmlns="http://www.topografix.com/GPX/1/1">
+<gpx version="1.1" creator="TrailSync v16.0.9" xmlns="http://www.topografix.com/GPX/1/1">
   <metadata><name>${escapeXml(titleText)}</name>${descTag}</metadata>
   <trk><name>${escapeXml(titleText)}</name>${descTag}<trkseg>
 ${trkpts}
