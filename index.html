@@ -10,7 +10,7 @@
   <link rel="manifest" href="manifest.json" />
   <link rel="icon" type="image/png" sizes="192x192" href="icon-192.png" />
   <link rel="apple-touch-icon" sizes="192x192" href="icon-192.png" />
-  <title>TrailSync v17.0.8 — Capas Online/Offline limpias y carpeta local TrailSync en el dispositivo</title>
+  <title>TrailSync v17.0.9 — Capas Online/Offline limpias y carpeta local TrailSync en el dispositivo</title>
 
   <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/leaflet@1.9.4/dist/leaflet.css"
         onerror="this.onerror=null;this.href='https://unpkg.com/leaflet@1.9.4/dist/leaflet.css';" />
@@ -1442,7 +1442,7 @@
 <div id="lobby-screen">
   <div>
     <div style="display:flex;align-items:center;justify-content:space-between;margin-bottom:14px;">
-      <div class="lobby-title">🧭 TrailSync <span class="free-pill">v17.0.8</span></div>
+      <div class="lobby-title">🧭 TrailSync <span class="free-pill">v17.0.9</span></div>
     </div>
 
     <div id="inviteBanner" class="invite-banner">
@@ -1485,7 +1485,7 @@
       </button>
     </div>
     <div style="text-align:center;font-size:11px;color:#64748b;margin-top:8px;">
-      Versión 17.0.8 · Capas Online/Offline + Carpeta local TrailSync en dispositivo
+      Versión 17.0.9 · Capas Online/Offline + Carpeta local TrailSync en dispositivo
     </div>
   </div>
 </div>
@@ -1890,7 +1890,7 @@
 <!-- MODAL: DESCARGAR MAPAS OFFLINE EN CARPETA DEL DISPOSITIVO -->
 <div class="modal-backdrop" id="offlineModal">
   <div class="modal-card">
-    <h2>🗺️ Descargar Mapa Offline (v17.0.8)</h2>
+    <h2>🗺️ Descargar Mapa Offline (v17.0.9)</h2>
     <p style="font-size:12.5px;color:#cbd5e1;margin-bottom:12px;">
       Fuente fija: <strong>OpenTopoMap (Relieve)</strong> · Todas las descargas se van sumando automáticamente a la capa offline incremental en <code>TrailSync/mapas/opentopo/</code>.
     </p>
@@ -2282,7 +2282,7 @@
     <h2>Ajustes de ruta y App</h2>
     <div style="background:#18141a;padding:10px 12px;border-radius:12px;margin-bottom:12px;border:1px solid #334155;display:flex;align-items:center;justify-content:space-between;gap:8px;">
       <div>
-        <div style="font-size:12px;font-weight:800;color:#f8fafc;">Versión instalada: <span id="installedVerLabel">17.0.8</span></div>
+        <div style="font-size:12px;font-weight:800;color:#f8fafc;">Versión instalada: <span id="installedVerLabel">17.0.9</span></div>
         <div style="font-size:11px;color:#94a3b8;" id="webVerStatusLabel">Comprobando actualizaciones en la web...</div>
       </div>
       <button class="solid-btn" style="flex:0 0 auto;background:#16a34a;color:#fff;padding:8px 12px;font-size:12px;" onclick="manualCheckForUpdates()">🔄 Buscar / Actualizar</button>
@@ -2375,7 +2375,7 @@
     localStorage.removeItem('trailsync_mapbox_token');
     localStorage.setItem('trailsync_offline_prefer_mapbox', '0');
   } catch (e) {}
-  const APP_VERSION = '17.0.8';
+  const APP_VERSION = '17.0.9';
   let swWaitingWorker = null;
   let remoteVersionFound = null;
 
@@ -6849,7 +6849,7 @@ function keepOriginalRouteAndNavigate() {
       : '';
     const activeRasterFallback = getPreferredDetectedOfflineFolder();
     const lines = [
-      `=== LOG MAPA OFFLINE TRAILSYNC v17.0.8 ===`,
+      `=== LOG MAPA OFFLINE TRAILSYNC v17.0.9 ===`,
       `Fecha: ${new Date().toLocaleString('es-ES')}`,
       `Online: ${navigator.onLine ? 'SI' : 'NO'} | Capa seleccionada: ${selectedLayerKey}`,
       `Motor activo: ${activeMapEngineId} (${activeMapEngineDetail})`,
@@ -7526,6 +7526,7 @@ function keepOriginalRouteAndNavigate() {
     const savedActiveCode = (localStorage.getItem('trailsync_active_group_code') || '').trim().toUpperCase();
     const savedActiveName = (localStorage.getItem('trailsync_active_group_name') || '').trim();
 
+    const urlGroupParam = (new URLSearchParams(window.location.search).get('grupo') || '').trim().toUpperCase();
     if (familyToken) {
       if (familyExpParam && Date.now() > familyExpParam) {
         showToast('⏱️ Este enlace de seguimiento familiar ha caducado');
@@ -8132,7 +8133,7 @@ function keepOriginalRouteAndNavigate() {
   }
 
   async function refreshOfflineStats() {
-    updateDeviceFolderUi();
+    if (typeof updateDeviceFolderUi === 'function') updateDeviceFolderUi();
     const el = document.getElementById('offlineStorageInfo');
     const qEl = document.getElementById('offlineQuotaInfo');
     const pb = document.getElementById('peninsulaBadge');
@@ -8851,7 +8852,7 @@ function keepOriginalRouteAndNavigate() {
     }).join('\n');
 
     return `<?xml version="1.0" encoding="UTF-8"?>
-<gpx version="1.1" creator="TrailSync v17.0.8" xmlns="http://www.topografix.com/GPX/1/1">
+<gpx version="1.1" creator="TrailSync v17.0.9" xmlns="http://www.topografix.com/GPX/1/1">
   <metadata><name>${escapeXml(titleText)}</name>${descTag}</metadata>
   <trk><name>${escapeXml(titleText)}</name>${descTag}<trkseg>
 ${trkpts}
@@ -9510,6 +9511,7 @@ ${trkptsXml}
   }
 
   let rawMicStream = null;
+  let micInitPromise = null;
   let voiceAudioCtx = null;
   let vadIntervalId = null;
   let voiceReconcileTimer = null;
@@ -9525,6 +9527,7 @@ ${trkptsXml}
   }
 
   function stopVoiceDspPipeline() {
+    micInitPromise = null;
     if (vadIntervalId) {
       clearInterval(vadIntervalId);
       vadIntervalId = null;
@@ -9786,140 +9789,126 @@ ${trkptsXml}
     } catch (e) {}
   }
 
+  function syncLocalMicTrackState() {
+    const enableMic = (groupVoiceMode === 'open');
+    if (localVoiceStream) {
+      localVoiceStream.getAudioTracks().forEach(track => {
+        track.enabled = enableMic;
+      });
+    }
+    Object.values(rtcPeers).forEach(pc => {
+      try {
+        pc.getSenders().forEach(sender => {
+          if (sender.track && sender.track.kind === 'audio') {
+            sender.track.enabled = enableMic;
+          }
+        });
+      } catch (e) {}
+    });
+  }
+
   async function ensureLocalMicrophoneStream() {
     if (localVoiceStream && localVoiceStream.getAudioTracks().some(t => t.readyState === 'live')) {
+      syncLocalMicTrackState();
       return localVoiceStream;
+    }
+    if (micInitPromise) {
+      const sharedStream = await micInitPromise;
+      syncLocalMicTrackState();
+      return sharedStream;
     }
     if (!navigator.mediaDevices || !navigator.mediaDevices.getUserMedia) {
       throw new Error('Navegador sin soporte de micrófono WebRTC');
     }
 
-    logAudioDiag('MIC_REQ', 'Requesting getUserMedia audio');
-    rawMicStream = await navigator.mediaDevices.getUserMedia({
-      audio: {
-        echoCancellation: true,
-        noiseSuppression: true,
-        autoGainControl: true
-      },
-      video: false
-    });
-
-    const AudioCtx = window.AudioContext || window.webkitAudioContext;
-    if (!AudioCtx) {
-      localVoiceStream = rawMicStream;
-      return localVoiceStream;
-    }
-
-    if (!voiceAudioCtx) {
-      voiceAudioCtx = new AudioCtx();
-    }
-    if (voiceAudioCtx.state === 'suspended') {
-      await voiceAudioCtx.resume();
-    }
-
-    const source = voiceAudioCtx.createMediaStreamSource(rawMicStream);
-
-    // Gentle high-pass at 140 Hz (preserves full vocal body while removing low wind rumble)
-    const highPass = voiceAudioCtx.createBiquadFilter();
-    highPass.type = 'highpass';
-    highPass.frequency.value = 140;
-    highPass.Q.value = 0.7;
-
-    // Voice presence boost (+3.5 dB around 1800 Hz for Bluetooth helmet speakers)
-    const voicePresence = voiceAudioCtx.createBiquadFilter();
-    voicePresence.type = 'peaking';
-    voicePresence.frequency.value = 1800;
-    voicePresence.Q.value = 1.0;
-    voicePresence.gain.value = 3.5;
-
-    // Output makeup gain (+40% vocal level so Bluetooth headsets hear clearly)
-    const outputGain = voiceAudioCtx.createGain();
-    outputGain.gain.value = 1.4;
-
-    const gateGain = voiceAudioCtx.createGain();
-    gateGain.gain.value = 1.0;
-
-    const analyser = voiceAudioCtx.createAnalyser();
-    analyser.fftSize = 512;
-    analyser.smoothingTimeConstant = 0.4;
-
-    const dest = voiceAudioCtx.createMediaStreamDestination();
-
-    // Keep-alive zero-level sink so Android Chrome never suspends WebAudio graph
-    const silentKeepAlive = voiceAudioCtx.createGain();
-    silentKeepAlive.gain.value = 0.00001;
-
-    source.connect(highPass);
-    highPass.connect(voicePresence);
-    voicePresence.connect(analyser);
-    voicePresence.connect(outputGain);
-    outputGain.connect(gateGain);
-    gateGain.connect(dest);
-    gateGain.connect(silentKeepAlive);
-    silentKeepAlive.connect(voiceAudioCtx.destination);
-
-    const freqData = new Uint8Array(analyser.frequencyBinCount);
-    const sampleRate = voiceAudioCtx.sampleRate || 48000;
-    const binHz = (sampleRate / 2) / freqData.length;
-    const speechStartBin = Math.max(1, Math.floor(250 / binHz));
-    const speechEndBin = Math.min(freqData.length - 1, Math.ceil(3400 / binHz));
-
-    if (vadIntervalId) clearInterval(vadIntervalId);
-    vadIntervalId = setInterval(() => {
-      if (!voiceAudioCtx || groupVoiceMode !== 'open') {
-        if (voiceAudioCtx) gateGain.gain.setTargetAtTime(0, voiceAudioCtx.currentTime, 0.02);
-        return;
-      }
-
-      analyser.getByteFrequencyData(freqData);
-      let speechSum = 0;
-      let count = 0;
-      for (let i = speechStartBin; i <= speechEndBin; i++) {
-        speechSum += freqData[i];
-        count++;
-      }
-      const speechAvg = count > 0 ? (speechSum / count) : 0;
-      const pct = Math.min(100, Math.round((speechAvg / 85) * 100));
-
-      const meter = document.getElementById('micLevelMeterFill');
-      const vadLbl = document.getElementById('vadGateBadge');
-      if (meter) meter.style.width = pct + '%';
-
-      const now = Date.now();
-      // Sensitive threshold (9) so Bluetooth helmet mics always open the gate reliably
-      if (!windNoiseGateEnabled || speechAvg >= 9) {
-        if (speechAvg >= 9) vadHoldUntil = now + 800;
-        gateGain.gain.setTargetAtTime(1.0, voiceAudioCtx.currentTime, 0.015);
-        if (vadLbl) {
-          vadLbl.textContent = windNoiseGateEnabled ? 'ABIERTA' : 'DIRECTO';
-          vadLbl.style.color = '#10b981';
-        }
-      } else if (now < vadHoldUntil) {
-        gateGain.gain.setTargetAtTime(1.0, voiceAudioCtx.currentTime, 0.02);
-      } else {
-        gateGain.gain.setTargetAtTime(0.18, voiceAudioCtx.currentTime, 0.06);
-        if (vadLbl) {
-          vadLbl.textContent = 'FILTRANDO';
-          vadLbl.style.color = '#38bdf8';
-        }
-      }
-    }, 60);
-
-    localVoiceStream = dest.stream;
-    logAudioDiag('MIC_OK', `ctx=${voiceAudioCtx.state} sr=${voiceAudioCtx.sampleRate} tracks=${localVoiceStream.getAudioTracks().length}`);
-    // Sync local audio track to any peer connection that was already created
-    const mTrack = localVoiceStream.getAudioTracks()[0];
-    if (mTrack) {
-      Object.values(rtcPeers).forEach(pc => {
-        try {
-          const hasSender = pc.getSenders().some(s => s.track && s.track.kind === 'audio');
-          if (!hasSender) {
-            pc.addTrack(mTrack, localVoiceStream);
-          }
-        } catch (e) {}
+    micInitPromise = (async () => {
+      logAudioDiag('MIC_REQ', 'Requesting getUserMedia audio');
+      const capturedStream = await navigator.mediaDevices.getUserMedia({
+        audio: {
+          echoCancellation: true,
+          noiseSuppression: true,
+          autoGainControl: true
+        },
+        video: false
       });
+
+      rawMicStream = capturedStream;
+      localVoiceStream = capturedStream;
+      syncLocalMicTrackState();
+
+      try {
+        const AudioCtx = window.AudioContext || window.webkitAudioContext;
+        if (AudioCtx) {
+          if (!voiceAudioCtx) voiceAudioCtx = new AudioCtx();
+          if (voiceAudioCtx.state === 'suspended') {
+            await voiceAudioCtx.resume().catch(() => {});
+          }
+          const source = voiceAudioCtx.createMediaStreamSource(capturedStream);
+          const analyser = voiceAudioCtx.createAnalyser();
+          analyser.fftSize = 512;
+          analyser.smoothingTimeConstant = 0.4;
+          source.connect(analyser);
+
+          const freqData = new Uint8Array(analyser.frequencyBinCount);
+          const sampleRate = voiceAudioCtx.sampleRate || 48000;
+          const binHz = (sampleRate / 2) / freqData.length;
+          const speechStartBin = Math.max(1, Math.floor(250 / binHz));
+          const speechEndBin = Math.min(freqData.length - 1, Math.ceil(3400 / binHz));
+
+          if (vadIntervalId) clearInterval(vadIntervalId);
+          vadIntervalId = setInterval(() => {
+            if (!voiceAudioCtx || groupVoiceMode !== 'open') return;
+            analyser.getByteFrequencyData(freqData);
+            let speechSum = 0;
+            let count = 0;
+            for (let i = speechStartBin; i <= speechEndBin; i++) {
+              speechSum += freqData[i];
+              count++;
+            }
+            const speechAvg = count > 0 ? (speechSum / count) : 0;
+            const pct = Math.min(100, Math.round((speechAvg / 85) * 100));
+            const meter = document.getElementById('micLevelMeterFill');
+            const vadLbl = document.getElementById('vadGateBadge');
+            if (meter) meter.style.width = pct + '%';
+            if (vadLbl) {
+              vadLbl.textContent = speechAvg >= 9 ? 'ACTIVO' : 'LISTO';
+              vadLbl.style.color = '#10b981';
+            }
+          }, 80);
+        }
+      } catch (eMeter) {}
+
+      logAudioDiag('MIC_OK', `ctx=${voiceAudioCtx ? voiceAudioCtx.state : 'none'} sr=${voiceAudioCtx ? voiceAudioCtx.sampleRate : 0} tracks=${localVoiceStream.getAudioTracks().length} enabled=${localVoiceStream.getAudioTracks()[0] ? localVoiceStream.getAudioTracks()[0].enabled : false}`);
+
+      const mTrack = localVoiceStream.getAudioTracks()[0];
+      if (mTrack) {
+        Object.values(rtcPeers).forEach(pc => {
+          try {
+            const audioTransceiver = pc.getTransceivers ? pc.getTransceivers().find(tr => tr.receiver && tr.receiver.track && tr.receiver.track.kind === 'audio') : null;
+            if (audioTransceiver && audioTransceiver.sender) {
+              audioTransceiver.direction = 'sendrecv';
+              if (!audioTransceiver.sender.track) {
+                audioTransceiver.sender.replaceTrack(mTrack).catch(() => {});
+              }
+            } else {
+              const hasSender = pc.getSenders().some(s => s.track && s.track.kind === 'audio');
+              if (!hasSender) {
+                pc.addTrack(mTrack, localVoiceStream);
+              }
+            }
+          } catch (e) {}
+        });
+      }
+      return localVoiceStream;
+    })();
+
+    try {
+      const res = await micInitPromise;
+      syncLocalMicTrackState();
+      return res;
+    } finally {
+      micInitPromise = null;
     }
-    return localVoiceStream;
   }
 
   function updateVoiceDiagStatus(extraNote = '') {
@@ -10019,13 +10008,13 @@ ${trkptsXml}
     rtcPeers[remotePeerId] = pc;
     if (!pendingIceByPeer[remotePeerId]) pendingIceByPeer[remotePeerId] = [];
 
-    // Attach local audio track directly (NO extra empty addTransceiver that creates duplicate m-lines!)
+    // Attach local audio track directly or open bidirectional sendrecv transceiver
     if (localVoiceStream) {
       localVoiceStream.getAudioTracks().forEach(track => {
         pc.addTrack(track, localVoiceStream);
       });
     } else {
-      pc.addTransceiver('audio', { direction: 'recvonly' });
+      pc.addTransceiver('audio', { direction: 'sendrecv' });
     }
 
     pc.onicecandidate = (event) => {
@@ -10241,15 +10230,14 @@ ${trkptsXml}
     }
 
     try {
-      const stream = await ensureLocalMicrophoneStream();
-      const enableMic = (nextMode === 'open');
-      stream.getAudioTracks().forEach(track => {
-        track.enabled = enableMic;
-      });
       const wasOff = (groupVoiceMode === 'off');
+      const enableMic = (nextMode === 'open');
       groupVoiceMode = nextMode;
       walkieActive = enableMic;
+      syncLocalMicTrackState();
       updateGroupVoiceUI();
+      await ensureLocalMicrophoneStream();
+      syncLocalMicTrackState();
 
       if (wasOff) {
         sendVoiceSignal('*', 'JOIN');
