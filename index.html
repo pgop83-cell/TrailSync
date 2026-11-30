@@ -10,7 +10,7 @@
   <link rel="manifest" href="manifest.json" />
   <link rel="icon" type="image/png" sizes="192x192" href="icon-192.png" />
   <link rel="apple-touch-icon" sizes="192x192" href="icon-192.png" />
-  <title>TrailSync v17.0.1 — Capas Online/Offline limpias y carpeta local TrailSync en el dispositivo</title>
+  <title>TrailSync v17.0.2 — Capas Online/Offline limpias y carpeta local TrailSync en el dispositivo</title>
 
   <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/leaflet@1.9.4/dist/leaflet.css"
         onerror="this.onerror=null;this.href='https://unpkg.com/leaflet@1.9.4/dist/leaflet.css';" />
@@ -1485,7 +1485,7 @@
       </button>
     </div>
     <div style="text-align:center;font-size:11px;color:#64748b;margin-top:8px;">
-      Versión 17.0.1 · Capas Online/Offline + Carpeta local TrailSync en dispositivo
+      Versión 17.0.2 · Capas Online/Offline + Carpeta local TrailSync en dispositivo
     </div>
   </div>
 </div>
@@ -1890,7 +1890,7 @@
 <!-- MODAL: DESCARGAR MAPAS OFFLINE EN CARPETA DEL DISPOSITIVO -->
 <div class="modal-backdrop" id="offlineModal">
   <div class="modal-card">
-    <h2>🗺️ Mapas Offline de España (v17.0.1)</h2>
+    <h2>🗺️ Mapas Offline de España (v17.0.2)</h2>
     <p style="font-size:12.5px;color:#cbd5e1;margin-bottom:12px;">
       Todos los mapas se guardan y se leen siempre automáticamente desde la misma carpeta fija: <code>TrailSync/mapas/</code>.
     </p>
@@ -2311,7 +2311,7 @@
     <h2>Ajustes de ruta y App</h2>
     <div style="background:#18141a;padding:10px 12px;border-radius:12px;margin-bottom:12px;border:1px solid #334155;display:flex;align-items:center;justify-content:space-between;gap:8px;">
       <div>
-        <div style="font-size:12px;font-weight:800;color:#f8fafc;">Versión instalada: <span id="installedVerLabel">17.0.1</span></div>
+        <div style="font-size:12px;font-weight:800;color:#f8fafc;">Versión instalada: <span id="installedVerLabel">17.0.2</span></div>
         <div style="font-size:11px;color:#94a3b8;" id="webVerStatusLabel">Comprobando actualizaciones en la web...</div>
       </div>
       <button class="solid-btn" style="flex:0 0 auto;background:#16a34a;color:#fff;padding:8px 12px;font-size:12px;" onclick="manualCheckForUpdates()">🔄 Buscar / Actualizar</button>
@@ -2403,7 +2403,7 @@
     localStorage.removeItem('trailsync_mapbox_token');
     localStorage.setItem('trailsync_offline_prefer_mapbox', '0');
   } catch (e) {}
-  const APP_VERSION = '17.0.1';
+  const APP_VERSION = '17.0.2';
   let swWaitingWorker = null;
   let remoteVersionFound = null;
 
@@ -6804,7 +6804,7 @@ function keepOriginalRouteAndNavigate() {
       : '';
     const activeRasterFallback = getPreferredDetectedOfflineFolder();
     const lines = [
-      `=== LOG MAPA OFFLINE TRAILSYNC v17.0.1 ===`,
+      `=== LOG MAPA OFFLINE TRAILSYNC v17.0.2 ===`,
       `Fecha: ${new Date().toLocaleString('es-ES')}`,
       `Online: ${navigator.onLine ? 'SI' : 'NO'} | Capa seleccionada: ${selectedLayerKey}`,
       `Motor activo: ${activeMapEngineId} (${activeMapEngineDetail})`,
@@ -8227,43 +8227,66 @@ function keepOriginalRouteAndNavigate() {
     return OPENTOPO_TILE_URL.replace('{s}', sub).replace('{z}', z).replace('{x}', x).replace('{y}', y);
   }
 
-  async function mergeNewTilesIntoCumulativeTsmap(pkgDir, targetFilename, displayName, slug, box, layerKey, newTileBlobs) {
-    const existingBlobs = [];
+  function yieldAsyncBackgroundSlice() {
+    return new Promise(resolve => setTimeout(resolve, 0));
+  }
+
+  async function runBackgroundTsmapMergeQueue(pkgDir, targetFilename, displayName, slug, box, layerKey, newTileBlobs, onProgress = null) {
+    const existingSlices = [];
     const mergedIndex = {};
     let cursor = 0;
     let totalTiles = 0;
+    let prevSize = 0;
 
     try {
       const fh = await pkgDir.getFileHandle(targetFilename, { create: false });
       const oldFile = await fh.getFile();
       if (oldFile && oldFile.size >= 16) {
+        prevSize = oldFile.size;
         const headBuf = await oldFile.slice(0, 12).arrayBuffer();
         const magic = new TextDecoder().decode(new Uint8Array(headBuf, 0, 8));
         const hLen = new DataView(headBuf).getUint32(8, true);
         if (magic === 'TSMAP001' && hLen > 0 && 12 + hLen <= oldFile.size) {
           const hObj = JSON.parse(new TextDecoder().decode(await oldFile.slice(12, 12 + hLen).arrayBuffer()));
           const dataStart = 12 + hLen;
-          for (const [k, span] of Object.entries(hObj.index || {})) {
-            if (Array.isArray(span) && span.length === 2 && span[1] > 0 && dataStart + span[0] + span[1] <= oldFile.size) {
-              mergedIndex[k] = [cursor, span[1]];
-              existingBlobs.push(oldFile.slice(dataStart + span[0], dataStart + span[0] + span[1]));
-              cursor += span[1];
-              totalTiles++;
+          const entries = Object.entries(hObj.index || {});
+          const chunkSize = 40;
+          for (let i = 0; i < entries.length; i += chunkSize) {
+            const batch = entries.slice(i, i + chunkSize);
+            for (const [k, span] of batch) {
+              if (Array.isArray(span) && span.length === 2 && span[1] > 0 && dataStart + span[0] + span[1] <= oldFile.size) {
+                mergedIndex[k] = [cursor, span[1]];
+                existingSlices.push(oldFile.slice(dataStart + span[0], dataStart + span[0] + span[1]));
+                cursor += span[1];
+                totalTiles++;
+              }
             }
+            if (onProgress) onProgress(Math.min(100, Math.round(((i + batch.length) / Math.max(1, entries.length)) * 45)), 'Leyendo índice previo...');
+            await yieldAsyncBackgroundSlice();
           }
         }
       }
     } catch (eNoPrev) {}
 
     let added = 0;
-    for (const item of newTileBlobs) {
-      const key = `${layerKey}/${item.z}/${item.x}/${item.y}`;
-      if (mergedIndex[key]) continue;
-      mergedIndex[key] = [cursor, item.blob.size];
-      existingBlobs.push(item.blob);
-      cursor += item.blob.size;
-      totalTiles++;
-      added++;
+    const addBatchSize = 30;
+    for (let i = 0; i < newTileBlobs.length; i += addBatchSize) {
+      const batch = newTileBlobs.slice(i, i + addBatchSize);
+      for (const item of batch) {
+        if (!item || !item.blob || item.blob.size < 120) continue;
+        const key = `${layerKey}/${item.z}/${item.x}/${item.y}`;
+        if (mergedIndex[key]) continue;
+        mergedIndex[key] = [cursor, item.blob.size];
+        existingSlices.push(item.blob);
+        cursor += item.blob.size;
+        totalTiles++;
+        added++;
+      }
+      if (onProgress) {
+        const pct = 45 + Math.round(((i + batch.length) / Math.max(1, newTileBlobs.length)) * 45);
+        onProgress(Math.min(90, pct), `Fusionando en segundo plano (+${added} teselas)...`);
+      }
+      await yieldAsyncBackgroundSlice();
     }
 
     const headerObj = {
@@ -8281,13 +8304,49 @@ function keepOriginalRouteAndNavigate() {
     const lenBuf = new ArrayBuffer(4);
     new DataView(lenBuf).setUint32(0, headerBytes.byteLength, true);
 
-    const outBlob = new Blob([magicBytes, lenBuf, headerBytes, ...existingBlobs], { type: 'application/octet-stream' });
+    const outBlob = new Blob([magicBytes, lenBuf, headerBytes, ...existingSlices], { type: 'application/octet-stream' });
+    if (outBlob.size > 420 * 1024 * 1024) {
+      return { deferred: true, totalTiles, added, estimatedSizeMB: (outBlob.size / (1024 * 1024)).toFixed(1), prevSize };
+    }
+
     const outHandle = await pkgDir.getFileHandle(targetFilename, { create: true });
     const writable = await outHandle.createWritable();
     await writable.write(outBlob);
     await writable.close();
+    if (onProgress) onProgress(100, 'Fusión completada');
 
-    return { outBlob, totalTiles, added };
+    return { deferred: false, outBlob, totalTiles, added };
+  }
+
+  let backgroundTsmapMergePromise = null;
+
+  function enqueueBackgroundTsmapMerge(pkgDir, targetFilename, displayName, slug, box, layerKey, newTileBlobs, onDone = null) {
+    const runner = async () => {
+      try { await backgroundTsmapMergePromise; } catch (ePrev) {}
+      const progText = document.getElementById('routeCorridorProgressText');
+      const progBar = document.getElementById('routeCorridorProgressBar');
+      const res = await runBackgroundTsmapMergeQueue(
+        pkgDir,
+        targetFilename,
+        displayName,
+        slug,
+        box,
+        layerKey,
+        newTileBlobs,
+        (pct, label) => {
+          if (progBar) progBar.style.width = `${pct}%`;
+          if (progText) progText.textContent = label;
+        }
+      );
+      if (typeof onDone === 'function') onDone(res);
+      return res;
+    };
+    backgroundTsmapMergePromise = runner();
+    return backgroundTsmapMergePromise;
+  }
+
+  async function mergeNewTilesIntoCumulativeTsmap(pkgDir, targetFilename, displayName, slug, box, layerKey, newTileBlobs) {
+    return await runBackgroundTsmapMergeQueue(pkgDir, targetFilename, displayName, slug, box, layerKey, newTileBlobs, null);
   }
 
   async function downloadAndAppendRouteCorridorOffline() {
@@ -8392,27 +8451,38 @@ function keepOriginalRouteAndNavigate() {
         east: Math.max(...lons) + 0.006
       };
 
-      const merged = await mergeNewTilesIntoCumulativeTsmap(
-        pkgDir,
-        targetFilename,
-        displayName,
-        slug,
-        box,
-        layerKey,
-        downloadedItems
-      );
+      let mergeSummaryMsg = `<code>TrailSync/mapas/opentopo/</code> (+${downloadedItems.length} teselas nuevas guardadas en disco)`;
+      try {
+        const merged = await enqueueBackgroundTsmapMerge(
+          pkgDir,
+          targetFilename,
+          displayName,
+          slug,
+          box,
+          layerKey,
+          downloadedItems
+        );
+        if (merged && !merged.deferred && merged.outBlob) {
+          const mb = (merged.outBlob.size / (1024 * 1024)).toFixed(1);
+          mergeSummaryMsg = `<code>${targetFilename}</code> (${mb} MB · +${merged.added} teselas nuevas · ${merged.totalTiles} acumuladas)`;
+        } else if (merged && merged.deferred) {
+          mergeSummaryMsg = `<code>TrailSync/mapas/opentopo/</code> (+${downloadedItems.length} teselas guardadas · paquete >420 MB conservado en carpeta sin desbordar)`;
+        }
+      } catch (eMerge) {}
 
       clearOfflineRuntimeCaches();
-      await mountAllTsmapPackages(true);
-      await scanDownloadedMapFolders();
+      await mountAllTsmapPackages(true).catch(() => {});
+      await scanDownloadedMapFolders().catch(() => {});
+      if (typeof refreshOpentopoOfflineTileCount === 'function') {
+        await refreshOpentopoOfflineTileCount().catch(() => {});
+      }
       if (typeof renderLayersMenu === 'function') renderLayersMenu();
 
-      const mb = (merged.outBlob.size / (1024 * 1024)).toFixed(1);
       if (statusEl) {
-        statusEl.innerHTML = `✅ <b>Mapa offline ampliado:</b> <code>${targetFilename}</code> (${mb} MB · +${merged.added} teselas nuevas · ${merged.totalTiles} acumuladas).`;
+        statusEl.innerHTML = `✅ <b>OpenStreetMap + Curvas ampliado:</b> ${mergeSummaryMsg}.`;
       }
       if (typeof showToast === 'function') {
-        showToast(`✅ Ruta añadida a ${targetFilename} (+${merged.added} teselas nuevas)`);
+        showToast(`✅ OpenStreetMap + Curvas ampliado (+${downloadedItems.length} teselas nuevas)`);
       }
     } catch (err) {
       if (statusEl) {
@@ -8559,7 +8629,7 @@ function keepOriginalRouteAndNavigate() {
     }).join('\n');
 
     return `<?xml version="1.0" encoding="UTF-8"?>
-<gpx version="1.1" creator="TrailSync v17.0.1" xmlns="http://www.topografix.com/GPX/1/1">
+<gpx version="1.1" creator="TrailSync v17.0.2" xmlns="http://www.topografix.com/GPX/1/1">
   <metadata><name>${escapeXml(titleText)}</name>${descTag}</metadata>
   <trk><name>${escapeXml(titleText)}</name>${descTag}<trkseg>
 ${trkpts}
