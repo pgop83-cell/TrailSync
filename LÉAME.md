@@ -1,8 +1,8 @@
-# TrailSync v17.0.7 - Notas de versión
+# TrailSync v17.0.8 - Notas de versión
 
-## Cambios en v17.0.7
+## Cambios en v17.0.8
 
-- Corregida la recursión infinita en `clearOfflineRuntimeCaches()` (sustituida la llamada recursiva por `offlineResolvedTileCache.clear()`), que provocaba el error `Maximum call stack size exceeded` justo después de completar la fusión del paquete offline.
-- Eliminada la línea residual de mapas de España en el log de diagnóstico offline.
-- Mantenidas intactas las dos únicas opciones de descarga en **OpenTopoMap (Relieve)** (`Descargar mapa de la ruta` y `Descargar alrededor de donde estoy`) y la capa **OpenTopoMap Offline (Incremental)**.
+- Implementado grabador incremental asíncrono diferido: tras entrar en la pantalla del mapa (`enterTracker()`), espera 30 segundos y comienza a guardar en segundo plano y sin bloquear la interfaz las teselas de **OpenTopoMap (Relieve)** descargadas en online que aún no existan en `TrailSync/mapas/opentopo/`.
+- Pausado automático del grabador incremental si se sale al lobby, si no hay cobertura o mientras haya una descarga manual activa.
+- Conservada la persistencia del mapa offline al actualizar la versión de la aplicación, las dos únicas opciones de descarga en **OpenTopoMap (Relieve)** y la capa **OpenTopoMap Offline (Incremental)**.
 - Conservados intactos todos los iconos (`icon-192.png`, `icon-512.png`) y el modelo 3D (`icono_motorista.glb`).

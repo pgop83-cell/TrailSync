@@ -10,7 +10,7 @@
   <link rel="manifest" href="manifest.json" />
   <link rel="icon" type="image/png" sizes="192x192" href="icon-192.png" />
   <link rel="apple-touch-icon" sizes="192x192" href="icon-192.png" />
-  <title>TrailSync v17.0.7 — Capas Online/Offline limpias y carpeta local TrailSync en el dispositivo</title>
+  <title>TrailSync v17.0.8 — Capas Online/Offline limpias y carpeta local TrailSync en el dispositivo</title>
 
   <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/leaflet@1.9.4/dist/leaflet.css"
         onerror="this.onerror=null;this.href='https://unpkg.com/leaflet@1.9.4/dist/leaflet.css';" />
@@ -1442,7 +1442,7 @@
 <div id="lobby-screen">
   <div>
     <div style="display:flex;align-items:center;justify-content:space-between;margin-bottom:14px;">
-      <div class="lobby-title">🧭 TrailSync <span class="free-pill">v17.0.7</span></div>
+      <div class="lobby-title">🧭 TrailSync <span class="free-pill">v17.0.8</span></div>
     </div>
 
     <div id="inviteBanner" class="invite-banner">
@@ -1485,7 +1485,7 @@
       </button>
     </div>
     <div style="text-align:center;font-size:11px;color:#64748b;margin-top:8px;">
-      Versión 17.0.7 · Capas Online/Offline + Carpeta local TrailSync en dispositivo
+      Versión 17.0.8 · Capas Online/Offline + Carpeta local TrailSync en dispositivo
     </div>
   </div>
 </div>
@@ -1890,7 +1890,7 @@
 <!-- MODAL: DESCARGAR MAPAS OFFLINE EN CARPETA DEL DISPOSITIVO -->
 <div class="modal-backdrop" id="offlineModal">
   <div class="modal-card">
-    <h2>🗺️ Descargar Mapa Offline (v17.0.7)</h2>
+    <h2>🗺️ Descargar Mapa Offline (v17.0.8)</h2>
     <p style="font-size:12.5px;color:#cbd5e1;margin-bottom:12px;">
       Fuente fija: <strong>OpenTopoMap (Relieve)</strong> · Todas las descargas se van sumando automáticamente a la capa offline incremental en <code>TrailSync/mapas/opentopo/</code>.
     </p>
@@ -2282,7 +2282,7 @@
     <h2>Ajustes de ruta y App</h2>
     <div style="background:#18141a;padding:10px 12px;border-radius:12px;margin-bottom:12px;border:1px solid #334155;display:flex;align-items:center;justify-content:space-between;gap:8px;">
       <div>
-        <div style="font-size:12px;font-weight:800;color:#f8fafc;">Versión instalada: <span id="installedVerLabel">17.0.7</span></div>
+        <div style="font-size:12px;font-weight:800;color:#f8fafc;">Versión instalada: <span id="installedVerLabel">17.0.8</span></div>
         <div style="font-size:11px;color:#94a3b8;" id="webVerStatusLabel">Comprobando actualizaciones en la web...</div>
       </div>
       <button class="solid-btn" style="flex:0 0 auto;background:#16a34a;color:#fff;padding:8px 12px;font-size:12px;" onclick="manualCheckForUpdates()">🔄 Buscar / Actualizar</button>
@@ -2375,7 +2375,7 @@
     localStorage.removeItem('trailsync_mapbox_token');
     localStorage.setItem('trailsync_offline_prefer_mapbox', '0');
   } catch (e) {}
-  const APP_VERSION = '17.0.7';
+  const APP_VERSION = '17.0.8';
   let swWaitingWorker = null;
   let remoteVersionFound = null;
 
@@ -3275,49 +3275,127 @@
     return 'opentopo';
   }
 
-  async function persistLoadedOnlineTileToStorage(tileImg, coords, modeObj, tileUrl) {
+  const asyncIncrementalTileQueue = new Map();
+  let asyncIncrementalStartTimer = null;
+  let asyncIncrementalWorkerRunning = false;
+  let asyncIncrementalUnlocked = false;
+
+  function stopAsyncIncrementalTileRecorder() {
+    if (asyncIncrementalStartTimer) {
+      clearTimeout(asyncIncrementalStartTimer);
+      asyncIncrementalStartTimer = null;
+    }
+    asyncIncrementalUnlocked = false;
+  }
+
+  function scheduleAsyncIncrementalTileRecorder(delayMs = 30000) {
+    stopAsyncIncrementalTileRecorder();
+    asyncIncrementalStartTimer = setTimeout(() => {
+      asyncIncrementalStartTimer = null;
+      const appEl = document.getElementById('app');
+      if (!appEl || !appEl.classList.contains('active')) return;
+      asyncIncrementalUnlocked = true;
+      drainAsyncIncrementalTileQueue();
+    }, delayMs);
+  }
+
+  function yieldIdleOrFrameSlice(delayMs = 140) {
+    return new Promise(resolve => {
+      if (typeof requestIdleCallback === 'function') {
+        requestIdleCallback(() => setTimeout(resolve, delayMs), { timeout: 600 });
+      } else {
+        setTimeout(resolve, delayMs);
+      }
+    });
+  }
+
+  async function drainAsyncIncrementalTileQueue() {
+    if (asyncIncrementalWorkerRunning || !asyncIncrementalUnlocked) return;
+    asyncIncrementalWorkerRunning = true;
+    try {
+      while (asyncIncrementalUnlocked && asyncIncrementalTileQueue.size > 0) {
+        const appEl = document.getElementById('app');
+        if (!appEl || !appEl.classList.contains('active')) break;
+        if (!navigator.onLine || (typeof routeCorridorDownloadBusy !== 'undefined' && routeCorridorDownloadBusy)) {
+          await yieldIdleOrFrameSlice(1200);
+          continue;
+        }
+
+        const firstEntry = asyncIncrementalTileQueue.entries().next();
+        if (firstEntry.done) break;
+        const [dedupeKey, item] = firstEntry.value;
+        asyncIncrementalTileQueue.delete(dedupeKey);
+
+        try {
+          if (typeof readSingleLayerTileFromDeviceFolder === 'function') {
+            const existing = await readSingleLayerTileFromDeviceFolder(item.folderKey, item.z, item.x, item.y);
+            if (existing && existing.size > 0) {
+              await yieldIdleOrFrameSlice(40);
+              continue;
+            }
+          }
+
+          let rawBlob = null;
+          if (item.tileUrl) {
+            const resp = await fetch(item.tileUrl, { cache: 'force-cache' });
+            if (resp && resp.ok) rawBlob = await resp.blob();
+          }
+          if (rawBlob && rawBlob.size >= 120) {
+            const finalBlob = (typeof compressOfflineTileBlob === 'function')
+              ? await compressOfflineTileBlob(rawBlob)
+              : rawBlob;
+            const saved = await writeTileBlobToDeviceFolder(item.folderKey, item.z, item.x, item.y, finalBlob);
+            if (saved && item.folderKey === 'opentopo') {
+              incrementalOpentopoTileCount++;
+              if (incrementalOpentopoTileCount % 10 === 0) {
+                localStorage.setItem('trailsync_inc_opentopo_tiles', String(incrementalOpentopoTileCount));
+              }
+            }
+          }
+        } catch (eTileSave) {}
+
+        await yieldIdleOrFrameSlice(220);
+      }
+    } finally {
+      asyncIncrementalWorkerRunning = false;
+    }
+  }
+
+  function persistLoadedOnlineTileToStorage(tileImg, coords, modeObj, tileUrl) {
     try {
       if (!tileImg || !coords || typeof writeTileBlobToDeviceFolder !== 'function') return;
       const folderKey = resolveOnlineLayerFolderKey(modeObj, tileUrl);
-      if (!folderKey) return;
-      const dedupeKey = `${folderKey}/${coords.z}/${coords.x}/${coords.y}`;
-      if (onlinePersistedTileKeys.has(dedupeKey)) return;
+      if (folderKey !== 'opentopo') return;
+      const z = Math.round(coords.z);
+      const x = Math.round(coords.x);
+      const y = Math.round(coords.y);
+      const dedupeKey = `${folderKey}/${z}/${x}/${y}`;
+      if (onlinePersistedTileKeys.has(dedupeKey) || asyncIncrementalTileQueue.has(dedupeKey)) return;
       if (onlinePersistedTileKeys.size >= 6000) {
         const firstKey = onlinePersistedTileKeys.values().next().value;
         onlinePersistedTileKeys.delete(firstKey);
       }
       onlinePersistedTileKeys.add(dedupeKey);
 
-      let rawBlob = null;
-      if (typeof OffscreenCanvas !== 'undefined' && tileImg.naturalWidth > 0 && tileImg.naturalHeight > 0) {
-        try {
-          const oc = new OffscreenCanvas(256, 256);
-          const ctx = oc.getContext('2d');
-          ctx.drawImage(tileImg, 0, 0, 256, 256);
-          rawBlob = await oc.convertToBlob({ type: 'image/png' });
-        } catch (eCanvas) {
-          rawBlob = null;
-        }
-      }
-      if (!rawBlob && tileImg.currentSrc) {
-        try {
-          const resp = await fetch(tileImg.currentSrc);
-          if (resp && resp.ok) rawBlob = await resp.blob();
-        } catch (eFetch) {
-          rawBlob = null;
-        }
-      }
-      if (!rawBlob || rawBlob.size < 120) return;
+      const resolvedUrl = (tileImg.currentSrc && tileImg.currentSrc.startsWith('http'))
+        ? tileImg.currentSrc
+        : tileUrl;
+      if (!resolvedUrl) return;
 
-      const finalBlob = (typeof compressOfflineTileBlob === 'function')
-        ? await compressOfflineTileBlob(rawBlob)
-        : rawBlob;
-      await writeTileBlobToDeviceFolder(folderKey, coords.z, coords.x, coords.y, finalBlob);
-      if (folderKey === 'opentopo') {
-        incrementalOpentopoTileCount++;
-        if (incrementalOpentopoTileCount % 10 === 0) {
-          localStorage.setItem('trailsync_inc_opentopo_tiles', String(incrementalOpentopoTileCount));
-        }
+      if (asyncIncrementalTileQueue.size >= 1500) {
+        const oldestQueueKey = asyncIncrementalTileQueue.keys().next().value;
+        asyncIncrementalTileQueue.delete(oldestQueueKey);
+      }
+      asyncIncrementalTileQueue.set(dedupeKey, {
+        folderKey,
+        z,
+        x,
+        y,
+        tileUrl: resolvedUrl
+      });
+
+      if (asyncIncrementalUnlocked && !asyncIncrementalWorkerRunning) {
+        setTimeout(() => { drainAsyncIncrementalTileQueue(); }, 0);
       }
     } catch (e) {}
   }
@@ -5685,6 +5763,7 @@ function keepOriginalRouteAndNavigate() {
 
     clearPeerMarkers();
     connectGroupSync();
+    scheduleAsyncIncrementalTileRecorder(30000);
 
     if (isFamilySpectator) {
       isRecording = false;
@@ -5848,6 +5927,7 @@ function keepOriginalRouteAndNavigate() {
   }
 
   function returnToLobby(forceClose = true) {
+    stopAsyncIncrementalTileRecorder();
     if (typeof setGroupVoiceMode === 'function' && groupVoiceMode !== 'off') {
       setGroupVoiceMode('off');
     }
@@ -6769,7 +6849,7 @@ function keepOriginalRouteAndNavigate() {
       : '';
     const activeRasterFallback = getPreferredDetectedOfflineFolder();
     const lines = [
-      `=== LOG MAPA OFFLINE TRAILSYNC v17.0.7 ===`,
+      `=== LOG MAPA OFFLINE TRAILSYNC v17.0.8 ===`,
       `Fecha: ${new Date().toLocaleString('es-ES')}`,
       `Online: ${navigator.onLine ? 'SI' : 'NO'} | Capa seleccionada: ${selectedLayerKey}`,
       `Motor activo: ${activeMapEngineId} (${activeMapEngineDetail})`,
@@ -8771,7 +8851,7 @@ function keepOriginalRouteAndNavigate() {
     }).join('\n');
 
     return `<?xml version="1.0" encoding="UTF-8"?>
-<gpx version="1.1" creator="TrailSync v17.0.7" xmlns="http://www.topografix.com/GPX/1/1">
+<gpx version="1.1" creator="TrailSync v17.0.8" xmlns="http://www.topografix.com/GPX/1/1">
   <metadata><name>${escapeXml(titleText)}</name>${descTag}</metadata>
   <trk><name>${escapeXml(titleText)}</name>${descTag}<trkseg>
 ${trkpts}
