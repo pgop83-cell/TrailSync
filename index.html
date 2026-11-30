@@ -10,7 +10,7 @@
   <link rel="manifest" href="manifest.json" />
   <link rel="icon" type="image/png" sizes="192x192" href="icon-192.png" />
   <link rel="apple-touch-icon" sizes="192x192" href="icon-192.png" />
-  <title>TrailSync v17.0.11 — Capas Online/Offline limpias y carpeta local TrailSync en el dispositivo</title>
+  <title>TrailSync v17.0.13 — Capas Online/Offline limpias y carpeta local TrailSync en el dispositivo</title>
 
   <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/leaflet@1.9.4/dist/leaflet.css"
         onerror="this.onerror=null;this.href='https://unpkg.com/leaflet@1.9.4/dist/leaflet.css';" />
@@ -1442,7 +1442,7 @@
 <div id="lobby-screen">
   <div>
     <div style="display:flex;align-items:center;justify-content:space-between;margin-bottom:14px;">
-      <div class="lobby-title">🧭 TrailSync <span class="free-pill">v17.0.11</span></div>
+      <div class="lobby-title">🧭 TrailSync <span class="free-pill">v17.0.13</span></div>
     </div>
 
     <div id="inviteBanner" class="invite-banner">
@@ -1485,7 +1485,7 @@
       </button>
     </div>
     <div style="text-align:center;font-size:11px;color:#64748b;margin-top:8px;">
-      Versión 17.0.11 · Capas Online/Offline + Carpeta local TrailSync en dispositivo
+      Versión 17.0.13 · Capas Online/Offline + Carpeta local TrailSync en dispositivo
     </div>
   </div>
 </div>
@@ -1890,7 +1890,7 @@
 <!-- MODAL: DESCARGAR MAPAS OFFLINE EN CARPETA DEL DISPOSITIVO -->
 <div class="modal-backdrop" id="offlineModal">
   <div class="modal-card">
-    <h2>🗺️ Descargar Mapa Offline (v17.0.11)</h2>
+    <h2>🗺️ Descargar Mapa Offline (v17.0.13)</h2>
     <p style="font-size:12.5px;color:#cbd5e1;margin-bottom:12px;">
       Fuente fija: <strong>OpenTopoMap (Relieve)</strong> · Todas las descargas se van sumando automáticamente a la capa offline incremental en <code>TrailSync/mapas/opentopo/</code>.
     </p>
@@ -2282,7 +2282,7 @@
     <h2>Ajustes de ruta y App</h2>
     <div style="background:#18141a;padding:10px 12px;border-radius:12px;margin-bottom:12px;border:1px solid #334155;display:flex;align-items:center;justify-content:space-between;gap:8px;">
       <div>
-        <div style="font-size:12px;font-weight:800;color:#f8fafc;">Versión instalada: <span id="installedVerLabel">17.0.11</span></div>
+        <div style="font-size:12px;font-weight:800;color:#f8fafc;">Versión instalada: <span id="installedVerLabel">17.0.13</span></div>
         <div style="font-size:11px;color:#94a3b8;" id="webVerStatusLabel">Comprobando actualizaciones en la web...</div>
       </div>
       <button class="solid-btn" style="flex:0 0 auto;background:#16a34a;color:#fff;padding:8px 12px;font-size:12px;" onclick="manualCheckForUpdates()">🔄 Buscar / Actualizar</button>
@@ -2375,7 +2375,7 @@
     localStorage.removeItem('trailsync_mapbox_token');
     localStorage.setItem('trailsync_offline_prefer_mapbox', '0');
   } catch (e) {}
-  const APP_VERSION = '17.0.11';
+  const APP_VERSION = '17.0.13';
   let swWaitingWorker = null;
   let remoteVersionFound = null;
 
@@ -5955,6 +5955,16 @@ function keepOriginalRouteAndNavigate() {
     }
   });
 
+  document.addEventListener('visibilitychange', () => {
+    if (!document.hidden && typeof groupVoiceMode !== 'undefined' && groupVoiceMode !== 'off' && !isFamilySpectator) {
+      setTimeout(() => {
+        if (typeof handleAutomaticAudioRouteChange === 'function') {
+          handleAutomaticAudioRouteChange('visibilitychange');
+        }
+      }, 350);
+    }
+  });
+
   // Keep user inside the active group when pressing hardware/browser Back button
   window.addEventListener('popstate', () => {
     if (!isFamilySpectator && localStorage.getItem('trailsync_active_group_code')) {
@@ -6862,7 +6872,7 @@ function keepOriginalRouteAndNavigate() {
       : '';
     const activeRasterFallback = getPreferredDetectedOfflineFolder();
     const lines = [
-      `=== LOG MAPA OFFLINE TRAILSYNC v17.0.11 ===`,
+      `=== LOG MAPA OFFLINE TRAILSYNC v17.0.13 ===`,
       `Fecha: ${new Date().toLocaleString('es-ES')}`,
       `Online: ${navigator.onLine ? 'SI' : 'NO'} | Capa seleccionada: ${selectedLayerKey}`,
       `Motor activo: ${activeMapEngineId} (${activeMapEngineDetail})`,
@@ -8867,7 +8877,7 @@ function keepOriginalRouteAndNavigate() {
     }).join('\n');
 
     return `<?xml version="1.0" encoding="UTF-8"?>
-<gpx version="1.1" creator="TrailSync v17.0.11" xmlns="http://www.topografix.com/GPX/1/1">
+<gpx version="1.1" creator="TrailSync v17.0.13" xmlns="http://www.topografix.com/GPX/1/1">
   <metadata><name>${escapeXml(titleText)}</name>${descTag}</metadata>
   <trk><name>${escapeXml(titleText)}</name>${descTag}<trkseg>
 ${trkpts}
@@ -9726,34 +9736,145 @@ ${trkptsXml}
   let rxAnalysers = {};
 
 
-  async function applyDeviceOutputSinkToAudioElements() {
+  let externalBtHeadsetConnected = false;
+  let remoteSpeakingHoldUntil = 0;
+  let deviceChangeDebounceTimer = null;
+  let audioRouteWatchdogTimer = null;
+  let lastKnownAudioDeviceSignature = '';
+
+  function isExternalBluetoothOrHeadsetLabel(label) {
+    const lbl = String(label || '');
+    if (!lbl) return false;
+    if (/earpiece|speakerphone|built-in|internal|altavoz|auricular interno/i.test(lbl)) return false;
+    return /bluetooth|bt|headset|headphones|auricular|casco|airpods|buds|freebuds|galaxy buds|intercom|cardo|sena|lexin|ejeas|hands-free|hfp|sco|usb/i.test(lbl);
+  }
+
+  function pickPreferredAudioOutput(outputs) {
+    if (!Array.isArray(outputs) || !outputs.length) return null;
+    const btOut = outputs.find(d =>
+      d.deviceId &&
+      d.deviceId !== 'default' &&
+      d.deviceId !== 'communications' &&
+      isExternalBluetoothOrHeadsetLabel(d.label)
+    );
+    if (btOut) return btOut;
+    const nonInternalOut = outputs.find(d =>
+      d.deviceId &&
+      d.deviceId !== 'default' &&
+      d.deviceId !== 'communications' &&
+      d.label &&
+      !/earpiece|speakerphone|built-in|internal|altavoz|auricular interno/i.test(d.label)
+    );
+    if (nonInternalOut) return nonInternalOut;
+    return outputs.find(d => d.deviceId === 'default') || outputs[0];
+  }
+
+  function pickPreferredAudioInput(inputs) {
+    if (!Array.isArray(inputs) || !inputs.length) return null;
+    const btIn = inputs.find(d =>
+      d.deviceId &&
+      d.deviceId !== 'default' &&
+      d.deviceId !== 'communications' &&
+      isExternalBluetoothOrHeadsetLabel(d.label)
+    );
+    if (btIn) return btIn;
+    return null;
+  }
+
+  async function applyDeviceOutputSinkToAudioElements(forceResetSink = false) {
     try {
       if (!navigator.mediaDevices || !navigator.mediaDevices.enumerateDevices) return;
       const devs = await navigator.mediaDevices.enumerateDevices();
+      const inputs = devs.filter(d => d.kind === 'audioinput');
       const outputs = devs.filter(d => d.kind === 'audiooutput');
-      if (!outputs.length) return;
-      const btOrHeadset = outputs.find(d =>
-        d.deviceId &&
-        d.deviceId !== 'default' &&
-        d.deviceId !== 'communications' &&
-        /bluetooth|bt|headset|auricular|casco|airpods|buds|freebuds|intercom|cardo|sena|lexin|ejeas/i.test(d.label || '')
-      );
-      logAudioDiag('AUDIO_SINK', `outputs=${outputs.length} btFound=${Boolean(btOrHeadset)} label="${btOrHeadset ? btOrHeadset.label : 'system'}"`);
-      if (!btOrHeadset) return;
+      const btOut = pickPreferredAudioOutput(outputs);
+      const btIn = pickPreferredAudioInput(inputs);
+
+      const hasExternalOut = Boolean(btOut && btOut.deviceId && btOut.deviceId !== 'default' && btOut.deviceId !== 'communications');
+      externalBtHeadsetConnected = Boolean(hasExternalOut || btIn);
+      const targetSinkId = hasExternalOut ? btOut.deviceId : '';
+
+      logAudioDiag('AUDIO_SINK', `in=${inputs.length} out=${outputs.length} btIn="${btIn ? btIn.label : 'default'}" btOut="${btOut ? (btOut.label || btOut.deviceId) : 'system'}" targetSink="${targetSinkId || 'system-default'}"`);
 
       for (const el of Object.values(remoteAudioEls)) {
-        if (el && typeof el.setSinkId === 'function' && el.sinkId !== btOrHeadset.deviceId) {
-          try {
-            await el.setSinkId(btOrHeadset.deviceId);
-          } catch (e) {}
+        if (!el) continue;
+        if (typeof el.setSinkId === 'function') {
+          const currentSink = el.sinkId || '';
+          if (forceResetSink || currentSink !== targetSinkId) {
+            try {
+              await el.setSinkId(targetSinkId);
+            } catch (eSink) {
+              logAudioDiag('AUDIO_SINK_ERR', `${eSink && eSink.message ? eSink.message : eSink}`);
+            }
+          }
+        }
+        if (el.srcObject) {
+          el.muted = false;
+          el.volume = 1.0;
+          try { await el.play(); } catch (ePlay) {}
         }
       }
     } catch (e) {}
   }
 
+  async function handleAutomaticAudioRouteChange(reason = 'devicechange') {
+    try {
+      if (!navigator.mediaDevices || !navigator.mediaDevices.enumerateDevices) return;
+      const devs = await navigator.mediaDevices.enumerateDevices();
+      const audioDevs = devs.filter(d => d.kind === 'audioinput' || d.kind === 'audiooutput');
+      const sig = audioDevs.map(d => `${d.kind}:${d.deviceId}:${d.label}`).join('|');
+      const sigChanged = (sig !== lastKnownAudioDeviceSignature);
+      lastKnownAudioDeviceSignature = sig;
+
+      if (reason === 'watchdog' && !sigChanged) {
+        for (const el of Object.values(remoteAudioEls)) {
+          if (el && el.paused && el.srcObject) {
+            try { await el.play(); } catch (e) {}
+          }
+        }
+        return;
+      }
+
+      const prevBtState = externalBtHeadsetConnected;
+      logAudioDiag('AUDIO_ROUTE_CHANGE', `reason=${reason} sigChanged=${sigChanged}`);
+      await applyDeviceOutputSinkToAudioElements(true);
+
+      if (groupVoiceMode !== 'off' && !isFamilySpectator && sigChanged) {
+        try {
+          await ensureLocalMicrophoneStream(true);
+        } catch (e) {}
+        await applyDeviceOutputSinkToAudioElements(true);
+        if (prevBtState !== externalBtHeadsetConnected || reason === 'devicechange') {
+          showToast(externalBtHeadsetConnected
+            ? '🎧 Salida y micro cambiados a auriculares / intercom Bluetooth'
+            : '🔊 Salida y micro cambiados al teléfono');
+        }
+      }
+    } catch (e) {}
+  }
+
+  function startAudioRouteWatchdog() {
+    if (audioRouteWatchdogTimer) clearInterval(audioRouteWatchdogTimer);
+    audioRouteWatchdogTimer = setInterval(() => {
+      if (groupVoiceMode === 'off' || isFamilySpectator) return;
+      handleAutomaticAudioRouteChange('watchdog');
+    }, 2200);
+  }
+
+  function stopAudioRouteWatchdog() {
+    if (audioRouteWatchdogTimer) {
+      clearInterval(audioRouteWatchdogTimer);
+      audioRouteWatchdogTimer = null;
+    }
+  }
+
   if (navigator.mediaDevices && navigator.mediaDevices.addEventListener) {
     navigator.mediaDevices.addEventListener('devicechange', () => {
-      applyDeviceOutputSinkToAudioElements();
+      if (deviceChangeDebounceTimer) clearTimeout(deviceChangeDebounceTimer);
+      deviceChangeDebounceTimer = setTimeout(() => {
+        handleAutomaticAudioRouteChange('devicechange');
+        setTimeout(() => handleAutomaticAudioRouteChange('devicechange-confirm'), 1400);
+      }, 550);
     });
   }
 
@@ -9781,15 +9902,20 @@ ${trkptsXml}
                 const curBytes = rep.bytesReceived || 0;
                 const delta = Math.max(0, curBytes - prevBytes);
                 rxPrevBytesByPeer[pid] = curBytes;
+                const rawLevel = typeof rep.audioLevel === 'number' ? rep.audioLevel : 0;
                 const lvl = typeof rep.audioLevel === 'number'
-                  ? Math.min(100, Math.round(rep.audioLevel * 280))
+                  ? Math.min(100, Math.round(rawLevel * 280))
                   : (delta > 120 ? Math.min(100, Math.round(delta / 25)) : 0);
                 if (lvl > maxPct) maxPct = lvl;
+                if (rawLevel > 0.015 || lvl >= 12) {
+                  remoteSpeakingHoldUntil = Date.now() + 450;
+                }
               }
             });
           } catch (e) {}
         }
 
+        syncLocalMicTrackState();
         const fill = document.getElementById('rxLevelMeterFill');
         const badge = document.getElementById('rxAudioBadge');
         if (fill) fill.style.width = maxPct + '%';
@@ -9810,7 +9936,8 @@ ${trkptsXml}
   }
 
   function syncLocalMicTrackState() {
-    const enableMic = (groupVoiceMode === 'open');
+    const speakerLoopGuardActive = (!externalBtHeadsetConnected && Date.now() < remoteSpeakingHoldUntil);
+    const enableMic = (groupVoiceMode === 'open') && !speakerLoopGuardActive;
     if (localVoiceStream) {
       localVoiceStream.getAudioTracks().forEach(track => {
         track.enabled = enableMic;
@@ -9827,12 +9954,12 @@ ${trkptsXml}
     });
   }
 
-  async function ensureLocalMicrophoneStream() {
-    if (localVoiceStream && localVoiceStream.getAudioTracks().some(t => t.readyState === 'live')) {
+  async function ensureLocalMicrophoneStream(forceRefresh = false) {
+    if (!forceRefresh && localVoiceStream && localVoiceStream.getAudioTracks().some(t => t.readyState === 'live')) {
       syncLocalMicTrackState();
       return localVoiceStream;
     }
-    if (micInitPromise) {
+    if (!forceRefresh && micInitPromise) {
       const sharedStream = await micInitPromise;
       syncLocalMicTrackState();
       return sharedStream;
@@ -9842,13 +9969,39 @@ ${trkptsXml}
     }
 
     micInitPromise = (async () => {
-      logAudioDiag('MIC_REQ', 'Requesting getUserMedia audio');
+      if (forceRefresh && localVoiceStream) {
+        try {
+          localVoiceStream.getTracks().forEach(t => t.stop());
+        } catch (e) {}
+        localVoiceStream = null;
+        rawMicStream = null;
+      }
+
+      let preferredInputId = undefined;
+      try {
+        if (navigator.mediaDevices.enumerateDevices) {
+          const devs = await navigator.mediaDevices.enumerateDevices();
+          const inputs = devs.filter(d => d.kind === 'audioinput');
+          const btIn = pickPreferredAudioInput(inputs);
+          if (btIn) {
+            preferredInputId = btIn.deviceId;
+            externalBtHeadsetConnected = true;
+          }
+        }
+      } catch (e) {}
+
+      logAudioDiag('MIC_REQ', `Requesting getUserMedia audio forceRefresh=${forceRefresh} preferredInput=${preferredInputId || 'default'}`);
+      const audioConstraints = {
+        echoCancellation: true,
+        noiseSuppression: true,
+        autoGainControl: true,
+        channelCount: 1
+      };
+      if (preferredInputId) {
+        audioConstraints.deviceId = { ideal: preferredInputId };
+      }
       const capturedStream = await navigator.mediaDevices.getUserMedia({
-        audio: {
-          echoCancellation: true,
-          noiseSuppression: true,
-          autoGainControl: true
-        },
+        audio: audioConstraints,
         video: false
       });
 
@@ -9901,23 +10054,21 @@ ${trkptsXml}
 
       const mTrack = localVoiceStream.getAudioTracks()[0];
       if (mTrack) {
-        Object.values(rtcPeers).forEach(pc => {
+        for (const pc of Object.values(rtcPeers)) {
           try {
-            const audioTransceiver = pc.getTransceivers ? pc.getTransceivers().find(tr => tr.receiver && tr.receiver.track && tr.receiver.track.kind === 'audio') : null;
-            if (audioTransceiver && audioTransceiver.sender) {
-              audioTransceiver.direction = 'sendrecv';
-              if (audioTransceiver.sender.track !== mTrack) {
-                audioTransceiver.sender.replaceTrack(mTrack).catch(() => {});
+            const senders = pc.getSenders ? pc.getSenders() : [];
+            const audioSender = senders.find(s => !s.track || s.track.kind === 'audio');
+            if (audioSender) {
+              if (audioSender.track !== mTrack) {
+                await audioSender.replaceTrack(mTrack).catch(() => {});
               }
             } else {
-              const hasSender = pc.getSenders().some(s => s.track && s.track.kind === 'audio');
-              if (!hasSender) {
-                pc.addTrack(mTrack, localVoiceStream);
-              }
+              pc.addTrack(mTrack, localVoiceStream);
             }
           } catch (e) {}
-        });
+        }
       }
+      await applyDeviceOutputSinkToAudioElements();
       return localVoiceStream;
     })();
 
@@ -9994,7 +10145,19 @@ ${trkptsXml}
       setGroupVoiceMode('open');
       return;
     }
-    // Rebuild peer connections cleanly to force fresh Bluetooth audio routing
+    // Re-acquire mic on active Bluetooth/system device and rebuild peer connections cleanly
+    ensureLocalMicrophoneStream(true).then(() => {
+      Object.keys(rtcPeers).forEach(closeRtcPeer);
+      sendVoiceSignal('*', 'JOIN');
+      Object.keys(peers).forEach(pid => {
+        if (String(myPeerId) > String(pid)) {
+          initiateVoiceOfferToPeer(pid);
+        }
+      });
+      updateVoiceDiagStatus('reintentando enlace BT');
+      showToast('🎧 Audio Bluetooth reconectado');
+    }).catch(() => {});
+    return;
     Object.keys(rtcPeers).forEach(closeRtcPeer);
     sendVoiceSignal('*', 'JOIN');
     Object.keys(peers).forEach(pid => {
@@ -10294,6 +10457,7 @@ ${trkptsXml}
         clearInterval(voiceReconcileTimer);
         voiceReconcileTimer = null;
       }
+      stopAudioRouteWatchdog();
       stopVoiceDspPipeline();
       updateGroupVoiceUI();
       showToast('📴 Canal de voz desconectado');
@@ -10308,6 +10472,7 @@ ${trkptsXml}
       syncLocalMicTrackState();
       updateGroupVoiceUI();
       await ensureLocalMicrophoneStream();
+      startAudioRouteWatchdog();
       syncLocalMicTrackState();
 
       if (wasOff) {
