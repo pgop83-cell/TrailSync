@@ -10,7 +10,7 @@
   <link rel="manifest" href="manifest.json" />
   <link rel="icon" type="image/png" sizes="192x192" href="icon-192.png" />
   <link rel="apple-touch-icon" sizes="192x192" href="icon-192.png" />
-  <title>TrailSync v17.0.3 — Capas Online/Offline limpias y carpeta local TrailSync en el dispositivo</title>
+  <title>TrailSync v17.0.2 — Capas Online/Offline limpias y carpeta local TrailSync en el dispositivo</title>
 
   <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/leaflet@1.9.4/dist/leaflet.css"
         onerror="this.onerror=null;this.href='https://unpkg.com/leaflet@1.9.4/dist/leaflet.css';" />
@@ -1485,7 +1485,7 @@
       </button>
     </div>
     <div style="text-align:center;font-size:11px;color:#64748b;margin-top:8px;">
-      Versión 17.0.3 · Capas Online/Offline + Carpeta local TrailSync en dispositivo
+      Versión 17.0.2 · Capas Online/Offline + Carpeta local TrailSync en dispositivo
     </div>
   </div>
 </div>
@@ -1890,7 +1890,7 @@
 <!-- MODAL: DESCARGAR Y VALIDAR MAPAS OFFLINE (MISMO MOTOR QUE ONLINE) -->
 <div class="modal-backdrop" id="offlineModal">
   <div class="modal-card">
-    <h2>🗺️ Mapas Offline Validados (v17.0.3)</h2>
+    <h2>🗺️ Mapas Offline Validados (v17.0.2)</h2>
     <p style="font-size:12.5px;color:#cbd5e1;margin-bottom:10px;">
       Descarga directamente desde la web la zona visible del mapa en el formato nativo <code>.tsmap</code> (teselas <code>z/x/y</code>) y guárdalo en <code>TrailSync/paquetes/</code> listo para usar y compartir en Drive.
     </p>
@@ -1946,9 +1946,6 @@
           ⏹️ Parar
         </button>
       </div>
-      <button type="button" id="btnDownloadTrack500m" class="solid-btn" style="background:#b45309;color:#fff;width:100%;padding:10px 12px;font-size:12px;font-weight:800;margin-bottom:8px;text-align:center;" onclick="downloadTrackCorridor500mTsmap()">
-        🧭 Descargar track activo + 500 m a cada lado (.tsmap acumulativo)
-      </button>
 
       <div id="webDlProgressWrap" style="display:none;margin-bottom:8px;">
         <div style="width:100%;height:8px;background:#1e293b;border-radius:999px;overflow:hidden;">
@@ -2338,7 +2335,7 @@
     <h2>Ajustes de ruta y App</h2>
     <div style="background:#18141a;padding:10px 12px;border-radius:12px;margin-bottom:12px;border:1px solid #334155;display:flex;align-items:center;justify-content:space-between;gap:8px;">
       <div>
-        <div style="font-size:12px;font-weight:800;color:#f8fafc;">Versión instalada: <span id="installedVerLabel">17.0.3</span></div>
+        <div style="font-size:12px;font-weight:800;color:#f8fafc;">Versión instalada: <span id="installedVerLabel">17.0.2</span></div>
         <div style="font-size:11px;color:#94a3b8;" id="webVerStatusLabel">Comprobando actualizaciones en la web...</div>
       </div>
       <button class="solid-btn" style="flex:0 0 auto;background:#16a34a;color:#fff;padding:8px 12px;font-size:12px;" onclick="manualCheckForUpdates()">🔄 Buscar / Actualizar</button>
@@ -2430,7 +2427,7 @@
     localStorage.removeItem('trailsync_mapbox_token');
     localStorage.setItem('trailsync_offline_prefer_mapbox', '0');
   } catch (e) {}
-  const APP_VERSION = '17.0.3';
+  const APP_VERSION = '17.0.2';
   let swWaitingWorker = null;
   let remoteVersionFound = null;
 
@@ -3368,24 +3365,6 @@
         ? await compressOfflineTileBlob(rawBlob)
         : rawBlob;
       await writeTileBlobToDeviceFolder(folderKey, coords.z, coords.x, coords.y, finalBlob);
-      if (Array.isArray(mountedTsmapPackages) && mountedTsmapPackages.length && typeof appendTilesToOrCreateTsmap === 'function') {
-        try {
-          const root = await ensureTrailSyncFolderReady(false);
-          if (root) {
-            const pkgDir = await root.getDirectoryHandle('paquetes', { create: true });
-            const targetPkg = mountedTsmapPackages[0];
-            await appendTilesToOrCreateTsmap(
-              pkgDir,
-              targetPkg.filename,
-              targetPkg.name,
-              targetPkg.slug || targetPkg.filename.replace(/\.tsmap$/i, ''),
-              targetPkg.box || null,
-              folderKey,
-              [{ z: coords.z, x: coords.x, y: coords.y, blob: finalBlob }]
-            );
-          }
-        } catch (eLiveAcc) {}
-      }
     } catch (e) {}
   }
 
@@ -6812,7 +6791,7 @@ function keepOriginalRouteAndNavigate() {
       : '';
     const activeRasterFallback = getPreferredDetectedOfflineFolder();
     const lines = [
-      `=== LOG MAPA OFFLINE TRAILSYNC v17.0.3 ===`,
+      `=== LOG MAPA OFFLINE TRAILSYNC v17.0.2 ===`,
       `Fecha: ${new Date().toLocaleString('es-ES')}`,
       `Online: ${navigator.onLine ? 'SI' : 'NO'} | Capa seleccionada: ${selectedLayerKey}`,
       `Motor activo: ${activeMapEngineId} (${activeMapEngineDetail})`,
@@ -7036,17 +7015,11 @@ function keepOriginalRouteAndNavigate() {
       new DataView(lenBuf).setUint32(0, headerBytes.byteLength, true);
 
       const outFilename = `${slug}.tsmap`;
-      const newEntries = [];
-      let bIdx = 0;
-      for (const [k] of Object.entries(indexMap)) {
-        const parts = k.split('/');
-        const zNum = Number(parts[1]), xNum = Number(parts[2]), yNum = Number(parts[3]);
-        if (bIdx < blobChunks.length) {
-          newEntries.push({ z: zNum, x: xNum, y: yNum, blob: blobChunks[bIdx++] });
-        }
-      }
-      const merged = await appendTilesToOrCreateTsmap(pkgDir, outFilename, displayName, slug, box, layerKey, newEntries);
-      const outBlob = merged.outBlob;
+      const outBlob = new Blob([magicBytes, lenBuf, headerBytes, ...blobChunks], { type: 'application/octet-stream' });
+      const outHandle = await pkgDir.getFileHandle(outFilename, { create: true });
+      const writable = await outHandle.createWritable();
+      await writable.write(outBlob);
+      await writable.close();
 
       await mountAllTsmapPackages(true);
       return outFilename;
@@ -8384,278 +8357,6 @@ function keepOriginalRouteAndNavigate() {
     }
   }
 
-  function getActiveTrackPointsForCorridor() {
-    if (Array.isArray(plannedCoords) && plannedCoords.length >= 2) {
-      return plannedCoords.map(pt => [Number(pt[0]), Number(pt[1])]).filter(p => Number.isFinite(p[0]) && Number.isFinite(p[1]));
-    }
-    if (typeof plannedLine !== 'undefined' && plannedLine && typeof plannedLine.getLatLngs === 'function') {
-      const ll = plannedLine.getLatLngs();
-      if (Array.isArray(ll) && ll.length >= 2) {
-        return ll.map(p => [Number(p.lat), Number(p.lng)]).filter(p => Number.isFinite(p[0]) && Number.isFinite(p[1]));
-      }
-    }
-    if (Array.isArray(recordedTrack) && recordedTrack.length >= 2) {
-      return recordedTrack.map(p => [Number(p.lat), Number(p.lon || p.lng)]).filter(p => Number.isFinite(p[0]) && Number.isFinite(p[1]));
-    }
-    if (typeof recordedLine !== 'undefined' && recordedLine && typeof recordedLine.getLatLngs === 'function') {
-      const ll = recordedLine.getLatLngs();
-      if (Array.isArray(ll) && ll.length >= 2) {
-        return ll.map(p => [Number(p.lat), Number(p.lng)]).filter(p => Number.isFinite(p[0]) && Number.isFinite(p[1]));
-      }
-    }
-    return [];
-  }
-
-  function offsetLatLngMeters(lat, lon, distMeters, bearingDeg) {
-    const R = 6378137;
-    const brng = (bearingDeg * Math.PI) / 180;
-    const lat1 = (lat * Math.PI) / 180;
-    const lon1 = (lon * Math.PI) / 180;
-    const angDist = distMeters / R;
-    const lat2 = Math.asin(
-      Math.sin(lat1) * Math.cos(angDist) +
-      Math.cos(lat1) * Math.sin(angDist) * Math.cos(brng)
-    );
-    const lon2 = lon1 + Math.atan2(
-      Math.sin(brng) * Math.sin(angDist) * Math.cos(lat1),
-      Math.cos(angDist) - Math.sin(lat1) * Math.sin(lat2)
-    );
-    return [(lat2 * 180) / Math.PI, (lon2 * 180) / Math.PI];
-  }
-
-  function buildTrackCorridorTileList(trackPts, corridorMeters = 500, maxZ = 17) {
-    const minZ = 10;
-    const safeMaxZ = Math.max(minZ, Math.min(17, Number(maxZ) || 17));
-    const sampled = [];
-    for (let i = 0; i < trackPts.length; i++) {
-      sampled.push(trackPts[i]);
-      if (i < trackPts.length - 1) {
-        const [aLat, aLon] = trackPts[i];
-        const [bLat, bLon] = trackPts[i + 1];
-        const segDistM = (typeof haversineKm === 'function') ? haversineKm(aLat, aLon, bLat, bLon) * 1000 : 120;
-        const steps = Math.min(12, Math.max(1, Math.floor(segDistM / 120)));
-        for (let s = 1; s < steps; s++) {
-          const f = s / steps;
-          sampled.push([aLat + (bLat - aLat) * f, aLon + (bLon - aLon) * f]);
-        }
-      }
-    }
-
-    const tileMap = new Map();
-    for (let i = 0; i < sampled.length; i++) {
-      const [lat, lon] = sampled[i];
-      const nextPt = sampled[Math.min(sampled.length - 1, i + 1)];
-      const prevPt = sampled[Math.max(0, i - 1)];
-      const dLat = nextPt[0] - prevPt[0];
-      const dLon = (nextPt[1] - prevPt[1]) * Math.cos((lat * Math.PI) / 180);
-      const headingDeg = (Math.atan2(dLon, dLat) * 180) / Math.PI;
-      const leftPt = offsetLatLngMeters(lat, lon, corridorMeters, headingDeg - 90);
-      const rightPt = offsetLatLngMeters(lat, lon, corridorMeters, headingDeg + 90);
-      const ptsToCover = [[lat, lon], leftPt, rightPt];
-
-      for (let z = minZ; z <= safeMaxZ; z++) {
-        for (const [pLat, pLon] of ptsToCover) {
-          const x = lon2tile(pLon, z);
-          const y = lat2tile(pLat, z);
-          const tk = `${z}/${x}/${y}`;
-          if (!tileMap.has(tk)) tileMap.set(tk, { z, x, y });
-          if (tileMap.size > 22000) return Array.from(tileMap.values());
-        }
-      }
-    }
-    return Array.from(tileMap.values());
-  }
-
-  async function appendTilesToOrCreateTsmap(pkgDir, outFilename, displayName, slug, box, layerKey, newEntries) {
-    const existingBlobs = [];
-    const mergedIndex = {};
-    let cursor = 0;
-    let totalTiles = 0;
-
-    try {
-      const existingHandle = await pkgDir.getFileHandle(outFilename, { create: false });
-      const oldFile = await existingHandle.getFile();
-      if (oldFile && oldFile.size >= 16) {
-        const headBuf = await oldFile.slice(0, 12).arrayBuffer();
-        const magic = new TextDecoder().decode(new Uint8Array(headBuf, 0, 8));
-        const hLen = new DataView(headBuf).getUint32(8, true);
-        if (magic === 'TSMAP001' && hLen > 0 && 12 + hLen <= oldFile.size) {
-          const hObj = JSON.parse(new TextDecoder().decode(await oldFile.slice(12, 12 + hLen).arrayBuffer()));
-          const dataStart = 12 + hLen;
-          const oldIdx = hObj.index || {};
-          for (const [k, span] of Object.entries(oldIdx)) {
-            if (Array.isArray(span) && span.length === 2 && span[1] > 0 && dataStart + span[0] + span[1] <= oldFile.size) {
-              mergedIndex[k] = [cursor, span[1]];
-              existingBlobs.push(oldFile.slice(dataStart + span[0], dataStart + span[0] + span[1]));
-              cursor += span[1];
-              totalTiles++;
-            }
-          }
-        }
-      }
-    } catch (eNotExists) {}
-
-    let addedCount = 0;
-    for (const item of newEntries) {
-      if (!item || !item.blob || item.blob.size < 120) continue;
-      const tileKey = `${layerKey}/${item.z}/${item.x}/${item.y}`;
-      if (mergedIndex[tileKey]) continue;
-      mergedIndex[tileKey] = [cursor, item.blob.size];
-      existingBlobs.push(item.blob);
-      cursor += item.blob.size;
-      totalTiles++;
-      addedCount++;
-    }
-
-    const headerObj = {
-      name: displayName,
-      slug,
-      createdAt: new Date().toLocaleDateString('es-ES'),
-      box: box || null,
-      tileCount: totalTiles,
-      vectorChunks: 0,
-      index: mergedIndex,
-      vectors: {}
-    };
-    const headerBytes = new TextEncoder().encode(JSON.stringify(headerObj));
-    const magicBytes = new TextEncoder().encode('TSMAP001');
-    const lenBuf = new ArrayBuffer(4);
-    new DataView(lenBuf).setUint32(0, headerBytes.byteLength, true);
-
-    const outBlob = new Blob([magicBytes, lenBuf, headerBytes, ...existingBlobs], { type: 'application/octet-stream' });
-    const outHandle = await pkgDir.getFileHandle(outFilename, { create: true });
-    const writable = await outHandle.createWritable();
-    await writable.write(outBlob);
-    await writable.close();
-
-    return { outFilename, outBlob, totalTiles, addedCount };
-  }
-
-  async function downloadTrackCorridor500mTsmap() {
-    if (webMapDownloadRunning) return;
-    if (!navigator.onLine) {
-      if (typeof showToast === 'function') showToast('📵 Necesitas conexión para descargar el pasillo de 500 m del track');
-      return;
-    }
-    const trackPts = getActiveTrackPointsForCorridor();
-    const statusEl = document.getElementById('spainMapsDownloadStatus');
-    if (trackPts.length < 2) {
-      if (statusEl) {
-        statusEl.innerHTML = '⚠️ Carga o genera primero un track/ruta en el mapa (GPX o ruta planificada) para descargar su pasillo de <b>500 m a cada lado</b>.';
-      }
-      if (typeof showToast === 'function') showToast('⚠️ No hay track activo para calcular los 500 m a cada lado');
-      return;
-    }
-
-    const layerKey = (document.getElementById('webDlLayerSelect')?.value) || 'ign_mtn';
-    const maxZ = Number(document.getElementById('webDlMaxZoomSelect')?.value || 17);
-    const tileCoords = buildTrackCorridorTileList(trackPts, 500, maxZ);
-    if (!tileCoords.length || tileCoords.length > 22000) {
-      if (statusEl) {
-        statusEl.innerHTML = '⚠️ El pasillo de 500 m supera las 22.000 teselas. Reduce el zoom máximo o acorta el track.';
-      }
-      return;
-    }
-
-    const rawName = (document.getElementById('webDlPackageNameInput')?.value || '').trim();
-    const displayName = rawName || 'Track_Pasillo_500m_Z' + maxZ;
-    const slug = displayName.replace(/[^a-zA-Z0-9_-]+/g, '_').replace(/^_+|_+$/g, '') || 'Track_500m';
-    const outFilename = `${slug}.tsmap`;
-
-    const btnStart = document.getElementById('btnStartWebMapDownload');
-    const btnCorridor = document.getElementById('btnDownloadTrack500m');
-    const btnCancel = document.getElementById('btnCancelWebMapDownload');
-    const progWrap = document.getElementById('webDlProgressWrap');
-    const progBar = document.getElementById('webDlProgressBar');
-    const progText = document.getElementById('webDlProgressText');
-
-    webMapDownloadRunning = true;
-    webMapDownloadAbortFlag = false;
-    if (btnStart) btnStart.disabled = true;
-    if (btnCorridor) btnCorridor.disabled = true;
-    if (btnCancel) btnCancel.style.display = 'inline-block';
-    if (progWrap) progWrap.style.display = 'block';
-    if (progBar) progBar.style.width = '0%';
-
-    const newEntries = [];
-    let processed = 0;
-    const total = tileCoords.length;
-    const concurrency = 6;
-    let nextIdx = 0;
-
-    try {
-      const root = await ensureTrailSyncFolderReady(false);
-      if (!root) throw new Error('No se pudo abrir la carpeta local de TrailSync');
-      const pkgDir = await root.getDirectoryHandle('paquetes', { create: true });
-
-      const worker = async () => {
-        while (!webMapDownloadAbortFlag) {
-          const i = nextIdx++;
-          if (i >= total) break;
-          const { z, x, y } = tileCoords[i];
-          const url = buildTileRequestUrlForLayer(layerKey, z, x, y);
-          try {
-            const resp = await fetch(url, { cache: 'force-cache' });
-            if (resp.ok) {
-              const blob = await resp.blob();
-              if (blob && blob.size > 120) newEntries.push({ z, x, y, blob });
-            }
-          } catch (e) {}
-          processed++;
-          if (processed % 15 === 0 || processed === total) {
-            const pct = Math.round((processed / total) * 100);
-            if (progBar) progBar.style.width = `${pct}%`;
-            if (progText) progText.textContent = `Descargando pasillo 500 m: ${processed}/${total} (${pct}%) · Válidas: ${newEntries.length}`;
-          }
-        }
-      };
-
-      await Promise.all(Array.from({ length: concurrency }, () => worker()));
-      if (webMapDownloadAbortFlag) {
-        if (statusEl) statusEl.innerHTML = '⏹️ Descarga del pasillo de 500 m cancelada.';
-        return;
-      }
-      if (!newEntries.length) throw new Error('No se descargaron teselas válidas para el track');
-
-      if (progText) progText.textContent = 'Fusionando teselas del pasillo de 500 m en .tsmap...';
-      const lats = trackPts.map(p => p[0]);
-      const lons = trackPts.map(p => p[1]);
-      const box = {
-        south: Math.min(...lats) - 0.005,
-        north: Math.max(...lats) + 0.005,
-        west: Math.min(...lons) - 0.006,
-        east: Math.max(...lons) + 0.006
-      };
-      const merged = await appendTilesToOrCreateTsmap(pkgDir, outFilename, displayName, slug, box, layerKey, newEntries);
-
-      clearOfflineRuntimeCaches();
-      await mountAllTsmapPackages(true);
-      await scanDownloadedMapFolders();
-      renderLayersMenu();
-      const dynLayers = getDynamicValidatedOfflineLayers();
-      const createdLayer = dynLayers.find(l => l.validatedPkg && l.validatedPkg.filename === outFilename) || dynLayers[0];
-      if (createdLayer) await selectMapLayer(createdLayer.key);
-
-      const mb = (merged.outBlob.size / (1024 * 1024)).toFixed(1);
-      if (statusEl) {
-        statusEl.innerHTML = `✅ <b>Track + 500 m a cada lado listo:</b> <code>${outFilename}</code> (${mb} MB · +${merged.addedCount} teselas nuevas · ${merged.totalTiles} total).`;
-      }
-      if (typeof showToast === 'function') {
-        showToast(`✅ Pasillo 500 m guardado en ${outFilename} (+${merged.addedCount} teselas)`);
-      }
-    } catch (err) {
-      if (statusEl) {
-        statusEl.innerHTML = `❌ Error descargando track: ${err && err.message ? err.message : 'fallo'}`;
-      }
-      if (typeof showToast === 'function') showToast(`❌ Error track 500 m: ${err && err.message ? err.message : 'fallo'}`);
-    } finally {
-      webMapDownloadRunning = false;
-      if (btnStart) btnStart.disabled = false;
-      if (btnCorridor) btnCorridor.disabled = false;
-      if (btnCancel) btnCancel.style.display = 'none';
-    }
-  }
-
   function openOfflineModal() { refreshOfflineStats(); mountAllTsmapPackages(false); updateWebMapDownloadEstimate(); openModal('offlineModal'); }
 
   // --- RECORDING, TELEMETRY, GPX, FAMILY + GOOGLE MAPS, SOS, STOP ---
@@ -8788,7 +8489,7 @@ function keepOriginalRouteAndNavigate() {
     }).join('\n');
 
     return `<?xml version="1.0" encoding="UTF-8"?>
-<gpx version="1.1" creator="TrailSync v17.0.3" xmlns="http://www.topografix.com/GPX/1/1">
+<gpx version="1.1" creator="TrailSync v17.0.2" xmlns="http://www.topografix.com/GPX/1/1">
   <metadata><name>${escapeXml(titleText)}</name>${descTag}</metadata>
   <trk><name>${escapeXml(titleText)}</name>${descTag}<trkseg>
 ${trkpts}
