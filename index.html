@@ -10,7 +10,7 @@
   <link rel="manifest" href="manifest.json" />
   <link rel="icon" type="image/png" sizes="192x192" href="icon-192.png" />
   <link rel="apple-touch-icon" sizes="192x192" href="icon-192.png" />
-  <title>TrailSync v17.0.9 — Capas Online/Offline limpias y carpeta local TrailSync en el dispositivo</title>
+  <title>TrailSync v17.0.10 — Capas Online/Offline limpias y carpeta local TrailSync en el dispositivo</title>
 
   <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/leaflet@1.9.4/dist/leaflet.css"
         onerror="this.onerror=null;this.href='https://unpkg.com/leaflet@1.9.4/dist/leaflet.css';" />
@@ -1442,7 +1442,7 @@
 <div id="lobby-screen">
   <div>
     <div style="display:flex;align-items:center;justify-content:space-between;margin-bottom:14px;">
-      <div class="lobby-title">🧭 TrailSync <span class="free-pill">v17.0.9</span></div>
+      <div class="lobby-title">🧭 TrailSync <span class="free-pill">v17.0.10</span></div>
     </div>
 
     <div id="inviteBanner" class="invite-banner">
@@ -1485,7 +1485,7 @@
       </button>
     </div>
     <div style="text-align:center;font-size:11px;color:#64748b;margin-top:8px;">
-      Versión 17.0.9 · Capas Online/Offline + Carpeta local TrailSync en dispositivo
+      Versión 17.0.10 · Capas Online/Offline + Carpeta local TrailSync en dispositivo
     </div>
   </div>
 </div>
@@ -1890,7 +1890,7 @@
 <!-- MODAL: DESCARGAR MAPAS OFFLINE EN CARPETA DEL DISPOSITIVO -->
 <div class="modal-backdrop" id="offlineModal">
   <div class="modal-card">
-    <h2>🗺️ Descargar Mapa Offline (v17.0.9)</h2>
+    <h2>🗺️ Descargar Mapa Offline (v17.0.10)</h2>
     <p style="font-size:12.5px;color:#cbd5e1;margin-bottom:12px;">
       Fuente fija: <strong>OpenTopoMap (Relieve)</strong> · Todas las descargas se van sumando automáticamente a la capa offline incremental en <code>TrailSync/mapas/opentopo/</code>.
     </p>
@@ -2282,7 +2282,7 @@
     <h2>Ajustes de ruta y App</h2>
     <div style="background:#18141a;padding:10px 12px;border-radius:12px;margin-bottom:12px;border:1px solid #334155;display:flex;align-items:center;justify-content:space-between;gap:8px;">
       <div>
-        <div style="font-size:12px;font-weight:800;color:#f8fafc;">Versión instalada: <span id="installedVerLabel">17.0.9</span></div>
+        <div style="font-size:12px;font-weight:800;color:#f8fafc;">Versión instalada: <span id="installedVerLabel">17.0.10</span></div>
         <div style="font-size:11px;color:#94a3b8;" id="webVerStatusLabel">Comprobando actualizaciones en la web...</div>
       </div>
       <button class="solid-btn" style="flex:0 0 auto;background:#16a34a;color:#fff;padding:8px 12px;font-size:12px;" onclick="manualCheckForUpdates()">🔄 Buscar / Actualizar</button>
@@ -2375,7 +2375,7 @@
     localStorage.removeItem('trailsync_mapbox_token');
     localStorage.setItem('trailsync_offline_prefer_mapbox', '0');
   } catch (e) {}
-  const APP_VERSION = '17.0.9';
+  const APP_VERSION = '17.0.10';
   let swWaitingWorker = null;
   let remoteVersionFound = null;
 
@@ -6849,7 +6849,7 @@ function keepOriginalRouteAndNavigate() {
       : '';
     const activeRasterFallback = getPreferredDetectedOfflineFolder();
     const lines = [
-      `=== LOG MAPA OFFLINE TRAILSYNC v17.0.9 ===`,
+      `=== LOG MAPA OFFLINE TRAILSYNC v17.0.10 ===`,
       `Fecha: ${new Date().toLocaleString('es-ES')}`,
       `Online: ${navigator.onLine ? 'SI' : 'NO'} | Capa seleccionada: ${selectedLayerKey}`,
       `Motor activo: ${activeMapEngineId} (${activeMapEngineDetail})`,
@@ -7550,6 +7550,8 @@ function keepOriginalRouteAndNavigate() {
       startHeartbeatLoop();
     }
   }
+
+  let heartbeatTimer = null;
 
   function startHeartbeatLoop() {
     if (heartbeatTimer) clearInterval(heartbeatTimer);
@@ -8852,7 +8854,7 @@ function keepOriginalRouteAndNavigate() {
     }).join('\n');
 
     return `<?xml version="1.0" encoding="UTF-8"?>
-<gpx version="1.1" creator="TrailSync v17.0.9" xmlns="http://www.topografix.com/GPX/1/1">
+<gpx version="1.1" creator="TrailSync v17.0.10" xmlns="http://www.topografix.com/GPX/1/1">
   <metadata><name>${escapeXml(titleText)}</name>${descTag}</metadata>
   <trk><name>${escapeXml(titleText)}</name>${descTag}<trkseg>
 ${trkpts}
@@ -9717,20 +9719,19 @@ ${trkptsXml}
       const devs = await navigator.mediaDevices.enumerateDevices();
       const outputs = devs.filter(d => d.kind === 'audiooutput');
       if (!outputs.length) return;
-      // Prefer Bluetooth / headset / handsfree output if available, else default ('')
       const btOrHeadset = outputs.find(d =>
         d.deviceId &&
         d.deviceId !== 'default' &&
         d.deviceId !== 'communications' &&
         /bluetooth|bt|headset|auricular|casco|airpods|buds|freebuds|intercom|cardo|sena|lexin|ejeas/i.test(d.label || '')
       );
-      const targetSinkId = btOrHeadset ? btOrHeadset.deviceId : '';
       logAudioDiag('AUDIO_SINK', `outputs=${outputs.length} btFound=${Boolean(btOrHeadset)} label="${btOrHeadset ? btOrHeadset.label : 'system'}"`);
+      if (!btOrHeadset) return;
 
       for (const el of Object.values(remoteAudioEls)) {
-        if (el && typeof el.setSinkId === 'function') {
+        if (el && typeof el.setSinkId === 'function' && el.sinkId !== btOrHeadset.deviceId) {
           try {
-            await el.setSinkId(targetSinkId);
+            await el.setSinkId(btOrHeadset.deviceId);
           } catch (e) {}
         }
       }
@@ -9743,50 +9744,56 @@ ${trkptsXml}
     });
   }
 
-  function attachRemoteAudioLevelMonitor(peerId, stream) {
-    try {
-      const AudioCtx = window.AudioContext || window.webkitAudioContext;
-      if (!AudioCtx) return;
-      if (!voiceAudioCtx) voiceAudioCtx = new AudioCtx();
-      if (voiceAudioCtx.state === 'suspended') voiceAudioCtx.resume().catch(() => {});
-      const src = voiceAudioCtx.createMediaStreamSource(stream);
-      const rxGain = voiceAudioCtx.createGain();
-      rxGain.gain.value = 2.0;
-      const an = voiceAudioCtx.createAnalyser();
-      an.fftSize = 256;
-      src.connect(rxGain);
-      rxGain.connect(an);
-      rxAnalysers[peerId] = { an, data: new Uint8Array(an.frequencyBinCount) };
+  let rxPrevBytesByPeer = {};
 
-      if (!rxMeterTimerId) {
-        rxMeterTimerId = setInterval(() => {
-          let maxPct = 0;
-          Object.values(rxAnalysers).forEach(entry => {
-            entry.an.getByteFrequencyData(entry.data);
-            let sum = 0;
-            for (let i = 0; i < entry.data.length; i++) sum += entry.data[i];
-            const avg = sum / entry.data.length;
-            const pct = Math.min(100, Math.round((avg / 65) * 100));
-            if (pct > maxPct) maxPct = pct;
-          });
-          const fill = document.getElementById('rxLevelMeterFill');
-          const badge = document.getElementById('rxAudioBadge');
-          if (fill) fill.style.width = maxPct + '%';
-          if (badge) {
-            if (Object.keys(rxAnalysers).length === 0) {
-              badge.textContent = 'SIN SEÑAL';
-              badge.style.color = '#64748b';
-            } else if (maxPct > 4) {
-              badge.textContent = 'RECIBIENDO';
-              badge.style.color = '#38bdf8';
-            } else {
-              badge.textContent = 'CONECTADO';
-              badge.style.color = '#10b981';
-            }
+  function attachRemoteAudioLevelMonitor(peerId, _stream) {
+    rxAnalysers[peerId] = { active: true };
+    if (!rxMeterTimerId) {
+      rxMeterTimerId = setInterval(async () => {
+        const peerIds = Object.keys(rtcPeers);
+        let maxPct = 0;
+        let hasConnectedPeer = false;
+
+        for (const pid of peerIds) {
+          const pc = rtcPeers[pid];
+          if (!pc) continue;
+          if (pc.connectionState === 'connected' || pc.iceConnectionState === 'connected') {
+            hasConnectedPeer = true;
           }
-        }, 100);
-      }
-    } catch (e) {}
+          try {
+            const stats = await pc.getStats();
+            stats.forEach(rep => {
+              if (rep.type === 'inbound-rtp' && rep.kind === 'audio') {
+                const prevBytes = rxPrevBytesByPeer[pid] || 0;
+                const curBytes = rep.bytesReceived || 0;
+                const delta = Math.max(0, curBytes - prevBytes);
+                rxPrevBytesByPeer[pid] = curBytes;
+                const lvl = typeof rep.audioLevel === 'number'
+                  ? Math.min(100, Math.round(rep.audioLevel * 280))
+                  : (delta > 120 ? Math.min(100, Math.round(delta / 25)) : 0);
+                if (lvl > maxPct) maxPct = lvl;
+              }
+            });
+          } catch (e) {}
+        }
+
+        const fill = document.getElementById('rxLevelMeterFill');
+        const badge = document.getElementById('rxAudioBadge');
+        if (fill) fill.style.width = maxPct + '%';
+        if (badge) {
+          if (!hasConnectedPeer && peerIds.length === 0) {
+            badge.textContent = 'SIN SEÑAL';
+            badge.style.color = '#64748b';
+          } else if (maxPct > 5) {
+            badge.textContent = 'RECIBIENDO';
+            badge.style.color = '#38bdf8';
+          } else {
+            badge.textContent = 'CONECTADO';
+            badge.style.color = '#10b981';
+          }
+        }
+      }, 350);
+    }
   }
 
   function syncLocalMicTrackState() {
@@ -9945,8 +9952,23 @@ ${trkptsXml}
 
   function forceUnlockAndReconnectVoice() {
     applyDeviceOutputSinkToAudioElements();
-    Object.values(remoteAudioEls).forEach(el => {
+    const container = document.getElementById('remoteAudioContainer');
+    Object.entries(remoteAudioEls).forEach(([pid, el]) => {
       try {
+        if (el && el.error && el.srcObject) {
+          const st = el.srcObject;
+          el.remove();
+          const freshEl = document.createElement('audio');
+          freshEl.autoplay = true;
+          freshEl.playsInline = true;
+          freshEl.muted = false;
+          freshEl.volume = 1.0;
+          if (container) container.appendChild(freshEl);
+          remoteAudioEls[pid] = freshEl;
+          freshEl.srcObject = st;
+          freshEl.play().catch(() => {});
+          return;
+        }
         el.muted = false;
         el.volume = 1.0;
         const p = el.play();
@@ -10027,18 +10049,48 @@ ${trkptsXml}
 
     pc.ontrack = (event) => {
       if (event.track && event.track.kind !== 'audio') return;
+      if (remotePeerId === myPeerId) return;
       const container = document.getElementById('remoteAudioContainer');
       let audioEl = remoteAudioEls[remotePeerId];
+      if (audioEl && audioEl.error) {
+        try {
+          audioEl.pause();
+          audioEl.srcObject = null;
+          audioEl.remove();
+        } catch (e) {}
+        audioEl = null;
+        delete remoteAudioEls[remotePeerId];
+      }
       if (!audioEl) {
         audioEl = document.createElement('audio');
         audioEl.autoplay = true;
         audioEl.playsInline = true;
         audioEl.muted = false;
         audioEl.volume = 1.0;
+        audioEl.onerror = () => {
+          const code = audioEl && audioEl.error ? audioEl.error.code : 'unknown';
+          logAudioDiag('AUDIO_EL_ERR', `from=${remotePeerId} code=${code} -> recreating`);
+          try {
+            const currentStream = audioEl.srcObject;
+            audioEl.remove();
+            delete remoteAudioEls[remotePeerId];
+            if (currentStream) {
+              const freshEl = document.createElement('audio');
+              freshEl.autoplay = true;
+              freshEl.playsInline = true;
+              freshEl.muted = false;
+              freshEl.volume = 1.0;
+              if (container) container.appendChild(freshEl);
+              remoteAudioEls[remotePeerId] = freshEl;
+              freshEl.srcObject = currentStream;
+              freshEl.play().catch(() => {});
+            }
+          } catch (eRec) {}
+        };
         if (container) container.appendChild(audioEl);
         remoteAudioEls[remotePeerId] = audioEl;
       }
-      const streamToPlay = (event.streams && event.streams[0]) ? event.streams[0] : new MediaStream([event.track]);
+      const streamToPlay = new MediaStream([event.track]);
       logAudioDiag('RTC_ONTRACK', `from=${remotePeerId} trackState=${event.track ? event.track.readyState : 'none'} streams=${event.streams ? event.streams.length : 0}`);
       audioEl.srcObject = streamToPlay;
       applyDeviceOutputSinkToAudioElements();

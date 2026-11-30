@@ -1,9 +1,8 @@
-# TrailSync v17.0.9 - Notas de versión
+# TrailSync v17.0.10 - Notas de versión
 
-## Cambios en v17.0.9
+## Cambios en v17.0.10
 
-- Corregida la condición de carrera en `setGroupVoiceMode()` y `ensureLocalMicrophoneStream()` mediante bloqueo único de inicialización (`micInitPromise`) y sincronización inmediata del estado (`syncLocalMicTrackState()`), evitando que el micrófono quedara silenciado (`Sender[0].enabled=false`) al entrar en el canal abierto.
-- Eliminado el bucle de eco acústico en Android Chrome: ahora se envía directamente la pista `getUserMedia` con cancelación de eco por hardware (AEC) en lugar de pasar por `MediaStreamAudioDestinationNode` ni conectar el micrófono a `voiceAudioCtx.destination` (que desactivaba el AEC del teléfono y provocaba que un móvil reprodujera el audio de ambos micros incluido el suyo propio).
-- Configurado el transceptor de audio WebRTC como `sendrecv` bidireccional desde el inicio de la negociación.
-- Corregidos los avisos de arranque (`updateDeviceFolderUi` y `urlGroupParam`) detectados en el log de diagnóstico.
+- Corregido el error `MEDIA_ERR_DECODE (error=3)` en `RemoteAudioEl` en Android Chrome: eliminada la doble conexión del `MediaStream` remoto hacia `voiceAudioCtx.createMediaStreamSource()` y evitada la llamada innecesaria a `setSinkId('')` cuando solo hay una salida del sistema, permitiendo que ambos teléfonos reproduzcan exclusivamente el audio remoto de los compañeros sin pausarse ni acoplarse.
+- Sustituido el medidor de recepción por lectura directa de estadísticas WebRTC (`pc.getStats()` sobre `inbound-rtp`) y añadida autorecuperación de `<audio>` si el sistema interrumpe la reproducción.
+- Declarado `heartbeatTimer` antes de `startHeartbeatLoop()` para eliminar el aviso `heartbeatTimer is not defined` en el arranque.
 - Conservados intactos el grabador incremental asíncrono diferido (+30 s), el almacenamiento offline en `TrailSync/mapas/opentopo/`, los iconos (`icon-192.png`, `icon-512.png`) y el modelo 3D (`icono_motorista.glb`).
