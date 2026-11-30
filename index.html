@@ -10,7 +10,7 @@
   <link rel="manifest" href="manifest.json" />
   <link rel="icon" type="image/png" sizes="192x192" href="icon-192.png" />
   <link rel="apple-touch-icon" sizes="192x192" href="icon-192.png" />
-  <title>TrailSync v16.0.19 — Capas Online/Offline limpias y carpeta local TrailSync en el dispositivo</title>
+  <title>TrailSync v16.0.20 — Capas Online/Offline limpias y carpeta local TrailSync en el dispositivo</title>
 
   <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/leaflet@1.9.4/dist/leaflet.css"
         onerror="this.onerror=null;this.href='https://unpkg.com/leaflet@1.9.4/dist/leaflet.css';" />
@@ -1485,7 +1485,7 @@
       </button>
     </div>
     <div style="text-align:center;font-size:11px;color:#64748b;margin-top:8px;">
-      Versión 16.0.19 · Capas Online/Offline + Carpeta local TrailSync en dispositivo
+      Versión 16.0.20 · Capas Online/Offline + Carpeta local TrailSync en dispositivo
     </div>
   </div>
 </div>
@@ -1890,7 +1890,7 @@
 <!-- MODAL: DESCARGAR MAPAS OFFLINE EN CARPETA DEL DISPOSITIVO -->
 <div class="modal-backdrop" id="offlineModal">
   <div class="modal-card">
-    <h2>🗺️ Mapas Offline de España (v16.0.19)</h2>
+    <h2>🗺️ Mapas Offline de España (v16.0.20)</h2>
     <p style="font-size:12.5px;color:#cbd5e1;margin-bottom:12px;">
       Todos los mapas se guardan y se leen siempre automáticamente desde la misma carpeta fija: <code>TrailSync/mapas/</code>.
     </p>
@@ -2057,7 +2057,7 @@
     </div>
 
     <div class="btn-row">
-      <button class="solid-btn" style="background:#ea580c;color:#fff;" onclick="downloadGPX()">💾 Descargar GPX</button>
+      <button class="solid-btn" style="background:#ea580c;color:#fff;" onclick="exportRecordedGPX()">💾 Descargar GPX</button>
       <button class="solid-btn" style="background:#334155;color:#fff;" onclick="closeModal('telemetryModal')">Cerrar</button>
     </div>
   </div>
@@ -2284,7 +2284,7 @@
     <h2>Ajustes de ruta y App</h2>
     <div style="background:#18141a;padding:10px 12px;border-radius:12px;margin-bottom:12px;border:1px solid #334155;display:flex;align-items:center;justify-content:space-between;gap:8px;">
       <div>
-        <div style="font-size:12px;font-weight:800;color:#f8fafc;">Versión instalada: <span id="installedVerLabel">16.0.19</span></div>
+        <div style="font-size:12px;font-weight:800;color:#f8fafc;">Versión instalada: <span id="installedVerLabel">16.0.20</span></div>
         <div style="font-size:11px;color:#94a3b8;" id="webVerStatusLabel">Comprobando actualizaciones en la web...</div>
       </div>
       <button class="solid-btn" style="flex:0 0 auto;background:#16a34a;color:#fff;padding:8px 12px;font-size:12px;" onclick="manualCheckForUpdates()">🔄 Buscar / Actualizar</button>
@@ -2376,7 +2376,7 @@
     localStorage.removeItem('trailsync_mapbox_token');
     localStorage.setItem('trailsync_offline_prefer_mapbox', '0');
   } catch (e) {}
-  const APP_VERSION = '16.0.19';
+  const APP_VERSION = '16.0.20';
   let swWaitingWorker = null;
   let remoteVersionFound = null;
 
@@ -6681,7 +6681,7 @@ function keepOriginalRouteAndNavigate() {
       : '';
     const activeRasterFallback = getPreferredDetectedOfflineFolder();
     const lines = [
-      `=== LOG MAPA OFFLINE TRAILSYNC v16.0.19 ===`,
+      `=== LOG MAPA OFFLINE TRAILSYNC v16.0.20 ===`,
       `Fecha: ${new Date().toLocaleString('es-ES')}`,
       `Online: ${navigator.onLine ? 'SI' : 'NO'} | Capa seleccionada: ${selectedLayerKey}`,
       `Fuente offline efectiva: ${activePmtilesMeta ? 'PMTiles (' + activePmtilesMeta.name + ')' : (activeRasterFallback ? (OFFLINE_FOLDER_LABELS[activeRasterFallback] || activeRasterFallback) + ' (teselas cacheadas)' : 'ninguna')}`,
@@ -7334,31 +7334,19 @@ function keepOriginalRouteAndNavigate() {
         isFamilySpectator = true;
         groupCode = familyToken;
         groupName = 'Seguimiento Familiar';
-        document.getElementById('lobby').style.display = 'none';
-        document.getElementById('app').classList.add('active');
-        document.getElementById('spectatorBanner').style.display = 'flex';
-        const gnh2 = document.getElementById('groupNameHeader'); if (gnh2) gnh2.textContent = 'Modo Espectador Familiar';
-        document.getElementById('groupCodeHeader').textContent = `Código: ${groupCode}`;
-        updateBottomControlsVisibility();
-        connectGroupSync();
+        enterTracker(true);
         startHeartbeatLoop();
       }
     } else if (urlGroupParam && !savedActiveCode) {
-      const gInput = document.getElementById('lobbyGroupCode');
+      const gInput = document.getElementById('lobbyJoinCodeInput');
       if (gInput) {
         gInput.value = urlGroupParam;
-        cacheLobbyFields();
       }
     } else if (savedActiveCode && savedActiveName) {
       groupCode = savedActiveCode;
       groupName = savedActiveName;
-      document.getElementById('lobby').style.display = 'none';
-      document.getElementById('app').classList.add('active');
-      const gnh1 = document.getElementById('groupNameHeader'); if (gnh1) gnh1.textContent = groupName;
-      document.getElementById('groupCodeHeader').textContent = `Grupo: ${groupCode}`;
-      updateBottomControlsVisibility();
-      startRealGpsTracking();
-      connectGroupSync();
+      isFamilySpectator = false;
+      enterTracker(true);
       startHeartbeatLoop();
     }
   }
@@ -7801,7 +7789,8 @@ function keepOriginalRouteAndNavigate() {
   }
 
   async function downloadSelectedRegion() {
-    const val = document.getElementById('regionSelect').value;
+    const regionSelectEl = document.getElementById('regionSelect');
+    const val = regionSelectEl ? regionSelectEl.value : 'current';
     const btn = document.getElementById('btnDownloadRegion');
     if (btn) btn.disabled = true;
     const sources = getSelectedOfflineSources();
@@ -8122,7 +8111,7 @@ function keepOriginalRouteAndNavigate() {
     }).join('\n');
 
     return `<?xml version="1.0" encoding="UTF-8"?>
-<gpx version="1.1" creator="TrailSync v16.0.19" xmlns="http://www.topografix.com/GPX/1/1">
+<gpx version="1.1" creator="TrailSync v16.0.20" xmlns="http://www.topografix.com/GPX/1/1">
   <metadata><name>${escapeXml(titleText)}</name>${descTag}</metadata>
   <trk><name>${escapeXml(titleText)}</name>${descTag}<trkseg>
 ${trkpts}
