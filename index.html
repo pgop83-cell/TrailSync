@@ -10,7 +10,7 @@
   <link rel="manifest" href="manifest.json" />
   <link rel="icon" type="image/png" sizes="192x192" href="icon-192.png" />
   <link rel="apple-touch-icon" sizes="192x192" href="icon-192.png" />
-  <title>TrailSync v17.0.10 — Capas Online/Offline limpias y carpeta local TrailSync en el dispositivo</title>
+  <title>TrailSync v17.0.11 — Capas Online/Offline limpias y carpeta local TrailSync en el dispositivo</title>
 
   <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/leaflet@1.9.4/dist/leaflet.css"
         onerror="this.onerror=null;this.href='https://unpkg.com/leaflet@1.9.4/dist/leaflet.css';" />
@@ -1442,7 +1442,7 @@
 <div id="lobby-screen">
   <div>
     <div style="display:flex;align-items:center;justify-content:space-between;margin-bottom:14px;">
-      <div class="lobby-title">🧭 TrailSync <span class="free-pill">v17.0.10</span></div>
+      <div class="lobby-title">🧭 TrailSync <span class="free-pill">v17.0.11</span></div>
     </div>
 
     <div id="inviteBanner" class="invite-banner">
@@ -1485,7 +1485,7 @@
       </button>
     </div>
     <div style="text-align:center;font-size:11px;color:#64748b;margin-top:8px;">
-      Versión 17.0.10 · Capas Online/Offline + Carpeta local TrailSync en dispositivo
+      Versión 17.0.11 · Capas Online/Offline + Carpeta local TrailSync en dispositivo
     </div>
   </div>
 </div>
@@ -1890,7 +1890,7 @@
 <!-- MODAL: DESCARGAR MAPAS OFFLINE EN CARPETA DEL DISPOSITIVO -->
 <div class="modal-backdrop" id="offlineModal">
   <div class="modal-card">
-    <h2>🗺️ Descargar Mapa Offline (v17.0.10)</h2>
+    <h2>🗺️ Descargar Mapa Offline (v17.0.11)</h2>
     <p style="font-size:12.5px;color:#cbd5e1;margin-bottom:12px;">
       Fuente fija: <strong>OpenTopoMap (Relieve)</strong> · Todas las descargas se van sumando automáticamente a la capa offline incremental en <code>TrailSync/mapas/opentopo/</code>.
     </p>
@@ -2282,7 +2282,7 @@
     <h2>Ajustes de ruta y App</h2>
     <div style="background:#18141a;padding:10px 12px;border-radius:12px;margin-bottom:12px;border:1px solid #334155;display:flex;align-items:center;justify-content:space-between;gap:8px;">
       <div>
-        <div style="font-size:12px;font-weight:800;color:#f8fafc;">Versión instalada: <span id="installedVerLabel">17.0.10</span></div>
+        <div style="font-size:12px;font-weight:800;color:#f8fafc;">Versión instalada: <span id="installedVerLabel">17.0.11</span></div>
         <div style="font-size:11px;color:#94a3b8;" id="webVerStatusLabel">Comprobando actualizaciones en la web...</div>
       </div>
       <button class="solid-btn" style="flex:0 0 auto;background:#16a34a;color:#fff;padding:8px 12px;font-size:12px;" onclick="manualCheckForUpdates()">🔄 Buscar / Actualizar</button>
@@ -2375,7 +2375,7 @@
     localStorage.removeItem('trailsync_mapbox_token');
     localStorage.setItem('trailsync_offline_prefer_mapbox', '0');
   } catch (e) {}
-  const APP_VERSION = '17.0.10';
+  const APP_VERSION = '17.0.11';
   let swWaitingWorker = null;
   let remoteVersionFound = null;
 
@@ -5822,6 +5822,8 @@ function keepOriginalRouteAndNavigate() {
   }
 
   function removePeerFromTracking(peerId) {
+    if (typeof closeRtcPeer === 'function') closeRtcPeer(peerId);
+    if (peerVoiceStates && peerVoiceStates[peerId]) delete peerVoiceStates[peerId];
     if (!peerId) return;
     if (peerMarkers[peerId]) {
       try {
@@ -6260,6 +6262,17 @@ function keepOriginalRouteAndNavigate() {
     }
 
     const isNewFriend = !peers[msg.peerId];
+    if (isNewFriend && !isFamilySpectator && groupVoiceMode !== 'off' && typeof rtcPeers !== 'undefined' && !rtcPeers[msg.peerId]) {
+      setTimeout(() => {
+        if (groupVoiceMode !== 'off' && typeof rtcPeers !== 'undefined' && !rtcPeers[msg.peerId]) {
+          if (String(myPeerId) > String(msg.peerId)) {
+            initiateVoiceOfferToPeer(msg.peerId);
+          } else {
+            sendVoiceSignal(msg.peerId, 'READY');
+          }
+        }
+      }, 300);
+    }
     const peerStatusText = msg.kind === 'SOS'
       ? '🆘 S.O.S.'
       : (msg.kind === 'STOP'
@@ -6849,7 +6862,7 @@ function keepOriginalRouteAndNavigate() {
       : '';
     const activeRasterFallback = getPreferredDetectedOfflineFolder();
     const lines = [
-      `=== LOG MAPA OFFLINE TRAILSYNC v17.0.10 ===`,
+      `=== LOG MAPA OFFLINE TRAILSYNC v17.0.11 ===`,
       `Fecha: ${new Date().toLocaleString('es-ES')}`,
       `Online: ${navigator.onLine ? 'SI' : 'NO'} | Capa seleccionada: ${selectedLayerKey}`,
       `Motor activo: ${activeMapEngineId} (${activeMapEngineDetail})`,
@@ -8854,7 +8867,7 @@ function keepOriginalRouteAndNavigate() {
     }).join('\n');
 
     return `<?xml version="1.0" encoding="UTF-8"?>
-<gpx version="1.1" creator="TrailSync v17.0.10" xmlns="http://www.topografix.com/GPX/1/1">
+<gpx version="1.1" creator="TrailSync v17.0.11" xmlns="http://www.topografix.com/GPX/1/1">
   <metadata><name>${escapeXml(titleText)}</name>${descTag}</metadata>
   <trk><name>${escapeXml(titleText)}</name>${descTag}<trkseg>
 ${trkpts}
@@ -9843,49 +9856,48 @@ ${trkptsXml}
       localVoiceStream = capturedStream;
       syncLocalMicTrackState();
 
-      try {
-        const AudioCtx = window.AudioContext || window.webkitAudioContext;
-        if (AudioCtx) {
-          if (!voiceAudioCtx) voiceAudioCtx = new AudioCtx();
-          if (voiceAudioCtx.state === 'suspended') {
-            await voiceAudioCtx.resume().catch(() => {});
+      if (vadIntervalId) clearInterval(vadIntervalId);
+      let txPrevBytesByPeer = {};
+      vadIntervalId = setInterval(async () => {
+        const meter = document.getElementById('micLevelMeterFill');
+        const vadLbl = document.getElementById('vadGateBadge');
+        if (groupVoiceMode !== 'open') {
+          if (meter) meter.style.width = '0%';
+          if (vadLbl) {
+            vadLbl.textContent = groupVoiceMode === 'muted' ? 'SILENCIADO' : 'CERRADA';
+            vadLbl.style.color = '#64748b';
           }
-          const source = voiceAudioCtx.createMediaStreamSource(capturedStream);
-          const analyser = voiceAudioCtx.createAnalyser();
-          analyser.fftSize = 512;
-          analyser.smoothingTimeConstant = 0.4;
-          source.connect(analyser);
-
-          const freqData = new Uint8Array(analyser.frequencyBinCount);
-          const sampleRate = voiceAudioCtx.sampleRate || 48000;
-          const binHz = (sampleRate / 2) / freqData.length;
-          const speechStartBin = Math.max(1, Math.floor(250 / binHz));
-          const speechEndBin = Math.min(freqData.length - 1, Math.ceil(3400 / binHz));
-
-          if (vadIntervalId) clearInterval(vadIntervalId);
-          vadIntervalId = setInterval(() => {
-            if (!voiceAudioCtx || groupVoiceMode !== 'open') return;
-            analyser.getByteFrequencyData(freqData);
-            let speechSum = 0;
-            let count = 0;
-            for (let i = speechStartBin; i <= speechEndBin; i++) {
-              speechSum += freqData[i];
-              count++;
-            }
-            const speechAvg = count > 0 ? (speechSum / count) : 0;
-            const pct = Math.min(100, Math.round((speechAvg / 85) * 100));
-            const meter = document.getElementById('micLevelMeterFill');
-            const vadLbl = document.getElementById('vadGateBadge');
-            if (meter) meter.style.width = pct + '%';
-            if (vadLbl) {
-              vadLbl.textContent = speechAvg >= 9 ? 'ACTIVO' : 'LISTO';
-              vadLbl.style.color = '#10b981';
-            }
-          }, 80);
+          return;
         }
-      } catch (eMeter) {}
+        let txPct = 15;
+        let txActive = false;
+        for (const [pid, pc] of Object.entries(rtcPeers)) {
+          if (!pc) continue;
+          try {
+            const stats = await pc.getStats();
+            stats.forEach(rep => {
+              if (rep.type === 'outbound-rtp' && rep.kind === 'audio') {
+                const prev = txPrevBytesByPeer[pid] || 0;
+                const cur = rep.bytesSent || 0;
+                const delta = Math.max(0, cur - prev);
+                txPrevBytesByPeer[pid] = cur;
+                if (delta > 120) {
+                  txActive = true;
+                  const p = Math.min(100, Math.max(25, Math.round(delta / 25)));
+                  if (p > txPct) txPct = p;
+                }
+              }
+            });
+          } catch (e) {}
+        }
+        if (meter) meter.style.width = txPct + '%';
+        if (vadLbl) {
+          vadLbl.textContent = txActive ? 'TRANSMITIENDO' : 'ABIERTO';
+          vadLbl.style.color = '#10b981';
+        }
+      }, 350);
 
-      logAudioDiag('MIC_OK', `ctx=${voiceAudioCtx ? voiceAudioCtx.state : 'none'} sr=${voiceAudioCtx ? voiceAudioCtx.sampleRate : 0} tracks=${localVoiceStream.getAudioTracks().length} enabled=${localVoiceStream.getAudioTracks()[0] ? localVoiceStream.getAudioTracks()[0].enabled : false}`);
+      logAudioDiag('MIC_OK', `ctx=direct-webrtc tracks=${localVoiceStream.getAudioTracks().length} enabled=${localVoiceStream.getAudioTracks()[0] ? localVoiceStream.getAudioTracks()[0].enabled : false}`);
 
       const mTrack = localVoiceStream.getAudioTracks()[0];
       if (mTrack) {
@@ -9894,7 +9906,7 @@ ${trkptsXml}
             const audioTransceiver = pc.getTransceivers ? pc.getTransceivers().find(tr => tr.receiver && tr.receiver.track && tr.receiver.track.kind === 'audio') : null;
             if (audioTransceiver && audioTransceiver.sender) {
               audioTransceiver.direction = 'sendrecv';
-              if (!audioTransceiver.sender.track) {
+              if (audioTransceiver.sender.track !== mTrack) {
                 audioTransceiver.sender.replaceTrack(mTrack).catch(() => {});
               }
             } else {
@@ -10182,9 +10194,9 @@ ${trkptsXml}
       return;
     }
 
-    // If a peer opens voice while our voice is still 'off', auto-enter 'muted' (listen-only) so we hear them in Bluetooth immediately!
+    // If a peer opens voice while our voice is still 'off', auto-enter 'open' so all group members transmit and listen live immediately!
     if ((msg.signalKind === 'JOIN' || msg.signalKind === 'OFFER' || msg.signalKind === 'STATE') && msg.voiceMode === 'open' && groupVoiceMode === 'off') {
-      await setGroupVoiceMode('muted');
+      await setGroupVoiceMode('open');
     }
 
     if (msg.signalKind === 'JOIN' || msg.signalKind === 'STATE') {
@@ -10211,6 +10223,13 @@ ${trkptsXml}
       try {
         await ensureLocalMicrophoneStream();
         const pc = createOrGetRtcConnection(fromId);
+        if (pc.remoteDescription && pc.remoteDescription.sdp === msg.sdp.sdp) {
+          if (pc.signalingState === 'stable' && pc.localDescription) {
+            const plainAnswer = { type: pc.localDescription.type, sdp: pc.localDescription.sdp };
+            sendVoiceSignal(fromId, 'ANSWER', { sdp: plainAnswer });
+          }
+          return;
+        }
         if (pc.signalingState === 'have-local-offer') {
           if (String(myPeerId) > String(fromId)) {
             return;
