@@ -10,7 +10,7 @@
   <link rel="manifest" href="manifest.json" />
   <link rel="icon" type="image/png" sizes="192x192" href="icon-192.png" />
   <link rel="apple-touch-icon" sizes="192x192" href="icon-192.png" />
-  <title>TrailSync v17.0.2 — Capas Online/Offline limpias y carpeta local TrailSync en el dispositivo</title>
+  <title>TrailSync v17.0.3 — Capas Online/Offline limpias y carpeta local TrailSync en el dispositivo</title>
 
   <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/leaflet@1.9.4/dist/leaflet.css"
         onerror="this.onerror=null;this.href='https://unpkg.com/leaflet@1.9.4/dist/leaflet.css';" />
@@ -1485,7 +1485,7 @@
       </button>
     </div>
     <div style="text-align:center;font-size:11px;color:#64748b;margin-top:8px;">
-      Versión 17.0.2 · Capas Online/Offline + Carpeta local TrailSync en dispositivo
+      Versión 17.0.3 · Capas Online/Offline + Carpeta local TrailSync en dispositivo
     </div>
   </div>
 </div>
@@ -1890,58 +1890,37 @@
 <!-- MODAL: DESCARGAR MAPAS OFFLINE EN CARPETA DEL DISPOSITIVO -->
 <div class="modal-backdrop" id="offlineModal">
   <div class="modal-card">
-    <h2>🗺️ Mapas Offline de España (v17.0.2)</h2>
-    <p style="font-size:12.5px;color:#cbd5e1;margin-bottom:12px;">
-      Todos los mapas se guardan y se leen siempre automáticamente desde la misma carpeta fija: <code>TrailSync/mapas/</code>.
+    <h2>🗺️ Mapas Offline · OpenTopoMap (v17.0.3)</h2>
+    <p style="font-size:12.5px;color:#cbd5e1;margin-bottom:10px;">
+      Solo descarga <b>OpenTopoMap (Relieve)</b> de forma incremental en <code>TrailSync/mapas/opentopo/</code>.
     </p>
 
     <div style="background:#0f172a;border:1px solid #334155;border-radius:12px;padding:12px;margin-bottom:12px;">
-      <div style="font-size:12px;font-weight:800;color:#f8fafc;margin-bottom:8px;">
-        Elige uno de los dos mapas completos de España para descargar:
+      <div style="margin-bottom:8px;">
+        <select id="routeCorridorMaxZoomSelect" style="width:100%;background:#1e293b;color:#f8fafc;border:1px solid #334155;border-radius:8px;padding:7px 8px;font-size:12px;">
+          <option value="15">Hasta Z15 (Rápido)</option>
+          <option value="16">Hasta Z16 (Detalle alto)</option>
+          <option value="17" selected>Hasta Z17 (Máximo detalle)</option>
+        </select>
       </div>
 
-      <button type="button" id="btnDlMapSpainRoads" class="solid-btn" style="background:#0f766e;color:#fff;width:100%;padding:12px 13px;font-size:13px;margin-bottom:8px;text-align:left;" onclick="downloadSpainMapAsset('spain_roads_pmtiles')">
-        🛣️ Carreteras y pistas de España (.pmtiles · ~593 MB)
+      <button type="button" id="btnAppendActiveRouteOffline" class="solid-btn" style="background:#b45309;color:#fff;width:100%;padding:11px 12px;font-size:12.5px;font-weight:800;margin-bottom:8px;text-align:left;" onclick="downloadAndAppendRouteCorridorOffline()">
+        🧭 1. Descargar mapa de la ruta (+500 m a cada lado)
       </button>
 
-      <button type="button" id="btnDlMapSpainOsmPbf" class="solid-btn" style="background:#7c3aed;color:#fff;width:100%;padding:12px 13px;font-size:13px;margin-bottom:8px;text-align:left;" onclick="downloadSpainMapAsset('spain_osm_pbf')">
-        🗺️ España OpenStreetMap (.osm.pbf · ~1,4 GB · datos brutos)
+      <button type="button" id="btnDownloadAroundMeOffline" class="solid-btn" style="background:#0f766e;color:#fff;width:100%;padding:11px 12px;font-size:12.5px;font-weight:800;margin-bottom:8px;text-align:left;" onclick="downloadAroundCurrentPositionOffline()">
+        📍 2. Descargar alrededor de donde estoy (acumulativo)
       </button>
 
-      <input type="file" id="spainLocalMapFileInput" accept=".pmtiles,.osm.pbf,.pbf,application/octet-stream" style="display:none;" onchange="handleLocalSpainMapFileSelected(event)">
-      <button type="button" id="btnActivateDownloadedSpainMap" class="solid-btn" style="background:#2563eb;color:#fff;width:100%;padding:12px 13px;font-size:13px;margin-bottom:10px;text-align:left;font-weight:800;" onclick="activateDownloadedSpainMapFromPicker()">
-        ✅ Activar mapa después de descargar
-      </button>
-
-      <div style="border-top:1px solid #1e293b;margin:10px 0 8px;padding-top:10px;">
-        <div style="font-size:12px;font-weight:800;color:#38bdf8;margin-bottom:6px;">
-          🧭 Ampliar mapa offline con la ruta activa (+500 m a cada lado):
+      <div id="routeCorridorProgressWrap" style="display:none;margin-bottom:8px;">
+        <div style="width:100%;height:7px;background:#1e293b;border-radius:999px;overflow:hidden;">
+          <div id="routeCorridorProgressBar" style="width:0%;height:100%;background:#22c55e;transition:width 0.15s;"></div>
         </div>
-        <div style="display:grid;grid-template-columns:1fr 1fr;gap:6px;margin-bottom:6px;">
-          <select id="routeCorridorLayerSelect" style="width:100%;background:#1e293b;color:#f8fafc;border:1px solid #334155;border-radius:8px;padding:7px 8px;font-size:11.5px;">
-            <option value="ign_mtn">IGN Topográfico MTN25/50</option>
-            <option value="opentopo">OpenTopoMap (Relieve)</option>
-            <option value="osm_base">OpenStreetMap</option>
-          </select>
-          <select id="routeCorridorMaxZoomSelect" style="width:100%;background:#1e293b;color:#f8fafc;border:1px solid #334155;border-radius:8px;padding:7px 8px;font-size:11.5px;">
-            <option value="15">Hasta Z15 (Rápido)</option>
-            <option value="16">Hasta Z16 (Detalle alto)</option>
-            <option value="17" selected>Hasta Z17 (Máximo detalle)</option>
-          </select>
-        </div>
-        <button type="button" id="btnAppendActiveRouteOffline" class="solid-btn" style="background:#b45309;color:#fff;width:100%;padding:10px 12px;font-size:12.5px;font-weight:800;margin-bottom:6px;text-align:left;" onclick="downloadAndAppendRouteCorridorOffline()">
-          ➕ Descargar ruta activa y añadir al mapa offline existente
-        </button>
-        <div id="routeCorridorProgressWrap" style="display:none;margin-bottom:6px;">
-          <div style="width:100%;height:7px;background:#1e293b;border-radius:999px;overflow:hidden;">
-            <div id="routeCorridorProgressBar" style="width:0%;height:100%;background:#22c55e;transition:width 0.15s;"></div>
-          </div>
-          <div id="routeCorridorProgressText" style="font-size:11px;color:#cbd5e1;margin-top:3px;">Preparando ruta...</div>
-        </div>
+        <div id="routeCorridorProgressText" style="font-size:11px;color:#cbd5e1;margin-top:4px;">Preparando descarga...</div>
       </div>
 
       <div id="spainMapsDownloadStatus" style="font-size:11.5px;color:#cbd5e1;background:#161b26;border:1px solid #263042;border-radius:8px;padding:8px;">
-        Carpeta fija: <code>TrailSync/mapas/</code> · Para mapa vectorial completo offline usa un archivo <b>.pmtiles</b>.
+        Capa fija: <b>OpenTopoMap (Relieve)</b> · Carpeta incremental: <code>TrailSync/mapas/opentopo/</code>.
       </div>
 
       <div style="display:flex;gap:8px;margin-top:10px;">
@@ -2311,7 +2290,7 @@
     <h2>Ajustes de ruta y App</h2>
     <div style="background:#18141a;padding:10px 12px;border-radius:12px;margin-bottom:12px;border:1px solid #334155;display:flex;align-items:center;justify-content:space-between;gap:8px;">
       <div>
-        <div style="font-size:12px;font-weight:800;color:#f8fafc;">Versión instalada: <span id="installedVerLabel">17.0.2</span></div>
+        <div style="font-size:12px;font-weight:800;color:#f8fafc;">Versión instalada: <span id="installedVerLabel">17.0.3</span></div>
         <div style="font-size:11px;color:#94a3b8;" id="webVerStatusLabel">Comprobando actualizaciones en la web...</div>
       </div>
       <button class="solid-btn" style="flex:0 0 auto;background:#16a34a;color:#fff;padding:8px 12px;font-size:12px;" onclick="manualCheckForUpdates()">🔄 Buscar / Actualizar</button>
@@ -2403,7 +2382,7 @@
     localStorage.removeItem('trailsync_mapbox_token');
     localStorage.setItem('trailsync_offline_prefer_mapbox', '0');
   } catch (e) {}
-  const APP_VERSION = '17.0.2';
+  const APP_VERSION = '17.0.3';
   let swWaitingWorker = null;
   let remoteVersionFound = null;
 
@@ -3340,7 +3319,11 @@
       const finalBlob = (typeof compressOfflineTileBlob === 'function')
         ? await compressOfflineTileBlob(rawBlob)
         : rawBlob;
-      await writeTileBlobToDeviceFolder(folderKey, coords.z, coords.x, coords.y, finalBlob);
+      if (typeof enqueueOnlineTileForIncrementalOffline === 'function') {
+        enqueueOnlineTileForIncrementalOffline(coords, finalBlob, folderKey || 'opentopo');
+      } else {
+        await writeTileBlobToDeviceFolder(folderKey, coords.z, coords.x, coords.y, finalBlob);
+      }
     } catch (e) {}
   }
 
@@ -3978,31 +3961,16 @@
       maxZoom: 20
     },
     {
-      key: 'offline_spain_roads',
+      key: 'offline_opentopo',
       group: 'offline',
-      title: 'Carreteras y pistas de España (.pmtiles · ~593 MB)',
-      badge: 'PISTAS',
-      desc: 'Sin conexión · Red viaria, caminos y pistas forestales de España (.pmtiles)',
-      url: PISTAS_TOPO_TILE_URL,
-      fallbackUrl: OSM_BASE_TILE_URL,
-      cacheOnly: true,
-      vectorPmtiles: true,
-      spainMapId: 'spain_roads_pmtiles',
-      pistaStyle: false,
-      maxNativeZoom: 16,
-      maxZoom: 20
-    },
-    {
-      key: 'offline_spain_osm',
-      group: 'offline',
-      title: 'España OpenStreetMap (.osm.pbf · ~1,4 GB)',
-      badge: 'OSM OFFLINE',
-      desc: 'Sin conexión · Cartografía completa de España descargada (TrailSync/mapas/)',
-      url: OSM_BASE_TILE_URL,
+      title: 'OpenTopoMap (Relieve) · Incremental Offline',
+      badge: 'INCREMENTAL',
+      desc: 'Sin conexión · Mapa acumulativo grabado en TrailSync/mapas/opentopo/',
+      url: OPENTOPO_TILE_URL,
       fallbackUrl: OPENTOPO_TILE_URL,
+      folderKey: 'opentopo',
       cacheOnly: true,
       vectorPmtiles: false,
-      spainMapId: 'spain_osm_pbf',
       pistaStyle: false,
       maxNativeZoom: 17,
       maxZoom: 19
@@ -6804,7 +6772,7 @@ function keepOriginalRouteAndNavigate() {
       : '';
     const activeRasterFallback = getPreferredDetectedOfflineFolder();
     const lines = [
-      `=== LOG MAPA OFFLINE TRAILSYNC v17.0.2 ===`,
+      `=== LOG MAPA OFFLINE TRAILSYNC v17.0.3 ===`,
       `Fecha: ${new Date().toLocaleString('es-ES')}`,
       `Online: ${navigator.onLine ? 'SI' : 'NO'} | Capa seleccionada: ${selectedLayerKey}`,
       `Motor activo: ${activeMapEngineId} (${activeMapEngineDetail})`,
@@ -8227,95 +8195,90 @@ function keepOriginalRouteAndNavigate() {
     return OPENTOPO_TILE_URL.replace('{s}', sub).replace('{z}', z).replace('{x}', x).replace('{y}', y);
   }
 
-  function yieldAsyncBackgroundSlice() {
-    return new Promise(resolve => setTimeout(resolve, 0));
+  const queuedIncrementalTileKeys = new Set();
+  const pendingIncrementalTileQueue = [];
+  let incrementalBackgroundPumpRunning = false;
+
+  function paceBackgroundStep(ms = 14) {
+    return new Promise(resolve => setTimeout(resolve, ms));
+  }
+
+  async function writeSingleTileIncrementalSafely(pkgDir, layerKey, z, x, y, blob) {
+    if (!blob || blob.size < 120) return false;
+    try {
+      if (typeof writeTileBlobToDeviceFolder === 'function') {
+        await writeTileBlobToDeviceFolder(layerKey, z, x, y, blob);
+      }
+      return true;
+    } catch (eWrite) {
+      return false;
+    }
+  }
+
+  async function drainIncrementalTileQueueInBackground() {
+    if (incrementalBackgroundPumpRunning) return;
+    incrementalBackgroundPumpRunning = true;
+    try {
+      const root = await ensureTrailSyncFolderReady(false);
+      if (!root) return;
+      while (pendingIncrementalTileQueue.length > 0) {
+        const batch = pendingIncrementalTileQueue.splice(0, 10);
+        for (const item of batch) {
+          await writeSingleTileIncrementalSafely(root, item.layerKey || 'opentopo', item.z, item.x, item.y, item.blob);
+          if (typeof window._cachedOpentopoTileCount === 'number') {
+            window._cachedOpentopoTileCount++;
+          }
+        }
+        await paceBackgroundStep(16);
+      }
+    } catch (eDrain) {
+    } finally {
+      incrementalBackgroundPumpRunning = false;
+      if (pendingIncrementalTileQueue.length > 0) {
+        setTimeout(() => { drainIncrementalTileQueueInBackground(); }, 45);
+      }
+    }
+  }
+
+  function enqueueOnlineTileForIncrementalOffline(coords, blob, layerKey = 'opentopo') {
+    if (!coords || !blob || blob.size < 120) return;
+    const tk = `${layerKey}/${coords.z}/${coords.x}/${coords.y}`;
+    if (queuedIncrementalTileKeys.has(tk)) return;
+    if (queuedIncrementalTileKeys.size > 16000) {
+      const oldest = queuedIncrementalTileKeys.values().next().value;
+      queuedIncrementalTileKeys.delete(oldest);
+    }
+    queuedIncrementalTileKeys.add(tk);
+    pendingIncrementalTileQueue.push({ layerKey, z: coords.z, x: coords.x, y: coords.y, blob });
+    if (!incrementalBackgroundPumpRunning) {
+      setTimeout(() => { drainIncrementalTileQueueInBackground(); }, 30);
+    }
   }
 
   async function runBackgroundTsmapMergeQueue(pkgDir, targetFilename, displayName, slug, box, layerKey, newTileBlobs, onProgress = null) {
-    const existingSlices = [];
-    const mergedIndex = {};
-    let cursor = 0;
-    let totalTiles = 0;
-    let prevSize = 0;
-
-    try {
-      const fh = await pkgDir.getFileHandle(targetFilename, { create: false });
-      const oldFile = await fh.getFile();
-      if (oldFile && oldFile.size >= 16) {
-        prevSize = oldFile.size;
-        const headBuf = await oldFile.slice(0, 12).arrayBuffer();
-        const magic = new TextDecoder().decode(new Uint8Array(headBuf, 0, 8));
-        const hLen = new DataView(headBuf).getUint32(8, true);
-        if (magic === 'TSMAP001' && hLen > 0 && 12 + hLen <= oldFile.size) {
-          const hObj = JSON.parse(new TextDecoder().decode(await oldFile.slice(12, 12 + hLen).arrayBuffer()));
-          const dataStart = 12 + hLen;
-          const entries = Object.entries(hObj.index || {});
-          const chunkSize = 40;
-          for (let i = 0; i < entries.length; i += chunkSize) {
-            const batch = entries.slice(i, i + chunkSize);
-            for (const [k, span] of batch) {
-              if (Array.isArray(span) && span.length === 2 && span[1] > 0 && dataStart + span[0] + span[1] <= oldFile.size) {
-                mergedIndex[k] = [cursor, span[1]];
-                existingSlices.push(oldFile.slice(dataStart + span[0], dataStart + span[0] + span[1]));
-                cursor += span[1];
-                totalTiles++;
-              }
-            }
-            if (onProgress) onProgress(Math.min(100, Math.round(((i + batch.length) / Math.max(1, entries.length)) * 45)), 'Leyendo índice previo...');
-            await yieldAsyncBackgroundSlice();
-          }
-        }
-      }
-    } catch (eNoPrev) {}
-
     let added = 0;
-    const addBatchSize = 30;
-    for (let i = 0; i < newTileBlobs.length; i += addBatchSize) {
-      const batch = newTileBlobs.slice(i, i + addBatchSize);
+    const totalNew = Array.isArray(newTileBlobs) ? newTileBlobs.length : 0;
+    const batchSize = 12;
+    for (let i = 0; i < totalNew; i += batchSize) {
+      const batch = newTileBlobs.slice(i, i + batchSize);
       for (const item of batch) {
         if (!item || !item.blob || item.blob.size < 120) continue;
-        const key = `${layerKey}/${item.z}/${item.x}/${item.y}`;
-        if (mergedIndex[key]) continue;
-        mergedIndex[key] = [cursor, item.blob.size];
-        existingSlices.push(item.blob);
-        cursor += item.blob.size;
-        totalTiles++;
+        const tk = `${layerKey}/${item.z}/${item.x}/${item.y}`;
+        if (queuedIncrementalTileKeys.has(tk)) continue;
+        queuedIncrementalTileKeys.add(tk);
+        pendingIncrementalTileQueue.push({ layerKey, z: item.z, x: item.x, y: item.y, blob: item.blob });
         added++;
       }
       if (onProgress) {
-        const pct = 45 + Math.round(((i + batch.length) / Math.max(1, newTileBlobs.length)) * 45);
-        onProgress(Math.min(90, pct), `Fusionando en segundo plano (+${added} teselas)...`);
+        const pct = Math.min(100, Math.round(((i + batch.length) / Math.max(1, totalNew)) * 100));
+        onProgress(pct, `Grabando en segundo plano sin saturar (${added} nuevas)...`);
       }
-      await yieldAsyncBackgroundSlice();
+      await paceBackgroundStep(14);
     }
-
-    const headerObj = {
-      name: displayName,
-      slug,
-      createdAt: new Date().toLocaleDateString('es-ES'),
-      box: box || null,
-      tileCount: totalTiles,
-      vectorChunks: 0,
-      index: mergedIndex,
-      vectors: {}
-    };
-    const headerBytes = new TextEncoder().encode(JSON.stringify(headerObj));
-    const magicBytes = new TextEncoder().encode('TSMAP001');
-    const lenBuf = new ArrayBuffer(4);
-    new DataView(lenBuf).setUint32(0, headerBytes.byteLength, true);
-
-    const outBlob = new Blob([magicBytes, lenBuf, headerBytes, ...existingSlices], { type: 'application/octet-stream' });
-    if (outBlob.size > 420 * 1024 * 1024) {
-      return { deferred: true, totalTiles, added, estimatedSizeMB: (outBlob.size / (1024 * 1024)).toFixed(1), prevSize };
+    if (!incrementalBackgroundPumpRunning && pendingIncrementalTileQueue.length > 0) {
+      setTimeout(() => { drainIncrementalTileQueueInBackground(); }, 25);
     }
-
-    const outHandle = await pkgDir.getFileHandle(targetFilename, { create: true });
-    const writable = await outHandle.createWritable();
-    await writable.write(outBlob);
-    await writable.close();
-    if (onProgress) onProgress(100, 'Fusión completada');
-
-    return { deferred: false, outBlob, totalTiles, added };
+    return { deferred: false, totalTiles: (window._cachedOpentopoTileCount || 0) + added, added };
   }
 
   let backgroundTsmapMergePromise = null;
@@ -8349,43 +8312,146 @@ function keepOriginalRouteAndNavigate() {
     return await runBackgroundTsmapMergeQueue(pkgDir, targetFilename, displayName, slug, box, layerKey, newTileBlobs, null);
   }
 
-  async function downloadAndAppendRouteCorridorOffline() {
+  let routeCorridorDownloadBusy = false;
+
+  function collectActiveRouteTrackPoints() {
+    if (Array.isArray(plannedCoords) && plannedCoords.length >= 2) {
+      return plannedCoords
+        .map(pt => [Number(pt[0]), Number(pt[1])])
+        .filter(p => Number.isFinite(p[0]) && Number.isFinite(p[1]));
+    }
+    if (typeof plannedLine !== 'undefined' && plannedLine && typeof plannedLine.getLatLngs === 'function') {
+      const ll = plannedLine.getLatLngs();
+      if (Array.isArray(ll) && ll.length >= 2) {
+        return ll.map(p => [Number(p.lat), Number(p.lng)]).filter(p => Number.isFinite(p[0]) && Number.isFinite(p[1]));
+      }
+    }
+    if (Array.isArray(recordedTrack) && recordedTrack.length >= 2) {
+      return recordedTrack
+        .map(p => [Number(p.lat), Number(p.lon || p.lng)])
+        .filter(p => Number.isFinite(p[0]) && Number.isFinite(p[1]));
+    }
+    return [];
+  }
+
+  function shiftCoordMeters(lat, lon, distMeters, bearingDeg) {
+    const R = 6378137;
+    const brng = (bearingDeg * Math.PI) / 180;
+    const lat1 = (lat * Math.PI) / 180;
+    const lon1 = (lon * Math.PI) / 180;
+    const angDist = distMeters / R;
+    const lat2 = Math.asin(
+      Math.sin(lat1) * Math.cos(angDist) +
+      Math.cos(lat1) * Math.sin(angDist) * Math.cos(brng)
+    );
+    const lon2 = lon1 + Math.atan2(
+      Math.sin(brng) * Math.sin(angDist) * Math.cos(lat1),
+      Math.cos(angDist) - Math.sin(lat1) * Math.sin(lat2)
+    );
+    return [(lat2 * 180) / Math.PI, (lon2 * 180) / Math.PI];
+  }
+
+  function computeRouteCorridorTiles(trackPts, marginMeters = 500, maxZ = 17) {
+    const minZ = 11;
+    const safeMaxZ = Math.max(minZ, Math.min(17, Number(maxZ) || 17));
+    const densePts = [];
+    for (let i = 0; i < trackPts.length; i++) {
+      densePts.push(trackPts[i]);
+      if (i < trackPts.length - 1) {
+        const [aLat, aLon] = trackPts[i];
+        const [bLat, bLon] = trackPts[i + 1];
+        const segM = (typeof haversineKm === 'function') ? haversineKm(aLat, aLon, bLat, bLon) * 1000 : 140;
+        const steps = Math.min(10, Math.max(1, Math.floor(segM / 140)));
+        for (let s = 1; s < steps; s++) {
+          const f = s / steps;
+          densePts.push([aLat + (bLat - aLat) * f, aLon + (bLon - aLon) * f]);
+        }
+      }
+    }
+
+    const tileSet = new Map();
+    for (let i = 0; i < densePts.length; i++) {
+      const [lat, lon] = densePts[i];
+      const nextPt = densePts[Math.min(densePts.length - 1, i + 1)];
+      const prevPt = densePts[Math.max(0, i - 1)];
+      const dLat = nextPt[0] - prevPt[0];
+      const dLon = (nextPt[1] - prevPt[1]) * Math.cos((lat * Math.PI) / 180);
+      const heading = (Math.atan2(dLon, dLat) * 180) / Math.PI;
+      const leftPt = shiftCoordMeters(lat, lon, marginMeters, heading - 90);
+      const rightPt = shiftCoordMeters(lat, lon, marginMeters, heading + 90);
+      const corridorPts = [[lat, lon], leftPt, rightPt];
+
+      for (let z = minZ; z <= safeMaxZ; z++) {
+        for (const [pLat, pLon] of corridorPts) {
+          const x = lon2tile(pLon, z);
+          const y = lat2tile(pLat, z);
+          const k = `${z}/${x}/${y}`;
+          if (!tileSet.has(k)) tileSet.set(k, { z, x, y });
+          if (tileSet.size > 16000) return Array.from(tileSet.values());
+        }
+      }
+    }
+    return Array.from(tileSet.values());
+  }
+
+  function computeAroundPositionTiles(centerLat, centerLon, radiusMeters = 2500, maxZ = 17) {
+    const minZ = 11;
+    const safeMaxZ = Math.max(minZ, Math.min(17, Number(maxZ) || 17));
+    const bearings = [0, 45, 90, 135, 180, 225, 270, 315];
+    const ringDistances = [Math.round(radiusMeters * 0.45), radiusMeters];
+    const samplePts = [[centerLat, centerLon]];
+    for (const dist of ringDistances) {
+      for (const b of bearings) {
+        samplePts.push(shiftCoordMeters(centerLat, centerLon, dist, b));
+      }
+    }
+    const tileSet = new Map();
+    for (let z = minZ; z <= safeMaxZ; z++) {
+      for (const [pLat, pLon] of samplePts) {
+        const x = lon2tile(pLon, z);
+        const y = lat2tile(pLat, z);
+        const k = `${z}/${x}/${y}`;
+        if (!tileSet.has(k)) tileSet.set(k, { z, x, y });
+        if (tileSet.size > 12000) return Array.from(tileSet.values());
+      }
+    }
+    return Array.from(tileSet.values());
+  }
+
+  function buildCorridorTileUrl(layerKey, z, x, y) {
+    const sub = ['a', 'b', 'c'][Math.abs((x || 0) + (y || 0)) % 3];
+    return OPENTOPO_TILE_URL.replace('{s}', sub).replace('{z}', z).replace('{x}', x).replace('{y}', y);
+  }
+
+  async function executeIncrementalOpentopoBatchDownload(coordsList, modeLabel) {
     if (routeCorridorDownloadBusy) return;
     if (!navigator.onLine) {
-      if (typeof showToast === 'function') showToast('📵 Necesitas conexión a internet para descargar los datos de la ruta');
+      if (typeof showToast === 'function') showToast('📵 Necesitas conexión a internet para descargar OpenTopoMap');
       return;
     }
 
-    const pts = collectActiveRouteTrackPoints();
     const statusEl = document.getElementById('spainMapsDownloadStatus');
-    if (pts.length < 2) {
-      if (statusEl) {
-        statusEl.innerHTML = '⚠️ Carga primero un archivo <b>.gpx</b> o traza una ruta en el mapa para descargar su corredor de 500 m a cada lado.';
-      }
-      if (typeof showToast === 'function') showToast('⚠️ No hay ninguna ruta activa para descargar');
-      return;
-    }
-
-    const layerKey = (document.getElementById('routeCorridorLayerSelect')?.value) || 'ign_mtn';
     const maxZ = Number(document.getElementById('routeCorridorMaxZoomSelect')?.value || 17);
-    const coordsList = computeRouteCorridorTiles(pts, 500, maxZ);
-    if (!coordsList.length || coordsList.length > 20000) {
+    if (!coordsList || !coordsList.length || coordsList.length > 16000) {
       if (statusEl) {
-        statusEl.innerHTML = '⚠️ La ruta supera el límite de 20.000 teselas por descarga. Baja el zoom máximo o divide la ruta.';
+        statusEl.innerHTML = '⚠️ El área supera las 16.000 teselas por tanda. Reduce el zoom máximo o acota la zona.';
       }
       return;
     }
 
-    const btn = document.getElementById('btnAppendActiveRouteOffline');
+    const btnRoute = document.getElementById('btnAppendActiveRouteOffline');
+    const btnAround = document.getElementById('btnDownloadAroundMeOffline');
     const progWrap = document.getElementById('routeCorridorProgressWrap');
     const progBar = document.getElementById('routeCorridorProgressBar');
     const progText = document.getElementById('routeCorridorProgressText');
 
     routeCorridorDownloadBusy = true;
-    if (btn) btn.disabled = true;
+    if (btnRoute) btnRoute.disabled = true;
+    if (btnAround) btnAround.disabled = true;
     if (progWrap) progWrap.style.display = 'block';
     if (progBar) progBar.style.width = '0%';
 
+    const layerKey = 'opentopo';
     const downloadedItems = [];
     let done = 0;
     const total = coordsList.length;
@@ -8394,23 +8460,14 @@ function keepOriginalRouteAndNavigate() {
     try {
       const root = await ensureTrailSyncFolderReady(false);
       if (!root) throw new Error('No se pudo acceder al almacenamiento local de TrailSync');
-      const pkgDir = await root.getDirectoryHandle('paquetes', { create: true });
-
-      await mountAllTsmapPackages(false);
-      const existingPkg = (Array.isArray(mountedTsmapPackages) && mountedTsmapPackages.length)
-        ? mountedTsmapPackages[0]
-        : null;
-      const targetFilename = existingPkg ? existingPkg.filename : 'TrailSync_Rutas_Offline.tsmap';
-      const displayName = existingPkg ? existingPkg.name : 'Mapa Acumulativo Rutas Offline';
-      const slug = existingPkg ? (existingPkg.slug || targetFilename.replace(/\.tsmap$/i, '')) : 'TrailSync_Rutas_Offline';
 
       const worker = async () => {
         while (true) {
           const i = nextIdx++;
           if (i >= total) break;
           const { z, x, y } = coordsList[i];
-          const tileKey = `${layerKey}/${z}/${x}/${y}`;
-          if (existingPkg && existingPkg.index && existingPkg.index[tileKey]) {
+          const tk = `${layerKey}/${z}/${x}/${y}`;
+          if (queuedIncrementalTileKeys.has(tk)) {
             done++;
             continue;
           }
@@ -8423,78 +8480,90 @@ function keepOriginalRouteAndNavigate() {
                 const finalBlob = (typeof compressOfflineTileBlob === 'function')
                   ? await compressOfflineTileBlob(rawBlob)
                   : rawBlob;
-                await writeTileBlobToDeviceFolder(layerKey, z, x, y, finalBlob);
                 downloadedItems.push({ z, x, y, blob: finalBlob });
               }
             }
           } catch (eTile) {}
           done++;
-          if (done % 15 === 0 || done === total) {
+          if (done % 12 === 0 || done === total) {
             const pct = Math.round((done / total) * 100);
             if (progBar) progBar.style.width = `${pct}%`;
             if (progText) {
-              progText.textContent = `Descargando ruta (+500 m): ${done}/${total} (${pct}%) · Nuevas: ${downloadedItems.length}`;
+              progText.textContent = `${modeLabel}: ${done}/${total} (${pct}%) · Nuevas: ${downloadedItems.length}`;
             }
+            await paceBackgroundStep(10);
           }
         }
       };
 
-      await Promise.all(Array.from({ length: 6 }, () => worker()));
+      await Promise.all(Array.from({ length: 2 }, () => worker()));
 
-      if (progText) progText.textContent = `Añadiendo teselas nuevas a ${targetFilename}...`;
-      const lats = pts.map(p => p[0]);
-      const lons = pts.map(p => p[1]);
-      const box = {
-        south: Math.min(...lats) - 0.005,
-        north: Math.max(...lats) + 0.005,
-        west: Math.min(...lons) - 0.006,
-        east: Math.max(...lons) + 0.006
-      };
-
-      let mergeSummaryMsg = `<code>TrailSync/mapas/opentopo/</code> (+${downloadedItems.length} teselas nuevas guardadas en disco)`;
-      try {
-        const merged = await enqueueBackgroundTsmapMerge(
-          pkgDir,
-          targetFilename,
-          displayName,
-          slug,
-          box,
-          layerKey,
-          downloadedItems
-        );
-        if (merged && !merged.deferred && merged.outBlob) {
-          const mb = (merged.outBlob.size / (1024 * 1024)).toFixed(1);
-          mergeSummaryMsg = `<code>${targetFilename}</code> (${mb} MB · +${merged.added} teselas nuevas · ${merged.totalTiles} acumuladas)`;
-        } else if (merged && merged.deferred) {
-          mergeSummaryMsg = `<code>TrailSync/mapas/opentopo/</code> (+${downloadedItems.length} teselas guardadas · paquete >420 MB conservado en carpeta sin desbordar)`;
-        }
-      } catch (eMerge) {}
+      await enqueueBackgroundTsmapMerge(
+        root,
+        'opentopo_incremental',
+        'OpenTopoMap (Relieve) Incremental',
+        'opentopo_incremental',
+        null,
+        layerKey,
+        downloadedItems
+      );
 
       clearOfflineRuntimeCaches();
-      await mountAllTsmapPackages(true).catch(() => {});
       await scanDownloadedMapFolders().catch(() => {});
       if (typeof refreshOpentopoOfflineTileCount === 'function') {
         await refreshOpentopoOfflineTileCount().catch(() => {});
       }
       if (typeof renderLayersMenu === 'function') renderLayersMenu();
 
+      const totalTiles = window._cachedOpentopoTileCount || downloadedItems.length;
       if (statusEl) {
-        statusEl.innerHTML = `✅ <b>OpenStreetMap + Curvas ampliado:</b> ${mergeSummaryMsg}.`;
+        statusEl.innerHTML = `✅ <b>OpenTopoMap (Relieve) actualizado:</b> +${downloadedItems.length} teselas nuevas · ${totalTiles} acumuladas en <code>TrailSync/mapas/opentopo/</code> (hasta Z${maxZ}).`;
       }
       if (typeof showToast === 'function') {
-        showToast(`✅ OpenStreetMap + Curvas ampliado (+${downloadedItems.length} teselas nuevas)`);
+        showToast(`✅ OpenTopoMap actualizado (+${downloadedItems.length} teselas nuevas)`);
       }
     } catch (err) {
       if (statusEl) {
-        statusEl.innerHTML = `❌ Error ampliando mapa offline: ${err && err.message ? err.message : 'fallo de descarga'}`;
+        statusEl.innerHTML = `❌ Error en descarga incremental: ${err && err.message ? err.message : 'fallo de descarga'}`;
       }
       if (typeof showToast === 'function') {
-        showToast(`❌ Error descargando ruta: ${err && err.message ? err.message : 'fallo'}`);
+        showToast(`❌ Error descargando OpenTopoMap: ${err && err.message ? err.message : 'fallo'}`);
       }
     } finally {
       routeCorridorDownloadBusy = false;
-      if (btn) btn.disabled = false;
+      if (btnRoute) btnRoute.disabled = false;
+      if (btnAround) btnAround.disabled = false;
     }
+  }
+
+  async function downloadAndAppendRouteCorridorOffline() {
+    const pts = collectActiveRouteTrackPoints();
+    const statusEl = document.getElementById('spainMapsDownloadStatus');
+    if (pts.length < 2) {
+      if (statusEl) {
+        statusEl.innerHTML = '⚠️ Carga primero un <b>.gpx</b> o genera una ruta para descargar su mapa de 500 m a cada lado.';
+      }
+      if (typeof showToast === 'function') showToast('⚠️ No hay ruta activa para descargar');
+      return;
+    }
+    const maxZ = Number(document.getElementById('routeCorridorMaxZoomSelect')?.value || 17);
+    const coordsList = computeRouteCorridorTiles(pts, 500, maxZ);
+    await executeIncrementalOpentopoBatchDownload(coordsList, 'Descargando ruta (+500 m)');
+  }
+
+  async function downloadAroundCurrentPositionOffline() {
+    const curCenter = (typeof map !== 'undefined' && map && typeof map.getCenter === 'function')
+      ? map.getCenter()
+      : null;
+    const lat = (Array.isArray(userPos) && Number.isFinite(Number(userPos[0])))
+      ? Number(userPos[0])
+      : (curCenter ? Number(curCenter.lat) : 43.34594);
+    const lon = (Array.isArray(userPos) && Number.isFinite(Number(userPos[1])))
+      ? Number(userPos[1])
+      : (curCenter ? Number(curCenter.lng) : -3.32877);
+    const maxZ = Number(document.getElementById('routeCorridorMaxZoomSelect')?.value || 17);
+    const coordsList = computeAroundPositionTiles(lat, lon, 2500, maxZ);
+    await executeIncrementalOpentopoBatchDownload(coordsList, 'Descargando alrededor de tu posición');
   }
 
   function openOfflineModal() { refreshOfflineStats(); openModal('offlineModal'); }
@@ -8629,7 +8698,7 @@ function keepOriginalRouteAndNavigate() {
     }).join('\n');
 
     return `<?xml version="1.0" encoding="UTF-8"?>
-<gpx version="1.1" creator="TrailSync v17.0.2" xmlns="http://www.topografix.com/GPX/1/1">
+<gpx version="1.1" creator="TrailSync v17.0.3" xmlns="http://www.topografix.com/GPX/1/1">
   <metadata><name>${escapeXml(titleText)}</name>${descTag}</metadata>
   <trk><name>${escapeXml(titleText)}</name>${descTag}<trkseg>
 ${trkpts}
