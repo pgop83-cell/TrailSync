@@ -2,7 +2,7 @@
   "id": "./",
   "name": "TrailSync",
   "short_name": "TrailSync",
-  "version": "17.0.13",
+  "version": "18.0.0",
   "description": "App trail con capa topo Trail / Pistas descargable offline, rutas BRouter, telemetría GPX y bloqueo lluvia.",
   "start_url": "./",
   "scope": "./",
@@ -39,9 +39,6 @@
         ],
         "application/octet-stream": [
           ".gpx"
-        ],
-        "*/*": [
-          ".gpx"
         ]
       },
       "icons": [
@@ -66,7 +63,6 @@
         {
           "name": "gpx_file",
           "accept": [
-            "*/*",
             ".gpx",
             "application/gpx+xml",
             "application/xml",

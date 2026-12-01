@@ -7,20 +7,21 @@
   <meta name="apple-mobile-web-app-capable" content="yes" />
   <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
   <meta name="apple-mobile-web-app-title" content="TrailSync" />
+  <meta http-equiv="Content-Security-Policy" content="object-src 'none'; base-uri 'self'; form-action 'self'" />
   <link rel="manifest" href="manifest.json" />
   <link rel="icon" type="image/png" sizes="192x192" href="icon-192.png" />
   <link rel="apple-touch-icon" sizes="192x192" href="icon-192.png" />
-  <title>TrailSync v17.0.13 — Capas Online/Offline limpias y carpeta local TrailSync en el dispositivo</title>
+  <title>TrailSync v18.0.0 — Capas Online/Offline limpias y carpeta local TrailSync en el dispositivo</title>
 
-  <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/leaflet@1.9.4/dist/leaflet.css"
+  <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/leaflet@1.9.4/dist/leaflet.css" integrity="sha384-sHL9NAb7lN7rfvG5lfHpm643Xkcjzp4jFvuavGOndn6pjVqS6ny56CAt3nsEVT4H" crossorigin="anonymous"
         onerror="this.onerror=null;this.href='https://unpkg.com/leaflet@1.9.4/dist/leaflet.css';" />
-  <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/maplibre-gl@4.7.1/dist/maplibre-gl.css"
+  <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/maplibre-gl@4.7.1/dist/maplibre-gl.css" integrity="sha384-MinO0mNliZ3vwppuPOUnGa+iq619pfMhLVUXfC4LHwSCvF9H+6P/KO4Q7qBOYV5V" crossorigin="anonymous"
         onerror="this.onerror=null;this.href='https://unpkg.com/maplibre-gl@4.7.1/dist/maplibre-gl.css';" />
-  <script src="https://cdn.jsdelivr.net/npm/maplibre-gl@4.7.1/dist/maplibre-gl.js"
+  <script src="https://cdn.jsdelivr.net/npm/maplibre-gl@4.7.1/dist/maplibre-gl.js" integrity="sha384-SYKAG6cglRMN0RVvhNeBY0r3FYKNOJtznwA0v7B5Vp9tr31xAHsZC0DqkQ/pZDmj" crossorigin="anonymous"
           onerror="this.onerror=null;this.src='https://unpkg.com/maplibre-gl@4.7.1/dist/maplibre-gl.js';"></script>
-  <script src="https://cdn.jsdelivr.net/npm/pmtiles@3.2.0/dist/pmtiles.js"
+  <script src="https://cdn.jsdelivr.net/npm/pmtiles@3.2.0/dist/pmtiles.js" integrity="sha384-QfbOCebHNw8pQiPAOd2IFee2v2A5VYZxBk0+JGZ5H+3mfzVIp6zsQNkTsfGJot93" crossorigin="anonymous"
           onerror="this.onerror=null;this.src='https://unpkg.com/pmtiles@3.2.0/dist/pmtiles.js';"></script>
-  <script src="https://cdn.jsdelivr.net/npm/@maplibre/maplibre-gl-leaflet@0.0.22/leaflet-maplibre-gl.js"
+  <script src="https://cdn.jsdelivr.net/npm/@maplibre/maplibre-gl-leaflet@0.0.22/leaflet-maplibre-gl.js" integrity="sha384-4CB9Vtol9LN6lGgBCvmPLbUEZwilrqIvPieSRurgAXAB7FVJaLS9n8WyAIA5wjQ+" crossorigin="anonymous"
           onerror="this.onerror=null;this.src='https://unpkg.com/@maplibre/maplibre-gl-leaflet@0.0.22/leaflet-maplibre-gl.js';"></script>
 
   <style>
@@ -1442,7 +1443,7 @@
 <div id="lobby-screen">
   <div>
     <div style="display:flex;align-items:center;justify-content:space-between;margin-bottom:14px;">
-      <div class="lobby-title">🧭 TrailSync <span class="free-pill">v17.0.13</span></div>
+      <div class="lobby-title">🧭 TrailSync <span class="free-pill">v18.0.0</span></div>
     </div>
 
     <div id="inviteBanner" class="invite-banner">
@@ -1485,7 +1486,7 @@
       </button>
     </div>
     <div style="text-align:center;font-size:11px;color:#64748b;margin-top:8px;">
-      Versión 17.0.13 · Capas Online/Offline + Carpeta local TrailSync en dispositivo
+      Versión 18.0.0 · Capas Online/Offline + Carpeta local TrailSync en dispositivo
     </div>
   </div>
 </div>
@@ -1890,7 +1891,7 @@
 <!-- MODAL: DESCARGAR MAPAS OFFLINE EN CARPETA DEL DISPOSITIVO -->
 <div class="modal-backdrop" id="offlineModal">
   <div class="modal-card">
-    <h2>🗺️ Descargar Mapa Offline (v17.0.13)</h2>
+    <h2>🗺️ Descargar Mapa Offline (v18.0.0)</h2>
     <p style="font-size:12.5px;color:#cbd5e1;margin-bottom:12px;">
       Fuente fija: <strong>OpenTopoMap (Relieve)</strong> · Todas las descargas se van sumando automáticamente a la capa offline incremental en <code>TrailSync/mapas/opentopo/</code>.
     </p>
@@ -2282,7 +2283,7 @@
     <h2>Ajustes de ruta y App</h2>
     <div style="background:#18141a;padding:10px 12px;border-radius:12px;margin-bottom:12px;border:1px solid #334155;display:flex;align-items:center;justify-content:space-between;gap:8px;">
       <div>
-        <div style="font-size:12px;font-weight:800;color:#f8fafc;">Versión instalada: <span id="installedVerLabel">17.0.13</span></div>
+        <div style="font-size:12px;font-weight:800;color:#f8fafc;">Versión instalada: <span id="installedVerLabel">18.0.0</span></div>
         <div style="font-size:11px;color:#94a3b8;" id="webVerStatusLabel">Comprobando actualizaciones en la web...</div>
       </div>
       <button class="solid-btn" style="flex:0 0 auto;background:#16a34a;color:#fff;padding:8px 12px;font-size:12px;" onclick="manualCheckForUpdates()">🔄 Buscar / Actualizar</button>
@@ -2375,14 +2376,25 @@
     localStorage.removeItem('trailsync_mapbox_token');
     localStorage.setItem('trailsync_offline_prefer_mapbox', '0');
   } catch (e) {}
-  const APP_VERSION = '17.0.13';
+  const APP_VERSION = '18.0.0';
   let swWaitingWorker = null;
   let remoteVersionFound = null;
 
-  function loadScript(src) {
+  // v18: toda carga dinámica exige hash SRI (sin integridad no se carga)
+  const SRI = {
+    leaflet: 'sha384-cxOPjt7s7Iz04uaHJceBmS+qpjv2JkIHNVcuOrM+YHwZOmJGBXI00mdUXEq65HTH',
+    mqtt: 'sha384-u4uqeACkFcoKl57rBQJHVGDd1pqhW4w8X3WjTu1ZksPdxoLqdt34jpoNkJisE25W',
+    qrcode: 'sha384-8FWZA6BGMXhsfO+BLtrJK0We6gg5o1JyO8xQm6peWDEUs17ACA5ziE/NIAkl9z2k',
+    jsqr: 'sha384-b5Ya4Bq3qCyz39m2ISh+4DxjAIljdeFwK/BsXLuj9gugaNwAcj/ia15fxNZL9Nlx'
+  };
+
+  function loadScript(src, integrity) {
     return new Promise((resolve, reject) => {
+      if (!integrity) { reject(new Error('SRI requerido')); return; }
       const s = document.createElement('script');
       s.src = src;
+      s.integrity = integrity;
+      s.crossOrigin = 'anonymous';
       s.onload = resolve;
       s.onerror = reject;
       document.head.appendChild(s);
@@ -2391,15 +2403,15 @@
 
   async function ensureLibraries() {
     if (!window.L) {
-      try { await loadScript('https://cdn.jsdelivr.net/npm/leaflet@1.9.4/dist/leaflet.js'); }
+      try { await loadScript('https://cdn.jsdelivr.net/npm/leaflet@1.9.4/dist/leaflet.js', SRI.leaflet); }
       catch (e) {
-        try { await loadScript('https://unpkg.com/leaflet@1.9.4/dist/leaflet.js'); }
-        catch (e2) { await loadScript('https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/leaflet.js'); }
+        try { await loadScript('https://unpkg.com/leaflet@1.9.4/dist/leaflet.js', SRI.leaflet); }
+        catch (e2) { console.error('No se pudo cargar Leaflet con verificación de integridad'); }
       }
     }
     if (!window.mqtt) {
-      try { await loadScript('https://cdn.jsdelivr.net/npm/mqtt@5.10.1/dist/mqtt.min.js'); }
-      catch (e) { try { await loadScript('https://unpkg.com/mqtt@5.10.1/dist/mqtt.min.js'); } catch (e2) {} }
+      try { await loadScript('https://cdn.jsdelivr.net/npm/mqtt@5.10.1/dist/mqtt.min.js', SRI.mqtt); }
+      catch (e) { try { await loadScript('https://unpkg.com/mqtt@5.10.1/dist/mqtt.min.js', SRI.mqtt); } catch (e2) {} }
     }
     initApp();
   }
@@ -5691,7 +5703,8 @@ function keepOriginalRouteAndNavigate() {
       userNick = rawNick;
       const gEl = document.getElementById('lobbyGroupNameInput');
       groupName = ((gEl && gEl.value) || 'Ruta en grupo').trim() || 'Ruta en grupo';
-      groupCode = Math.random().toString(36).substring(2, 8).toUpperCase();
+      // groupCode = Math.random().toString(36).substring(2, 8).toUpperCase(); // v17: predecible, 6 caracteres
+      groupCode = generateSecureGroupCode();
       isFamilySpectator = false;
       saveActiveGroupSession();
       enterTracker();
@@ -5714,7 +5727,7 @@ function keepOriginalRouteAndNavigate() {
       userNick = rawNick;
       const codeEl = document.getElementById('lobbyJoinCodeInput');
       const code = ((codeEl && codeEl.value) || '').trim().toUpperCase();
-      if (code.length < 4) return showToast('Introduce un código de grupo válido (mín. 4 caracteres)');
+      if (!isValidGroupCode(code)) return showToast('Introduce un código de grupo válido (mín. 8 caracteres, letras y números)');
       groupCode = code;
       groupName = invitedGroupName ? decodeURIComponent(invitedGroupName) : (safeStorageGet('trailsync_active_group_name', '') || ('Grupo ' + code));
       isFamilySpectator = false;
@@ -5879,8 +5892,8 @@ function keepOriginalRouteAndNavigate() {
 
     try {
       const encrypted = await encryptPayload(leaveMsg);
-      const leaveTopic = `trailsync/e2e/v7/${groupCode}/leave_${myPeerId}`;
-      const peerTopic = `trailsync/e2e/v7/${groupCode}/${myPeerId}`;
+      const leaveTopic = `${groupTopicBase()}/leave_${myPeerId}`;
+      const peerTopic = `${groupTopicBase()}/${myPeerId}`;
       const connected = mqttClients.filter(c => c && c.connected);
 
       if (connected.length) {
@@ -5984,16 +5997,50 @@ function keepOriginalRouteAndNavigate() {
   }
 
   // --- MULTI-BROKER REDUNDANT E2E SYNC + OFFLINE MQTT QUEUE ---
-  async function getGroupCryptoKey(code) {
+  // v18: salt dependiente del código, 600k iteraciones y clave cacheada (se deriva una sola vez por código)
+  const GROUP_CODE_MIN_LEN = 8;
+  const GROUP_CODE_LEN = 12;
+  const GROUP_CODE_ALPHABET = 'ABCDEFGHJKLMNPQRSTUVWXYZ23456789';
+  let _groupKeyCache = { code: null, promise: null };
+  let _groupTopicCache = { code: null, id: null };
+
+  function generateSecureGroupCode() {
+    const bytes = crypto.getRandomValues(new Uint8Array(GROUP_CODE_LEN));
+    return Array.from(bytes, b => GROUP_CODE_ALPHABET[b % GROUP_CODE_ALPHABET.length]).join('');
+  }
+
+  function isValidGroupCode(code) {
+    return typeof code === 'string' && /^[A-Z0-9]{8,64}$/.test(code);
+  }
+
+  async function ensureGroupTopicId(code) {
+    if (_groupTopicCache.code === code && _groupTopicCache.id) return _groupTopicCache.id;
+    const digest = await crypto.subtle.digest('SHA-256', new TextEncoder().encode('trailsync-topic-v18|' + code));
+    const id = Array.from(new Uint8Array(digest).slice(0, 16), b => b.toString(16).padStart(2, '0')).join('');
+    _groupTopicCache = { code, id };
+    return id;
+  }
+
+  // El topic MQTT ya no contiene el código de grupo en claro
+  function groupTopicBase() {
+    return `trailsync/e2e/v18/${_groupTopicCache.code === groupCode ? _groupTopicCache.id : 'pending'}`;
+  }
+
+  function getGroupCryptoKey(code) {
+    if (_groupKeyCache.code === code && _groupKeyCache.promise) return _groupKeyCache.promise;
     const enc = new TextEncoder();
-    const keyMaterial = await crypto.subtle.importKey('raw', enc.encode(code), 'PBKDF2', false, ['deriveKey']);
-    return crypto.subtle.deriveKey(
-      { name: 'PBKDF2', salt: enc.encode('trailsync-salt-2026'), iterations: 10000, hash: 'SHA-256' },
-      keyMaterial,
-      { name: 'AES-GCM', length: 256 },
-      false,
-      ['encrypt', 'decrypt']
+    const promise = crypto.subtle.importKey('raw', enc.encode(code), 'PBKDF2', false, ['deriveKey']).then(keyMaterial =>
+      crypto.subtle.deriveKey(
+        { name: 'PBKDF2', salt: enc.encode('trailsync-v18-salt|' + code), iterations: 600000, hash: 'SHA-256' },
+        keyMaterial,
+        { name: 'AES-GCM', length: 256 },
+        false,
+        ['encrypt', 'decrypt']
+      )
     );
+    _groupKeyCache = { code, promise };
+    promise.catch(() => { if (_groupKeyCache.promise === promise) _groupKeyCache = { code: null, promise: null }; });
+    return promise;
   }
 
   async function encryptPayload(obj) {
@@ -6124,8 +6171,10 @@ function keepOriginalRouteAndNavigate() {
     }
   }, 3000);
 
-  function connectGroupSync() {
-    const baseTopic = `trailsync/e2e/v7/${groupCode}`;
+  async function connectGroupSync() {
+    await ensureGroupTopicId(groupCode);
+    getGroupCryptoKey(groupCode);
+    const baseTopic = groupTopicBase();
     if ('BroadcastChannel' in window) {
       if (bcChannel) bcChannel.close();
       bcChannel = new BroadcastChannel(baseTopic);
@@ -6179,7 +6228,7 @@ function keepOriginalRouteAndNavigate() {
       } catch (e) {}
     }
     const encrypted = await encryptPayload(msg);
-    const routeTopic = `trailsync/e2e/v7/${groupCode}/shared_route`;
+    const routeTopic = `${groupTopicBase()}/shared_route`;
     const connected = mqttClients.filter(c => c && c.connected);
     if (connected.length) {
       connected.forEach(c => c.publish(routeTopic, encrypted, { retain: true, qos: 0 }));
@@ -6215,7 +6264,7 @@ function keepOriginalRouteAndNavigate() {
       } catch (e) {}
     }
     const encrypted = await encryptPayload(msg);
-    const peerTopic = `trailsync/e2e/v7/${groupCode}/${myPeerId}`;
+    const peerTopic = `${groupTopicBase()}/${myPeerId}`;
     const connected = mqttClients.filter(c => c && c.connected);
     if (connected.length) {
       connected.forEach(c => c.publish(peerTopic, encrypted, { retain: true, qos: 0 }));
@@ -6301,6 +6350,12 @@ function keepOriginalRouteAndNavigate() {
       }
     }
 
+    // v18: se sanean los datos remotos antes de guardarlos
+    const safeLat = Number(msg.lat), safeLon = Number(msg.lon);
+    if (!isFinite(safeLat) || !isFinite(safeLon) || Math.abs(safeLat) > 90 || Math.abs(safeLon) > 180) return;
+    msg.lat = safeLat; msg.lon = safeLon;
+    msg.nick = String(msg.nick || 'Amigo').slice(0, 40);
+    msg.peerId = String(msg.peerId).slice(0, 64);
     peers[msg.peerId] = {
       nick: msg.nick || 'Amigo',
       lat: msg.lat,
@@ -6421,7 +6476,7 @@ function keepOriginalRouteAndNavigate() {
     if (peerId && peerMarkers[peerId]) {
       peerMarkers[peerId].openPopup();
     }
-    showToast(`📍 ${nick}`);
+    showToast(`📍 ${(peers[peerId] && peers[peerId].nick) || nick || ''}`);
   }
 
   function updateGroupRadarLabel() {
@@ -6445,8 +6500,8 @@ function keepOriginalRouteAndNavigate() {
       const color = isStale ? '#ef4444' : getPeerDistinctColor(id, idx);
       const distStr = calcDistanceLabel(userPos[0], userPos[1], p.lat, p.lon);
       const safeNick = escapeXml(p.nick || 'Amigo');
-      const escapedJsNick = safeNick.replace(/'/g, "\'");
-      return `<button type="button" class="member-jump-pill ${isStale ? 'stale-member' : ''}" style="border-color:${color};" onclick="focusGroupMemberFromBubble('${id}', ${p.lat}, ${p.lon}, '${escapedJsNick}')">
+      const escapedJsNick = '';
+      return `<button type="button" class="member-jump-pill ${isStale ? 'stale-member' : ''}" style="border-color:${color};" data-peer-id="${escapeXml(String(id))}" onclick="focusGroupMemberFromBubble(this.dataset.peerId, ${Number(p.lat)}, ${Number(p.lon)}, '')">
         <span class="member-jump-dot" style="background:${color};"></span>
         <span>${isStale ? '⚠️ ' : ''}${safeNick} · ${distStr}</span>
       </button>`;
@@ -6872,7 +6927,7 @@ function keepOriginalRouteAndNavigate() {
       : '';
     const activeRasterFallback = getPreferredDetectedOfflineFolder();
     const lines = [
-      `=== LOG MAPA OFFLINE TRAILSYNC v17.0.13 ===`,
+      `=== LOG MAPA OFFLINE TRAILSYNC v18.0.0 ===`,
       `Fecha: ${new Date().toLocaleString('es-ES')}`,
       `Online: ${navigator.onLine ? 'SI' : 'NO'} | Capa seleccionada: ${selectedLayerKey}`,
       `Motor activo: ${activeMapEngineId} (${activeMapEngineDetail})`,
@@ -7546,16 +7601,20 @@ function keepOriginalRouteAndNavigate() {
     updateDynamicMapScale();
     startOnlineCoverageProbeLoop();
 
-    const savedActiveCode = (localStorage.getItem('trailsync_active_group_code') || '').trim().toUpperCase();
+    const savedActiveCodeRaw = (localStorage.getItem('trailsync_active_group_code') || '').trim().toUpperCase();
+  // v18: los códigos antiguos (cortos, v17) ya no son válidos
+  const savedActiveCode = isValidGroupCode(savedActiveCodeRaw) ? savedActiveCodeRaw : '';
     const savedActiveName = (localStorage.getItem('trailsync_active_group_name') || '').trim();
 
     const urlGroupParam = (new URLSearchParams(window.location.search).get('grupo') || '').trim().toUpperCase();
-    if (familyToken) {
+    if (familyToken && !isValidGroupCode(String(familyToken).toUpperCase())) {
+      showToast('Enlace de seguimiento no válido');
+    } else if (familyToken) {
       if (familyExpParam && Date.now() > familyExpParam) {
         showToast('⏱️ Este enlace de seguimiento familiar ha caducado');
       } else {
         isFamilySpectator = true;
-        groupCode = familyToken;
+        groupCode = String(familyToken).toUpperCase();
         groupName = 'Seguimiento Familiar';
         enterTracker(true);
         startHeartbeatLoop();
@@ -8877,7 +8936,7 @@ function keepOriginalRouteAndNavigate() {
     }).join('\n');
 
     return `<?xml version="1.0" encoding="UTF-8"?>
-<gpx version="1.1" creator="TrailSync v17.0.13" xmlns="http://www.topografix.com/GPX/1/1">
+<gpx version="1.1" creator="TrailSync v18.0.0" xmlns="http://www.topografix.com/GPX/1/1">
   <metadata><name>${escapeXml(titleText)}</name>${descTag}</metadata>
   <trk><name>${escapeXml(titleText)}</name>${descTag}<trkseg>
 ${trkpts}
@@ -10554,13 +10613,14 @@ ${trkptsXml}
   let qrScannerActive = false;
 
   async function ensureQrLibraries() {
-    if (!window.QRCode) {
-      try { await loadScript('https://cdn.jsdelivr.net/npm/qrcode@1.5.3/build/qrcode.min.js'); }
-      catch (e) { try { await loadScript('https://unpkg.com/qrcode@1.5.3/build/qrcode.min.js'); } catch (e2) {} }
+    if (!window.qrcode) {
+      // v18: qrcode-generator (las rutas de qrcode@1.5.3 devolvían 404) con SRI; genera el QR en local
+      try { await loadScript('https://cdn.jsdelivr.net/npm/qrcode-generator@1.4.4/qrcode.js', SRI.qrcode); }
+      catch (e) { try { await loadScript('https://unpkg.com/qrcode-generator@1.4.4/qrcode.js', SRI.qrcode); } catch (e2) {} }
     }
     if (!('BarcodeDetector' in window) && !window.jsQR) {
-      try { await loadScript('https://cdn.jsdelivr.net/npm/jsqr@1.4.0/dist/jsQR.min.js'); }
-      catch (e) { try { await loadScript('https://unpkg.com/jsqr@1.4.0/dist/jsQR.min.js'); } catch (e2) {} }
+      try { await loadScript('https://cdn.jsdelivr.net/npm/jsqr@1.4.0/dist/jsQR.js', SRI.jsqr); }
+      catch (e) { try { await loadScript('https://unpkg.com/jsqr@1.4.0/dist/jsQR.js', SRI.jsqr); } catch (e2) {} }
     }
   }
 
@@ -10573,7 +10633,7 @@ ${trkptsXml}
       const u = new URL(txt);
       const g = u.searchParams.get('grupo');
       const n = u.searchParams.get('nombre');
-      if (g && g.trim().length >= 4) {
+      if (g && isValidGroupCode(g.trim().toUpperCase())) {
         return {
           code: g.trim().toUpperCase(),
           name: n ? decodeURIComponent(n).trim() : ''
@@ -10586,7 +10646,7 @@ ${trkptsXml}
       try {
         const obj = JSON.parse(txt);
         const c = obj.grupo || obj.code || obj.groupCode;
-        if (c && String(c).trim().length >= 4) {
+        if (c && isValidGroupCode(String(c).trim().toUpperCase())) {
           return {
             code: String(c).trim().toUpperCase(),
             name: String(obj.nombre || obj.name || '').trim()
@@ -10595,9 +10655,9 @@ ${trkptsXml}
       } catch (e) {}
     }
 
-    // 3. Plain group code (4–8 alphanumeric chars)
+    // 3. Plain group code (8–64 alphanumeric chars)
     const cleanCode = txt.replace(/^#/, '').toUpperCase();
-    if (/^[A-Z0-9]{4,8}$/.test(cleanCode)) {
+    if (isValidGroupCode(cleanCode)) {
       return { code: cleanCode, name: '' };
     }
 
@@ -10775,24 +10835,32 @@ ${trkptsXml}
     const inviteUrl = buildInviteUrl();
     await ensureQrLibraries();
 
-    if (window.QRCode && box) {
+    if (window.qrcode && box) {
       box.innerHTML = '';
-      const canvas = document.createElement('canvas');
       try {
-        await window.QRCode.toCanvas(canvas, inviteUrl, {
-          width: 230,
-          margin: 1,
-          color: { dark: '#0f172a', light: '#ffffff' }
-        });
+        const qr = window.qrcode(0, 'M');
+        qr.addData(inviteUrl);
+        qr.make();
+        const canvas = document.createElement('canvas');
+        const count = qr.getModuleCount();
+        const margin = 2, px = Math.floor(230 / (count + margin * 2));
+        const size = px * (count + margin * 2);
+        canvas.width = size; canvas.height = size;
+        canvas.style.cssText = 'width:230px;height:230px;border-radius:8px;image-rendering:pixelated;';
+        const cx = canvas.getContext('2d');
+        cx.fillStyle = '#ffffff'; cx.fillRect(0, 0, size, size);
+        cx.fillStyle = '#0f172a';
+        for (let r = 0; r < count; r++) for (let q = 0; q < count; q++) {
+          if (qr.isDark(r, q)) cx.fillRect((q + margin) * px, (r + margin) * px, px, px);
+        }
         box.appendChild(canvas);
         return;
       } catch (e) {}
     }
 
-    // Fallback image QR generator if offline/CDN blocked
+    // v18: ya no se envía el código a servicios de terceros (api.qrserver.com); sin librería se muestra el enlace
     if (box) {
-      const qrImgUrl = `https://api.qrserver.com/v1/create-qr-code/?size=230x230&data=${encodeURIComponent(inviteUrl)}`;
-      box.innerHTML = `<img src="${qrImgUrl}" alt="QR Grupo ${groupCode}" style="width:230px;height:230px;display:block;border-radius:8px;" />`;
+      box.textContent = 'No se pudo generar el QR sin conexión. Comparte este enlace: ' + inviteUrl;
     }
   }
 
@@ -11058,13 +11126,13 @@ ${trkptsXml}
       })
     ];
     document.getElementById('membersContainer').innerHTML = allMembers.map(m =>
-      `<div onclick="map.setView([${m.coords[0]},${m.coords[1]}],16);closeModal('groupModal');" style="padding:9px 10px;background:#18141a;border-radius:10px;margin-bottom:6px;display:flex;justify-content:space-between;align-items:center;cursor:pointer;">
-        <div><strong>${m.name}</strong><div style="font-size:11.5px;color:#4ade80;">${m.status}</div></div>
+      `<div onclick="map.setView([${Number(m.coords[0]) || 0},${Number(m.coords[1]) || 0}],16);closeModal('groupModal');" style="padding:9px 10px;background:#18141a;border-radius:10px;margin-bottom:6px;display:flex;justify-content:space-between;align-items:center;cursor:pointer;">
+        <div><strong>${escapeXml(m.name)}</strong><div style="font-size:11.5px;color:#4ade80;">${escapeXml(m.status)}</div></div>
         <span style="font-size:11px;color:#38bdf8;font-weight:700;">Ver 📍</span>
       </div>`
     ).join('');
     document.getElementById('incidentsContainer').innerHTML = recordedIncidents.length
-      ? recordedIncidents.map(i => `• [${new Date(i.time).toLocaleTimeString()}] ${i.title}`).join('<br>')
+      ? recordedIncidents.map(i => `• [${new Date(i.time).toLocaleTimeString()}] ${escapeXml(i.title)}`).join('<br>')
       : 'Sin incidencias ni chinchetas registradas todavía.';
     openModal('groupModal');
   }
@@ -11087,7 +11155,8 @@ ${trkptsXml}
       const nickIn = document.getElementById('lobbyNickInput');
       userNick = (nickIn && nickIn.value.trim()) || localStorage.getItem('trailsync_nick') || getDefaultDeviceNick();
       if (!groupCode) {
-        groupCode = localStorage.getItem('trailsync_active_group_code') || generateGroupCode();
+        const storedCode = (localStorage.getItem('trailsync_active_group_code') || '').toUpperCase();
+        groupCode = isValidGroupCode(storedCode) ? storedCode : generateSecureGroupCode();
         groupName = localStorage.getItem('trailsync_active_group_name') || ('Ruta ' + fileName.replace(/\.gpx$/i, '').slice(0, 18));
       }
       isFamilySpectator = false;

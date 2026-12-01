@@ -1,5 +1,5 @@
-// TrailSync Service Worker v17.0.13
-const APP_CACHE = 'trailsync-app-shell-v17-0-13';
+// TrailSync Service Worker v18.0.0
+const APP_CACHE = 'trailsync-app-shell-v18-0-0';
 const APP_ASSETS = [
   './',
   './index.html',
@@ -32,13 +32,15 @@ self.addEventListener('activate', event => {
 self.addEventListener('fetch', event => {
   const reqUrl = new URL(event.request.url);
   if (event.request.method === 'POST' && reqUrl.searchParams.has('share_gpx')) {
+    // v18: solo se aceptan POST del propio origen (la Web Share Target los genera localmente)
+    if (reqUrl.origin !== self.location.origin) return;
     event.respondWith((async () => {
       try {
         const formData = await event.request.formData();
         const sharedFile = formData.get('gpx_file');
-        if (sharedFile && typeof sharedFile.text === 'function') {
+        if (sharedFile && typeof sharedFile.text === 'function' && sharedFile.size <= 15 * 1024 * 1024) {
           const gpxText = await sharedFile.text();
-          const gpxName = sharedFile.name || 'ruta-compartida.gpx';
+          const gpxName = String(sharedFile.name || 'ruta-compartida.gpx').slice(0, 120);
           const cache = await caches.open('trailsync-shared-gpx-v1');
           await cache.put('/_shared_gpx_payload', new Response(JSON.stringify({ name: gpxName, text: gpxText, ts: Date.now() }), {
             headers: { 'Content-Type': 'application/json' }
@@ -75,7 +77,7 @@ self.addEventListener('fetch', event => {
   event.respondWith(
     caches.match(event.request).then(cached => {
       return cached || fetch(event.request).then(resp => {
-        if (resp && resp.ok && (url.includes('leaflet') || url.includes('mqtt') || url.includes('maplibre') || url.includes('pmtiles'))) {
+        if (resp && resp.ok && /^https:\/\/(cdn\.jsdelivr\.net|unpkg\.com)\//.test(url) && (url.includes('leaflet') || url.includes('mqtt') || url.includes('maplibre') || url.includes('pmtiles') || url.includes('qrcode') || url.includes('jsqr'))) {
           const clone = resp.clone();
           caches.open(APP_CACHE).then(c => c.put(event.request, clone));
         }
