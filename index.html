@@ -3305,7 +3305,12 @@
     asyncIncrementalStartTimer = setTimeout(() => {
       asyncIncrementalStartTimer = null;
       const appEl = document.getElementById('app');
-      if (!appEl || !appEl.classList.contains('active')) return;
+      // if (!appEl || !appEl.classList.contains('active')) return;
+      // Nuevo: si la app aún no está activa, reintentar en vez de no activar nunca el grabador
+      if (!appEl || !appEl.classList.contains('active')) {
+        asyncIncrementalStartTimer = setTimeout(() => scheduleAsyncIncrementalTileRecorder(0), 5000);
+        return;
+      }
       asyncIncrementalUnlocked = true;
       drainAsyncIncrementalTileQueue();
     }, delayMs);
@@ -3319,6 +3324,17 @@
         setTimeout(resolve, delayMs);
       }
     });
+  }
+
+  // Invalida la caché negativa/memoria y registra la capa como detectada tras grabar una tesela
+  function noteIncrementalTileSaved(folderKey, z, x, y) {
+    try {
+      if (typeof offlineMissingTileSet !== 'undefined') offlineMissingTileSet.delete(`${folderKey}/${z}/${x}/${y}`);
+      if (typeof offlineResolvedTileCache !== 'undefined') offlineResolvedTileCache.delete(`${folderKey}/${z}/${x}/${y}`);
+      if (typeof detectedOfflineDownloadedFolders !== 'undefined' && !detectedOfflineDownloadedFolders.includes(folderKey)) {
+        detectedOfflineDownloadedFolders.push(folderKey);
+      }
+    } catch (e) {}
   }
 
   async function drainAsyncIncrementalTileQueue() {
@@ -3357,14 +3373,24 @@
               ? await compressOfflineTileBlob(rawBlob)
               : rawBlob;
             const saved = await writeTileBlobToDeviceFolder(item.folderKey, item.z, item.x, item.y, finalBlob);
+            // if (saved && item.folderKey === 'opentopo') {
+            //   incrementalOpentopoTileCount++;
+            //   if (incrementalOpentopoTileCount % 10 === 0) {
+            //     localStorage.setItem('trailsync_inc_opentopo_tiles', String(incrementalOpentopoTileCount));
+            //   }
+            // }
+            // Nuevo: contador persistido en cada guardado e invalidación de cachés para que la tesela se muestre
             if (saved && item.folderKey === 'opentopo') {
               incrementalOpentopoTileCount++;
-              if (incrementalOpentopoTileCount % 10 === 0) {
-                localStorage.setItem('trailsync_inc_opentopo_tiles', String(incrementalOpentopoTileCount));
-              }
+              try { localStorage.setItem('trailsync_inc_opentopo_tiles', String(incrementalOpentopoTileCount)); } catch (eLs) {}
+              noteIncrementalTileSaved(item.folderKey, item.z, item.x, item.y);
+            } else if (!saved) {
+              console.warn('Grabador incremental: no se pudo guardar', item.folderKey, item.z, item.x, item.y);
             }
           }
-        } catch (eTileSave) {}
+        } catch (eTileSave) {
+          console.warn('Grabador incremental: error', eTileSave);
+        }
 
         await yieldIdleOrFrameSlice(220);
       }
@@ -6738,6 +6764,7 @@ function keepOriginalRouteAndNavigate() {
       await writable.close();
       return true;
     } catch (e) {
+      console.warn('writeTileBlobToDeviceFolder falló', layerKey, z, x, y, e);
       return false;
     }
   }
@@ -6980,12 +7007,25 @@ function keepOriginalRouteAndNavigate() {
   }
 
   function blobToDataUrl(blob) {
-    return new Promise((resolve, reject) => {
-      const reader = new FileReader();
-      reader.onload = () => resolve(reader.result);
-      reader.onerror = reject;
-      reader.readAsDataURL(blob);
-    });
+    // Los File de OPFS no traen tipo MIME: se detecta por cabecera (PNG/JPEG/WebP) para que el data URL sea válido
+    return (async () => {
+      let src = blob;
+      if (!blob.type) {
+        try {
+          const h = new Uint8Array(await blob.slice(0, 12).arrayBuffer());
+          let t = 'image/png';
+          if (h[0] === 0xFF && h[1] === 0xD8) t = 'image/jpeg';
+          else if (h[0] === 0x52 && h[1] === 0x49 && h[2] === 0x46 && h[3] === 0x46 && h[8] === 0x57) t = 'image/webp';
+          src = new Blob([blob], { type: t });
+        } catch (e) {}
+      }
+      return await new Promise((resolve, reject) => {
+        const reader = new FileReader();
+        reader.onload = () => resolve(reader.result);
+        reader.onerror = reject;
+        reader.readAsDataURL(src);
+      });
+    })();
   }
 
 
