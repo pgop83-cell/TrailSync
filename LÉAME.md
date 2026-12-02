@@ -1,3 +1,14 @@
+# TrailSync v18.0.7 - Notas de versión
+
+## Cambios en v18.0.7
+
+- **Navegación forzada a `https://` al arrancar (`index.html`)**:
+  - Añadida `enforceHttpsNavigation()` para redirigir automáticamente a `https://` si se abre sobre `http://` fuera de `localhost`.
+- **Apertura de ajustes/navegador desde la app instalada cuando falta algún permiso (`index.html`)**:
+  - Añadida `openBrowserPermissionsIntent()` en `requestEssentialDevicePermissions()` para intentar lanzar los ajustes de aplicación/navegador cuando corre en modo `standalone` y un permiso sigue bloqueado o pendiente.
+
+---
+
 # TrailSync v18.0.6 - Notas de versión
 
 ## Cambios en v18.0.6
