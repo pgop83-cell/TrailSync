@@ -1,3 +1,12 @@
+# TrailSync v18.0.6 - Notas de versión
+
+## Cambios en v18.0.6
+
+- **Diagnóstico claro en modo app instalada (`standalone`) al pulsar Activar permisos (`index.html`)**:
+  - Actualizada `requestEssentialDevicePermissions()` para identificar cuando la aplicación corre desde el icono de escritorio (`display-mode: standalone`) y mostrar mensajes precisos si el permiso está denegado a nivel de app/sistema operativo o si falta fijación de señal GPS.
+
+---
+
 # TrailSync v18.0.5 - Notas de versión
 
 ## Cambios en v18.0.5
