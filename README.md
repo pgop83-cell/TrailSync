@@ -1,3 +1,13 @@
+# TrailSync v18.0.9 - Notas de versión
+
+## Cambios en v18.0.9
+
+- **Ventana dedicada de gestión de permisos siempre accesible (`index.html`)**:
+  - Añadido el modal `permissionsManagerModal` que se abre siempre al pulsar **Activar permisos de GPS y Micrófono** en el lobby, incluso cuando los permisos ya están concedidos.
+  - Muestra el estado en tiempo real de GPS y Micrófono, el entorno de ejecución (`App instalada (PWA)` o `Navegador web` sobre `HTTPS`), botón de revalidación nativa (`triggerNativePermissionsPrompt()`), enlace directo `target="_blank"` para abrir la web en el navegador `HTTPS` (`?permisos=1`) y acceso rápido a los ajustes de aplicación en Android (`openAndroidAppSettingsFallback()`).
+
+---
+
 # TrailSync v18.0.8 - Notas de versión
 
 ## Cambios en v18.0.8
