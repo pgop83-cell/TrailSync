@@ -1,3 +1,13 @@
+# TrailSync v18.1.4 - Notas de versión
+
+## Cambios en v18.1.4
+
+- **Busqueda de direcciones, montes y picos con vista previa en mapa y confirmacion de ruta (`index.html`)**:
+  - Anadido boton de busqueda en la cabecera (`openPlaceSearchModal`) y modal `placeSearchModal` con geocodificacion OpenStreetMap / Nominatim para localizar direcciones, pueblos, montes, cumbres y picos.
+  - Al seleccionar un resultado, centra el mapa en el lugar elegido y muestra la confirmacion **¿Quieres ir?** con distancia y coordenadas antes de abrir el selector de ruta (**Carretera** u **Off-Road**).
+
+---
+
 # TrailSync v18.1.3 - Notas de versión
 
 ## Cambios en v18.1.3

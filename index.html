@@ -11,7 +11,7 @@
   <link rel="manifest" href="manifest.json" />
   <link rel="icon" type="image/png" sizes="192x192" href="icon-192.png" />
   <link rel="apple-touch-icon" sizes="192x192" href="icon-192.png" />
-  <title>TrailSync v18.1.3 — Capas Online/Offline limpias y carpeta local TrailSync en el dispositivo</title>
+  <title>TrailSync v18.1.4 — Capas Online/Offline limpias y carpeta local TrailSync en el dispositivo</title>
 
   <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/leaflet@1.9.4/dist/leaflet.css" integrity="sha384-sHL9NAb7lN7rfvG5lfHpm643Xkcjzp4jFvuavGOndn6pjVqS6ny56CAt3nsEVT4H" crossorigin="anonymous"
         onerror="this.onerror=null;this.href='https://unpkg.com/leaflet@1.9.4/dist/leaflet.css';" />
@@ -1239,6 +1239,24 @@
     .route-kpi-box {
       background: #18141a; border: 1px solid #38303c; border-radius: 12px; padding: 10px 11px;
     }
+    .place-result-card {
+      background: #18141a; border: 1px solid #38303c; border-radius: 12px;
+      padding: 10px 12px; margin-bottom: 8px; cursor: pointer;
+      transition: border-color 0.14s ease, background 0.14s ease;
+    }
+    .place-result-card:hover {
+      border-color: #38bdf8; background: rgba(56,189,248,0.08);
+    }
+    .place-result-title {
+      font-size: 13px; font-weight: 800; color: #f8fafc; margin-bottom: 2px;
+    }
+    .place-result-sub {
+      font-size: 11px; color: #94a3b8; line-height: 1.35;
+    }
+    .place-confirm-banner {
+      background: #131c2e; border: 1.5px solid #38bdf8; border-radius: 14px;
+      padding: 12px; margin-top: 10px;
+    }
     .route-kpi-lbl {
       font-size: 10.5px; color: #94a3b8; font-weight: 700; text-transform: uppercase; letter-spacing: 0.4px;
     }
@@ -1481,7 +1499,7 @@
 <div id="lobby-screen">
   <div>
     <div style="display:flex;align-items:center;justify-content:space-between;margin-bottom:14px;">
-      <div class="lobby-title">🧭 TrailSync <span class="free-pill">v18.1.3</span></div>
+      <div class="lobby-title">🧭 TrailSync <span class="free-pill">v18.1.4</span></div>
     </div>
 
     <div id="inviteBanner" class="invite-banner">
@@ -1539,7 +1557,7 @@
       </button>
     </div>
     <div style="text-align:center;font-size:11px;color:#64748b;margin-top:8px;">
-      Versión 18.1.3 · Capas Online/Offline + Carpeta local TrailSync en dispositivo
+      Versión 18.1.4 · Capas Online/Offline + Carpeta local TrailSync en dispositivo
     </div>
   </div>
 </div>
@@ -1555,6 +1573,12 @@
     </div>
 
     <div class="header-icons">
+
+      <button class="top-icon-btn" id="btnSearchPlaceHeader" onclick="openPlaceSearchModal()" title="Buscar dirección, monte o pico">
+        <svg width="20" height="20" fill="none" stroke="#38bdf8" stroke-width="2.2" viewBox="0 0 24 24">
+          <circle cx="11" cy="11" r="7"/><path d="M21 21l-4.35-4.35"/>
+        </svg>
+      </button>
 
       <button class="top-icon-btn" id="btnFamilyHeader" onclick="openModal('familyModal')" title="Compartir con la familia y Google Maps">
         <svg width="21" height="21" fill="none" stroke="#fb7185" stroke-width="2.1" viewBox="0 0 24 24">
@@ -1939,7 +1963,7 @@
 <!-- MODAL: DESCARGAR MAPAS OFFLINE EN CARPETA DEL DISPOSITIVO -->
 <div class="modal-backdrop" id="offlineModal">
   <div class="modal-card">
-    <h2>🗺️ Descargar Mapa Offline (v18.1.3)</h2>
+    <h2>🗺️ Descargar Mapa Offline (v18.1.4)</h2>
     <p style="font-size:12.5px;color:#cbd5e1;margin-bottom:12px;">
       Fuente fija: <strong>OpenTopoMap (Relieve)</strong> · Descarga provincias en <strong>Z10, Z12, Z14 y Z15</strong> y deja el detalle <strong>Z16</strong> para tu ruta o zona al apuntar, sumándose a <code>TrailSync/mapas/opentopo/</code>.
     </p>
@@ -2336,7 +2360,7 @@
     <h2>Ajustes de ruta y App</h2>
     <div style="background:#18141a;padding:10px 12px;border-radius:12px;margin-bottom:12px;border:1px solid #334155;display:flex;align-items:center;justify-content:space-between;gap:8px;">
       <div>
-        <div style="font-size:12px;font-weight:800;color:#f8fafc;">Versión instalada: <span id="installedVerLabel">18.1.3</span></div>
+        <div style="font-size:12px;font-weight:800;color:#f8fafc;">Versión instalada: <span id="installedVerLabel">18.1.4</span></div>
         <div style="font-size:11px;color:#94a3b8;" id="webVerStatusLabel">Comprobando actualizaciones en la web...</div>
       </div>
       <button class="solid-btn" style="flex:0 0 auto;background:#16a34a;color:#fff;padding:8px 12px;font-size:12px;" onclick="manualCheckForUpdates()">🔄 Buscar / Actualizar</button>
@@ -2446,7 +2470,7 @@
     localStorage.removeItem('trailsync_mapbox_token');
     localStorage.setItem('trailsync_offline_prefer_mapbox', '0');
   } catch (e) {}
-  const APP_VERSION = '18.1.3';
+  const APP_VERSION = '18.1.4';
   let swWaitingWorker = null;
   let remoteVersionFound = null;
 
@@ -5421,6 +5445,143 @@ function keepOriginalRouteAndNavigate() {
   }
 
 
+
+  // --- ADDRESS / PEAK / MOUNTAIN SEARCH & "WANT TO GO?" MAP PREVIEW ---
+  let selectedSearchedPlace = null;
+
+  function openPlaceSearchModal() {
+    selectedSearchedPlace = null;
+    const box = document.getElementById('placeGoConfirmBox');
+    if (box) box.style.display = 'none';
+    const st = document.getElementById('placeSearchStatus');
+    if (st) st.style.display = 'none';
+    openModal('placeSearchModal');
+    setTimeout(() => {
+      const inp = document.getElementById('placeSearchInput');
+      if (inp) inp.focus();
+    }, 80);
+  }
+
+  function cancelSelectedPlace() {
+    selectedSearchedPlace = null;
+    const box = document.getElementById('placeGoConfirmBox');
+    if (box) box.style.display = 'none';
+  }
+
+  async function runPlaceSearch() {
+    const inp = document.getElementById('placeSearchInput');
+    const q = ((inp && inp.value) || '').trim();
+    const st = document.getElementById('placeSearchStatus');
+    const listEl = document.getElementById('placeSearchResults');
+    const confirmBox = document.getElementById('placeGoConfirmBox');
+    if (confirmBox) confirmBox.style.display = 'none';
+    selectedSearchedPlace = null;
+
+    if (!q || q.length < 2) {
+      if (st) {
+        st.style.display = 'block';
+        st.style.color = '#fbbf24';
+        st.textContent = 'Escribe al menos 2 caracteres para buscar.';
+      }
+      return;
+    }
+
+    if (st) {
+      st.style.display = 'block';
+      st.style.color = '#38bdf8';
+      st.textContent = '🔎 Buscando direcciones, montes y picos...';
+    }
+    if (listEl) listEl.innerHTML = '';
+
+    try {
+      const url = `https://nominatim.openstreetmap.org/search?format=jsonv2&addressdetails=1&limit=8&q=${encodeURIComponent(q)}`;
+      const resp = await fetch(url, { headers: { 'Accept': 'application/json' } });
+      if (!resp.ok) throw new Error('HTTP ' + resp.status);
+      const items = await resp.json();
+
+      if (!Array.isArray(items) || items.length === 0) {
+        if (st) {
+          st.style.color = '#f87171';
+          st.textContent = 'No se encontraron resultados para esa búsqueda.';
+        }
+        return;
+      }
+
+      if (st) {
+        st.style.color = '#4ade80';
+        st.textContent = `Selecciona un resultado para centrarlo en el mapa (${items.length}):`;
+      }
+
+      const escapedItems = items.map((it) => {
+        const lat = Number(it.lat);
+        const lon = Number(it.lon);
+        const distKm = (Array.isArray(userPos) && Number.isFinite(lat) && Number.isFinite(lon))
+          ? haversineKm(userPos[0], userPos[1], lat, lon)
+          : null;
+        const shortName = (it.name || (it.display_name || '').split(',')[0] || 'Lugar').trim();
+        const category = (it.type || it.class || '').replace(/_/g, ' ');
+        const eleText = (it.extratags && it.extratags.ele) ? ` · ${it.extratags.ele} m` : '';
+        return { lat, lon, shortName, displayName: it.display_name || shortName, category, eleText, distKm };
+      }).filter(x => Number.isFinite(x.lat) && Number.isFinite(x.lon));
+
+      window._lastPlaceSearchResults = escapedItems;
+
+      if (listEl) {
+        listEl.innerHTML = escapedItems.map((res, idx) => `
+          <div class="place-result-card" onclick="previewSearchedPlaceOnMap(${idx})">
+            <div class="place-result-title">📍 ${escapeXml(res.shortName)}${escapeXml(res.eleText)}</div>
+            <div class="place-result-sub">${escapeXml(res.displayName)}</div>
+            <div class="place-result-sub" style="color:#38bdf8;margin-top:3px;">
+              ${res.category ? escapeXml(res.category) : 'Lugar'}${res.distKm !== null ? ` · A ${res.distKm.toFixed(1)} km` : ''}
+            </div>
+          </div>
+        `).join('');
+      }
+    } catch (e) {
+      if (st) {
+        st.style.color = '#f87171';
+        st.textContent = 'No se pudo completar la búsqueda ahora mismo.';
+      }
+    }
+  }
+
+  function previewSearchedPlaceOnMap(idx) {
+    const list = window._lastPlaceSearchResults || [];
+    const place = list[idx];
+    if (!place) return;
+    selectedSearchedPlace = place;
+
+    try {
+      userExploringMap = true;
+      courseUpMode = false;
+      if (map) {
+        map.setView([place.lat, place.lon], Math.max(map.getZoom() || 13, 14), { animate: true });
+      }
+      placeDestinationPin(place.lat, place.lon, false);
+    } catch (e) {}
+
+    const box = document.getElementById('placeGoConfirmBox');
+    const titleEl = document.getElementById('placeConfirmTitle');
+    const metaEl = document.getElementById('placeConfirmMeta');
+    if (titleEl) titleEl.textContent = `¿Quieres ir a ${place.shortName}?`;
+    if (metaEl) {
+      const distStr = place.distKm !== null ? `Distancia: ${place.distKm.toFixed(1)} km · ` : '';
+      metaEl.textContent = `${distStr}Coordenadas: ${place.lat.toFixed(5)}, ${place.lon.toFixed(5)}`;
+    }
+    if (box) box.style.display = 'block';
+  }
+
+  function confirmGoToSelectedPlace() {
+    if (!selectedSearchedPlace) return;
+    const { lat, lon, shortName } = selectedSearchedPlace;
+    closeModal('placeSearchModal');
+    placeDestinationPin(lat, lon, true);
+    const sumEl = document.getElementById('destCoordsSummary');
+    if (sumEl) {
+      sumEl.textContent = `Destino: ${shortName} (${lat.toFixed(5)}, ${lon.toFixed(5)}) · Elige cómo quieres llegar (Carretera u Off-Road):`;
+    }
+  }
+
   // --- GPX / ROUTE SUMMARY ANALYZER (HEIGHT MAP, KM, DURATION, ROADS, CURVES, MAX SLOPES) ---
   function countRouteCurves(coords) {
     if (!Array.isArray(coords) || coords.length < 3) return { totalCurves: 0, sharpCurves: 0 };
@@ -7480,7 +7641,7 @@ function keepOriginalRouteAndNavigate() {
       : '';
     const activeRasterFallback = getPreferredDetectedOfflineFolder();
     const lines = [
-      `=== LOG MAPA OFFLINE TRAILSYNC v18.1.3 ===`,
+      `=== LOG MAPA OFFLINE TRAILSYNC v18.1.4 ===`,
       `Fecha: ${new Date().toLocaleString('es-ES')}`,
       `Online: ${navigator.onLine ? 'SI' : 'NO'} | Capa seleccionada: ${selectedLayerKey}`,
       `Motor activo: ${activeMapEngineId} (${activeMapEngineDetail})`,
@@ -9503,7 +9664,7 @@ function keepOriginalRouteAndNavigate() {
     }).join('\n');
 
     return `<?xml version="1.0" encoding="UTF-8"?>
-<gpx version="1.1" creator="TrailSync v18.1.3" xmlns="http://www.topografix.com/GPX/1/1">
+<gpx version="1.1" creator="TrailSync v18.1.4" xmlns="http://www.topografix.com/GPX/1/1">
   <metadata><name>${escapeXml(titleText)}</name>${descTag}</metadata>
   <trk><name>${escapeXml(titleText)}</name>${descTag}<trkseg>
 ${trkpts}
@@ -12522,6 +12683,43 @@ if (btn) {
       <button type="button" class="solid-btn" style="background:#15803d;color:#fff;flex:1;" onclick="exportPlannedRouteAsGPX();">
         💾 Guardar GPX
       </button>
+    </div>
+  </div>
+</div>
+
+<!-- MODAL: BUSCAR DIRECCION, MONTE O PICO -->
+<div class="modal-backdrop" id="placeSearchModal" onclick="if(event.target===this)closeModal('placeSearchModal')">
+  <div class="modal-card" style="max-width:450px;">
+    <div style="display:flex;align-items:center;justify-content:space-between;gap:8px;margin-bottom:10px;">
+      <h2 style="margin:0;font-size:18px;">🔎 Buscar lugar, monte o pico</h2>
+      <button type="button" onclick="closeModal('placeSearchModal')" style="background:#334155;color:#f8fafc;border:none;border-radius:8px;padding:6px 10px;font-size:12px;font-weight:700;cursor:pointer;">✕</button>
+    </div>
+    <p style="font-size:12px;color:#94a3b8;margin:0 0 10px;">
+      Busca una dirección, pueblo, monte, cumbre o pico. Te llevaremos al mapa y podrás decidir si quieres ir.
+    </p>
+    <div style="display:flex;gap:8px;margin-bottom:10px;">
+      <input type="text" id="placeSearchInput" class="text-input" style="margin-bottom:0;flex:1;"
+             placeholder="Ej. Pico Kolitza, Monte Ranero, Calle Mayor..."
+             onkeydown="if(event.key==='Enter'){event.preventDefault();runPlaceSearch();}" />
+      <button type="button" class="solid-btn" style="flex:0 0 auto;background:#0284c7;color:#fff;padding:0 14px;" onclick="runPlaceSearch()">
+        Buscar
+      </button>
+    </div>
+
+    <div id="placeSearchStatus" style="font-size:12px;color:#38bdf8;margin-bottom:8px;display:none;"></div>
+    <div id="placeSearchResults" style="max-height:240px;overflow-y:auto;"></div>
+
+    <div id="placeGoConfirmBox" class="place-confirm-banner" style="display:none;">
+      <div id="placeConfirmTitle" style="font-size:13.5px;font-weight:800;color:#f8fafc;margin-bottom:3px;"></div>
+      <div id="placeConfirmMeta" style="font-size:11.5px;color:#cbd5e1;margin-bottom:10px;"></div>
+      <div style="display:flex;gap:8px;">
+        <button type="button" class="solid-btn" style="background:#16a34a;color:#fff;flex:1;" onclick="confirmGoToSelectedPlace()">
+          ✅ Sí, quiero ir (elegir ruta)
+        </button>
+        <button type="button" class="solid-btn" style="background:#334155;color:#e2e8f0;flex:0 0 auto;padding:0 12px;" onclick="cancelSelectedPlace()">
+          No
+        </button>
+      </div>
     </div>
   </div>
 </div>
