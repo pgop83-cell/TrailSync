@@ -11,7 +11,7 @@
   <link rel="manifest" href="manifest.json" />
   <link rel="icon" type="image/png" sizes="192x192" href="icon-192.png" />
   <link rel="apple-touch-icon" sizes="192x192" href="icon-192.png" />
-  <title>TrailSync v18.0.4 — Capas Online/Offline limpias y carpeta local TrailSync en el dispositivo</title>
+  <title>TrailSync v18.0.5 — Capas Online/Offline limpias y carpeta local TrailSync en el dispositivo</title>
 
   <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/leaflet@1.9.4/dist/leaflet.css" integrity="sha384-sHL9NAb7lN7rfvG5lfHpm643Xkcjzp4jFvuavGOndn6pjVqS6ny56CAt3nsEVT4H" crossorigin="anonymous"
         onerror="this.onerror=null;this.href='https://unpkg.com/leaflet@1.9.4/dist/leaflet.css';" />
@@ -1443,7 +1443,7 @@
 <div id="lobby-screen">
   <div>
     <div style="display:flex;align-items:center;justify-content:space-between;margin-bottom:14px;">
-      <div class="lobby-title">🧭 TrailSync <span class="free-pill">v18.0.4</span></div>
+      <div class="lobby-title">🧭 TrailSync <span class="free-pill">v18.0.5</span></div>
     </div>
 
     <div id="inviteBanner" class="invite-banner">
@@ -1499,7 +1499,7 @@
       </button>
     </div>
     <div style="text-align:center;font-size:11px;color:#64748b;margin-top:8px;">
-      Versión 18.0.4 · Capas Online/Offline + Carpeta local TrailSync en dispositivo
+      Versión 18.0.5 · Capas Online/Offline + Carpeta local TrailSync en dispositivo
     </div>
   </div>
 </div>
@@ -1904,19 +1904,31 @@
 <!-- MODAL: DESCARGAR MAPAS OFFLINE EN CARPETA DEL DISPOSITIVO -->
 <div class="modal-backdrop" id="offlineModal">
   <div class="modal-card">
-    <h2>🗺️ Descargar Mapa Offline (v18.0.4)</h2>
+    <h2>🗺️ Descargar Mapa Offline (v18.0.5)</h2>
     <p style="font-size:12.5px;color:#cbd5e1;margin-bottom:12px;">
-      Fuente fija: <strong>OpenTopoMap (Relieve)</strong> · Todas las descargas se van sumando automáticamente a la capa offline incremental en <code>TrailSync/mapas/opentopo/</code>.
+      Fuente fija: <strong>OpenTopoMap (Relieve)</strong> · Descarga provincias en <strong>Z10, Z12, Z14 y Z15</strong> y deja el detalle <strong>Z16</strong> para tu ruta o zona al apuntar, sumándose a <code>TrailSync/mapas/opentopo/</code>.
     </p>
 
     <div style="background:#0f172a;border:1px solid #334155;border-radius:12px;padding:12px;margin-bottom:12px;">
       <button type="button" id="btnAppendActiveRouteOffline" class="solid-btn" style="background:#b45309;color:#fff;width:100%;padding:12px 13px;font-size:13px;font-weight:800;margin-bottom:10px;text-align:left;" onclick="downloadAndAppendRouteCorridorOffline()">
-        🧭 Descargar mapa de la ruta
+        🧭 Descargar mapa de la ruta (Z10, Z12, Z14, Z16)
       </button>
 
       <button type="button" id="btnDownloadAroundMeOffline" class="solid-btn" style="background:#0f766e;color:#fff;width:100%;padding:12px 13px;font-size:13px;font-weight:800;margin-bottom:10px;text-align:left;" onclick="downloadAroundMeOffline()">
-        📍 Descargar alrededor de donde estoy
+        📍 Descargar alrededor de donde estoy (Z10, Z12, Z14, Z16)
       </button>
+
+      <div style="background:#161b26;border:1px solid #334155;border-radius:10px;padding:10px;margin-bottom:10px;">
+        <div style="font-size:12px;font-weight:800;color:#38bdf8;margin-bottom:6px;">🗺️ Añadir provincia al mapa offline (Z10, Z12, Z14, Z15)</div>
+        <select id="offlineProvinceSelect" class="text-input" style="font-size:13px;padding:9px 10px;margin-bottom:6px;" onchange="updateProvinceOfflineEstimate()">
+        </select>
+        <div id="offlineProvinceEstimateText" style="font-size:11px;color:#94a3b8;margin-bottom:8px;">
+          Selecciona una provincia para calcular las teselas necesarias (Z10, Z12, Z14 y Z15).
+        </div>
+        <button type="button" id="btnDownloadProvinceOffline" class="solid-btn" style="background:#1d4ed8;color:#fff;width:100%;padding:11px 13px;font-size:13px;font-weight:800;text-align:left;" onclick="downloadSelectedProvinceOffline()">
+          📥 Añadir provincia al mapa offline
+        </button>
+      </div>
 
       <div id="routeCorridorProgressWrap" style="display:none;margin-bottom:8px;">
         <div style="width:100%;height:7px;background:#1e293b;border-radius:999px;overflow:hidden;">
@@ -2296,7 +2308,7 @@
     <h2>Ajustes de ruta y App</h2>
     <div style="background:#18141a;padding:10px 12px;border-radius:12px;margin-bottom:12px;border:1px solid #334155;display:flex;align-items:center;justify-content:space-between;gap:8px;">
       <div>
-        <div style="font-size:12px;font-weight:800;color:#f8fafc;">Versión instalada: <span id="installedVerLabel">18.0.4</span></div>
+        <div style="font-size:12px;font-weight:800;color:#f8fafc;">Versión instalada: <span id="installedVerLabel">18.0.5</span></div>
         <div style="font-size:11px;color:#94a3b8;" id="webVerStatusLabel">Comprobando actualizaciones en la web...</div>
       </div>
       <button class="solid-btn" style="flex:0 0 auto;background:#16a34a;color:#fff;padding:8px 12px;font-size:12px;" onclick="manualCheckForUpdates()">🔄 Buscar / Actualizar</button>
@@ -2404,7 +2416,7 @@
     localStorage.removeItem('trailsync_mapbox_token');
     localStorage.setItem('trailsync_offline_prefer_mapbox', '0');
   } catch (e) {}
-  const APP_VERSION = '18.0.4';
+  const APP_VERSION = '18.0.5';
   let swWaitingWorker = null;
   let remoteVersionFound = null;
 
@@ -3383,6 +3395,10 @@
         asyncIncrementalTileQueue.delete(dedupeKey);
 
         try {
+          if (isTileAlreadyInMountedPackage(item.folderKey, item.z, item.x, item.y)) {
+            await yieldIdleOrFrameSlice(20);
+            continue;
+          }
           if (typeof readSingleLayerTileFromDeviceFolder === 'function') {
             const existing = await readSingleLayerTileFromDeviceFolder(item.folderKey, item.z, item.x, item.y);
             if (existing && existing.size > 0) {
@@ -3427,13 +3443,46 @@
     }
   }
 
-  const OFFLINE_DISCRETE_ZOOMS = [10, 12, 14, 16];
+  const PROVINCE_DISCRETE_ZOOMS = [10, 12, 14, 15];
+  const DETAIL_DISCRETE_ZOOMS = [10, 12, 14, 16];
 
-  function enqueueOpentopoDiscreteTile(z, x, y) {
+  function isTileAlreadyInMountedPackage(folderKey, z, x, y) {
+    try {
+      if (!Array.isArray(mountedTsmapPackages) || !mountedTsmapPackages.length) return false;
+      const key = `${folderKey}/${z}/${x}/${y}`;
+      for (const pkg of mountedTsmapPackages) {
+        if (pkg && pkg.index && pkg.index[key]) return true;
+      }
+    } catch (e) {}
+    return false;
+  }
+
+  async function isTileAlreadySavedOffline(folderKey, z, x, y) {
+    const dedupeKey = `${folderKey}/${z}/${x}/${y}`;
+    if (onlinePersistedTileKeys.has(dedupeKey)) return true;
+    if (isTileAlreadyInMountedPackage(folderKey, z, x, y)) {
+      onlinePersistedTileKeys.add(dedupeKey);
+      return true;
+    }
+    if (typeof readSingleLayerTileFromDeviceFolder === 'function') {
+      try {
+        const diskBlob = await readSingleLayerTileFromDeviceFolder(folderKey, z, x, y);
+        if (diskBlob && diskBlob.size > 120) {
+          onlinePersistedTileKeys.add(dedupeKey);
+          return true;
+        }
+      } catch (e) {}
+    }
+    return false;
+  }
+
+  async function enqueueOpentopoDiscreteTileIfMissing(z, x, y) {
     const folderKey = 'opentopo';
     const dedupeKey = `${folderKey}/${z}/${x}/${y}`;
-    if (onlinePersistedTileKeys.has(dedupeKey) || asyncIncrementalTileQueue.has(dedupeKey)) return false;
-    if (onlinePersistedTileKeys.size >= 12000) {
+    if (asyncIncrementalTileQueue.has(dedupeKey)) return false;
+    if (await isTileAlreadySavedOffline(folderKey, z, x, y)) return false;
+
+    if (onlinePersistedTileKeys.size >= 14000) {
       const firstKey = onlinePersistedTileKeys.values().next().value;
       onlinePersistedTileKeys.delete(firstKey);
     }
@@ -3456,7 +3505,7 @@
     return true;
   }
 
-  function enqueueViewportDiscreteZoomTiles() {
+  async function enqueueViewportDiscreteZoomTiles() {
     try {
       if (!map || !navigator.onLine || isFamilySpectator) return;
       const modeObj = LAYER_MODES.find(l => l.key === selectedLayerKey);
@@ -3476,7 +3525,7 @@
       const maxSpanZ16Lon = 0.060;
 
       let addedCount = 0;
-      for (const z of OFFLINE_DISCRETE_ZOOMS) {
+      for (const z of DETAIL_DISCRETE_ZOOMS) {
         let zSouth = south, zNorth = north, zWest = west, zEast = east;
         if (z === 16 && (spanLat > maxSpanZ16Lat || spanLon > maxSpanZ16Lon)) {
           zSouth = center.lat - maxSpanZ16Lat / 2;
@@ -3490,9 +3539,8 @@
         const yMax = Math.max(lat2tile(zNorth, z), lat2tile(zSouth, z));
         for (let x = xMin; x <= xMax; x++) {
           for (let y = yMin; y <= yMax; y++) {
-            if (enqueueOpentopoDiscreteTile(z, x, y)) {
-              addedCount++;
-            }
+            const added = await enqueueOpentopoDiscreteTileIfMissing(z, x, y);
+            if (added) addedCount++;
             if (addedCount >= 420) break;
           }
           if (addedCount >= 420) break;
@@ -7043,7 +7091,7 @@ function keepOriginalRouteAndNavigate() {
       : '';
     const activeRasterFallback = getPreferredDetectedOfflineFolder();
     const lines = [
-      `=== LOG MAPA OFFLINE TRAILSYNC v18.0.4 ===`,
+      `=== LOG MAPA OFFLINE TRAILSYNC v18.0.5 ===`,
       `Fecha: ${new Date().toLocaleString('es-ES')}`,
       `Online: ${navigator.onLine ? 'SI' : 'NO'} | Capa seleccionada: ${selectedLayerKey}`,
       `Motor activo: ${activeMapEngineId} (${activeMapEngineDetail})`,
@@ -8433,7 +8481,7 @@ function keepOriginalRouteAndNavigate() {
   }
 
   function computeRouteCorridorTiles(trackPts, marginMeters = 500, _maxZ = 16) {
-    const zoomLevels = OFFLINE_DISCRETE_ZOOMS;
+    const zoomLevels = DETAIL_DISCRETE_ZOOMS;
     const densePts = [];
     for (let i = 0; i < trackPts.length; i++) {
       densePts.push(trackPts[i]);
@@ -8636,7 +8684,9 @@ function keepOriginalRouteAndNavigate() {
 
     const btn = document.getElementById('btnAppendActiveRouteOffline');
     const btnAround = document.getElementById('btnDownloadAroundMeOffline');
+    const btnProv = document.getElementById('btnDownloadProvinceOffline');
     if (btnAround) btnAround.disabled = true;
+    if (btnProv) btnProv.disabled = true;
     const progWrap = document.getElementById('routeCorridorProgressWrap');
     const progBar = document.getElementById('routeCorridorProgressBar');
     const progText = document.getElementById('routeCorridorProgressText');
@@ -8762,7 +8812,7 @@ function keepOriginalRouteAndNavigate() {
   }
 
   function computeAroundPositionTiles(centerLat, centerLon, radiusKm = 4.5, _maxZ = 16) {
-    const zoomLevels = OFFLINE_DISCRETE_ZOOMS;
+    const zoomLevels = DETAIL_DISCRETE_ZOOMS;
     const dLat = radiusKm / 111.32;
     const dLon = radiusKm / (111.32 * Math.max(0.2, Math.cos((centerLat * Math.PI) / 180)));
     const south = centerLat - dLat;
@@ -9064,12 +9114,252 @@ function keepOriginalRouteAndNavigate() {
     }).join('\n');
 
     return `<?xml version="1.0" encoding="UTF-8"?>
-<gpx version="1.1" creator="TrailSync v18.0.4" xmlns="http://www.topografix.com/GPX/1/1">
+<gpx version="1.1" creator="TrailSync v18.0.5" xmlns="http://www.topografix.com/GPX/1/1">
   <metadata><name>${escapeXml(titleText)}</name>${descTag}</metadata>
   <trk><name>${escapeXml(titleText)}</name>${descTag}<trkseg>
 ${trkpts}
   </trkseg></trk>
 </gpx>`;
+  }
+
+  const SPAIN_PROVINCES_BOUNDS = [
+    { id: 'cantabria', name: 'Cantabria', south: 42.75, north: 43.52, west: -4.86, east: -3.14 },
+    { id: 'bizkaia', name: 'Bizkaia / Vizcaya', south: 43.02, north: 43.46, west: -3.45, east: -2.41 },
+    { id: 'araba', name: 'Araba / Álava', south: 42.47, north: 43.22, west: -3.29, east: -2.23 },
+    { id: 'gipuzkoa', name: 'Gipuzkoa / Guipúzcoa', south: 42.89, north: 43.39, west: -2.60, east: -1.73 },
+    { id: 'burgos', name: 'Burgos', south: 41.45, north: 43.22, west: -4.25, east: -2.51 },
+    { id: 'palencia', name: 'Palencia', south: 41.75, north: 43.07, west: -5.06, east: -3.90 },
+    { id: 'asturias', name: 'Asturias', south: 42.88, north: 43.67, west: -7.19, east: -4.51 },
+    { id: 'navarra', name: 'Navarra', south: 41.91, north: 43.32, west: -2.50, east: -0.72 },
+    { id: 'la_rioja', name: 'La Rioja', south: 41.92, north: 42.65, west: -3.14, east: -1.67 },
+    { id: 'leon', name: 'León', south: 42.02, north: 43.24, west: -7.08, east: -4.77 },
+    { id: 'a_coruna', name: 'A Coruña', south: 42.45, north: 43.79, west: -9.31, east: -7.65 },
+    { id: 'lugo', name: 'Lugo', south: 42.42, north: 43.77, west: -7.95, east: -6.78 },
+    { id: 'ourense', name: 'Ourense', south: 41.80, north: 42.62, west: -8.36, east: -6.73 },
+    { id: 'pontevedra', name: 'Pontevedra', south: 41.87, north: 42.86, west: -8.95, east: -7.89 },
+    { id: 'zamora', name: 'Zamora', south: 41.13, north: 42.26, west: -7.05, east: -5.28 },
+    { id: 'salamanca', name: 'Salamanca', south: 40.23, north: 41.32, west: -6.94, east: -5.10 },
+    { id: 'valladolid', name: 'Valladolid', south: 41.10, north: 42.31, west: -5.54, east: -3.99 },
+    { id: 'segovia', name: 'Segovia', south: 40.73, north: 41.58, west: -4.69, east: -3.21 },
+    { id: 'avila', name: 'Ávila', south: 40.07, north: 41.17, west: -5.74, east: -4.25 },
+    { id: 'soria', name: 'Soria', south: 41.07, north: 42.15, west: -3.46, east: -1.78 },
+    { id: 'madrid', name: 'Madrid', south: 39.88, north: 41.17, west: -4.58, east: -3.05 },
+    { id: 'guadalajara', name: 'Guadalajara', south: 40.15, north: 41.33, west: -3.54, east: -1.53 },
+    { id: 'toledo', name: 'Toledo', south: 39.26, north: 40.32, west: -5.41, east: -2.91 },
+    { id: 'cuenca', name: 'Cuenca', south: 39.27, north: 40.66, west: -3.14, east: -1.16 },
+    { id: 'ciudad_real', name: 'Ciudad Real', south: 38.34, north: 39.58, west: -5.06, east: -2.56 },
+    { id: 'albacete', name: 'Albacete', south: 38.01, north: 39.43, west: -2.97, east: -0.91 },
+    { id: 'huesca', name: 'Huesca', south: 41.40, north: 42.93, west: -0.93, east: 0.77 },
+    { id: 'zaragoza', name: 'Zaragoza', south: 40.91, north: 42.74, west: -2.17, east: 0.38 },
+    { id: 'teruel', name: 'Teruel', south: 39.85, north: 41.35, west: -1.81, east: 0.25 },
+    { id: 'lleida', name: 'Lleida', south: 41.28, north: 42.86, west: 0.31, east: 1.86 },
+    { id: 'girona', name: 'Girona', south: 41.65, north: 42.50, west: 1.72, east: 3.33 },
+    { id: 'barcelona', name: 'Barcelona', south: 41.19, north: 42.32, west: 1.36, east: 2.78 },
+    { id: 'tarragona', name: 'Tarragona', south: 40.52, north: 41.58, west: 0.16, east: 1.65 },
+    { id: 'castellon', name: 'Castellón', south: 39.73, north: 40.79, west: -0.86, east: 0.53 },
+    { id: 'valencia', name: 'Valencia', south: 38.68, north: 40.21, west: -1.53, east: -0.02 },
+    { id: 'alicante', name: 'Alicante', south: 37.84, north: 38.88, west: -1.07, east: 0.23 },
+    { id: 'murcia', name: 'Región de Murcia', south: 37.37, north: 38.76, west: -2.35, east: -0.65 },
+    { id: 'caceres', name: 'Cáceres', south: 39.03, north: 40.49, west: -7.55, east: -5.00 },
+    { id: 'badajoz', name: 'Badajoz', south: 37.94, north: 39.46, west: -7.35, east: -4.65 },
+    { id: 'huelva', name: 'Huelva', south: 37.05, north: 38.21, west: -7.53, east: -6.16 },
+    { id: 'sevilla', name: 'Sevilla', south: 36.84, north: 38.20, west: -6.54, east: -4.65 },
+    { id: 'cadiz', name: 'Cádiz', south: 36.00, north: 37.05, west: -6.45, east: -5.09 },
+    { id: 'cordoba', name: 'Córdoba', south: 37.18, north: 38.73, west: -5.58, east: -4.08 },
+    { id: 'malaga', name: 'Málaga', south: 36.30, north: 37.28, west: -5.62, east: -3.77 },
+    { id: 'jaen', name: 'Jaén', south: 37.38, north: 38.54, west: -4.29, east: -2.41 },
+    { id: 'granada', name: 'Granada', south: 36.69, north: 38.09, west: -4.34, east: -2.15 },
+    { id: 'almeria', name: 'Almería', south: 36.67, north: 37.91, west: -3.14, east: -1.62 },
+    { id: 'illes_balears', name: 'Illes Balears', south: 38.64, north: 40.10, west: 1.18, east: 4.33 },
+    { id: 'las_palmas', name: 'Las Palmas', south: 27.73, north: 29.42, west: -15.84, east: -13.41 },
+    { id: 'sc_tenerife', name: 'Santa Cruz de Tenerife', south: 27.63, north: 28.60, west: -18.17, east: -16.11 },
+    { id: 'ceuta', name: 'Ceuta', south: 35.87, north: 35.92, west: -5.39, east: -5.27 },
+    { id: 'melilla', name: 'Melilla', south: 35.26, north: 35.32, west: -2.97, east: -2.92 }
+  ];
+
+  function computeProvinceBoundsTiles(prov) {
+    if (!prov) return [];
+    const tileSet = new Map();
+    for (const z of PROVINCE_DISCRETE_ZOOMS) {
+      const xMin = Math.min(lon2tile(prov.west, z), lon2tile(prov.east, z));
+      const xMax = Math.max(lon2tile(prov.west, z), lon2tile(prov.east, z));
+      const yMin = Math.min(lat2tile(prov.north, z), lat2tile(prov.south, z));
+      const yMax = Math.max(lat2tile(prov.north, z), lat2tile(prov.south, z));
+      for (let x = xMin; x <= xMax; x++) {
+        for (let y = yMin; y <= yMax; y++) {
+          const k = `${z}/${x}/${y}`;
+          if (!tileSet.has(k)) tileSet.set(k, { z, x, y });
+        }
+      }
+    }
+    return Array.from(tileSet.values());
+  }
+
+  function populateOfflineProvincesSelector() {
+    const sel = document.getElementById('offlineProvinceSelect');
+    if (!sel || sel.options.length > 0) return;
+    const sorted = [...SPAIN_PROVINCES_BOUNDS].sort((a, b) => a.name.localeCompare(b.name, 'es'));
+    for (const p of sorted) {
+      const opt = document.createElement('option');
+      opt.value = p.id;
+      opt.textContent = `${p.name} (Z10, Z12, Z14, Z15)`;
+      if (p.id === 'cantabria') opt.selected = true;
+      sel.appendChild(opt);
+    }
+    updateProvinceOfflineEstimate();
+  }
+
+  function updateProvinceOfflineEstimate() {
+    const sel = document.getElementById('offlineProvinceSelect');
+    const infoEl = document.getElementById('offlineProvinceEstimateText');
+    if (!sel || !infoEl) return;
+    const prov = SPAIN_PROVINCES_BOUNDS.find(p => p.id === sel.value) || SPAIN_PROVINCES_BOUNDS[0];
+    if (!prov) return;
+    const tiles = computeProvinceBoundsTiles(prov);
+    const estMb = Math.max(1, Math.round((tiles.length * 16) / 1024));
+    infoEl.textContent = `${prov.name}: ~${tiles.length.toLocaleString('es-ES')} teselas (Z10, Z12, Z14, Z15 · ~${estMb.toLocaleString('es-ES')} MB aprox.) · Omite teselas ya guardadas.`;
+  }
+
+  async function downloadSelectedProvinceOffline() {
+    if (routeCorridorDownloadBusy) return;
+    if (!navigator.onLine) {
+      if (typeof showToast === 'function') showToast('📵 Necesitas conexión a internet para descargar la provincia');
+      return;
+    }
+
+    const sel = document.getElementById('offlineProvinceSelect');
+    const prov = SPAIN_PROVINCES_BOUNDS.find(p => p.id === (sel && sel.value)) || SPAIN_PROVINCES_BOUNDS[0];
+    if (!prov) return;
+
+    const layerKey = 'opentopo';
+    const coordsList = computeProvinceBoundsTiles(prov);
+    const statusEl = document.getElementById('spainMapsDownloadStatus');
+    if (!coordsList.length) return;
+
+    const btnRoute = document.getElementById('btnAppendActiveRouteOffline');
+    const btnAround = document.getElementById('btnDownloadAroundMeOffline');
+    const btnProv = document.getElementById('btnDownloadProvinceOffline');
+    const progWrap = document.getElementById('routeCorridorProgressWrap');
+    const progBar = document.getElementById('routeCorridorProgressBar');
+    const progText = document.getElementById('routeCorridorProgressText');
+
+    routeCorridorDownloadBusy = true;
+    if (btnRoute) btnRoute.disabled = true;
+    if (btnAround) btnAround.disabled = true;
+    if (btnProv) btnProv.disabled = true;
+    if (progWrap) progWrap.style.display = 'block';
+    if (progBar) progBar.style.width = '0%';
+
+    const downloadedItems = [];
+    let skippedExisting = 0;
+    let done = 0;
+    const total = coordsList.length;
+    let nextIdx = 0;
+
+    try {
+      const root = await ensureTrailSyncFolderReady(false);
+      if (!root) throw new Error('No se pudo acceder al almacenamiento local de TrailSync');
+      const pkgDir = await root.getDirectoryHandle('paquetes', { create: true });
+
+      await mountAllTsmapPackages(false);
+      const existingPkg = (Array.isArray(mountedTsmapPackages) && mountedTsmapPackages.length)
+        ? mountedTsmapPackages[0]
+        : null;
+      const targetFilename = existingPkg ? existingPkg.filename : 'TrailSync_Rutas_Offline.tsmap';
+      const displayName = existingPkg ? existingPkg.name : 'Mapa Offline Rutas y Provincias';
+      const slug = existingPkg ? (existingPkg.slug || targetFilename.replace(/\.tsmap$/i, '')) : 'TrailSync_Rutas_Offline';
+
+      const worker = async () => {
+        while (true) {
+          const i = nextIdx++;
+          if (i >= total) break;
+          const { z, x, y } = coordsList[i];
+          if (await isTileAlreadySavedOffline(layerKey, z, x, y)) {
+            skippedExisting++;
+            done++;
+            continue;
+          }
+          const url = buildCorridorTileUrl(layerKey, z, x, y);
+          try {
+            const resp = await fetch(url, { cache: 'force-cache' });
+            if (resp && resp.ok) {
+              const rawBlob = await resp.blob();
+              if (rawBlob && rawBlob.size > 120) {
+                const finalBlob = (typeof compressOfflineTileBlob === 'function')
+                  ? await compressOfflineTileBlob(rawBlob)
+                  : rawBlob;
+                await writeTileBlobToDeviceFolder(layerKey, z, x, y, finalBlob);
+                downloadedItems.push({ z, x, y, blob: finalBlob });
+                incrementalOpentopoTileCount++;
+              }
+            }
+          } catch (eTile) {}
+          done++;
+          if (done % 25 === 0 || done === total) {
+            const pct = Math.round((done / total) * 100);
+            if (progBar) progBar.style.width = `${pct}%`;
+            if (progText) {
+              progText.textContent = `Descargando ${prov.name}: ${done}/${total} (${pct}%) · Nuevas: ${downloadedItems.length} · Ya guardadas: ${skippedExisting}`;
+            }
+          }
+        }
+      };
+
+      await Promise.all(Array.from({ length: 5 }, () => worker()));
+
+      if (progText) progText.textContent = `Añadiendo ${prov.name} a ${targetFilename}...`;
+      const box = {
+        south: prov.south,
+        north: prov.north,
+        west: prov.west,
+        east: prov.east
+      };
+
+      let mergeSummaryMsg = `<code>TrailSync/mapas/opentopo/</code> (+${downloadedItems.length} nuevas, ${skippedExisting} omitidas por ya existir)`;
+      try {
+        const merged = await enqueueBackgroundTsmapMerge(
+          pkgDir,
+          targetFilename,
+          displayName,
+          slug,
+          box,
+          layerKey,
+          downloadedItems
+        );
+        if (merged && !merged.deferred && merged.outBlob) {
+          const mb = (merged.outBlob.size / (1024 * 1024)).toFixed(1);
+          mergeSummaryMsg = `<code>${targetFilename}</code> (${mb} MB · +${merged.added} nuevas · ${skippedExisting} ya guardadas)`;
+        } else if (merged && merged.deferred) {
+          mergeSummaryMsg = `<code>TrailSync/mapas/opentopo/</code> (+${downloadedItems.length} nuevas en carpeta · ${skippedExisting} omitidas)`;
+        }
+      } catch (eMerge) {}
+
+      clearOfflineRuntimeCaches();
+      await mountAllTsmapPackages(true).catch(() => {});
+      await scanDownloadedMapFolders().catch(() => {});
+      if (typeof refreshOpentopoOfflineTileCount === 'function') {
+        await refreshOpentopoOfflineTileCount().catch(() => {});
+      }
+
+      if (statusEl) {
+        statusEl.innerHTML = `✅ Provincia <b>${prov.name}</b> lista (${mergeSummaryMsg}).`;
+      }
+      if (typeof showToast === 'function') {
+        showToast(`✅ ${prov.name}: +${downloadedItems.length} nuevas (${skippedExisting} ya guardadas)`);
+      }
+    } catch (err) {
+      if (statusEl) {
+        statusEl.innerHTML = `⚠️ Error descargando ${prov.name}: ${err && err.message ? err.message : 'revisa tu conexión'}`;
+      }
+    } finally {
+      if (btnRoute) btnRoute.disabled = false;
+      if (btnAround) btnAround.disabled = false;
+      if (btnProv) btnProv.disabled = false;
+      routeCorridorDownloadBusy = false;
+      setTimeout(() => {
+        if (progWrap) progWrap.style.display = 'none';
+      }, 2200);
+    }
   }
 
   async function writeRouteFilesToDeviceFolder(entry, rawCoords, photos = []) {
@@ -11665,7 +11955,12 @@ ${trkptsXml}
     t._timer = setTimeout(() => { t.style.display = 'none'; }, 3800);
   }
 
-  function openModal(id) { document.getElementById(id).classList.add('open'); }
+  function openModal(id) {
+    if (id === 'offlineModal' && typeof populateOfflineProvincesSelector === 'function') {
+      populateOfflineProvincesSelector();
+    }
+    document.getElementById(id).classList.add('open');
+  }
   function closeModal(id) { document.getElementById(id).classList.remove('open'); }
 
   
@@ -11780,6 +12075,7 @@ ${trkptsXml}
   refreshLobbyPermissionsStatus();
   loadCustomTurnSettingsIntoUI();
 
+  populateOfflineProvincesSelector();
   ensureLibraries();
 </script>
 </body>

@@ -1,14 +1,14 @@
-# TrailSync v18.0.4 - Notas de versión
+# TrailSync v18.0.5 - Notas de versión
 
-## Cambios en v18.0.4
+## Cambios en v18.0.5
 
-- **Grabación incremental completa por niveles Z10, Z12, Z14 y Z16 (`index.html`)**:
-  - Al apuntar o mover el mapa hacia un barrio o zona concreta (`enqueueViewportDiscreteZoomTiles`), se encolan automáticamente las teselas de esa área en los 4 niveles clave (`OFFLINE_DISCRETE_ZOOMS = [10, 12, 14, 16]`).
-  - Reducido el arranque del grabador incremental de **30 segundos a 2 segundos** (`scheduleAsyncIncrementalTileRecorder(2000)`) y acelerado el vaciado de cola (`60 ms` entre lotes).
-- **Descarga de mapa de ruta y alrededor en Z10, Z12, Z14 y Z16 (`index.html`)**:
-  - Actualizadas tanto la descarga del corredor de ruta (`Descargar mapa de la ruta`) como alrededor de la posición (`Descargar alrededor de donde estoy`) para descargar únicamente los 4 niveles pares `Z10, Z12, Z14 y Z16`.
-- **Entrega fiable del aviso de parada (`STOP` / `STOP_CLEAR`) entre distintas redes móviles (`index.html`)**:
-  - Permitido el envío de `STOP` y `STOP_CLEAR` incluso si el dispositivo aún no tiene fijación GPS (`!hasValidGpsFix`), publicado con `qos: 1` y reintento automático a los `1,5 s` ante cambios de celda o microcortes de datos móviles.
+- **Provincias offline en Z10, Z12, Z14 y Z15 y detalle Z16 bajo demanda (`index.html`)**:
+  - Configurada la descarga de provincias (`PROVINCE_DISCRETE_ZOOMS = [10, 12, 14, 15]`) para descargar provincias completas de forma ligera y rápida, reservando el zoom `Z16` (`DETAIL_DISCRETE_ZOOMS = [10, 12, 14, 16]`) para cuando se descarga la ruta, alrededor de la posición o se apunta a un barrio/zona concreta.
+- **Comprobación previa antes de encolar/grabar en incremental y descargas (`index.html`)**:
+  - Añadida `isTileAlreadySavedOffline()` y `enqueueOpentopoDiscreteTileIfMissing()` para verificar primero si la tesela ya existe en paquetes `.tsmap` montados o en la carpeta local `TrailSync/mapas/opentopo/` antes de encolarla o descargarla, evitando saturación de red y escritura redundante.
+  - Reducido el tiempo de inicio del grabador incremental de **30 s a 2 s** (`scheduleAsyncIncrementalTileRecorder(2000)`).
+- **Entrega fiable de `STOP` / `STOP_CLEAR` entre distintas redes móviles (`index.html`)**:
+  - Permitido el envío de `STOP` y `STOP_CLEAR` aun sin fijación GPS fresca (`!hasValidGpsFix`), con `qos: 1`, cola offline si no hay conexión en el instante y reintento a los `1,5 s`.
 
 ---
 
