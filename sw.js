@@ -1,12 +1,18 @@
-// TrailSync Service Worker v18.1.1
-const APP_CACHE = 'trailsync-app-shell-v18-1-1';
+// TrailSync Service Worker v18.1.2
+const APP_CACHE = 'trailsync-app-shell-v18-1-2';
 const APP_ASSETS = [
   './',
   './index.html',
   './manifest.json',
   './icon-192.png',
   './icon-512.png',
-  './icono_motorista.glb'
+  './icono_motorista.glb',
+  './badge_road_fast.png',
+  './badge_road_fun.png',
+  './badge_road_curvy.png',
+  './badge_trail_easy.png',
+  './badge_trail_medium.png',
+  './badge_trail_hard.png'
 ];
 
 self.addEventListener('install', event => {

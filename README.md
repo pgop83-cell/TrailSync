@@ -1,3 +1,15 @@
+# TrailSync v18.1.2 - Notas de versión
+
+## Cambios en v18.1.2
+
+- **Exclusión estricta de autovías y autopistas (tipo A-8) en «Carretera · Divertida» (`index.html`)**:
+  - Sustituido el perfil base de `road_fun` de `car-eco` por `moped` (bloqueando `highway=motorway`, `highway=trunk` y `motorroad=yes` en BRouter) con respaldo `fastbike-lowtraffic`.
+  - Evaluadas múltiples alternativas en `fetchBrouterCandidate` para priorizar siempre el trazado con menor kilometraje en vías rápidas, junto con `&exclude=motorway` en el respaldo OSRM.
+- **Nuevos iconos circulares ilustrados para todas las rutas de Carretera (Asfalto) y Off-Road (`index.html`, `sw.js`, PNGs)**:
+  - Integrados los 3 emblemas circulares de carretera (`badge_road_fast.png`, `badge_road_fun.png`, `badge_road_curvy.png`) y los 3 emblemas circulares off-road (`badge_trail_easy.png`, `badge_trail_medium.png`, `badge_trail_hard.png`) en el selector «Crear ruta rutable para el grupo».
+
+---
+
 # TrailSync v18.1.1 - Notas de versión
 
 ## Cambios en v18.1.1

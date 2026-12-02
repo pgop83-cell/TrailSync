@@ -1,0 +1,121 @@
+# TrailSync v18.1.2 - Notas de versión
+
+## Cambios en v18.1.2
+
+- **Exclusión estricta de autovías y autopistas (tipo A-8) en «Carretera · Divertida» (`index.html`)**:
+  - Sustituido el perfil base de `road_fun` de `car-eco` por `moped` (bloqueando `highway=motorway`, `highway=trunk` y `motorroad=yes` en BRouter) con respaldo `fastbike-lowtraffic`.
+  - Evaluadas múltiples alternativas en `fetchBrouterCandidate` para priorizar siempre el trazado con menor kilometraje en vías rápidas, junto con `&exclude=motorway` en el respaldo OSRM.
+- **Nuevos iconos circulares ilustrados para todas las rutas de Carretera (Asfalto) y Off-Road (`index.html`, `sw.js`, PNGs)**:
+  - Integrados los 3 emblemas circulares de carretera (`badge_road_fast.png`, `badge_road_fun.png`, `badge_road_curvy.png`) y los 3 emblemas circulares off-road (`badge_trail_easy.png`, `badge_trail_medium.png`, `badge_trail_hard.png`) en el selector «Crear ruta rutable para el grupo».
+
+---
+
+# TrailSync v18.1.1 - Notas de versión
+
+## Cambios en v18.1.1
+
+- **Log único continuo de funcionamiento y acceso centralizado en Ajustes (`index.html`)**:
+  - Registrados todos los eventos de funcionamiento (`appendUnifiedLogEntry`, `logAudioDiag`, `console.log/warn/error`, `error` y `unhandledrejection`) en un único buffer persistente y exportable en un solo archivo (`trailsync_log_unico.txt`).
+  - Añadido un único botón **Log de funcionamiento (WhatsApp / Copiar / Archivo)** dentro de **Ajustes de ruta y App** con opciones para enviar por WhatsApp, copiar al portapapeles o descargar el archivo único `.txt`.
+  - Retirados los botones de log dispersos de otras vistas/modales (`btnShareAudioLogWa` en cabecera y botones de log en el modal de mapas offline).
+- **Estabilidad al entrar en grupo, lobby simplificado y respaldo de voz en redes móviles (`index.html`)**:
+  - Definida `refreshPeerMarkers()` para evitar `ReferenceError` al iniciar el mapa.
+  - Mantenido el lobby limpio con indicativo en caché, nombre de grupo automático (`Grupo <CÓDIGO>`), sin modal de permisos ni bloque TURN manual, con respaldo automático en redes móviles y límite de 1 a 10 participantes (`MAX_GROUP_PARTICIPANTS = 10`).
+
+---
+
+# TrailSync v18.0.9 - Notas de versión
+
+## Cambios en v18.0.9
+
+- **Ventana dedicada de gestión de permisos siempre accesible (`index.html`)**:
+  - Añadido el modal `permissionsManagerModal` que se abre siempre al pulsar **Activar permisos de GPS y Micrófono** en el lobby, incluso cuando los permisos ya están concedidos.
+  - Muestra el estado en tiempo real de GPS y Micrófono, el entorno de ejecución (`App instalada (PWA)` o `Navegador web` sobre `HTTPS`), botón de revalidación nativa (`triggerNativePermissionsPrompt()`), enlace directo `target="_blank"` para abrir la web en el navegador `HTTPS` (`?permisos=1`) y acceso rápido a los ajustes de aplicación en Android (`openAndroidAppSettingsFallback()`).
+
+---
+
+# TrailSync v18.0.8 - Notas de versión
+
+## Cambios en v18.0.8
+
+- **Renombrado del archivo de documentación a `README.md`**:
+  - Sustituido `LÉAME.md` por `README.md` manteniendo todo el historial de cambios y actualizando la versión a `18.0.8`.
+
+---
+
+# TrailSync v18.0.7 - Notas de versión
+
+## Cambios en v18.0.7
+
+- **Navegación forzada a `https://` al arrancar (`index.html`)**:
+  - Añadida `enforceHttpsNavigation()` para redirigir automáticamente a `https://` si se abre sobre `http://` fuera de `localhost`.
+- **Apertura de ajustes/navegador desde la app instalada cuando falta algún permiso (`index.html`)**:
+  - Añadida `openBrowserPermissionsIntent()` en `requestEssentialDevicePermissions()` para intentar lanzar los ajustes de aplicación/navegador cuando corre en modo `standalone` y un permiso sigue bloqueado o pendiente.
+
+---
+
+# TrailSync v18.0.6 - Notas de versión
+
+## Cambios en v18.0.6
+
+- **Diagnóstico claro en modo app instalada (`standalone`) al pulsar Activar permisos (`index.html`)**:
+  - Actualizada `requestEssentialDevicePermissions()` para identificar cuando la aplicación corre desde el icono de escritorio (`display-mode: standalone`) y mostrar mensajes precisos si el permiso está denegado a nivel de app/sistema operativo o si falta fijación de señal GPS.
+
+---
+
+# TrailSync v18.0.5 - Notas de versión
+
+## Cambios en v18.0.5
+
+- **Provincias offline en Z10, Z12, Z14 y Z15 y detalle Z16 bajo demanda (`index.html`)**:
+  - Configurada la descarga de provincias (`PROVINCE_DISCRETE_ZOOMS = [10, 12, 14, 15]`) para descargar provincias completas de forma ligera y rápida, reservando el zoom `Z16` (`DETAIL_DISCRETE_ZOOMS = [10, 12, 14, 16]`) para cuando se descarga la ruta, alrededor de la posición o se apunta a un barrio/zona concreta.
+- **Comprobación previa antes de encolar/grabar en incremental y descargas (`index.html`)**:
+  - Añadida `isTileAlreadySavedOffline()` y `enqueueOpentopoDiscreteTileIfMissing()` para verificar primero si la tesela ya existe en paquetes `.tsmap` montados o en la carpeta local `TrailSync/mapas/opentopo/` antes de encolarla o descargarla, evitando saturación de red y escritura redundante.
+  - Reducido el tiempo de inicio del grabador incremental de **30 s a 2 s** (`scheduleAsyncIncrementalTileRecorder(2000)`).
+- **Entrega fiable de `STOP` / `STOP_CLEAR` entre distintas redes móviles (`index.html`)**:
+  - Permitido el envío de `STOP` y `STOP_CLEAR` aun sin fijación GPS fresca (`!hasValidGpsFix`), con `qos: 1`, cola offline si no hay conexión en el instante y reintento a los `1,5 s`.
+
+---
+
+# TrailSync v18.0.2 - Notas de versión
+
+## Cambios en v18.0.2
+
+- **Conectividad de voz en redes móviles (4G/5G entre distintas operadoras)**:
+  - Añadidos candidatos `turn:` y `turns:` por TCP/TLS en puerto `443` junto con `iceCandidatePoolSize: 2` para atravesar CGNAT y cortafuegos de operadoras móviles cuando no hay Wi-Fi.
+  - Añadida configuración opcional de **Servidor TURN propio** (`turns:tu-servidor:443?transport=tcp`, usuario y contraseña) dentro de Ajustes para garantizar enlace de voz dedicado en el monte sin depender de relays públicos.
+  - Eliminado el reinicio falso del micrófono (`AUDIO_ROUTE_CHANGE` / `forceRefresh=true`) provocado cuando el navegador revelaba las etiquetas de los dispositivos tras conceder permiso de audio en medio de la negociación ICE (`checking`), y ampliado el margen de recuperación ICE con `restartIce()`.
+- **Activación y diagnóstico de permisos de GPS y Micrófono en el lobby**:
+  - Nuevo panel en la pantalla inicial (`Permisos del dispositivo`) con estado en tiempo real y botón directo (`Activar permisos de GPS y Micrófono`) que dispara los diálogos nativos del navegador y guía al usuario si están bloqueados en los ajustes del sitio web.
+  - Ampliado `maxlength` del campo de código de grupo en el lobby a 16 caracteres para permitir escribir códigos seguros de 12 caracteres sin recortes.
+
+---
+
+# TrailSync v18.0.0 - Notas de versión
+
+## Cambios en v18.0.0 (versión de seguridad)
+
+- **Código de grupo**: 12 caracteres generados con `crypto.getRandomValues` (alfabeto sin ambiguos). Mínimo 8 para unirse; los códigos cortos de v17 ya no se aceptan.
+- **Cifrado**: PBKDF2-SHA256 con 600 000 iteraciones y salt derivado del código; la clave se cachea por código (se deriva una sola vez).
+- **Topic MQTT**: `trailsync/e2e/v18/<hash SHA-256 del código>`; el código ya no viaja en claro en el topic.
+- **XSS**: se escapan nick, estado, incidencias y datos remotos; se eliminan datos remotos de los `onclick` inline y se validan coordenadas, nick y peerId recibidos.
+- **Integridad**: SRI (`sha384`) + `crossorigin` en todas las librerías (Leaflet, MapLibre, PMTiles, MQTT, QR, jsQR), incluidos los fallbacks de unpkg; se elimina el fallback cdnjs sin hash.
+- **QR de invitación**: se genera en local con `qrcode-generator`; se elimina `api.qrserver.com` (ya no se filtra el código a terceros).
+- **CSP** mínima (`object-src 'none'; base-uri 'self'; form-action 'self'`).
+- **sw.js**: caché `v18-0-0`; el POST `share_gpx` solo se acepta del mismo origen y con límite de 15 MB; solo se cachean librerías de jsDelivr/unpkg.
+- **manifest.json**: eliminados los comodines `*/*` de `file_handlers` y `share_target`.
+- Corregido `generateGroupCode` inexistente al abrir un GPX desde el lobby.
+
+### Incompatibilidad
+v18 **no interopera con v17** (cambian topic y clave). Todos los miembros de un grupo deben actualizar y crear un grupo nuevo.
+
+### Pendiente / limitaciones conocidas
+- Los brokers MQTT públicos (EMQX/HiveMQ) y el TURN público `openrelayproject` siguen siendo servicios compartidos; para uso serio conviene un broker y TURN propios.
+- El enlace de seguimiento familiar sigue conteniendo el código del grupo y su caducidad (`exp`) solo se valida en el cliente.
+- No hay protección anti-replay estricta (solo ventana temporal de 12 h).
+
+## Cambios en v17.0.13
+
+- Detección y conmutación automática de salida y micrófono ante cambios de dispositivo de audio (`devicechange`, vigilancia periódica de ruta de audio y regreso a primer plano `visibilitychange`): cuando se conectan o desconectan auriculares Bluetooth, intercomunicadores de casco o dispositivos USB, TrailSync actualiza automáticamente `setSinkId()` (incluyendo el retorno a salida predeterminada del sistema al desconectar Bluetooth), sustituye la pista de micrófono en vivo mediante `replaceTrack()` sin cortar la llamada grupal y reactiva la reproducción en todos los `<audio>` remotos.
+- Selector inteligente de dispositivos de salida y entrada (`pickPreferredAudioOutput` y `pickPreferredAudioInput`) que prioriza auriculares/intercomunicadores externos y vuelve limpiamente a la salida predeterminada del sistema al desconectarlos.
+- Conservados intactos el grabador incremental asíncrono diferido (+30 s), el almacenamiento offline OPFS en `TrailSync/mapas/opentopo/`, los iconos (`icon-192.png`, `icon-512.png`) y el modelo 3D (`icono_motorista.glb`).
