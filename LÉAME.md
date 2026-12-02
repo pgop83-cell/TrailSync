@@ -1,3 +1,15 @@
+# TrailSync v18.0.3 - Notas de versión
+
+## Cambios en v18.0.3
+
+- **Reversión de la grabación pasiva al mover el mapa y descarga explícita por Rutas y Provincias (`index.html`)**:
+  - Desactivado el grabador pasivo automático al desplazarse por el mapa (`persistLoadedOnlineTileToStorage` / `scheduleAsyncIncrementalTileRecorder`) para evitar que queden teselas sueltas e incompletas al explorar.
+  - Conservada intacta la descarga explícita del corredor de la ruta (`Descargar mapa de la ruta`, margen de 500 m a cada lado hasta Z16) y alrededor de la posición actual (`Descargar alrededor de donde estoy`).
+  - Añadido selector de **Provincias de España** en el modal de mapas offline (`Añadir provincia al mapa offline`) con cálculo previo de teselas y tamaño aproximado (Z10–Z15 según tamaño de provincia, cubriendo desde vista general hasta cruces de pista) que se suma acumulativamente a la carpeta `TrailSync/mapas/opentopo/` y al paquete offline sin duplicar teselas ya guardadas.
+  - Renombrada la capa sin conexión a **OpenTopoMap Offline (Rutas y Provincias)** para reflejar con claridad las rutas y provincias descargadas en el dispositivo.
+
+---
+
 # TrailSync v18.0.2 - Notas de versión
 
 ## Cambios en v18.0.2
