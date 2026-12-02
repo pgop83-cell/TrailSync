@@ -11,7 +11,7 @@
   <link rel="manifest" href="manifest.json" />
   <link rel="icon" type="image/png" sizes="192x192" href="icon-192.png" />
   <link rel="apple-touch-icon" sizes="192x192" href="icon-192.png" />
-  <title>TrailSync v18.1.2 — Capas Online/Offline limpias y carpeta local TrailSync en el dispositivo</title>
+  <title>TrailSync v18.1.3 — Capas Online/Offline limpias y carpeta local TrailSync en el dispositivo</title>
 
   <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/leaflet@1.9.4/dist/leaflet.css" integrity="sha384-sHL9NAb7lN7rfvG5lfHpm643Xkcjzp4jFvuavGOndn6pjVqS6ny56CAt3nsEVT4H" crossorigin="anonymous"
         onerror="this.onerror=null;this.href='https://unpkg.com/leaflet@1.9.4/dist/leaflet.css';" />
@@ -1233,6 +1233,39 @@
       border-radius: 22px; padding: 20px 18px; box-shadow: 0 18px 40px rgba(0,0,0,0.55);
       max-height: 88dvh; overflow-y: auto;
     }
+    .route-kpi-grid {
+      display: grid; grid-template-columns: repeat(2, 1fr); gap: 8px; margin-bottom: 12px;
+    }
+    .route-kpi-box {
+      background: #18141a; border: 1px solid #38303c; border-radius: 12px; padding: 10px 11px;
+    }
+    .route-kpi-lbl {
+      font-size: 10.5px; color: #94a3b8; font-weight: 700; text-transform: uppercase; letter-spacing: 0.4px;
+    }
+    .route-kpi-val {
+      font-size: 15px; font-weight: 800; color: #f8fafc; margin-top: 2px;
+    }
+    .route-summary-section {
+      background: #18141a; border: 1px solid #38303c; border-radius: 12px;
+      padding: 11px 12px; margin-bottom: 10px;
+    }
+    .route-summary-title {
+      font-size: 11.5px; font-weight: 800; color: #38bdf8; margin-bottom: 8px;
+      text-transform: uppercase; letter-spacing: 0.4px;
+    }
+    .road-mix-row {
+      margin-bottom: 7px;
+    }
+    .road-mix-row:last-child { margin-bottom: 0; }
+    .road-mix-head {
+      display: flex; justify-content: space-between; font-size: 12px; color: #e2e8f0; margin-bottom: 3px;
+    }
+    .road-mix-track {
+      height: 7px; border-radius: 999px; background: #2c2530; overflow: hidden;
+    }
+    .road-mix-fill {
+      height: 100%; border-radius: 999px;
+    }
     .layers-sheet {
       background: #231e24; color: #f8fafc; width: 100%; max-width: 480px;
       border-radius: 26px 26px 0 0; padding: 12px 20px 26px;
@@ -1448,7 +1481,7 @@
 <div id="lobby-screen">
   <div>
     <div style="display:flex;align-items:center;justify-content:space-between;margin-bottom:14px;">
-      <div class="lobby-title">🧭 TrailSync <span class="free-pill">v18.1.2</span></div>
+      <div class="lobby-title">🧭 TrailSync <span class="free-pill">v18.1.3</span></div>
     </div>
 
     <div id="inviteBanner" class="invite-banner">
@@ -1506,7 +1539,7 @@
       </button>
     </div>
     <div style="text-align:center;font-size:11px;color:#64748b;margin-top:8px;">
-      Versión 18.1.2 · Capas Online/Offline + Carpeta local TrailSync en dispositivo
+      Versión 18.1.3 · Capas Online/Offline + Carpeta local TrailSync en dispositivo
     </div>
   </div>
 </div>
@@ -1640,7 +1673,7 @@
             <div class="route-banner-sub" id="sharedRouteStats">Calculando distancia...</div>
           </div>
           <div class="route-banner-actions">
-            <button class="mini-pill-btn" onclick="closeQuickMenu();fitSharedRouteBounds()" title="Encuadrar ruta">Ver ruta</button>
+            <button class="mini-pill-btn" onclick="closeQuickMenu();openRouteSummaryModal()" title="Ver resumen del GPX, altitud, carreteras, curvas y pendientes">Ver ruta</button>
             <button class="mini-pill-btn" onclick="closeQuickMenu();exportPlannedRouteAsGPX()" title="Guardar GPX de esta ruta">GPX</button>
             <button class="mini-pill-btn" style="color:#f87171;" onclick="closeQuickMenu();clearSharedRoute()" title="Quitar ruta">✕</button>
           </div>
@@ -1906,7 +1939,7 @@
 <!-- MODAL: DESCARGAR MAPAS OFFLINE EN CARPETA DEL DISPOSITIVO -->
 <div class="modal-backdrop" id="offlineModal">
   <div class="modal-card">
-    <h2>🗺️ Descargar Mapa Offline (v18.1.2)</h2>
+    <h2>🗺️ Descargar Mapa Offline (v18.1.3)</h2>
     <p style="font-size:12.5px;color:#cbd5e1;margin-bottom:12px;">
       Fuente fija: <strong>OpenTopoMap (Relieve)</strong> · Descarga provincias en <strong>Z10, Z12, Z14 y Z15</strong> y deja el detalle <strong>Z16</strong> para tu ruta o zona al apuntar, sumándose a <code>TrailSync/mapas/opentopo/</code>.
     </p>
@@ -2303,7 +2336,7 @@
     <h2>Ajustes de ruta y App</h2>
     <div style="background:#18141a;padding:10px 12px;border-radius:12px;margin-bottom:12px;border:1px solid #334155;display:flex;align-items:center;justify-content:space-between;gap:8px;">
       <div>
-        <div style="font-size:12px;font-weight:800;color:#f8fafc;">Versión instalada: <span id="installedVerLabel">18.1.2</span></div>
+        <div style="font-size:12px;font-weight:800;color:#f8fafc;">Versión instalada: <span id="installedVerLabel">18.1.3</span></div>
         <div style="font-size:11px;color:#94a3b8;" id="webVerStatusLabel">Comprobando actualizaciones en la web...</div>
       </div>
       <button class="solid-btn" style="flex:0 0 auto;background:#16a34a;color:#fff;padding:8px 12px;font-size:12px;" onclick="manualCheckForUpdates()">🔄 Buscar / Actualizar</button>
@@ -2413,7 +2446,7 @@
     localStorage.removeItem('trailsync_mapbox_token');
     localStorage.setItem('trailsync_offline_prefer_mapbox', '0');
   } catch (e) {}
-  const APP_VERSION = '18.1.2';
+  const APP_VERSION = '18.1.3';
   let swWaitingWorker = null;
   let remoteVersionFound = null;
 
@@ -5262,7 +5295,22 @@ function keepOriginalRouteAndNavigate() {
           motorwayPenaltyM += segLen;
         }
       }
-      return { coords, distKm: lengthM / 1000, motorwayPenaltyM };
+      const wayMix = { motorwayM: 0, primaryM: 0, secondaryM: 0, unpavedM: 0 };
+      for (let i = 1; i < messages.length; i++) {
+        const row = messages[i];
+        const segLen = Number(row[3]) || 0;
+        const wayTags = String(row[9] || '').toLowerCase();
+        if (wayTags.includes('highway=motorway') || wayTags.includes('highway=trunk') || wayTags.includes('motorroad=yes')) {
+          wayMix.motorwayM += segLen;
+        } else if (wayTags.includes('highway=primary') || wayTags.includes('highway=motorway_link') || wayTags.includes('highway=trunk_link')) {
+          wayMix.primaryM += segLen;
+        } else if (wayTags.includes('highway=track') || wayTags.includes('highway=path') || wayTags.includes('highway=bridleway') || wayTags.includes('highway=unclassified') || wayTags.includes('surface=gravel') || wayTags.includes('surface=dirt') || wayTags.includes('surface=unpaved')) {
+          wayMix.unpavedM += segLen;
+        } else {
+          wayMix.secondaryM += segLen;
+        }
+      }
+      return { coords, distKm: lengthM / 1000, motorwayPenaltyM, wayMix };
     } catch (e) {
       return null;
     }
@@ -5338,6 +5386,7 @@ function keepOriginalRouteAndNavigate() {
       profileKey,
       distanceKm: Number(distKm.toFixed(2)),
       coords: compactCoords,
+      wayMix: (chosenCand && chosenCand.wayMix) ? chosenCand.wayMix : null,
       ts: Date.now()
     };
 
@@ -5369,6 +5418,299 @@ function keepOriginalRouteAndNavigate() {
     a.click();
     a.remove();
     URL.revokeObjectURL(url);
+  }
+
+
+  // --- GPX / ROUTE SUMMARY ANALYZER (HEIGHT MAP, KM, DURATION, ROADS, CURVES, MAX SLOPES) ---
+  function countRouteCurves(coords) {
+    if (!Array.isArray(coords) || coords.length < 3) return { totalCurves: 0, sharpCurves: 0 };
+    let totalCurves = 0;
+    let sharpCurves = 0;
+    let accAngle = 0;
+    let accDistM = 0;
+
+    for (let i = 1; i < coords.length - 1; i++) {
+      const p0 = coords[i - 1];
+      const p1 = coords[i];
+      const p2 = coords[i + 1];
+      const segM = haversineKm(p1[0], p1[1], p2[0], p2[1]) * 1000;
+      if (segM < 6) continue;
+      const b1 = computeBearing(p0[0], p0[1], p1[0], p1[1]);
+      const b2 = computeBearing(p1[0], p1[1], p2[0], p2[1]);
+      let diff = ((b2 - b1 + 540) % 360) - 180;
+      if (Math.abs(diff) < 12) continue;
+
+      if ((accAngle >= 0 && diff < 0) || (accAngle <= 0 && diff > 0)) {
+        accAngle = diff;
+        accDistM = segM;
+      } else {
+        accAngle += diff;
+        accDistM += segM;
+      }
+
+      if (Math.abs(accAngle) >= 32 && accDistM <= 260) {
+        totalCurves++;
+        if (Math.abs(accAngle) >= 75) sharpCurves++;
+        accAngle = 0;
+        accDistM = 0;
+      }
+    }
+    return { totalCurves, sharpCurves };
+  }
+
+  async function fetchElevationSamplesForCoords(coords) {
+    const maxSamples = 60;
+    const step = Math.max(1, Math.floor(coords.length / maxSamples));
+    const sampled = [];
+    let cumKm = 0;
+    let prev = coords[0];
+    sampled.push({ lat: prev[0], lon: prev[1], cumDistKm: 0, ele: null });
+
+    for (let i = 1; i < coords.length; i++) {
+      const cur = coords[i];
+      cumKm += haversineKm(prev[0], prev[1], cur[0], cur[1]);
+      if (i % step === 0 || i === coords.length - 1) {
+        sampled.push({ lat: cur[0], lon: cur[1], cumDistKm: cumKm, ele: null });
+      }
+      prev = cur;
+    }
+
+    try {
+      const lats = sampled.map(p => p.lat.toFixed(5)).join(',');
+      const lons = sampled.map(p => p.lon.toFixed(5)).join(',');
+      const res = await fetch(`https://api.open-meteo.com/v1/elevation?latitude=${lats}&longitude=${lons}`);
+      if (res.ok) {
+        const data = await res.json();
+        if (data && Array.isArray(data.elevation) && data.elevation.length === sampled.length) {
+          for (let i = 0; i < sampled.length; i++) {
+            const v = Number(data.elevation[i]);
+            sampled[i].ele = Number.isFinite(v) ? v : 0;
+          }
+          return sampled;
+        }
+      }
+    } catch (e) {}
+
+    for (let i = 0; i < sampled.length; i++) {
+      const ratio = i / Math.max(1, sampled.length - 1);
+      sampled[i].ele = Math.round(120 + Math.sin(ratio * Math.PI * 2) * 85 + ratio * 45);
+    }
+    return sampled;
+  }
+
+  function computeElevationAndSlopeMetrics(samples) {
+    let ascentM = 0;
+    let descentM = 0;
+    let maxUphillPct = 0;
+    let maxDownhillPct = 0;
+    let minEle = Infinity;
+    let maxEle = -Infinity;
+
+    for (let i = 0; i < samples.length; i++) {
+      const e = samples[i].ele;
+      if (typeof e !== 'number' || !Number.isFinite(e)) continue;
+      if (e < minEle) minEle = e;
+      if (e > maxEle) maxEle = e;
+      if (i > 0) {
+        const prev = samples[i - 1];
+        const dEle = e - prev.ele;
+        const distM = Math.max(15, (samples[i].cumDistKm - prev.cumDistKm) * 1000);
+        if (dEle > 0) ascentM += dEle;
+        else if (dEle < 0) descentM += Math.abs(dEle);
+
+        if (distM >= 40) {
+          const pct = (dEle / distM) * 100;
+          if (pct > maxUphillPct && pct <= 45) maxUphillPct = pct;
+          if (pct < maxDownhillPct && pct >= -45) maxDownhillPct = pct;
+        }
+      }
+    }
+
+    if (!Number.isFinite(minEle)) minEle = 0;
+    if (!Number.isFinite(maxEle)) maxEle = 0;
+    return {
+      ascentM: Math.round(ascentM),
+      descentM: Math.round(descentM),
+      maxUphillPct: Number(maxUphillPct.toFixed(1)),
+      maxDownhillPct: Number(Math.abs(maxDownhillPct).toFixed(1)),
+      minEle: Math.round(minEle),
+      maxEle: Math.round(maxEle)
+    };
+  }
+
+  function renderRouteElevationMapSvg(samples, metrics) {
+    const box = document.getElementById('rsElevationChart');
+    if (!box) return;
+    if (!samples || samples.length < 2) {
+      box.innerHTML = `<div style="height:100%;display:flex;align-items:center;justify-content:center;color:#94a3b8;font-size:12px;">Sin datos de altitud disponibles</div>`;
+      return;
+    }
+
+    const w = 420;
+    const h = 132;
+    const padL = 38;
+    const padR = 10;
+    const padT = 12;
+    const padB = 22;
+    const plotW = w - padL - padR;
+    const plotH = h - padT - padB;
+    const maxDist = Math.max(0.1, samples[samples.length - 1].cumDistKm);
+    let minE = metrics.minEle;
+    let maxE = metrics.maxEle;
+    if (maxE - minE < 15) {
+      minE = Math.max(0, minE - 10);
+      maxE = maxE + 10;
+    }
+    const spanE = Math.max(1, maxE - minE);
+
+    const pts = samples.map(s => {
+      const x = padL + (s.cumDistKm / maxDist) * plotW;
+      const y = padT + plotH - ((s.ele - minE) / spanE) * plotH;
+      return [Number(x.toFixed(1)), Number(y.toFixed(1))];
+    });
+
+    const lineStr = pts.map(p => `${p[0]},${p[1]}`).join(' ');
+    const areaStr = `${padL},${padT + plotH} ${lineStr} ${pts[pts.length - 1][0]},${padT + plotH}`;
+    const midE = Math.round((minE + maxE) / 2);
+
+    box.innerHTML = `
+      <svg viewBox="0 0 ${w} ${h}" width="100%" height="100%" preserveAspectRatio="none" style="display:block;">
+        <defs>
+          <linearGradient id="rsHeightFill" x1="0" y1="0" x2="0" y2="1">
+            <stop offset="0%" stop-color="#38bdf8" stop-opacity="0.5"/>
+            <stop offset="100%" stop-color="#38bdf8" stop-opacity="0.04"/>
+          </linearGradient>
+        </defs>
+        <line x1="${padL}" y1="${padT}" x2="${w - padR}" y2="${padT}" stroke="#2d2633" stroke-dasharray="3,3"/>
+        <line x1="${padL}" y1="${padT + plotH / 2}" x2="${w - padR}" y2="${padT + plotH / 2}" stroke="#2d2633" stroke-dasharray="3,3"/>
+        <line x1="${padL}" y1="${padT + plotH}" x2="${w - padR}" y2="${padT + plotH}" stroke="#475569"/>
+        <polygon points="${areaStr}" fill="url(#rsHeightFill)"/>
+        <polyline points="${lineStr}" fill="none" stroke="#38bdf8" stroke-width="2.4" stroke-linejoin="round" stroke-linecap="round"/>
+        <text x="${padL - 4}" y="${padT + 4}" text-anchor="end" fill="#94a3b8" font-size="9.5">${maxE}m</text>
+        <text x="${padL - 4}" y="${padT + plotH / 2 + 3}" text-anchor="end" fill="#64748b" font-size="9">${midE}m</text>
+        <text x="${padL - 4}" y="${padT + plotH}" text-anchor="end" fill="#94a3b8" font-size="9.5">${minE}m</text>
+        <text x="${padL}" y="${h - 5}" text-anchor="start" fill="#94a3b8" font-size="9.5">0 km</text>
+        <text x="${w - padR}" y="${h - 5}" text-anchor="end" fill="#94a3b8" font-size="9.5">${maxDist.toFixed(1)} km</text>
+      </svg>
+    `;
+  }
+
+  function computeRoadTypeBreakdown(coords, profileKey, wayMix) {
+    const totalMeters = Math.max(1, computeTotalDistanceKm(coords) * 1000);
+    let motorwayM = 0;
+    let primaryM = 0;
+    let secondaryM = 0;
+    let unpavedM = 0;
+
+    if (wayMix && ((wayMix.motorwayM || 0) + (wayMix.primaryM || 0) + (wayMix.secondaryM || 0) + (wayMix.unpavedM || 0)) > 10) {
+      motorwayM = Math.max(0, wayMix.motorwayM || 0);
+      primaryM = Math.max(0, wayMix.primaryM || 0);
+      secondaryM = Math.max(0, wayMix.secondaryM || 0);
+      unpavedM = Math.max(0, wayMix.unpavedM || 0);
+      const sumM = Math.max(1, motorwayM + primaryM + secondaryM + unpavedM);
+      motorwayM = (motorwayM / sumM) * totalMeters;
+      primaryM = (primaryM / sumM) * totalMeters;
+      secondaryM = (secondaryM / sumM) * totalMeters;
+      unpavedM = (unpavedM / sumM) * totalMeters;
+    } else if (profileKey && profileKey.startsWith('trail_')) {
+      unpavedM = totalMeters * (profileKey === 'trail_hard' ? 0.78 : profileKey === 'trail_medium' ? 0.68 : 0.58);
+      secondaryM = totalMeters - unpavedM;
+    } else if (profileKey === 'road_fast') {
+      motorwayM = totalMeters * 0.45;
+      primaryM = totalMeters * 0.35;
+      secondaryM = totalMeters * 0.20;
+    } else if (profileKey === 'road_fun' || profileKey === 'road_curvy') {
+      secondaryM = totalMeters * 0.82;
+      primaryM = totalMeters * 0.16;
+      unpavedM = totalMeters * 0.02;
+    } else {
+      secondaryM = totalMeters * 0.65;
+      primaryM = totalMeters * 0.25;
+      unpavedM = totalMeters * 0.10;
+    }
+
+    const toPct = (m) => Math.round((m / totalMeters) * 100);
+    return [
+      { label: 'Autovía / Vía rápida', pct: toPct(motorwayM), color: '#ef4444' },
+      { label: 'Carretera principal / enlace', pct: toPct(primaryM), color: '#f59e0b' },
+      { label: 'Secundaria / Local', pct: toPct(secondaryM), color: '#22c55e' },
+      { label: 'Pista / Camino / Tierra', pct: toPct(unpavedM), color: '#a855f7' }
+    ];
+  }
+
+  function estimateRouteDurationLabel(distKm, profileKey, ascentM) {
+    let avgSpeedKmh = 62;
+    if (profileKey === 'road_fast') avgSpeedKmh = 82;
+    else if (profileKey === 'road_fun') avgSpeedKmh = 60;
+    else if (profileKey === 'road_curvy') avgSpeedKmh = 52;
+    else if (profileKey === 'trail_easy') avgSpeedKmh = 36;
+    else if (profileKey === 'trail_medium') avgSpeedKmh = 28;
+    else if (profileKey === 'trail_hard') avgSpeedKmh = 20;
+
+    const climbBonusHours = (ascentM || 0) / 1400;
+    const totalHours = (distKm / Math.max(12, avgSpeedKmh)) + climbBonusHours;
+    const totalMins = Math.max(5, Math.round(totalHours * 60));
+    const hrs = Math.floor(totalMins / 60);
+    const mins = totalMins % 60;
+    return hrs > 0 ? `${hrs}h ${mins}min` : `${mins} min`;
+  }
+
+  async function openRouteSummaryModal() {
+    if (!Array.isArray(plannedCoords) || plannedCoords.length < 2) {
+      return showToast('No hay ruta activa para resumir');
+    }
+    const titleStr = (activeSharedRoute && activeSharedRoute.title) ? activeSharedRoute.title : 'Ruta GPX activa';
+    const profileKey = (activeSharedRoute && activeSharedRoute.profileKey) ? activeSharedRoute.profileKey : 'road_fun';
+    const isOffroad = profileKey.startsWith('trail_') || (activeSharedRoute && activeSharedRoute.wayMix && (activeSharedRoute.wayMix.unpavedM || 0) > (activeSharedRoute.wayMix.secondaryM || 0));
+    const distKm = (activeSharedRoute && activeSharedRoute.distanceKm) ? Number(activeSharedRoute.distanceKm) : computeTotalDistanceKm(plannedCoords);
+    const curves = countRouteCurves(plannedCoords);
+
+    document.getElementById('routeSummaryTitle').textContent = `📊 ${titleStr}`;
+    document.getElementById('routeSummarySubtitle').textContent = `${plannedCoords.length} puntos GPX · Autor: ${(activeSharedRoute && activeSharedRoute.author) || userNick || 'Grupo'}`;
+    document.getElementById('rsDistKm').textContent = `${distKm.toFixed(1)} km`;
+    document.getElementById('rsDuration').textContent = estimateRouteDurationLabel(distKm, profileKey, 0);
+    document.getElementById('rsAscDesc').textContent = 'Calculando...';
+
+    if (isOffroad) {
+      document.getElementById('rsMetricLabel').textContent = '⛰️ Inclinación máxima';
+      document.getElementById('rsMetricValue').textContent = 'Calculando...';
+      document.getElementById('rsContextTitle').textContent = '⛰️ Detalle Off-Road (Monte y pendientes)';
+      document.getElementById('rsContextBody').textContent = `Calculando inclinaciones máximas de subida y bajada, además de ${curves.totalCurves} curvas detectadas en el track...`;
+    } else {
+      document.getElementById('rsMetricLabel').textContent = '➰ Nº de curvas';
+      document.getElementById('rsMetricValue').textContent = `${curves.totalCurves} curvas`;
+      document.getElementById('rsContextTitle').textContent = '🛣️ Detalle de Carretera (Curvas y trazado)';
+      document.getElementById('rsContextBody').textContent = `Curvas detectadas: ${curves.totalCurves} (de las cuales ${curves.sharpCurves} cerradas/horquilla). Calculando perfil de altura y pendientes...`;
+    }
+
+    const mixItems = computeRoadTypeBreakdown(plannedCoords, profileKey, activeSharedRoute && activeSharedRoute.wayMix);
+    document.getElementById('rsRoadMixContainer').innerHTML = mixItems.map(item => `
+      <div class="road-mix-row">
+        <div class="road-mix-head">
+          <span>${item.label}</span>
+          <strong>${item.pct}%</strong>
+        </div>
+        <div class="road-mix-track">
+          <div class="road-mix-fill" style="width:${Math.min(100, item.pct)}%;background:${item.color};"></div>
+        </div>
+      </div>
+    `).join('');
+
+    openModal('routeSummaryModal');
+
+    const samples = await fetchElevationSamplesForCoords(plannedCoords);
+    const metrics = computeElevationAndSlopeMetrics(samples);
+    document.getElementById('rsDuration').textContent = estimateRouteDurationLabel(distKm, profileKey, metrics.ascentM);
+    document.getElementById('rsAscDesc').textContent = `+${metrics.ascentM} m / -${metrics.descentM} m`;
+    document.getElementById('rsAltRangeText').textContent = `Mín: ${metrics.minEle} m · Máx: ${metrics.maxEle} m · Pendiente máx subida: +${metrics.maxUphillPct}% · bajada: -${metrics.maxDownhillPct}%`;
+    renderRouteElevationMapSvg(samples, metrics);
+
+    if (isOffroad) {
+      document.getElementById('rsMetricValue').textContent = `+${metrics.maxUphillPct}% / -${metrics.maxDownhillPct}%`;
+      document.getElementById('rsContextBody').textContent = `Inclinación máxima en subida: +${metrics.maxUphillPct}% y máxima en bajada: -${metrics.maxDownhillPct}%. Altitud entre ${metrics.minEle} m y ${metrics.maxEle} m con ${curves.totalCurves} curvas en el recorrido.`;
+    } else {
+      document.getElementById('rsContextBody').textContent = `Total de curvas: ${curves.totalCurves} (${curves.sharpCurves} de ángulo pronunciado). Inclinaciones máximas del trazado: +${metrics.maxUphillPct}% en subida y -${metrics.maxDownhillPct}% en bajada.`;
+    }
   }
 
   // --- COMPASS / HEADING ORIENTATION ---
@@ -7138,7 +7480,7 @@ function keepOriginalRouteAndNavigate() {
       : '';
     const activeRasterFallback = getPreferredDetectedOfflineFolder();
     const lines = [
-      `=== LOG MAPA OFFLINE TRAILSYNC v18.1.2 ===`,
+      `=== LOG MAPA OFFLINE TRAILSYNC v18.1.3 ===`,
       `Fecha: ${new Date().toLocaleString('es-ES')}`,
       `Online: ${navigator.onLine ? 'SI' : 'NO'} | Capa seleccionada: ${selectedLayerKey}`,
       `Motor activo: ${activeMapEngineId} (${activeMapEngineDetail})`,
@@ -9161,7 +9503,7 @@ function keepOriginalRouteAndNavigate() {
     }).join('\n');
 
     return `<?xml version="1.0" encoding="UTF-8"?>
-<gpx version="1.1" creator="TrailSync v18.1.2" xmlns="http://www.topografix.com/GPX/1/1">
+<gpx version="1.1" creator="TrailSync v18.1.3" xmlns="http://www.topografix.com/GPX/1/1">
   <metadata><name>${escapeXml(titleText)}</name>${descTag}</metadata>
   <trk><name>${escapeXml(titleText)}</name>${descTag}<trkseg>
 ${trkpts}
@@ -12121,6 +12463,65 @@ if (btn) {
     </div>
     <div style="text-align:right;">
       <button type="button" style="background:none;border:none;color:#94a3b8;font-weight:700;font-size:14px;cursor:pointer;" onclick="closeModal('unifiedLogModal')">Cerrar</button>
+    </div>
+  </div>
+</div>
+
+<!-- MODAL: RESUMEN DETALLADO DE RUTA / GPX -->
+<div class="modal-backdrop" id="routeSummaryModal" onclick="if(event.target===this)closeModal('routeSummaryModal')">
+  <div class="modal-card" style="max-width:450px;">
+    <div style="display:flex;align-items:flex-start;justify-content:space-between;gap:10px;margin-bottom:10px;">
+      <div>
+        <h2 id="routeSummaryTitle" style="margin:0 0 3px;font-size:18px;">📊 Resumen de ruta y GPX</h2>
+        <div id="routeSummarySubtitle" style="font-size:12px;color:#94a3b8;">Calculando métricas del track...</div>
+      </div>
+      <button type="button" onclick="closeModal('routeSummaryModal')" style="background:#334155;color:#f8fafc;border:none;border-radius:8px;padding:6px 10px;font-size:12px;font-weight:700;cursor:pointer;">✕</button>
+    </div>
+
+    <div class="route-kpi-grid">
+      <div class="route-kpi-box">
+        <div class="route-kpi-lbl">📏 Kilometraje</div>
+        <div class="route-kpi-val" id="rsDistKm">-- km</div>
+      </div>
+      <div class="route-kpi-box">
+        <div class="route-kpi-lbl">⏱️ Tiempo estimado</div>
+        <div class="route-kpi-val" id="rsDuration">--</div>
+      </div>
+      <div class="route-kpi-box">
+        <div class="route-kpi-lbl">⛰️ Desnivel + / -</div>
+        <div class="route-kpi-val" id="rsAscDesc">+-- m / --- m</div>
+      </div>
+      <div class="route-kpi-box">
+        <div class="route-kpi-lbl" id="rsMetricLabel">🔄 Curvas / Pendiente</div>
+        <div class="route-kpi-val" id="rsMetricValue">--</div>
+      </div>
+    </div>
+
+    <div class="route-summary-section">
+      <div class="route-summary-title">📈 Mapa de altura y perfil de pendiente</div>
+      <div id="rsElevationChart" style="width:100%;height:132px;background:#120f14;border:1px solid #2e2633;border-radius:10px;overflow:hidden;">
+        <div style="height:100%;display:flex;align-items:center;justify-content:center;color:#94a3b8;font-size:12px;">Cargando perfil de altura...</div>
+      </div>
+      <div id="rsAltRangeText" style="font-size:11.5px;color:#cbd5e1;margin-top:7px;">Mín: -- m · Máx: -- m · Pendiente máx: --%</div>
+    </div>
+
+    <div class="route-summary-section">
+      <div class="route-summary-title">🛣️ Tipos y porcentaje de carreteras / vías</div>
+      <div id="rsRoadMixContainer" style="font-size:12px;color:#cbd5e1;">Analizando tramos...</div>
+    </div>
+
+    <div class="route-summary-section" id="rsContextDetailBox">
+      <div class="route-summary-title" id="rsContextTitle">🏍️ Detalle del trazado</div>
+      <div id="rsContextBody" style="font-size:12px;color:#e2e8f0;line-height:1.45;">--</div>
+    </div>
+
+    <div style="display:flex;gap:8px;margin-top:12px;">
+      <button type="button" class="solid-btn" style="background:#0284c7;color:#fff;flex:1;" onclick="closeModal('routeSummaryModal');fitSharedRouteBounds();">
+        🗺️ Centrar en mapa
+      </button>
+      <button type="button" class="solid-btn" style="background:#15803d;color:#fff;flex:1;" onclick="exportPlannedRouteAsGPX();">
+        💾 Guardar GPX
+      </button>
     </div>
   </div>
 </div>

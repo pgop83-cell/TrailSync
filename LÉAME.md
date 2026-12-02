@@ -1,3 +1,13 @@
+# TrailSync v18.1.3 - Notas de versión
+
+## Cambios en v18.1.3
+
+- **Resumen completo de ruta y GPX al pulsar «Ver ruta» (`index.html`)**:
+  - Añadido el modal `routeSummaryModal` y la función `openRouteSummaryModal()` vinculados al botón **Ver ruta** cuando ya hay una ruta activa.
+  - Incluye **mapa de altura (perfil SVG de altitud con cota mínima, máxima y distancia)**, **kilometraje**, **tiempo estimado de duración**, **tipos y porcentaje de carreteras/vías**, **número de curvas** (en carretera) e **inclinaciones máximas** de subida y bajada (destacadas especialmente en rutas de monte/off-road).
+
+---
+
 # TrailSync v18.1.2 - Notas de versión
 
 ## Cambios en v18.1.2
