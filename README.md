@@ -1,3 +1,18 @@
+# TrailSync v18.1.0 - Notas de versión
+
+## Cambios en v18.1.0
+
+- **Rediseño limpio de la pantalla inicial y eliminación del modal de permisos (`index.html`)**:
+  - Bloque superior diferenciado para **Tu nombre o indicativo**, guardado automáticamente en caché local (`localStorage` -> `trailsync_nick`) al escribir, entrar o salir de un grupo.
+  - Bloque independiente para **Crear grupo en vivo**, eliminando el campo manual de nombre de grupo y asignando `Grupo <CÓDIGO>` automáticamente con el código generado.
+  - Bloque dedicado para **Unirse a un grupo** (por código o escaneando QR con cámara).
+  - Bloque inferior de **Permisos del dispositivo** mostrando únicamente el estado de **GPS** y **Micrófono**, retirando el botón de activación manual y suprimiendo por completo la ventana modal de permisos (`permissionsManagerModal`).
+- **Ajustes sin servidor TURN manual y respaldo automático en redes móviles (`index.html`)**:
+  - Retirado el bloque manual de servidor TURN propio de los ajustes para no mostrar opciones técnicas al usuario.
+  - Configurado `getActiveRtcIceServers()` e `isMobileCellularConnection()` para priorizar servidores TURN/STUN automáticamente en conexiones móviles y reintentar con relevo (`relay`) si la conexión de voz falla (`failed` / `disconnected`), con soporte de grupos de 1 a 10 participantes (`MAX_GROUP_PARTICIPANTS = 10`).
+
+---
+
 # TrailSync v18.0.9 - Notas de versión
 
 ## Cambios en v18.0.9

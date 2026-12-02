@@ -11,7 +11,7 @@
   <link rel="manifest" href="manifest.json" />
   <link rel="icon" type="image/png" sizes="192x192" href="icon-192.png" />
   <link rel="apple-touch-icon" sizes="192x192" href="icon-192.png" />
-  <title>TrailSync v18.0.9 — Capas Online/Offline limpias y carpeta local TrailSync en el dispositivo</title>
+  <title>TrailSync v18.1.0 — Capas Online/Offline limpias y carpeta local TrailSync en el dispositivo</title>
 
   <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/leaflet@1.9.4/dist/leaflet.css" integrity="sha384-sHL9NAb7lN7rfvG5lfHpm643Xkcjzp4jFvuavGOndn6pjVqS6ny56CAt3nsEVT4H" crossorigin="anonymous"
         onerror="this.onerror=null;this.href='https://unpkg.com/leaflet@1.9.4/dist/leaflet.css';" />
@@ -1443,7 +1443,7 @@
 <div id="lobby-screen">
   <div>
     <div style="display:flex;align-items:center;justify-content:space-between;margin-bottom:14px;">
-      <div class="lobby-title">🧭 TrailSync <span class="free-pill">v18.0.9</span></div>
+      <div class="lobby-title">🧭 TrailSync <span class="free-pill">v18.1.0</span></div>
     </div>
 
     <div id="inviteBanner" class="invite-banner">
@@ -1454,18 +1454,23 @@
       Cartografía topográfica <strong>OpenTopoMap / IGN</strong> offline, rutas <strong>BRouter</strong>, telemetría en vivo, chinchetas compartidas, alertas de grupo, cola sin cobertura y bloqueo táctil bajo lluvia.
     </p>
 
+    <div class="lobby-card" style="border:1.5px solid rgba(56,189,248,0.45);background:linear-gradient(180deg, rgba(30,41,59,0.96), rgba(15,23,42,0.96));">
+      <div style="display:flex;align-items:center;justify-content:space-between;gap:8px;margin-bottom:6px;">
+        <label class="field-label" for="lobbyNickInput" style="margin-bottom:0;color:#38bdf8;">🏍️ Tu nombre o indicativo</label>
+        <span id="lobbyNickCachedBadge" style="font-size:10.5px;font-weight:700;color:#94a3b8;">Guardado en dispositivo</span>
+      </div>
+      <input type="text" id="lobbyNickInput" class="text-input" style="margin-bottom:0;font-weight:600;" value="" placeholder="Escribe tu nombre o indicativo" oninput="cacheLobbyFields()" />
+    </div>
+
     <div class="lobby-card">
-      <label class="field-label">Tu nombre o indicativo</label>
-      <input type="text" id="lobbyNickInput" class="text-input" value="" placeholder="Escribe tu nombre o indicativo" oninput="cacheLobbyFields()" />
-
-      <label class="field-label">Nombre del grupo / salida</label>
-      <input type="text" id="lobbyGroupNameInput" class="text-input" value="" placeholder="Ej. Ruta Domingo" oninput="cacheLobbyFields()" />
-
+      <div style="font-size:11px;font-weight:800;letter-spacing:0.6px;text-transform:uppercase;color:#fdba74;margin-bottom:8px;">
+        Crear grupo en vivo
+      </div>
       <button type="button" class="primary-cta" onclick="createAndEnterGroup()">🚀 Crear nuevo grupo en vivo</button>
     </div>
 
     <div class="lobby-card">
-      <label class="field-label">¿Ya tienes código de grupo?</label>
+      <label class="field-label" for="lobbyJoinCodeInput">Unirse a un grupo</label>
       <div style="display:flex;gap:8px;">
         <input type="text" id="lobbyJoinCodeInput" class="text-input" style="margin-bottom:0;text-transform:uppercase;letter-spacing:2px;" maxlength="16" placeholder="EJ. BS482X" />
         <button type="button" class="secondary-cta" style="width:auto;padding:0 20px;" onclick="joinExistingGroup()">Unirse</button>
@@ -1476,16 +1481,13 @@
     </div>
 
     <div class="lobby-card" id="lobbyPermissionsCard" style="padding:14px 16px;">
-      <div style="display:flex;align-items:center;justify-content:space-between;gap:8px;margin-bottom:8px;">
+      <div style="display:flex;align-items:center;justify-content:space-between;gap:8px;margin-bottom:6px;">
         <span class="field-label" style="margin-bottom:0;">Permisos del dispositivo</span>
         <span id="lobbyPermSummaryBadge" style="font-size:11px;font-weight:800;color:#fbbf24;">Comprobando...</span>
       </div>
-      <div id="lobbyPermStatusText" style="font-size:12px;color:#cbd5e1;line-height:1.4;margin-bottom:10px;">
+      <div id="lobbyPermStatusText" style="font-size:12.5px;color:#cbd5e1;line-height:1.45;">
         🛰️ GPS: pendiente · 🎙️ Micrófono: pendiente
       </div>
-      <button type="button" id="btnRequestDevicePermissions" class="secondary-cta" style="background:#0f766e;font-size:13px;padding:10px 12px;" onclick="requestEssentialDevicePermissions()">
-        📍🎙️ Activar permisos de GPS y Micrófono
-      </button>
     </div>
   </div>
 
@@ -1499,7 +1501,7 @@
       </button>
     </div>
     <div style="text-align:center;font-size:11px;color:#64748b;margin-top:8px;">
-      Versión 18.0.9 · Capas Online/Offline + Carpeta local TrailSync en dispositivo
+      Versión 18.1.0 · Capas Online/Offline + Carpeta local TrailSync en dispositivo
     </div>
   </div>
 </div>
@@ -1883,62 +1885,6 @@
   </div>
 </div>
 
-<!-- MODAL: GESTOR DE PERMISOS DEL SITIO Y NAVEGADOR -->
-<div class="modal-backdrop" id="permissionsManagerModal" onclick="if(event.target===this)closeModal('permissionsManagerModal')">
-  <div class="modal-card" style="max-width:440px;">
-    <h2>🔐 Permisos de GPS y Micrófono</h2>
-    <p style="font-size:12.5px;color:#cbd5e1;line-height:1.45;margin-bottom:12px;">
-      Estado actual detectado en este entorno (<strong id="permModalEnvLabel">Comprobando...</strong>) y acceso directo para activar o cambiar cada permiso en el navegador.
-    </p>
-
-    <div style="background:#0f172a;border:1px solid #334155;border-radius:12px;padding:12px;margin-bottom:12px;display:flex;flex-direction:column;gap:10px;">
-      <div style="display:flex;justify-content:space-between;align-items:center;gap:8px;">
-        <div>
-          <div style="font-weight:700;font-size:13.5px;color:#f8fafc;">🛰️ Ubicación (GPS)</div>
-          <div id="permModalGeoHint" style="font-size:11.5px;color:#94a3b8;">Necesario para posicionamiento y grabación de track.</div>
-        </div>
-        <span id="permModalGeoState" style="font-size:12px;font-weight:800;color:#fbbf24;">⚠️ Pendiente</span>
-      </div>
-
-      <div style="height:1px;background:#1e293b;"></div>
-
-      <div style="display:flex;justify-content:space-between;align-items:center;gap:8px;">
-        <div>
-          <div style="font-weight:700;font-size:13.5px;color:#f8fafc;">🎙️ Micrófono (Walkie / Grupo)</div>
-          <div id="permModalMicHint" style="font-size:11.5px;color:#94a3b8;">Necesario para el chat de voz en tiempo real.</div>
-        </div>
-        <span id="permModalMicState" style="font-size:12px;font-weight:800;color:#fbbf24;">⚠️ Pendiente</span>
-      </div>
-    </div>
-
-    <div style="display:flex;flex-direction:column;gap:8px;margin-bottom:12px;">
-      <button type="button" class="secondary-cta" style="background:#0f766e;font-size:13px;padding:10px 12px;" onclick="triggerNativePermissionsPrompt()">
-        📍🎙️ Solicitar / Revalidar permisos ahora
-      </button>
-
-      <a id="permModalOpenInBrowserLink" href="https://pgop83-cell.github.io/TrailSync/?permisos=1" target="_blank" rel="noopener noreferrer"
-         style="display:block;text-align:center;text-decoration:none;background:#1d4ed8;color:#fff;font-weight:700;font-size:13px;padding:10px 12px;border-radius:10px;">
-        🌐 Abrir en el navegador HTTPS (para cambiar permisos)
-      </a>
-
-      <button type="button" id="permModalAndroidSettingsBtn" class="secondary-cta" style="background:#334155;font-size:12.5px;padding:9px 12px;" onclick="openAndroidAppSettingsFallback()">
-        ⚙️ Abrir Ajustes de App / Navegador en Android
-      </button>
-    </div>
-
-    <div style="background:#1e293b;border-left:3px solid #38bdf8;border-radius:8px;padding:10px;font-size:11.5px;color:#cbd5e1;line-height:1.45;margin-bottom:12px;">
-      <strong>Cómo cambiar un permiso ya dado o bloqueado:</strong><br/>
-      1. Pulsa <strong>Abrir en el navegador HTTPS</strong>.<br/>
-      2. En la barra superior del navegador, toca el <strong>icono de ajustes / candado</strong> junto a la dirección web -> <strong>Permisos</strong> -> activa o desactiva <strong>Ubicación</strong> y <strong>Micrófono</strong>.<br/>
-      3. Si estás en Android y sigue bloqueado, pulsa <strong>Abrir Ajustes de App / Navegador</strong> -> <strong>Permisos</strong>.
-    </div>
-
-    <button type="button" style="width:100%;padding:10px;border:none;border-radius:10px;background:#475569;color:#fff;font-weight:700;font-size:13.5px;cursor:pointer;" onclick="closeModal('permissionsManagerModal')">
-      Cerrar
-    </button>
-  </div>
-</div>
-
 <!-- BOTTOM SHEET: CAPAS DEL MAPA -->
 <div class="modal-backdrop sheet-mode" id="layersModal" onclick="if(event.target===this)closeModal('layersModal')">
   <div class="layers-sheet">
@@ -1960,7 +1906,7 @@
 <!-- MODAL: DESCARGAR MAPAS OFFLINE EN CARPETA DEL DISPOSITIVO -->
 <div class="modal-backdrop" id="offlineModal">
   <div class="modal-card">
-    <h2>🗺️ Descargar Mapa Offline (v18.0.9)</h2>
+    <h2>🗺️ Descargar Mapa Offline (v18.1.0)</h2>
     <p style="font-size:12.5px;color:#cbd5e1;margin-bottom:12px;">
       Fuente fija: <strong>OpenTopoMap (Relieve)</strong> · Descarga provincias en <strong>Z10, Z12, Z14 y Z15</strong> y deja el detalle <strong>Z16</strong> para tu ruta o zona al apuntar, sumándose a <code>TrailSync/mapas/opentopo/</code>.
     </p>
@@ -2364,7 +2310,7 @@
     <h2>Ajustes de ruta y App</h2>
     <div style="background:#18141a;padding:10px 12px;border-radius:12px;margin-bottom:12px;border:1px solid #334155;display:flex;align-items:center;justify-content:space-between;gap:8px;">
       <div>
-        <div style="font-size:12px;font-weight:800;color:#f8fafc;">Versión instalada: <span id="installedVerLabel">18.0.9</span></div>
+        <div style="font-size:12px;font-weight:800;color:#f8fafc;">Versión instalada: <span id="installedVerLabel">18.1.0</span></div>
         <div style="font-size:11px;color:#94a3b8;" id="webVerStatusLabel">Comprobando actualizaciones en la web...</div>
       </div>
       <button class="solid-btn" style="flex:0 0 auto;background:#16a34a;color:#fff;padding:8px 12px;font-size:12px;" onclick="manualCheckForUpdates()">🔄 Buscar / Actualizar</button>
@@ -2391,36 +2337,13 @@
 
     <button class="solid-btn" style="background:#0284c7;color:#fff;width:100%;margin-bottom:8px;" onclick="enableRealGPS()">📡 Activar GPS real del dispositivo</button>
     <button class="solid-btn" style="background:#10b981;color:#052e16;width:100%;margin-bottom:8px;" onclick="exportRecordedGPX()">💾 Exportar GPX recorrido + incidencias</button>
-        <div style="background:#0f172a;border:1px solid #334155;border-radius:12px;padding:12px;margin-bottom:12px;">
-      <div style="font-size:12px;font-weight:800;color:#38bdf8;margin-bottom:6px;">📡 Servidor TURN propio (voz por datos móviles)</div>
-      <div style="font-size:11.5px;color:#94a3b8;line-height:1.4;margin-bottom:8px;">
-        Opcional: añade tu servidor TURN (ej. <code>turns:tu-servidor.com:443?transport=tcp</code>) para garantizar voz entre distintas operadoras móviles.
-      </div>
-      <input type="text" id="settingsTurnUrlInput" class="text-input" style="font-size:12.5px;padding:8px 10px;margin-bottom:6px;" placeholder="turns:tu-turn.ejemplo.com:443?transport=tcp" />
-      <div style="display:flex;gap:6px;margin-bottom:8px;">
-        <input type="text" id="settingsTurnUserInput" class="text-input" style="font-size:12.5px;padding:8px 10px;margin-bottom:0;" placeholder="Usuario TURN" />
-        <input type="password" id="settingsTurnPassInput" class="text-input" style="font-size:12.5px;padding:8px 10px;margin-bottom:0;" placeholder="Contraseña TURN" />
-      </div>
-      <button type="button" class="secondary-cta" style="background:#0284c7;font-size:12.5px;padding:9px 12px;" onclick="saveCustomTurnSettings()">
-        💾 Guardar servidor TURN
-      </button>
-    </div>
+        
 
     <button class="solid-btn" style="background:#334155;color:#fff;width:100%;" onclick="closeModal('settingsModal')">Cerrar</button>
   </div>
 </div>
 
 <script>
-  try {
-    if (window.location && window.location.search && window.location.search.indexOf('permisos=1') !== -1) {
-      window.addEventListener('DOMContentLoaded', () => {
-        setTimeout(() => {
-          if (typeof refreshLobbyPermissionsStatus === 'function') refreshLobbyPermissionsStatus();
-          if (typeof openModal === 'function') openModal('permissionsManagerModal');
-        }, 250);
-      });
-    }
-  } catch (e) {}
 
   (function enforceHttpsNavigation() {
     try {
@@ -2495,7 +2418,7 @@
     localStorage.removeItem('trailsync_mapbox_token');
     localStorage.setItem('trailsync_offline_prefer_mapbox', '0');
   } catch (e) {}
-  const APP_VERSION = '18.0.9';
+  const APP_VERSION = '18.1.0';
   let swWaitingWorker = null;
   let remoteVersionFound = null;
 
@@ -4381,18 +4304,24 @@
   function cacheLobbyFields() {
     try {
       const nEl = document.getElementById('lobbyNickInput');
-      const gEl = document.getElementById('lobbyGroupNameInput');
-      if (nEl && nEl.value.trim()) safeStorageSet('trailsync_nick', nEl.value.trim());
-      if (gEl && gEl.value.trim()) safeStorageSet('trailsync_last_group_name', gEl.value.trim());
+      if (nEl) {
+        const val = nEl.value.trim();
+        if (val) {
+          safeStorageSet('trailsync_nick', val);
+          userNick = val;
+        } else {
+          localStorage.removeItem('trailsync_nick');
+          userNick = '';
+        }
+      }
     } catch (e) {}
   }
 
   (function restoreCachedLobbyFields() {
     const nEl = document.getElementById('lobbyNickInput');
-    const gEl = document.getElementById('lobbyGroupNameInput');
     const cEl = document.getElementById('lobbyJoinCodeInput');
-    if (nEl) nEl.value = '';
-    if (gEl) gEl.value = '';
+    const cachedNick = (localStorage.getItem('trailsync_nick') || '').trim();
+    if (nEl) nEl.value = cachedNick;
     if (cEl && !invitedCode) cEl.value = '';
   })();
 
@@ -5929,10 +5858,9 @@ function keepOriginalRouteAndNavigate() {
         return showToast('Escribe tu nombre o indicativo antes de entrar');
       }
       userNick = rawNick;
-      const gEl = document.getElementById('lobbyGroupNameInput');
-      groupName = ((gEl && gEl.value) || 'Ruta en grupo').trim() || 'Ruta en grupo';
-      // groupCode = Math.random().toString(36).substring(2, 8).toUpperCase(); // v17: predecible, 6 caracteres
+      safeStorageSet('trailsync_nick', userNick);
       groupCode = generateSecureGroupCode();
+      groupName = 'Grupo ' + groupCode;
       isFamilySpectator = false;
       saveActiveGroupSession();
       enterTracker();
@@ -5953,9 +5881,13 @@ function keepOriginalRouteAndNavigate() {
         return showToast('Escribe tu nombre o indicativo antes de unirte');
       }
       userNick = rawNick;
+      safeStorageSet('trailsync_nick', userNick);
       const codeEl = document.getElementById('lobbyJoinCodeInput');
       const code = ((codeEl && codeEl.value) || '').trim().toUpperCase();
       if (!isValidGroupCode(code)) return showToast('Introduce un código de grupo válido (mín. 8 caracteres, letras y números)');
+      if (Object.keys(peers || {}).length >= MAX_GROUP_PARTICIPANTS) {
+        return showToast(`El grupo ya ha alcanzado el límite de ${MAX_GROUP_PARTICIPANTS} participantes`);
+      }
       groupCode = code;
       groupName = invitedGroupName ? decodeURIComponent(invitedGroupName) : (safeStorageGet('trailsync_active_group_name', '') || ('Grupo ' + code));
       isFamilySpectator = false;
@@ -6183,10 +6115,8 @@ function keepOriginalRouteAndNavigate() {
     document.getElementById('app').classList.remove('active');
     document.getElementById('lobby-screen').style.display = 'flex';
     const nEl = document.getElementById('lobbyNickInput');
-    const gEl = document.getElementById('lobbyGroupNameInput');
     const cEl = document.getElementById('lobbyJoinCodeInput');
-    if (nEl) nEl.value = '';
-    if (gEl) gEl.value = '';
+    if (nEl) nEl.value = (localStorage.getItem('trailsync_nick') || '').trim();
     if (cEl) cEl.value = '';
   }
 
@@ -7170,7 +7100,7 @@ function keepOriginalRouteAndNavigate() {
       : '';
     const activeRasterFallback = getPreferredDetectedOfflineFolder();
     const lines = [
-      `=== LOG MAPA OFFLINE TRAILSYNC v18.0.9 ===`,
+      `=== LOG MAPA OFFLINE TRAILSYNC v18.1.0 ===`,
       `Fecha: ${new Date().toLocaleString('es-ES')}`,
       `Online: ${navigator.onLine ? 'SI' : 'NO'} | Capa seleccionada: ${selectedLayerKey}`,
       `Motor activo: ${activeMapEngineId} (${activeMapEngineDetail})`,
@@ -9193,7 +9123,7 @@ function keepOriginalRouteAndNavigate() {
     }).join('\n');
 
     return `<?xml version="1.0" encoding="UTF-8"?>
-<gpx version="1.1" creator="TrailSync v18.0.9" xmlns="http://www.topografix.com/GPX/1/1">
+<gpx version="1.1" creator="TrailSync v18.1.0" xmlns="http://www.topografix.com/GPX/1/1">
   <metadata><name>${escapeXml(titleText)}</name>${descTag}</metadata>
   <trk><name>${escapeXml(titleText)}</name>${descTag}<trkseg>
 ${trkpts}
@@ -9993,10 +9923,13 @@ ${trkptsXml}
   let remoteAudioEls = {}; // peerId -> HTMLAudioElement
   let peerVoiceStates = {}; // peerId -> { mode: 'open'|'muted'|'off', nick }
 
+  const MAX_GROUP_PARTICIPANTS = 10;
+
   const DEFAULT_RTC_ICE_SERVERS = [
     { urls: 'stun:stun.l.google.com:19302' },
     { urls: 'stun:stun1.l.google.com:19302' },
     { urls: 'stun:stun2.l.google.com:19302' },
+    { urls: 'stun:stun3.l.google.com:19302' },
     { urls: 'stun:stun.cloudflare.com:3478' },
     { urls: 'stun:openrelay.metered.ca:80' },
     {
@@ -10012,7 +9945,17 @@ ${trkptsXml}
     }
   ];
 
-  function getActiveRtcIceServers() {
+  function isMobileCellularConnection() {
+    try {
+      const conn = navigator.connection || navigator.mozConnection || navigator.webkitConnection;
+      if (conn && (conn.type === 'cellular' || conn.effectiveType === '2g' || conn.effectiveType === '3g' || conn.effectiveType === '4g')) {
+        return true;
+      }
+    } catch (e) {}
+    return /Android|iPhone|iPad|iPod/i.test(navigator.userAgent || '');
+  }
+
+  function getActiveRtcIceServers(forceRelayFirst = false) {
     const list = [...DEFAULT_RTC_ICE_SERVERS];
     try {
       const customUrl = (localStorage.getItem('trailsync_custom_turn_url') || '').trim();
@@ -10025,6 +9968,11 @@ ${trkptsXml}
         list.unshift(entry);
       }
     } catch (e) {}
+    if (forceRelayFirst || isMobileCellularConnection()) {
+      const turnsFirst = list.filter(s => Array.isArray(s.urls) ? s.urls.some(u => String(u).indexOf('turn') === 0) : String(s.urls || '').indexOf('turn') === 0);
+      const rest = list.filter(s => !turnsFirst.includes(s));
+      return [...turnsFirst, ...rest];
+    }
     return list;
   }
 
@@ -10789,9 +10737,28 @@ ${trkptsXml}
     updateVoiceDiagStatus();
   }
 
-  function createOrGetRtcConnection(remotePeerId) {
+  function getActiveGroupParticipantCount() {
+    try {
+      const peersCount = Object.keys(peers || {}).length;
+      return Math.max(1, peersCount + 1);
+    } catch (e) {
+      return 1;
+    }
+  }
+
+  function createOrGetRtcConnection(remotePeerId, forceRelayFirst = false) {
     if (rtcPeers[remotePeerId]) return rtcPeers[remotePeerId];
-    const pc = new RTCPeerConnection({ iceServers: getActiveRtcIceServers(), iceCandidatePoolSize: 2 });
+    if (getActiveGroupParticipantCount() > MAX_GROUP_PARTICIPANTS && !peers[remotePeerId]) {
+      logAudioDiag('GROUP_CAP', `Max ${MAX_GROUP_PARTICIPANTS} participants reached`);
+      return null;
+    }
+    const relayMode = forceRelayFirst || isMobileCellularConnection();
+    const pc = new RTCPeerConnection({
+      iceServers: getActiveRtcIceServers(relayMode),
+      iceTransportPolicy: forceRelayFirst ? 'relay' : 'all',
+      iceCandidatePoolSize: 4
+    });
+    pc._relayFallbackTried = Boolean(forceRelayFirst);
     logAudioDiag('RTC_NEW', `peer=${remotePeerId} hasLocalStream=${Boolean(localVoiceStream)}`);
     rtcPeers[remotePeerId] = pc;
     if (!pendingIceByPeer[remotePeerId]) pendingIceByPeer[remotePeerId] = [];
@@ -10882,7 +10849,18 @@ ${trkptsXml}
     };
 
     pc.oniceconnectionstatechange = () => {
-      logAudioDiag('RTC_ICE_STATE', `peer=${remotePeerId} ice=${pc.iceConnectionState} gathering=${pc.iceGatheringState}`);
+      logAudioDiag('RTC_ICE_STATE', `peer=${remotePeerId} ice=${pc.iceConnectionState} gathering=${pc.iceGatheringState} relayTried=${Boolean(pc._relayFallbackTried)}`);
+      if ((pc.iceConnectionState === 'failed' || pc.iceConnectionState === 'disconnected') && !pc._relayFallbackTried && groupVoiceMode !== 'off') {
+        pc._relayFallbackTried = true;
+        try { pc.close(); } catch (eClose) {}
+        delete rtcPeers[remotePeerId];
+        setTimeout(() => {
+          const retryPc = createOrGetRtcConnection(remotePeerId, true);
+          if (retryPc && typeof initiateVoiceOfferToPeer === 'function') {
+            initiateVoiceOfferToPeer(remotePeerId);
+          }
+        }, 400);
+      }
       updateVoiceDiagStatus();
     };
 
@@ -12064,9 +12042,6 @@ ${trkptsXml}
       }
     } catch (e) {}
 
-    if (typeof syncPermissionsModalUI === 'function') {
-      syncPermissionsModalUI(geoState, micState);
-    }
     const fmt = (st) => st === 'granted' ? '✅ Permitido' : (st === 'denied' ? '⛔ Bloqueado' : '⚠️ Pendiente');
     statusEl.textContent = `🛰️ GPS: ${fmt(geoState)} · 🎙️ Micrófono: ${fmt(micState)}`;
     if (badgeEl) {
@@ -12083,152 +12058,8 @@ ${trkptsXml}
     }
   }
 
-  function syncPermissionsModalUI(geoState, micState) {
-    const isStandalonePwa = (window.matchMedia && window.matchMedia('(display-mode: standalone)').matches) || Boolean(navigator.standalone);
-    const envEl = document.getElementById('permModalEnvLabel');
-    const geoEl = document.getElementById('permModalGeoState');
-    const micEl = document.getElementById('permModalMicState');
-    const browserLink = document.getElementById('permModalOpenInBrowserLink');
-    const androidBtn = document.getElementById('permModalAndroidSettingsBtn');
-
-    if (envEl) {
-      const proto = (window.location && window.location.protocol) || 'https:';
-      envEl.textContent = (isStandalonePwa ? 'App instalada (PWA)' : 'Navegador web') + ' · ' + proto.replace(':', '').toUpperCase();
-    }
-    const applyBadge = (el, st) => {
-      if (!el) return;
-      if (st === 'granted') {
-        el.textContent = '✅ Permitido';
-        el.style.color = '#4ade80';
-      } else if (st === 'denied') {
-        el.textContent = '⛔ Bloqueado';
-        el.style.color = '#f87171';
-      } else {
-        el.textContent = '⚠️ Pendiente';
-        el.style.color = '#fbbf24';
-      }
-    };
-    applyBadge(geoEl, geoState);
-    applyBadge(micEl, micState);
-
-    if (browserLink && window.location && window.location.host) {
-      const isLocal = window.location.hostname === 'localhost' || window.location.hostname === '127.0.0.1';
-      const targetProto = isLocal ? window.location.protocol : 'https:';
-      const targetUrl = targetProto + '//' + window.location.host + window.location.pathname + '?permisos=1';
-      browserLink.href = targetUrl;
-    }
-    if (androidBtn) {
-      androidBtn.style.display = /Android/i.test(navigator.userAgent || '') ? 'block' : 'none';
-    }
-  }
-
-  function openAndroidAppSettingsFallback() {
-    try {
-      // Standard Android intent URI for application details / Chrome site settings
-      window.location.href = 'intent:#Intent;action=android.settings.APPLICATION_DETAILS_SETTINGS;data=package:com.android.chrome;end';
-    } catch (e) {
-      showToast('Abre Ajustes del móvil > Aplicaciones > Chrome / TrailSync > Permisos');
-    }
-  }
-
-  async function triggerNativePermissionsPrompt() {
-    let geoOk = false;
-    let micOk = false;
-    let geoErrMsg = '';
-    let micErrMsg = '';
-
-    if (navigator.geolocation) {
-      await new Promise((resolve) => {
-        navigator.geolocation.getCurrentPosition(
-          (pos) => {
-            geoOk = true;
-            safeStorageSet('trailsync_last_valid_lat', pos.coords.latitude);
-            safeStorageSet('trailsync_last_valid_lon', pos.coords.longitude);
-            resolve();
-          },
-          (err) => {
-            if (err && err.code === 1) {
-              geoErrMsg = 'GPS bloqueado por el navegador/sistema.';
-            } else if (err && err.code === 2) {
-              geoErrMsg = 'Ubicación no disponible ahora (activa GPS del móvil).';
-            } else {
-              geoErrMsg = 'Tiempo agotado buscando señal GPS.';
-            }
-            resolve();
-          },
-          { enableHighAccuracy: true, timeout: 10000, maximumAge: 60000 }
-        );
-      });
-    }
-
-    if (navigator.mediaDevices && navigator.mediaDevices.getUserMedia) {
-      try {
-        const tmpStream = await navigator.mediaDevices.getUserMedia({ audio: true, video: false });
-        micOk = true;
-        tmpStream.getTracks().forEach(t => t.stop());
-      } catch (err) {
-        micErrMsg = 'Micrófono bloqueado o no disponible.';
-      }
-    }
-
-    await refreshLobbyPermissionsStatus();
-    if (geoOk && micOk) {
-      showToast('✅ GPS y micrófono activos');
-    } else {
-      const detail = [geoErrMsg, micErrMsg].filter(Boolean).join(' ');
-      showToast('⚠️ ' + (detail || 'Usa el botón de navegador HTTPS para cambiar permisos'));
-    }
-  }
-
-  async function requestEssentialDevicePermissions() {
-    if (window.location && window.location.protocol === 'http:' && window.location.hostname !== 'localhost' && window.location.hostname !== '127.0.0.1') {
-      window.location.replace('https://' + window.location.host + window.location.pathname + window.location.search + window.location.hash);
-      return;
-    }
-    await refreshLobbyPermissionsStatus();
-    openModal('permissionsManagerModal');
-    // Also trigger native prompt immediately if either permission is still in 'prompt' state
-    try {
-      let needPrompt = false;
-      if (navigator.permissions && navigator.permissions.query) {
-        const g = await navigator.permissions.query({ name: 'geolocation' }).catch(() => null);
-        const m = await navigator.permissions.query({ name: 'microphone' }).catch(() => null);
-        if ((g && g.state === 'prompt') || (m && m.state === 'prompt')) needPrompt = true;
-      }
-      if (needPrompt) {
-        await triggerNativePermissionsPrompt();
-      }
-    } catch (e) {}
-  }
-
-  function loadCustomTurnSettingsIntoUI() {
-    try {
-      const u = document.getElementById('settingsTurnUrlInput');
-      const usr = document.getElementById('settingsTurnUserInput');
-      const pwd = document.getElementById('settingsTurnPassInput');
-      if (u) u.value = localStorage.getItem('trailsync_custom_turn_url') || '';
-      if (usr) usr.value = localStorage.getItem('trailsync_custom_turn_user') || '';
-      if (pwd) pwd.value = localStorage.getItem('trailsync_custom_turn_pass') || '';
-    } catch (e) {}
-  }
-
-  function saveCustomTurnSettings() {
-    try {
-      const u = (document.getElementById('settingsTurnUrlInput')?.value || '').trim();
-      const usr = (document.getElementById('settingsTurnUserInput')?.value || '').trim();
-      const pwd = (document.getElementById('settingsTurnPassInput')?.value || '').trim();
-      if (u) localStorage.setItem('trailsync_custom_turn_url', u);
-      else localStorage.removeItem('trailsync_custom_turn_url');
-      if (usr) localStorage.setItem('trailsync_custom_turn_user', usr);
-      else localStorage.removeItem('trailsync_custom_turn_user');
-      if (pwd) localStorage.setItem('trailsync_custom_turn_pass', pwd);
-      else localStorage.removeItem('trailsync_custom_turn_pass');
-      showToast(u ? '✅ Servidor TURN propio guardado' : 'ℹ️ Servidor TURN propio borrado (usando relays por defecto)');
-    } catch (e) {}
-  }
-
   refreshLobbyPermissionsStatus();
-  loadCustomTurnSettingsIntoUI();
+
 
   populateOfflineProvincesSelector();
   ensureLibraries();
