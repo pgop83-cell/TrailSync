@@ -1,3 +1,14 @@
+# TrailSync v18.1.5 - Notas de versión
+
+## Cambios en v18.1.5
+
+- **Acceso acotado a Wikiloc y repositorios GPX (`index.html`)**:
+  - Añadido un botón circular con el icono de Wikiloc (`#btnWikilocRepo`) justo encima de la columna lateral de botones (micrófono, centrar, STOP y menú).
+  - Abre el modal `wikilocRepoModal` con enlace directo a Wikiloc (rutas moto trail en España), accesos gratuitos a **Trans Euro Trail (TET)**, **Motrek** y **WildTrack**, y botón directo para importar el archivo `.gpx` descargado al grupo.
+  - Todo el bloque (CSS, botón HTML, modal y JS) está delimitado con marcadores `[MODULE: WIKILOC-REPO-START]` / `[MODULE: WIKILOC-REPO-END]` para poder retirarlo o ajustarlo sin afectar al resto de la aplicación.
+
+---
+
 # TrailSync v18.1.4 - Notas de versión
 
 ## Cambios en v18.1.4
