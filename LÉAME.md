@@ -1,3 +1,17 @@
+# TrailSync v18.0.2 - Notas de versión
+
+## Cambios en v18.0.2
+
+- **Conectividad de voz en redes móviles (4G/5G entre distintas operadoras)**:
+  - Añadidos candidatos `turn:` y `turns:` por TCP/TLS en puerto `443` junto con `iceCandidatePoolSize: 2` para atravesar CGNAT y cortafuegos de operadoras móviles cuando no hay Wi-Fi.
+  - Añadida configuración opcional de **Servidor TURN propio** (`turns:tu-servidor:443?transport=tcp`, usuario y contraseña) dentro de Ajustes para garantizar enlace de voz dedicado en el monte sin depender de relays públicos.
+  - Eliminado el reinicio falso del micrófono (`AUDIO_ROUTE_CHANGE` / `forceRefresh=true`) provocado cuando el navegador revelaba las etiquetas de los dispositivos tras conceder permiso de audio en medio de la negociación ICE (`checking`), y ampliado el margen de recuperación ICE con `restartIce()`.
+- **Activación y diagnóstico de permisos de GPS y Micrófono en el lobby**:
+  - Nuevo panel en la pantalla inicial (`Permisos del dispositivo`) con estado en tiempo real y botón directo (`Activar permisos de GPS y Micrófono`) que dispara los diálogos nativos del navegador y guía al usuario si están bloqueados en los ajustes del sitio web.
+  - Ampliado `maxlength` del campo de código de grupo en el lobby a 16 caracteres para permitir escribir códigos seguros de 12 caracteres sin recortes.
+
+---
+
 # TrailSync v18.0.0 - Notas de versión
 
 ## Cambios en v18.0.0 (versión de seguridad)

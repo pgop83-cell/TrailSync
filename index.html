@@ -11,7 +11,7 @@
   <link rel="manifest" href="manifest.json" />
   <link rel="icon" type="image/png" sizes="192x192" href="icon-192.png" />
   <link rel="apple-touch-icon" sizes="192x192" href="icon-192.png" />
-  <title>TrailSync v18.0.0 — Capas Online/Offline limpias y carpeta local TrailSync en el dispositivo</title>
+  <title>TrailSync v18.0.2 — Capas Online/Offline limpias y carpeta local TrailSync en el dispositivo</title>
 
   <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/leaflet@1.9.4/dist/leaflet.css" integrity="sha384-sHL9NAb7lN7rfvG5lfHpm643Xkcjzp4jFvuavGOndn6pjVqS6ny56CAt3nsEVT4H" crossorigin="anonymous"
         onerror="this.onerror=null;this.href='https://unpkg.com/leaflet@1.9.4/dist/leaflet.css';" />
@@ -1443,7 +1443,7 @@
 <div id="lobby-screen">
   <div>
     <div style="display:flex;align-items:center;justify-content:space-between;margin-bottom:14px;">
-      <div class="lobby-title">🧭 TrailSync <span class="free-pill">v18.0.0</span></div>
+      <div class="lobby-title">🧭 TrailSync <span class="free-pill">v18.0.2</span></div>
     </div>
 
     <div id="inviteBanner" class="invite-banner">
@@ -1467,11 +1467,24 @@
     <div class="lobby-card">
       <label class="field-label">¿Ya tienes código de grupo?</label>
       <div style="display:flex;gap:8px;">
-        <input type="text" id="lobbyJoinCodeInput" class="text-input" style="margin-bottom:0;text-transform:uppercase;letter-spacing:2px;" maxlength="8" placeholder="EJ. BS482X" />
+        <input type="text" id="lobbyJoinCodeInput" class="text-input" style="margin-bottom:0;text-transform:uppercase;letter-spacing:2px;" maxlength="16" placeholder="EJ. BS482X" />
         <button type="button" class="secondary-cta" style="width:auto;padding:0 20px;" onclick="joinExistingGroup()">Unirse</button>
       </div>
       <button type="button" class="secondary-cta" style="margin-top:10px;background:#0f172a;border:1.5px solid #38bdf8;color:#38bdf8;display:flex;align-items:center;justify-content:center;gap:8px;" onclick="openQrScannerModal()">
         <span>📷</span> <span>Unirse escaneando QR con cámara</span>
+      </button>
+    </div>
+
+    <div class="lobby-card" id="lobbyPermissionsCard" style="padding:14px 16px;">
+      <div style="display:flex;align-items:center;justify-content:space-between;gap:8px;margin-bottom:8px;">
+        <span class="field-label" style="margin-bottom:0;">Permisos del dispositivo</span>
+        <span id="lobbyPermSummaryBadge" style="font-size:11px;font-weight:800;color:#fbbf24;">Comprobando...</span>
+      </div>
+      <div id="lobbyPermStatusText" style="font-size:12px;color:#cbd5e1;line-height:1.4;margin-bottom:10px;">
+        🛰️ GPS: pendiente · 🎙️ Micrófono: pendiente
+      </div>
+      <button type="button" id="btnRequestDevicePermissions" class="secondary-cta" style="background:#0f766e;font-size:13px;padding:10px 12px;" onclick="requestEssentialDevicePermissions()">
+        📍🎙️ Activar permisos de GPS y Micrófono
       </button>
     </div>
   </div>
@@ -1486,7 +1499,7 @@
       </button>
     </div>
     <div style="text-align:center;font-size:11px;color:#64748b;margin-top:8px;">
-      Versión 18.0.0 · Capas Online/Offline + Carpeta local TrailSync en dispositivo
+      Versión 18.0.2 · Capas Online/Offline + Carpeta local TrailSync en dispositivo
     </div>
   </div>
 </div>
@@ -1891,7 +1904,7 @@
 <!-- MODAL: DESCARGAR MAPAS OFFLINE EN CARPETA DEL DISPOSITIVO -->
 <div class="modal-backdrop" id="offlineModal">
   <div class="modal-card">
-    <h2>🗺️ Descargar Mapa Offline (v18.0.0)</h2>
+    <h2>🗺️ Descargar Mapa Offline (v18.0.2)</h2>
     <p style="font-size:12.5px;color:#cbd5e1;margin-bottom:12px;">
       Fuente fija: <strong>OpenTopoMap (Relieve)</strong> · Todas las descargas se van sumando automáticamente a la capa offline incremental en <code>TrailSync/mapas/opentopo/</code>.
     </p>
@@ -2283,7 +2296,7 @@
     <h2>Ajustes de ruta y App</h2>
     <div style="background:#18141a;padding:10px 12px;border-radius:12px;margin-bottom:12px;border:1px solid #334155;display:flex;align-items:center;justify-content:space-between;gap:8px;">
       <div>
-        <div style="font-size:12px;font-weight:800;color:#f8fafc;">Versión instalada: <span id="installedVerLabel">18.0.0</span></div>
+        <div style="font-size:12px;font-weight:800;color:#f8fafc;">Versión instalada: <span id="installedVerLabel">18.0.2</span></div>
         <div style="font-size:11px;color:#94a3b8;" id="webVerStatusLabel">Comprobando actualizaciones en la web...</div>
       </div>
       <button class="solid-btn" style="flex:0 0 auto;background:#16a34a;color:#fff;padding:8px 12px;font-size:12px;" onclick="manualCheckForUpdates()">🔄 Buscar / Actualizar</button>
@@ -2310,6 +2323,21 @@
 
     <button class="solid-btn" style="background:#0284c7;color:#fff;width:100%;margin-bottom:8px;" onclick="enableRealGPS()">📡 Activar GPS real del dispositivo</button>
     <button class="solid-btn" style="background:#10b981;color:#052e16;width:100%;margin-bottom:8px;" onclick="exportRecordedGPX()">💾 Exportar GPX recorrido + incidencias</button>
+        <div style="background:#0f172a;border:1px solid #334155;border-radius:12px;padding:12px;margin-bottom:12px;">
+      <div style="font-size:12px;font-weight:800;color:#38bdf8;margin-bottom:6px;">📡 Servidor TURN propio (voz por datos móviles)</div>
+      <div style="font-size:11.5px;color:#94a3b8;line-height:1.4;margin-bottom:8px;">
+        Opcional: añade tu servidor TURN (ej. <code>turns:tu-servidor.com:443?transport=tcp</code>) para garantizar voz entre distintas operadoras móviles.
+      </div>
+      <input type="text" id="settingsTurnUrlInput" class="text-input" style="font-size:12.5px;padding:8px 10px;margin-bottom:6px;" placeholder="turns:tu-turn.ejemplo.com:443?transport=tcp" />
+      <div style="display:flex;gap:6px;margin-bottom:8px;">
+        <input type="text" id="settingsTurnUserInput" class="text-input" style="font-size:12.5px;padding:8px 10px;margin-bottom:0;" placeholder="Usuario TURN" />
+        <input type="password" id="settingsTurnPassInput" class="text-input" style="font-size:12.5px;padding:8px 10px;margin-bottom:0;" placeholder="Contraseña TURN" />
+      </div>
+      <button type="button" class="secondary-cta" style="background:#0284c7;font-size:12.5px;padding:9px 12px;" onclick="saveCustomTurnSettings()">
+        💾 Guardar servidor TURN
+      </button>
+    </div>
+
     <button class="solid-btn" style="background:#334155;color:#fff;width:100%;" onclick="closeModal('settingsModal')">Cerrar</button>
   </div>
 </div>
@@ -2376,7 +2404,7 @@
     localStorage.removeItem('trailsync_mapbox_token');
     localStorage.setItem('trailsync_offline_prefer_mapbox', '0');
   } catch (e) {}
-  const APP_VERSION = '18.0.0';
+  const APP_VERSION = '18.0.2';
   let swWaitingWorker = null;
   let remoteVersionFound = null;
 
@@ -6954,7 +6982,7 @@ function keepOriginalRouteAndNavigate() {
       : '';
     const activeRasterFallback = getPreferredDetectedOfflineFolder();
     const lines = [
-      `=== LOG MAPA OFFLINE TRAILSYNC v18.0.0 ===`,
+      `=== LOG MAPA OFFLINE TRAILSYNC v18.0.2 ===`,
       `Fecha: ${new Date().toLocaleString('es-ES')}`,
       `Online: ${navigator.onLine ? 'SI' : 'NO'} | Capa seleccionada: ${selectedLayerKey}`,
       `Motor activo: ${activeMapEngineId} (${activeMapEngineDetail})`,
@@ -8976,7 +9004,7 @@ function keepOriginalRouteAndNavigate() {
     }).join('\n');
 
     return `<?xml version="1.0" encoding="UTF-8"?>
-<gpx version="1.1" creator="TrailSync v18.0.0" xmlns="http://www.topografix.com/GPX/1/1">
+<gpx version="1.1" creator="TrailSync v18.0.2" xmlns="http://www.topografix.com/GPX/1/1">
   <metadata><name>${escapeXml(titleText)}</name>${descTag}</metadata>
   <trk><name>${escapeXml(titleText)}</name>${descTag}<trkseg>
 ${trkpts}
@@ -9536,22 +9564,40 @@ ${trkptsXml}
   let remoteAudioEls = {}; // peerId -> HTMLAudioElement
   let peerVoiceStates = {}; // peerId -> { mode: 'open'|'muted'|'off', nick }
 
-  const RTC_ICE_SERVERS = [
+  const DEFAULT_RTC_ICE_SERVERS = [
     { urls: 'stun:stun.l.google.com:19302' },
     { urls: 'stun:stun1.l.google.com:19302' },
+    { urls: 'stun:stun2.l.google.com:19302' },
     { urls: 'stun:stun.cloudflare.com:3478' },
     { urls: 'stun:openrelay.metered.ca:80' },
     {
-      urls: 'turn:openrelay.metered.ca:80',
-      username: 'openrelayproject',
-      credential: 'openrelayproject'
-    },
-    {
-      urls: 'turn:openrelay.metered.ca:443',
+      urls: [
+        'turn:openrelay.metered.ca:80',
+        'turn:openrelay.metered.ca:80?transport=tcp',
+        'turn:openrelay.metered.ca:443',
+        'turn:openrelay.metered.ca:443?transport=tcp',
+        'turns:openrelay.metered.ca:443?transport=tcp'
+      ],
       username: 'openrelayproject',
       credential: 'openrelayproject'
     }
   ];
+
+  function getActiveRtcIceServers() {
+    const list = [...DEFAULT_RTC_ICE_SERVERS];
+    try {
+      const customUrl = (localStorage.getItem('trailsync_custom_turn_url') || '').trim();
+      const customUser = (localStorage.getItem('trailsync_custom_turn_user') || '').trim();
+      const customPass = (localStorage.getItem('trailsync_custom_turn_pass') || '').trim();
+      if (customUrl) {
+        const entry = { urls: customUrl.split(',').map(s => s.trim()).filter(Boolean) };
+        if (customUser) entry.username = customUser;
+        if (customPass) entry.credential = customPass;
+        list.unshift(entry);
+      }
+    } catch (e) {}
+    return list;
+  }
 
   function toggleVoicePopover() {
     // Popover disabled: microphone button acts as direct ON/OFF toggle
@@ -9916,13 +9962,24 @@ ${trkptsXml}
     } catch (e) {}
   }
 
+  function computeAudioDeviceSignature(devs) {
+    const audioDevs = (devs || []).filter(d => d.kind === 'audioinput' || d.kind === 'audiooutput');
+    return audioDevs.map(d => `${d.kind}:${d.deviceId}:${isExternalBluetoothOrHeadsetLabel(d.label) ? 'bt' : 'sys'}`).join('|');
+  }
+
+  function hasAnyIceNegotiating() {
+    return Object.values(rtcPeers).some(pc =>
+      pc && (pc.iceConnectionState === 'checking' || pc.signalingState !== 'stable')
+    );
+  }
+
   async function handleAutomaticAudioRouteChange(reason = 'devicechange') {
     try {
       if (!navigator.mediaDevices || !navigator.mediaDevices.enumerateDevices) return;
       const devs = await navigator.mediaDevices.enumerateDevices();
-      const audioDevs = devs.filter(d => d.kind === 'audioinput' || d.kind === 'audiooutput');
-      const sig = audioDevs.map(d => `${d.kind}:${d.deviceId}:${d.label}`).join('|');
-      const sigChanged = (sig !== lastKnownAudioDeviceSignature);
+      const sig = computeAudioDeviceSignature(devs);
+      const hadPrevSig = Boolean(lastKnownAudioDeviceSignature);
+      const sigChanged = hadPrevSig && (sig !== lastKnownAudioDeviceSignature);
       lastKnownAudioDeviceSignature = sig;
 
       if (reason === 'watchdog' && !sigChanged) {
@@ -9936,18 +9993,18 @@ ${trkptsXml}
 
       const prevBtState = externalBtHeadsetConnected;
       logAudioDiag('AUDIO_ROUTE_CHANGE', `reason=${reason} sigChanged=${sigChanged}`);
-      await applyDeviceOutputSinkToAudioElements(true);
+      await applyDeviceOutputSinkToAudioElements(reason === 'devicechange');
 
-      if (groupVoiceMode !== 'off' && !isFamilySpectator && sigChanged) {
+      const btStateFlipped = (prevBtState !== externalBtHeadsetConnected);
+      const allowMicRefresh = (reason === 'devicechange' && (sigChanged || btStateFlipped)) || (sigChanged && btStateFlipped);
+      if (groupVoiceMode !== 'off' && !isFamilySpectator && allowMicRefresh && !hasAnyIceNegotiating()) {
         try {
           await ensureLocalMicrophoneStream(true);
         } catch (e) {}
         await applyDeviceOutputSinkToAudioElements(true);
-        if (prevBtState !== externalBtHeadsetConnected || reason === 'devicechange') {
-          showToast(externalBtHeadsetConnected
-            ? '🎧 Salida y micro cambiados a auriculares / intercom Bluetooth'
-            : '🔊 Salida y micro cambiados al teléfono');
-        }
+        showToast(externalBtHeadsetConnected
+          ? '🎧 Salida y micro cambiados a auriculares / intercom Bluetooth'
+          : '🔊 Salida y micro cambiados al teléfono');
       }
     } catch (e) {}
   }
@@ -10150,6 +10207,12 @@ ${trkptsXml}
       }, 350);
 
       logAudioDiag('MIC_OK', `ctx=direct-webrtc tracks=${localVoiceStream.getAudioTracks().length} enabled=${localVoiceStream.getAudioTracks()[0] ? localVoiceStream.getAudioTracks()[0].enabled : false}`);
+      try {
+        if (navigator.mediaDevices && navigator.mediaDevices.enumerateDevices) {
+          const curDevs = await navigator.mediaDevices.enumerateDevices();
+          lastKnownAudioDeviceSignature = computeAudioDeviceSignature(curDevs);
+        }
+      } catch (e) {}
 
       const mTrack = localVoiceStream.getAudioTracks()[0];
       if (mTrack) {
@@ -10299,7 +10362,7 @@ ${trkptsXml}
 
   function createOrGetRtcConnection(remotePeerId) {
     if (rtcPeers[remotePeerId]) return rtcPeers[remotePeerId];
-    const pc = new RTCPeerConnection({ iceServers: RTC_ICE_SERVERS });
+    const pc = new RTCPeerConnection({ iceServers: getActiveRtcIceServers(), iceCandidatePoolSize: 2 });
     logAudioDiag('RTC_NEW', `peer=${remotePeerId} hasLocalStream=${Boolean(localVoiceStream)}`);
     rtcPeers[remotePeerId] = pc;
     if (!pendingIceByPeer[remotePeerId]) pendingIceByPeer[remotePeerId] = [];
@@ -10590,16 +10653,21 @@ ${trkptsXml}
           if (groupVoiceMode === 'off' || isFamilySpectator) return;
           Object.keys(peers).forEach(pid => {
             const pc = rtcPeers[pid];
-            if (!pc || pc.connectionState === 'failed' || pc.connectionState === 'closed' || pc.connectionState === 'disconnected') {
+            if (!pc || pc.connectionState === 'failed' || pc.connectionState === 'closed' || pc.iceConnectionState === 'failed') {
+              if (pc) closeRtcPeer(pid);
               if (String(myPeerId) > String(pid)) {
                 initiateVoiceOfferToPeer(pid);
               } else {
                 sendVoiceSignal(pid, 'READY');
               }
+            } else if (pc.iceConnectionState === 'disconnected') {
+              try {
+                if (typeof pc.restartIce === 'function') pc.restartIce();
+              } catch (e) {}
             }
           });
           updateVoiceDiagStatus();
-        }, 4500);
+        }, 8500);
       }
 
       if (nextMode === 'open') {
@@ -11539,6 +11607,118 @@ ${trkptsXml}
 
   function openModal(id) { document.getElementById(id).classList.add('open'); }
   function closeModal(id) { document.getElementById(id).classList.remove('open'); }
+
+  
+  async function refreshLobbyPermissionsStatus() {
+    const statusEl = document.getElementById('lobbyPermStatusText');
+    const badgeEl = document.getElementById('lobbyPermSummaryBadge');
+    if (!statusEl) return;
+    let geoState = 'prompt';
+    let micState = 'prompt';
+    try {
+      if (navigator.permissions && navigator.permissions.query) {
+        try {
+          const g = await navigator.permissions.query({ name: 'geolocation' });
+          geoState = g.state;
+          g.onchange = () => refreshLobbyPermissionsStatus();
+        } catch (e) {}
+        try {
+          const m = await navigator.permissions.query({ name: 'microphone' });
+          micState = m.state;
+          m.onchange = () => refreshLobbyPermissionsStatus();
+        } catch (e) {}
+      }
+    } catch (e) {}
+
+    const fmt = (st) => st === 'granted' ? '✅ Permitido' : (st === 'denied' ? '⛔ Bloqueado' : '⚠️ Pendiente');
+    statusEl.textContent = `🛰️ GPS: ${fmt(geoState)} · 🎙️ Micrófono: ${fmt(micState)}`;
+    if (badgeEl) {
+      if (geoState === 'granted' && micState === 'granted') {
+        badgeEl.textContent = 'LISTO';
+        badgeEl.style.color = '#4ade80';
+      } else if (geoState === 'denied' || micState === 'denied') {
+        badgeEl.textContent = 'BLOQUEADO';
+        badgeEl.style.color = '#f87171';
+      } else {
+        badgeEl.textContent = 'ACTIVAR';
+        badgeEl.style.color = '#fbbf24';
+      }
+    }
+  }
+
+  async function requestEssentialDevicePermissions() {
+    let geoOk = false;
+    let micOk = false;
+    let geoErrMsg = '';
+    let micErrMsg = '';
+
+    if (navigator.geolocation) {
+      await new Promise((resolve) => {
+        navigator.geolocation.getCurrentPosition(
+          (pos) => {
+            geoOk = true;
+            safeStorageSet('trailsync_last_valid_lat', pos.coords.latitude);
+            safeStorageSet('trailsync_last_valid_lon', pos.coords.longitude);
+            resolve();
+          },
+          (err) => {
+            geoErrMsg = err && err.code === 1
+              ? 'GPS bloqueado en el navegador (revísalo en el icono del candado/ajustes de la barra web y activa Ubicación en Android).'
+              : 'No se pudo obtener GPS todavía (activa Ubicación del teléfono y sal al exterior).';
+            resolve();
+          },
+          { enableHighAccuracy: true, timeout: 9000, maximumAge: 0 }
+        );
+      });
+    }
+
+    if (navigator.mediaDevices && navigator.mediaDevices.getUserMedia) {
+      try {
+        const tmpStream = await navigator.mediaDevices.getUserMedia({ audio: true, video: false });
+        micOk = true;
+        tmpStream.getTracks().forEach(t => t.stop());
+      } catch (err) {
+        micErrMsg = 'Micrófono bloqueado o no disponible (permítelo en el icono del candado/ajustes de la barra del navegador).';
+      }
+    }
+
+    await refreshLobbyPermissionsStatus();
+    if (geoOk && micOk) {
+      showToast('✅ GPS y micrófono activados correctamente');
+    } else {
+      const detail = [geoErrMsg, micErrMsg].filter(Boolean).join(' ');
+      showToast('⚠️ ' + (detail || 'Revisa los permisos de ubicación y micrófono'));
+    }
+  }
+
+  function loadCustomTurnSettingsIntoUI() {
+    try {
+      const u = document.getElementById('settingsTurnUrlInput');
+      const usr = document.getElementById('settingsTurnUserInput');
+      const pwd = document.getElementById('settingsTurnPassInput');
+      if (u) u.value = localStorage.getItem('trailsync_custom_turn_url') || '';
+      if (usr) usr.value = localStorage.getItem('trailsync_custom_turn_user') || '';
+      if (pwd) pwd.value = localStorage.getItem('trailsync_custom_turn_pass') || '';
+    } catch (e) {}
+  }
+
+  function saveCustomTurnSettings() {
+    try {
+      const u = (document.getElementById('settingsTurnUrlInput')?.value || '').trim();
+      const usr = (document.getElementById('settingsTurnUserInput')?.value || '').trim();
+      const pwd = (document.getElementById('settingsTurnPassInput')?.value || '').trim();
+      if (u) localStorage.setItem('trailsync_custom_turn_url', u);
+      else localStorage.removeItem('trailsync_custom_turn_url');
+      if (usr) localStorage.setItem('trailsync_custom_turn_user', usr);
+      else localStorage.removeItem('trailsync_custom_turn_user');
+      if (pwd) localStorage.setItem('trailsync_custom_turn_pass', pwd);
+      else localStorage.removeItem('trailsync_custom_turn_pass');
+      showToast(u ? '✅ Servidor TURN propio guardado' : 'ℹ️ Servidor TURN propio borrado (usando relays por defecto)');
+    } catch (e) {}
+  }
+
+  refreshLobbyPermissionsStatus();
+  loadCustomTurnSettingsIntoUI();
 
   ensureLibraries();
 </script>
