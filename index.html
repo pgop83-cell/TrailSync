@@ -11,7 +11,7 @@
   <link rel="manifest" href="manifest.json" />
   <link rel="icon" type="image/png" sizes="192x192" href="icon-192.png" />
   <link rel="apple-touch-icon" sizes="192x192" href="icon-192.png" />
-  <title>TrailSync v18.1.0 — Capas Online/Offline limpias y carpeta local TrailSync en el dispositivo</title>
+  <title>TrailSync v18.1.1 — Capas Online/Offline limpias y carpeta local TrailSync en el dispositivo</title>
 
   <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/leaflet@1.9.4/dist/leaflet.css" integrity="sha384-sHL9NAb7lN7rfvG5lfHpm643Xkcjzp4jFvuavGOndn6pjVqS6ny56CAt3nsEVT4H" crossorigin="anonymous"
         onerror="this.onerror=null;this.href='https://unpkg.com/leaflet@1.9.4/dist/leaflet.css';" />
@@ -1443,7 +1443,7 @@
 <div id="lobby-screen">
   <div>
     <div style="display:flex;align-items:center;justify-content:space-between;margin-bottom:14px;">
-      <div class="lobby-title">🧭 TrailSync <span class="free-pill">v18.1.0</span></div>
+      <div class="lobby-title">🧭 TrailSync <span class="free-pill">v18.1.1</span></div>
     </div>
 
     <div id="inviteBanner" class="invite-banner">
@@ -1501,7 +1501,7 @@
       </button>
     </div>
     <div style="text-align:center;font-size:11px;color:#64748b;margin-top:8px;">
-      Versión 18.1.0 · Capas Online/Offline + Carpeta local TrailSync en dispositivo
+      Versión 18.1.1 · Capas Online/Offline + Carpeta local TrailSync en dispositivo
     </div>
   </div>
 </div>
@@ -1569,12 +1569,7 @@
         </div>
       </div>
 
-      <button type="button" id="btnShareAudioLogWa" onclick="exportAndShareAudioLogViaWhatsApp()"
-              title="Enviar log de diagnóstico de audio por WhatsApp"
-              style="display:none;align-self:flex-start;height:34px;padding:0 13px;border-radius:999px;background:rgba(22,163,74,0.95);color:#ffffff;border:1.5px solid #86efac;font-size:12px;font-weight:800;align-items:center;gap:6px;box-shadow:0 4px 12px rgba(0,0,0,0.38);cursor:pointer;white-space:nowrap;">
-        <span>📲</span>
-        <span>Log Audio WA</span>
-      </button>
+      
 
       <button id="updateAppBannerBtn" onclick="applyAppUpdate()">
         🔄 Actualizar app <span id="newVersionBadge"></span>
@@ -1906,7 +1901,7 @@
 <!-- MODAL: DESCARGAR MAPAS OFFLINE EN CARPETA DEL DISPOSITIVO -->
 <div class="modal-backdrop" id="offlineModal">
   <div class="modal-card">
-    <h2>🗺️ Descargar Mapa Offline (v18.1.0)</h2>
+    <h2>🗺️ Descargar Mapa Offline (v18.1.1)</h2>
     <p style="font-size:12.5px;color:#cbd5e1;margin-bottom:12px;">
       Fuente fija: <strong>OpenTopoMap (Relieve)</strong> · Descarga provincias en <strong>Z10, Z12, Z14 y Z15</strong> y deja el detalle <strong>Z16</strong> para tu ruta o zona al apuntar, sumándose a <code>TrailSync/mapas/opentopo/</code>.
     </p>
@@ -1943,14 +1938,7 @@
         Capa offline incremental: <strong>OpenTopoMap (Relieve)</strong> · Carpeta fija <code>TrailSync/mapas/opentopo/</code>.
       </div>
 
-      <div style="display:flex;gap:8px;margin-top:10px;">
-        <button type="button" class="solid-btn" style="background:#334155;color:#f8fafc;flex:1;padding:9px 10px;font-size:12px;" onclick="copyOfflineLogClipboard()">
-          📋 Copiar log de carga
-        </button>
-        <button type="button" class="solid-btn" style="background:#15803d;color:#fff;flex:1;padding:9px 10px;font-size:12px;" onclick="shareOfflineLogWhatsApp()">
-          💬 Enviar log WhatsApp
-        </button>
-      </div>
+      
     </div>
 
     <div style="text-align:right;">
@@ -2310,7 +2298,7 @@
     <h2>Ajustes de ruta y App</h2>
     <div style="background:#18141a;padding:10px 12px;border-radius:12px;margin-bottom:12px;border:1px solid #334155;display:flex;align-items:center;justify-content:space-between;gap:8px;">
       <div>
-        <div style="font-size:12px;font-weight:800;color:#f8fafc;">Versión instalada: <span id="installedVerLabel">18.1.0</span></div>
+        <div style="font-size:12px;font-weight:800;color:#f8fafc;">Versión instalada: <span id="installedVerLabel">18.1.1</span></div>
         <div style="font-size:11px;color:#94a3b8;" id="webVerStatusLabel">Comprobando actualizaciones en la web...</div>
       </div>
       <button class="solid-btn" style="flex:0 0 auto;background:#16a34a;color:#fff;padding:8px 12px;font-size:12px;" onclick="manualCheckForUpdates()">🔄 Buscar / Actualizar</button>
@@ -2337,7 +2325,9 @@
 
     <button class="solid-btn" style="background:#0284c7;color:#fff;width:100%;margin-bottom:8px;" onclick="enableRealGPS()">📡 Activar GPS real del dispositivo</button>
     <button class="solid-btn" style="background:#10b981;color:#052e16;width:100%;margin-bottom:8px;" onclick="exportRecordedGPX()">💾 Exportar GPX recorrido + incidencias</button>
-        
+        <button type="button" class="solid-btn" style="background:#1e293b;color:#e2e8f0;border:1px solid #475569;width:100%;margin-bottom:10px;" onclick="openUnifiedLogModal()">
+      📄 Log de funcionamiento (WhatsApp / Copiar / Archivo)
+    </button>
 
     <button class="solid-btn" style="background:#334155;color:#fff;width:100%;" onclick="closeModal('settingsModal')">Cerrar</button>
   </div>
@@ -2418,7 +2408,7 @@
     localStorage.removeItem('trailsync_mapbox_token');
     localStorage.setItem('trailsync_offline_prefer_mapbox', '0');
   } catch (e) {}
-  const APP_VERSION = '18.1.0';
+  const APP_VERSION = '18.1.1';
   let swWaitingWorker = null;
   let remoteVersionFound = null;
 
@@ -6635,6 +6625,12 @@ function keepOriginalRouteAndNavigate() {
     });
   }
 
+  function refreshPeerMarkers() {
+    if (typeof updatePeerMarkers === 'function') {
+      updatePeerMarkers();
+    }
+  }
+
   function focusGroupMemberFromBubble(peerId, lat, lon, nick) {
     if (!map || isNaN(lat) || isNaN(lon)) return;
     if (courseUpMode) {
@@ -7100,7 +7096,7 @@ function keepOriginalRouteAndNavigate() {
       : '';
     const activeRasterFallback = getPreferredDetectedOfflineFolder();
     const lines = [
-      `=== LOG MAPA OFFLINE TRAILSYNC v18.1.0 ===`,
+      `=== LOG MAPA OFFLINE TRAILSYNC v18.1.1 ===`,
       `Fecha: ${new Date().toLocaleString('es-ES')}`,
       `Online: ${navigator.onLine ? 'SI' : 'NO'} | Capa seleccionada: ${selectedLayerKey}`,
       `Motor activo: ${activeMapEngineId} (${activeMapEngineDetail})`,
@@ -7119,7 +7115,7 @@ function keepOriginalRouteAndNavigate() {
     return lines.join('\n');
   }
 
-  async function shareOfflineLogWhatsApp() {
+  async function sendUnifiedLogWhatsApp() {
     showToast('⏳ Generando informe técnico del mapa...');
     const report = await buildOfflineMapDiagnosticReport();
     const waUrl = `https://wa.me/?text=${encodeURIComponent(report)}`;
@@ -7131,7 +7127,7 @@ function keepOriginalRouteAndNavigate() {
     window.open(waUrl, '_blank', 'noopener');
   }
 
-  async function copyOfflineLogClipboard() {
+  async function copyUnifiedLogClipboard() {
     const report = await buildOfflineMapDiagnosticReport();
     try {
       await navigator.clipboard.writeText(report);
@@ -9123,7 +9119,7 @@ function keepOriginalRouteAndNavigate() {
     }).join('\n');
 
     return `<?xml version="1.0" encoding="UTF-8"?>
-<gpx version="1.1" creator="TrailSync v18.1.0" xmlns="http://www.topografix.com/GPX/1/1">
+<gpx version="1.1" creator="TrailSync v18.1.1" xmlns="http://www.topografix.com/GPX/1/1">
   <metadata><name>${escapeXml(titleText)}</name>${descTag}</metadata>
   <trk><name>${escapeXml(titleText)}</name>${descTag}<trkseg>
 ${trkpts}
@@ -10012,12 +10008,7 @@ ${trkptsXml}
     const activeVoiceCount = Object.values(peerVoiceStates).filter(s => s && s.mode !== 'off').length + (groupVoiceMode !== 'off' ? 1 : 0);
     if (badge) badge.textContent = `${activeVoiceCount} en voz`;
 
-    const waLogBtn = document.getElementById('btnShareAudioLogWa');
-    if (waLogBtn) {
-      waLogBtn.style.display = (groupVoiceMode !== 'off') ? 'inline-flex' : 'none';
-    }
-
-    if (btn) {
+if (btn) {
       btn.classList.remove('voice-open-live', 'voice-muted');
       if (groupVoiceMode === 'open') btn.classList.add('voice-open-live');
       if (groupVoiceMode === 'muted') btn.classList.add('voice-muted');
@@ -10094,165 +10085,165 @@ ${trkptsXml}
   }
 
 
-  // --- TEMPORARY COMPREHENSIVE AUDIO / WEBRTC / BLUETOOTH DIAGNOSTIC LOGGER ---
+  // --- UNIFIED RUNTIME LOG RECORDED INTO A SINGLE FILE ---
+  const UNIFIED_LOG_STORAGE_KEY = 'trailsync_unified_runtime_log_v1';
+  const UNIFIED_LOG_FILENAME = 'trailsync_log_unico.txt';
   const audioDiagLogs = [];
-  function logAudioDiag(tag, detail = '') {
+  let unifiedLogLines = [];
+
+  (function initUnifiedRuntimeLog() {
     try {
-      const now = new Date();
-      const ts = now.toISOString().split('T')[1].replace('Z', '');
-      const line = `[${ts}] [${tag}] ${typeof detail === 'string' ? detail : JSON.stringify(detail)}`;
-      audioDiagLogs.push(line);
-      if (audioDiagLogs.length > 500) audioDiagLogs.shift();
+      const saved = localStorage.getItem(UNIFIED_LOG_STORAGE_KEY);
+      if (saved) {
+        const parsed = JSON.parse(saved);
+        if (Array.isArray(parsed)) unifiedLogLines = parsed.slice(-1500);
+      }
+    } catch (e) {}
+    const bootLine = `[${new Date().toISOString()}] [APP_BOOT] TrailSync v${APP_VERSION} iniciado`;
+    unifiedLogLines.push(bootLine);
+    audioDiagLogs.push(bootLine);
+    persistUnifiedLogBuffer();
+  })();
+
+  function persistUnifiedLogBuffer() {
+    try {
+      if (unifiedLogLines.length > 1500) {
+        unifiedLogLines = unifiedLogLines.slice(-1500);
+      }
+      localStorage.setItem(UNIFIED_LOG_STORAGE_KEY, JSON.stringify(unifiedLogLines));
     } catch (e) {}
   }
 
-  window.addEventListener('error', (ev) => {
-    logAudioDiag('WINDOW_ERR', `${ev.message || ''} @ ${ev.lineno || 0}:${ev.colno || 0}`);
-  });
-  window.addEventListener('unhandledrejection', (ev) => {
-    logAudioDiag('PROMISE_ERR', String(ev.reason && (ev.reason.message || ev.reason) || 'unknown'));
-  });
-
-  async function buildFullAudioDiagnosticReport() {
-    const lines = [];
-    lines.push('====================================================');
-    lines.push(`TRAILSYNC AUDIO/WEBRTC DIAGNOSTIC LOG (${APP_VERSION})`);
-    lines.push('====================================================');
-    lines.push(`Timestamp: ${new Date().toISOString()}`);
-    lines.push(`UserAgent: ${navigator.userAgent}`);
-    lines.push(`Platform: ${navigator.platform || 'unknown'} | Online: ${navigator.onLine}`);
-    lines.push(`Group: "${groupName}" (#${groupCode}) | Nick: "${userNick}" | myPeerId: ${myPeerId}`);
-    lines.push(`groupVoiceMode: ${groupVoiceMode} | windNoiseGateEnabled: ${windNoiseGateEnabled}`);
-    lines.push(`peers in map (${Object.keys(peers).length}): ${JSON.stringify(peers)}`);
-    lines.push(`peerVoiceStates: ${JSON.stringify(peerVoiceStates)}`);
-
-    // Audio devices enumeration
+  function appendUnifiedLogEntry(tag, detail = '') {
     try {
-      if (navigator.mediaDevices && navigator.mediaDevices.enumerateDevices) {
-        const devs = await navigator.mediaDevices.enumerateDevices();
-        const audioDevs = devs.filter(d => d.kind === 'audioinput' || d.kind === 'audiooutput');
-        lines.push(`--- Audio Devices (${audioDevs.length}) ---`);
-        audioDevs.forEach((d, i) => {
-          lines.push(`  [${i}] kind=${d.kind} label="${d.label || '(sin permiso/etiqueta)'}" id=${(d.deviceId || '').slice(0, 12)}`);
-        });
-      }
+      const nowIso = new Date().toISOString();
+      const textDetail = typeof detail === 'string' ? detail : JSON.stringify(detail);
+      const line = `[${nowIso}] [${tag}] ${textDetail}`;
+      unifiedLogLines.push(line);
+      audioDiagLogs.push(line);
+      if (audioDiagLogs.length > 500) audioDiagLogs.shift();
+      persistUnifiedLogBuffer();
+      return line;
     } catch (e) {
-      lines.push(`AudioDevices error: ${e.message}`);
+      return '';
     }
-
-    // Local streams & AudioContext state
-    lines.push('--- Local Audio & WebAudio State ---');
-    lines.push(`voiceAudioCtx: ${voiceAudioCtx ? `state=${voiceAudioCtx.state}, sampleRate=${voiceAudioCtx.sampleRate}` : 'null'}`);
-    if (rawMicStream) {
-      rawMicStream.getAudioTracks().forEach((t, i) => {
-        const st = t.getSettings ? t.getSettings() : {};
-        lines.push(`  rawMicTrack[${i}]: label="${t.label}" enabled=${t.enabled} muted=${t.muted} readyState=${t.readyState} settings=${JSON.stringify(st)}`);
-      });
-    } else {
-      lines.push('  rawMicStream: null');
-    }
-    if (localVoiceStream) {
-      localVoiceStream.getAudioTracks().forEach((t, i) => {
-        lines.push(`  localVoiceTrack[${i}]: label="${t.label}" enabled=${t.enabled} muted=${t.muted} readyState=${t.readyState}`);
-      });
-    } else {
-      lines.push('  localVoiceStream: null');
-    }
-
-    // MQTT brokers state
-    lines.push('--- MQTT Brokers State ---');
-    mqttClients.forEach((c, idx) => {
-      lines.push(`  Broker[${idx}]: connected=${Boolean(c && c.connected)} reconnecting=${Boolean(c && c.reconnecting)} clientId=${c && c.options ? c.options.clientId : 'n/a'}`);
-    });
-
-    // RTCPeerConnections detailed stats & SDP/ICE state
-    lines.push(`--- RTCPeerConnections (${Object.keys(rtcPeers).length}) ---`);
-    for (const [pid, pc] of Object.entries(rtcPeers)) {
-      lines.push(`Peer ${pid}: signalingState=${pc.signalingState} connectionState=${pc.connectionState} iceConnectionState=${pc.iceConnectionState} iceGatheringState=${pc.iceGatheringState}`);
-      lines.push(`  Counters: offers=${voiceOfferCounts[pid]||0} answers=${voiceAnswerCounts[pid]||0} iceSent=${voiceIceSentCounts[pid]||0} iceRecv=${voiceIceRecvCounts[pid]||0}`);
-      lines.push(`  localDesc: ${pc.localDescription ? pc.localDescription.type + ' (' + pc.localDescription.sdp.length + ' chars)' : 'null'}`);
-      lines.push(`  remoteDesc: ${pc.remoteDescription ? pc.remoteDescription.type + ' (' + pc.remoteDescription.sdp.length + ' chars)' : 'null'}`);
-      pc.getSenders().forEach((s, i) => {
-        lines.push(`  Sender[${i}]: track=${s.track ? `${s.track.kind} enabled=${s.track.enabled} muted=${s.track.muted} state=${s.track.readyState}` : 'null'}`);
-      });
-      pc.getReceivers().forEach((r, i) => {
-        lines.push(`  Receiver[${i}]: track=${r.track ? `${r.track.kind} enabled=${r.track.enabled} muted=${r.track.muted} state=${r.track.readyState}` : 'null'}`);
-      });
-      const aEl = remoteAudioEls[pid];
-      if (aEl) {
-        lines.push(`  RemoteAudioEl: paused=${aEl.paused} muted=${aEl.muted} volume=${aEl.volume} readyState=${aEl.readyState} error=${aEl.error ? aEl.error.code : 'none'} hasSrcObj=${Boolean(aEl.srcObject)}`);
-      } else {
-        lines.push('  RemoteAudioEl: null');
-      }
-      try {
-        const stats = await pc.getStats();
-        stats.forEach(rep => {
-          if (rep.type === 'candidate-pair' && (rep.selected || rep.state === 'succeeded' || rep.state === 'in-progress' || rep.state === 'failed')) {
-            lines.push(`  ICE-Pair[${rep.id}]: state=${rep.state} nominated=${rep.nominated} bytesSent=${rep.bytesSent||0} bytesRecv=${rep.bytesReceived||0} rtt=${rep.currentRoundTripTime||'n/a'}`);
-          }
-          if (rep.type === 'local-candidate' || rep.type === 'remote-candidate') {
-            lines.push(`  ${rep.type}: protocol=${rep.protocol} type=${rep.candidateType} addr=${rep.address||rep.ip||''}:${rep.port||''}`);
-          }
-          if (rep.type === 'outbound-rtp' && rep.kind === 'audio') {
-            lines.push(`  OutboundAudio: packetsSent=${rep.packetsSent||0} bytesSent=${rep.bytesSent||0}`);
-          }
-          if (rep.type === 'inbound-rtp' && rep.kind === 'audio') {
-            lines.push(`  InboundAudio: packetsReceived=${rep.packetsReceived||0} bytesReceived=${rep.bytesReceived||0} packetsLost=${rep.packetsLost||0} audioLevel=${rep.audioLevel||'n/a'}`);
-          }
-        });
-      } catch (e) {
-        lines.push(`  getStats error: ${e.message}`);
-      }
-    }
-
-    lines.push('--- Chronological Event Trace ---');
-    audioDiagLogs.forEach(l => lines.push(l));
-    return lines.join('\n');
   }
 
-  async function exportAndShareAudioLogViaWhatsApp() {
-    showToast('📋 Recopilando log completo de audio...');
-    const reportText = await buildFullAudioDiagnosticReport();
-    const safeNick = (userNick || 'movil').replace(/[^a-zA-Z0-9_-]/g, '_');
-    const fileName = `trailsync-audio-log-${safeNick}-${Date.now()}.txt`;
+  function logAudioDiag(tag, detail = '') {
+    return appendUnifiedLogEntry(tag, detail);
+  }
 
-    // 1. Always download the .txt file locally on the phone so the full unabridged log is saved
+  (function hookConsoleToUnifiedLog() {
+    ['log', 'warn', 'error'].forEach((level) => {
+      const orig = console[level];
+      if (!orig) return;
+      console[level] = function (...args) {
+        try {
+          const msg = args.map(a => typeof a === 'object' ? JSON.stringify(a) : String(a)).join(' ');
+          appendUnifiedLogEntry('CONSOLE_' + level.toUpperCase(), msg);
+        } catch (e) {}
+        return orig.apply(console, args);
+      };
+    });
+  })();
+
+  window.addEventListener('error', (ev) => {
+    appendUnifiedLogEntry('WINDOW_ERR', `${ev.message || ''} @ ${ev.filename || ''}:${ev.lineno || 0}:${ev.colno || 0}`);
+  });
+  window.addEventListener('unhandledrejection', (ev) => {
+    appendUnifiedLogEntry('PROMISE_ERR', String(ev.reason && (ev.reason.message || ev.reason) || 'unknown'));
+  });
+
+  function buildSingleUnifiedLogFileContent() {
+    const header = [
+      '====================================================',
+      `TRAILSYNC LOG ÚNICO DE FUNCIONAMIENTO (${APP_VERSION})`,
+      '====================================================',
+      `Archivo único: ${UNIFIED_LOG_FILENAME}`,
+      `Fecha exportación: ${new Date().toISOString()}`,
+      `Grupo: "${groupName || ''}" (#${groupCode || ''}) | Indicativo: "${userNick || ''}"`,
+      `Participantes activos: ${getActiveGroupParticipantCount()}/${MAX_GROUP_PARTICIPANTS}`,
+      `Voz: ${groupVoiceMode} | Online: ${navigator.onLine} | UA: ${navigator.userAgent}`,
+      '----------------------------------------------------'
+    ].join('\n');
+    return header + '\n' + unifiedLogLines.join('\n') + '\n';
+  }
+
+  function downloadUnifiedLogFile() {
     try {
-      const blob = new Blob([reportText], { type: 'text/plain;charset=utf-8' });
+      const content = buildSingleUnifiedLogFileContent();
+      const blob = new Blob([content], { type: 'text/plain;charset=utf-8' });
       const url = URL.createObjectURL(blob);
       const a = document.createElement('a');
       a.href = url;
-      a.download = fileName;
+      a.download = UNIFIED_LOG_FILENAME;
       document.body.appendChild(a);
       a.click();
       setTimeout(() => {
-        document.body.removeChild(a);
-        URL.revokeObjectURL(url);
-      }, 400);
-    } catch (e) {}
+        try { document.body.removeChild(a); URL.revokeObjectURL(url); } catch (e) {}
+      }, 1500);
+      appendUnifiedLogEntry('LOG_FILE_EXPORT', `Descargado archivo único ${UNIFIED_LOG_FILENAME}`);
+      showToast(`💾 Archivo único guardado: ${UNIFIED_LOG_FILENAME}`);
+    } catch (e) {
+      showToast('❌ No se pudo descargar el archivo de log');
+    }
+  }
 
-    // 2. Try native Web Share API with .txt file first (lets user pick WhatsApp directly and sends the .txt file!)
+  async function copyUnifiedLogClipboard() {
+    const text = buildSingleUnifiedLogFileContent();
     try {
-      const fileObj = new File([reportText], fileName, { type: 'text/plain' });
-      if (navigator.canShare && navigator.canShare({ files: [fileObj] })) {
-        await navigator.share({
-          title: `Log Audio TrailSync (${userNick || 'Móvil'})`,
-          text: `Log diagnóstico audio TrailSync (${userNick || 'Móvil'} - #${groupCode})`,
-          files: [fileObj]
-        });
+      if (navigator.clipboard && navigator.clipboard.writeText) {
+        await navigator.clipboard.writeText(text);
+        showToast('📋 Log completo copiado al portapapeles');
         return;
       }
+    } catch (e) {}
+    try {
+      const ta = document.createElement('textarea');
+      ta.value = text;
+      ta.style.position = 'fixed';
+      ta.style.opacity = '0';
+      document.body.appendChild(ta);
+      ta.select();
+      document.execCommand('copy');
+      document.body.removeChild(ta);
+      showToast('📋 Log completo copiado al portapapeles');
     } catch (e) {
-      // If user cancels or file share not supported, fall back to WhatsApp URL with full log text
+      showToast('❌ No se pudo copiar el log');
     }
-
-    // 3. Fallback: open WhatsApp directly with the diagnostic log text ready to send
-    const waText = reportText.length > 3800
-      ? reportText.slice(0, 1700) + '\n... [RESUMEN - ARCHIVO .TXT DESCARGADO] ...\n' + reportText.slice(-1900)
-      : reportText;
-    const waUrl = `https://api.whatsapp.com/send?text=${encodeURIComponent(waText)}`;
-    window.open(waUrl, '_blank');
   }
+
+  async function sendUnifiedLogWhatsApp() {
+    const fullText = buildSingleUnifiedLogFileContent();
+    downloadUnifiedLogFile();
+    try {
+      if (navigator.share) {
+        const fileObj = new File([fullText], UNIFIED_LOG_FILENAME, { type: 'text/plain' });
+        if (navigator.canShare && navigator.canShare({ files: [fileObj] })) {
+          await navigator.share({
+            title: `Log TrailSync (${APP_VERSION})`,
+            text: `Log de funcionamiento TrailSync (${APP_VERSION})`,
+            files: [fileObj]
+          });
+          return;
+        }
+      }
+    } catch (e) {}
+    const snippet = fullText.length > 3500 ? ('...\n' + fullText.slice(-3500)) : fullText;
+    const waUrl = `https://wa.me/?text=${encodeURIComponent(snippet)}`;
+    window.open(waUrl, '_blank', 'noopener,noreferrer');
+  }
+
+  function openUnifiedLogModal() {
+    try {
+      const fnLbl = document.getElementById('unifiedLogFileNameLabel');
+      if (fnLbl) fnLbl.textContent = UNIFIED_LOG_FILENAME;
+      const stLbl = document.getElementById('unifiedLogStatsText');
+      if (stLbl) stLbl.textContent = `Líneas registradas en archivo único: ${unifiedLogLines.length}`;
+      openModal('unifiedLogModal');
+    } catch (e) {}
+  }
+
 
   let rxMeterTimerId = null;
   let rxAnalysers = {};
@@ -12064,5 +12055,32 @@ ${trkptsXml}
   populateOfflineProvincesSelector();
   ensureLibraries();
 </script>
+
+<!-- MODAL: LOG UNIFICADO DE FUNCIONAMIENTO -->
+<div class="modal-backdrop" id="unifiedLogModal">
+  <div class="modal-card">
+    <h2>📄 Log de funcionamiento</h2>
+    <p style="font-size:12.5px;color:#cbd5e1;margin-bottom:10px;">
+      Todo el registro de funcionamiento de la app se guarda en un único archivo continuo (<code id="unifiedLogFileNameLabel">trailsync-log-unico.txt</code>).
+    </p>
+    <div id="unifiedLogStatsText" style="font-size:12px;color:#38bdf8;font-weight:700;margin-bottom:10px;">
+      Líneas registradas: 0
+    </div>
+    <div style="display:flex;flex-direction:column;gap:8px;margin-bottom:12px;">
+      <button type="button" class="solid-btn" style="background:#25D366;color:#052e16;width:100%;" onclick="sendUnifiedLogWhatsApp()">
+        📲 Enviar por WhatsApp
+      </button>
+      <button type="button" class="solid-btn" style="background:#0284c7;color:#ffffff;width:100%;" onclick="copyUnifiedLogClipboard()">
+        📋 Copiar log completo
+      </button>
+      <button type="button" class="solid-btn" style="background:#334155;color:#ffffff;width:100%;" onclick="downloadUnifiedLogFile()">
+        💾 Descargar archivo único (.txt)
+      </button>
+    </div>
+    <div style="text-align:right;">
+      <button type="button" style="background:none;border:none;color:#94a3b8;font-weight:700;font-size:14px;cursor:pointer;" onclick="closeModal('unifiedLogModal')">Cerrar</button>
+    </div>
+  </div>
+</div>
 </body>
 </html>

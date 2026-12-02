@@ -1,15 +1,14 @@
-# TrailSync v18.1.0 - Notas de versión
+# TrailSync v18.1.1 - Notas de versión
 
-## Cambios en v18.1.0
+## Cambios en v18.1.1
 
-- **Rediseño limpio de la pantalla inicial y eliminación del modal de permisos (`index.html`)**:
-  - Bloque superior diferenciado para **Tu nombre o indicativo**, guardado automáticamente en caché local (`localStorage` -> `trailsync_nick`) al escribir, entrar o salir de un grupo.
-  - Bloque independiente para **Crear grupo en vivo**, eliminando el campo manual de nombre de grupo y asignando `Grupo <CÓDIGO>` automáticamente con el código generado.
-  - Bloque dedicado para **Unirse a un grupo** (por código o escaneando QR con cámara).
-  - Bloque inferior de **Permisos del dispositivo** mostrando únicamente el estado de **GPS** y **Micrófono**, retirando el botón de activación manual y suprimiendo por completo la ventana modal de permisos (`permissionsManagerModal`).
-- **Ajustes sin servidor TURN manual y respaldo automático en redes móviles (`index.html`)**:
-  - Retirado el bloque manual de servidor TURN propio de los ajustes para no mostrar opciones técnicas al usuario.
-  - Configurado `getActiveRtcIceServers()` e `isMobileCellularConnection()` para priorizar servidores TURN/STUN automáticamente en conexiones móviles y reintentar con relevo (`relay`) si la conexión de voz falla (`failed` / `disconnected`), con soporte de grupos de 1 a 10 participantes (`MAX_GROUP_PARTICIPANTS = 10`).
+- **Log único continuo de funcionamiento y acceso centralizado en Ajustes (`index.html`)**:
+  - Registrados todos los eventos de funcionamiento (`appendUnifiedLogEntry`, `logAudioDiag`, `console.log/warn/error`, `error` y `unhandledrejection`) en un único buffer persistente y exportable en un solo archivo (`trailsync_log_unico.txt`).
+  - Añadido un único botón **Log de funcionamiento (WhatsApp / Copiar / Archivo)** dentro de **Ajustes de ruta y App** con opciones para enviar por WhatsApp, copiar al portapapeles o descargar el archivo único `.txt`.
+  - Retirados los botones de log dispersos de otras vistas/modales (`btnShareAudioLogWa` en cabecera y botones de log en el modal de mapas offline).
+- **Estabilidad al entrar en grupo, lobby simplificado y respaldo de voz en redes móviles (`index.html`)**:
+  - Definida `refreshPeerMarkers()` para evitar `ReferenceError` al iniciar el mapa.
+  - Mantenido el lobby limpio con indicativo en caché, nombre de grupo automático (`Grupo <CÓDIGO>`), sin modal de permisos ni bloque TURN manual, con respaldo automático en redes móviles y límite de 1 a 10 participantes (`MAX_GROUP_PARTICIPANTS = 10`).
 
 ---
 
