@@ -1,12 +1,14 @@
-# TrailSync v18.0.3 - Notas de versión
+# TrailSync v18.0.4 - Notas de versión
 
-## Cambios en v18.0.3
+## Cambios en v18.0.4
 
-- **Reversión de la grabación pasiva al mover el mapa y descarga explícita por Rutas y Provincias (`index.html`)**:
-  - Desactivado el grabador pasivo automático al desplazarse por el mapa (`persistLoadedOnlineTileToStorage` / `scheduleAsyncIncrementalTileRecorder`) para evitar que queden teselas sueltas e incompletas al explorar.
-  - Conservada intacta la descarga explícita del corredor de la ruta (`Descargar mapa de la ruta`, margen de 500 m a cada lado hasta Z16) y alrededor de la posición actual (`Descargar alrededor de donde estoy`).
-  - Añadido selector de **Provincias de España** en el modal de mapas offline (`Añadir provincia al mapa offline`) con cálculo previo de teselas y tamaño aproximado (Z10–Z15 según tamaño de provincia, cubriendo desde vista general hasta cruces de pista) que se suma acumulativamente a la carpeta `TrailSync/mapas/opentopo/` y al paquete offline sin duplicar teselas ya guardadas.
-  - Renombrada la capa sin conexión a **OpenTopoMap Offline (Rutas y Provincias)** para reflejar con claridad las rutas y provincias descargadas en el dispositivo.
+- **Grabación incremental completa por niveles Z10, Z12, Z14 y Z16 (`index.html`)**:
+  - Al apuntar o mover el mapa hacia un barrio o zona concreta (`enqueueViewportDiscreteZoomTiles`), se encolan automáticamente las teselas de esa área en los 4 niveles clave (`OFFLINE_DISCRETE_ZOOMS = [10, 12, 14, 16]`).
+  - Reducido el arranque del grabador incremental de **30 segundos a 2 segundos** (`scheduleAsyncIncrementalTileRecorder(2000)`) y acelerado el vaciado de cola (`60 ms` entre lotes).
+- **Descarga de mapa de ruta y alrededor en Z10, Z12, Z14 y Z16 (`index.html`)**:
+  - Actualizadas tanto la descarga del corredor de ruta (`Descargar mapa de la ruta`) como alrededor de la posición (`Descargar alrededor de donde estoy`) para descargar únicamente los 4 niveles pares `Z10, Z12, Z14 y Z16`.
+- **Entrega fiable del aviso de parada (`STOP` / `STOP_CLEAR`) entre distintas redes móviles (`index.html`)**:
+  - Permitido el envío de `STOP` y `STOP_CLEAR` incluso si el dispositivo aún no tiene fijación GPS (`!hasValidGpsFix`), publicado con `qos: 1` y reintento automático a los `1,5 s` ante cambios de celda o microcortes de datos móviles.
 
 ---
 
