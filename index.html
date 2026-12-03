@@ -11,7 +11,7 @@
   <link rel="manifest" href="manifest.json" />
   <link rel="icon" type="image/png" sizes="192x192" href="icon-192.png" />
   <link rel="apple-touch-icon" sizes="192x192" href="icon-192.png" />
-  <title>TrailSync v18.1.9 — Capas Online/Offline limpias y carpeta local TrailSync en el dispositivo</title>
+  <title>TrailSync v18.2.1 — Capas Online/Offline limpias y carpeta local TrailSync en el dispositivo</title>
 
   <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/leaflet@1.9.4/dist/leaflet.css" integrity="sha384-sHL9NAb7lN7rfvG5lfHpm643Xkcjzp4jFvuavGOndn6pjVqS6ny56CAt3nsEVT4H" crossorigin="anonymous"
         onerror="this.onerror=null;this.href='https://unpkg.com/leaflet@1.9.4/dist/leaflet.css';" />
@@ -1574,7 +1574,7 @@
 <div id="lobby-screen">
   <div>
     <div style="display:flex;align-items:center;justify-content:space-between;margin-bottom:14px;">
-      <div class="lobby-title">🧭 TrailSync <span class="free-pill">v18.1.9</span></div>
+      <div class="lobby-title">🧭 TrailSync <span class="free-pill">v18.2.1</span></div>
     </div>
 
     <div id="inviteBanner" class="invite-banner">
@@ -1632,7 +1632,7 @@
       </button>
     </div>
     <div style="text-align:center;font-size:11px;color:#64748b;margin-top:8px;">
-      Versión 18.1.9 · Capas Online/Offline + Carpeta local TrailSync en dispositivo
+      Versión 18.2.1 · Capas Online/Offline + Carpeta local TrailSync en dispositivo
     </div>
   </div>
 </div>
@@ -1798,11 +1798,13 @@
           <input type="file" accept=".gpx,application/gpx+xml,text/xml" style="display:none" onchange="closeQuickMenu();handleGPXFile(event)" />
         </label>
 
-        <!-- [BLOCK-1: RIDING-OFFLINE-ALERTS-START] -->
-        <button type="button" class="menu-item-btn" id="btnMenuGloveMode" onclick="closeQuickMenu();toggleGloveRidingMode()">
-          <span>🧤</span> <span id="menuGloveModeLabel">Modo guante: AUTO (OFF)</span>
+        <!-- [BLOCK-2: FAVORITE-TRACKS-TERRAIN-START] -->
+        <button type="button" class="menu-item-btn" id="btnSavedTracksMenu" onclick="closeQuickMenu();openSavedTracksModal()">
+          <span>⭐</span> <span>Tracks guardados y terreno</span>
         </button>
-        <!-- [BLOCK-1: RIDING-OFFLINE-ALERTS-END] -->
+        <!-- [BLOCK-2: FAVORITE-TRACKS-TERRAIN-END] -->
+
+
       </div>
 
       <button class="btn-single-menu" id="btnMainMenu" onclick="toggleQuickMenu(event)" title="Menú de ruta y grupo" aria-label="Menú">
@@ -2049,7 +2051,7 @@
 <!-- MODAL: DESCARGAR MAPAS OFFLINE EN CARPETA DEL DISPOSITIVO -->
 <div class="modal-backdrop" id="offlineModal">
   <div class="modal-card">
-    <h2>🗺️ Descargar Mapa Offline (v18.1.9)</h2>
+    <h2>🗺️ Descargar Mapa Offline (v18.2.1)</h2>
     <p style="font-size:12.5px;color:#cbd5e1;margin-bottom:12px;">
       Fuente fija: <strong>OpenTopoMap (Relieve)</strong> · Descarga provincias en <strong>Z10, Z12, Z14 y Z15</strong> y deja el detalle <strong>Z16</strong> para tu ruta o zona al apuntar, sumándose a <code>TrailSync/mapas/opentopo/</code>.
     </p>
@@ -2458,7 +2460,7 @@
     <h2>Ajustes de ruta y App</h2>
     <div style="background:#18141a;padding:10px 12px;border-radius:12px;margin-bottom:12px;border:1px solid #334155;display:flex;align-items:center;justify-content:space-between;gap:8px;">
       <div>
-        <div style="font-size:12px;font-weight:800;color:#f8fafc;">Versión instalada: <span id="installedVerLabel">18.1.9</span></div>
+        <div style="font-size:12px;font-weight:800;color:#f8fafc;">Versión instalada: <span id="installedVerLabel">18.2.1</span></div>
         <div style="font-size:11px;color:#94a3b8;" id="webVerStatusLabel">Comprobando actualizaciones en la web...</div>
       </div>
       <button class="solid-btn" style="flex:0 0 auto;background:#16a34a;color:#fff;padding:8px 12px;font-size:12px;" onclick="manualCheckForUpdates()">🔄 Buscar / Actualizar</button>
@@ -2481,7 +2483,7 @@
 
     <!-- [BLOCK-1: RIDING-OFFLINE-ALERTS-START] -->
     <label style="display:flex;align-items:center;gap:8px;font-size:13.5px;margin-bottom:10px;cursor:pointer;">
-      <input type="checkbox" id="gloveRidingModeToggle" onchange="toggleGloveRidingMode(this.checked)" /> 🧤 Modo guante / conducción (botones XL y alto contraste)
+      <input type="checkbox" id="gloveRidingModeToggle" checked onchange="toggleGloveRidingMode(this.checked)" /> 🧤 Modo guante automático con ruta/track activo (botones XL)
     </label>
 
     <label style="display:flex;align-items:center;gap:8px;font-size:13.5px;margin-bottom:10px;cursor:pointer;">
@@ -2578,7 +2580,7 @@
     localStorage.removeItem('trailsync_mapbox_token');
     localStorage.setItem('trailsync_offline_prefer_mapbox', '0');
   } catch (e) {}
-  const APP_VERSION = '18.1.9';
+  const APP_VERSION = '18.2.1';
   let swWaitingWorker = null;
   let remoteVersionFound = null;
 
@@ -2664,6 +2666,7 @@
     userExploringMap = true;
     registerManualZoomOverride();
     if (courseUpMode) applyMapOrientation();
+    if (typeof syncTerrainNoteInputForActiveRoute === 'function') syncTerrainNoteInputForActiveRoute(routeObj);
   }
 
   let navCompassSmoothedDeg = null;
@@ -5558,7 +5561,7 @@ function keepOriginalRouteAndNavigate() {
 
 
   // [BLOCK-1: RIDING-OFFLINE-ALERTS-START]
-  let gloveModePreference = localStorage.getItem('trailsync_glove_mode_pref_v1') || 'auto'; // 'auto' | 'on' | 'off'
+  let gloveAutoModeEnabled = localStorage.getItem('trailsync_glove_auto_v1') !== '0';
   let gloveRidingModeEnabled = false;
 
   function hasActiveTrackForGloveMode() {
@@ -5567,57 +5570,29 @@ function keepOriginalRouteAndNavigate() {
 
   function applyGloveRidingModeUI() {
     document.body.classList.toggle('glove-riding-mode', gloveRidingModeEnabled);
-    const lbl = document.getElementById('menuGloveModeLabel');
-    if (lbl) {
-      const modeTag = gloveModePreference === 'auto'
-        ? `AUTO (${gloveRidingModeEnabled ? 'ON' : 'OFF'})`
-        : (gloveRidingModeEnabled ? 'ON' : 'OFF');
-      lbl.textContent = `Modo guante: ${modeTag}`;
-    }
     const chk = document.getElementById('gloveRidingModeToggle');
-    if (chk) chk.checked = gloveRidingModeEnabled;
+    if (chk) chk.checked = gloveAutoModeEnabled;
   }
 
   function syncAutoGloveModeForTrack(forceHasTrack) {
     const activeTrack = (typeof forceHasTrack === 'boolean') ? forceHasTrack : hasActiveTrackForGloveMode();
-    if (gloveModePreference === 'auto') {
-      const prev = gloveRidingModeEnabled;
-      gloveRidingModeEnabled = activeTrack;
-      applyGloveRidingModeUI();
-      if (prev !== gloveRidingModeEnabled) {
-        showToast(gloveRidingModeEnabled
-          ? '🧤 Track activo: Modo guante activado automáticamente'
-          : '🧤 Sin track activo: Modo guante desactivado automáticamente');
-      }
-    } else {
-      gloveRidingModeEnabled = (gloveModePreference === 'on');
-      applyGloveRidingModeUI();
+    const prev = gloveRidingModeEnabled;
+    gloveRidingModeEnabled = gloveAutoModeEnabled ? activeTrack : false;
+    applyGloveRidingModeUI();
+    if (prev !== gloveRidingModeEnabled) {
+      showToast(gloveRidingModeEnabled
+        ? '🧤 Track activo: Modo guante activado automáticamente'
+        : '🧤 Sin track activo: Modo guante desactivado automáticamente');
     }
   }
 
   function toggleGloveRidingMode(explicitVal) {
-    if (typeof explicitVal === 'boolean') {
-      gloveRidingModeEnabled = explicitVal;
-      gloveModePreference = explicitVal ? 'on' : 'off';
-    } else {
-      // Cycle: AUTO -> ON -> OFF -> AUTO
-      if (gloveModePreference === 'auto') {
-        gloveModePreference = 'on';
-        gloveRidingModeEnabled = true;
-      } else if (gloveModePreference === 'on') {
-        gloveModePreference = 'off';
-        gloveRidingModeEnabled = false;
-      } else {
-        gloveModePreference = 'auto';
-        gloveRidingModeEnabled = hasActiveTrackForGloveMode();
-      }
-    }
-    try { localStorage.setItem('trailsync_glove_mode_pref_v1', gloveModePreference); } catch (e) {}
-    applyGloveRidingModeUI();
-    const msg = gloveModePreference === 'auto'
-      ? `🧤 Modo guante en automático (${gloveRidingModeEnabled ? 'ON por track activo' : 'OFF sin track'})`
-      : (gloveRidingModeEnabled ? '🧤 Modo guante fijado en ON' : '🧤 Modo guante fijado en OFF');
-    showToast(msg);
+    gloveAutoModeEnabled = (typeof explicitVal === 'boolean') ? explicitVal : !gloveAutoModeEnabled;
+    try { localStorage.setItem('trailsync_glove_auto_v1', gloveAutoModeEnabled ? '1' : '0'); } catch (e) {}
+    syncAutoGloveModeForTrack();
+    showToast(gloveAutoModeEnabled
+      ? '🧤 Modo guante automático activado (se enciende al cargar o iniciar ruta)'
+      : '🧤 Modo guante automático desactivado');
   }
 
   function toggleOffRouteAlerts(explicitVal) {
@@ -5722,6 +5697,152 @@ function keepOriginalRouteAndNavigate() {
     if (offChk) offChk.checked = offRouteAlertsEnabled;
   });
   // [BLOCK-1: RIDING-OFFLINE-ALERTS-END]
+
+
+  // [BLOCK-2: FAVORITE-TRACKS-TERRAIN-START]
+  const SAVED_TRACKS_STORAGE_KEY = 'trailsync_favorite_tracks_v1';
+
+  function loadSavedFavoriteTracks() {
+    try {
+      const raw = localStorage.getItem(SAVED_TRACKS_STORAGE_KEY) || '[]';
+      const arr = JSON.parse(raw);
+      return Array.isArray(arr) ? arr : [];
+    } catch (e) {
+      return [];
+    }
+  }
+
+  function persistSavedFavoriteTracks(list) {
+    try {
+      localStorage.setItem(SAVED_TRACKS_STORAGE_KEY, JSON.stringify((list || []).slice(0, 40)));
+    } catch (e) {}
+  }
+
+  function appendTerrainTag(tagLabel) {
+    const inp = document.getElementById('routeTerrainNoteInput');
+    if (!inp) return;
+    const cur = (inp.value || '').trim();
+    if (!cur) {
+      inp.value = tagLabel;
+    } else if (!cur.toLowerCase().includes(tagLabel.toLowerCase())) {
+      inp.value = `${cur} · ${tagLabel}`;
+    }
+    inp.focus();
+  }
+
+  function syncTerrainNoteInputForActiveRoute(routeObj) {
+    const inp = document.getElementById('routeTerrainNoteInput');
+    if (!inp) return;
+    const saved = loadSavedFavoriteTracks();
+    const match = saved.find(item =>
+      (routeObj && item.title && item.title === routeObj.title) ||
+      (routeObj && item.id && item.id === routeObj.id)
+    );
+    inp.value = match && match.terrainNote ? match.terrainNote : '';
+  }
+
+  function saveCurrentRouteToFavorites(fromListModal = false) {
+    if (!Array.isArray(plannedCoords) || plannedCoords.length < 2) {
+      return showToast('⚠️ No hay ruta o track activo para guardar');
+    }
+    const noteInp = document.getElementById('routeTerrainNoteInput');
+    const terrainNote = noteInp ? noteInp.value.trim() : '';
+    const titleStr = (activeSharedRoute && activeSharedRoute.title) ? activeSharedRoute.title : 'Ruta sin título';
+    const distKm = (activeSharedRoute && activeSharedRoute.distanceKm)
+      ? Number(activeSharedRoute.distanceKm)
+      : Number(computeTotalDistanceKm(plannedCoords).toFixed(2));
+    const profileKey = (activeSharedRoute && activeSharedRoute.profileKey) ? activeSharedRoute.profileKey : 'gpx';
+
+    const list = loadSavedFavoriteTracks();
+    const existingIdx = list.findIndex(item => item.title === titleStr && Math.abs((item.distanceKm || 0) - distKm) < 0.3);
+    const entry = {
+      id: existingIdx >= 0 ? list[existingIdx].id : ('fav_' + Date.now() + '_' + Math.random().toString(36).slice(2, 6)),
+      title: titleStr,
+      author: (activeSharedRoute && activeSharedRoute.author) || userNick || 'Grupo',
+      distanceKm: distKm,
+      profileKey,
+      color: (activeSharedRoute && activeSharedRoute.color) || '#ea580c',
+      terrainNote: terrainNote || (existingIdx >= 0 ? (list[existingIdx].terrainNote || '') : ''),
+      coords: simplifyRoutePreservingTurns(plannedCoords, 2500),
+      savedAt: Date.now()
+    };
+
+    if (existingIdx >= 0) {
+      list.splice(existingIdx, 1);
+    }
+    list.unshift(entry);
+    persistSavedFavoriteTracks(list);
+    showToast(`⭐ Guardado "${entry.title}" en tracks favoritos`);
+    if (fromListModal) renderSavedTracksList();
+  }
+
+  function loadFavoriteTrackToGroup(trackId) {
+    const list = loadSavedFavoriteTracks();
+    const item = list.find(t => t.id === trackId);
+    if (!item || !Array.isArray(item.coords) || item.coords.length < 2) {
+      return showToast('⚠️ No se pudo cargar el track guardado');
+    }
+    closeModal('savedTracksModal');
+    const routeObj = {
+      id: 'fav_load_' + Date.now(),
+      title: item.title,
+      author: item.author || userNick,
+      color: item.color || '#ea580c',
+      profileKey: item.profileKey || 'gpx',
+      distanceKm: item.distanceKm || Number(computeTotalDistanceKm(item.coords).toFixed(2)),
+      coords: item.coords,
+      ts: Date.now()
+    };
+    applySharedGroupRoute(routeObj, true);
+    fitSharedRouteBounds();
+    const noteMsg = item.terrainNote ? ` · Terreno: ${item.terrainNote}` : '';
+    showToast(`⭐ Cargado "${item.title}" (${routeObj.distanceKm} km)${noteMsg}`);
+  }
+
+  function deleteFavoriteTrack(trackId) {
+    const list = loadSavedFavoriteTracks().filter(t => t.id !== trackId);
+    persistSavedFavoriteTracks(list);
+    renderSavedTracksList();
+    showToast('🗑️ Track eliminado de favoritos');
+  }
+
+  function renderSavedTracksList() {
+    const container = document.getElementById('savedTracksListContainer');
+    if (!container) return;
+    const list = loadSavedFavoriteTracks();
+    if (!list.length) {
+      container.innerHTML = `<div style="background:#161b26;border:1px solid #334155;border-radius:12px;padding:16px;text-align:center;font-size:12px;color:#94a3b8;">Aún no tienes tracks guardados. Carga o calcula una ruta y pulsa «Guardar track y nota» en el resumen de ruta.</div>`;
+      return;
+    }
+
+    container.innerHTML = list.map(t => {
+      const dateStr = t.savedAt ? new Date(t.savedAt).toLocaleDateString('es-ES', { day: '2-digit', month: 'short' }) : '';
+      const noteHtml = t.terrainNote
+        ? `<div style="font-size:11.5px;color:#fde68a;background:rgba(217,119,6,0.16);border:1px solid rgba(245,158,11,0.35);border-radius:8px;padding:5px 8px;margin-top:6px;">📝 Terreno: ${escapeHtml(t.terrainNote)}</div>`
+        : `<div style="font-size:11px;color:#64748b;margin-top:4px;">Sin nota de terreno anotada</div>`;
+      return `
+        <div style="background:#161b26;border:1px solid #334155;border-radius:12px;padding:10px 12px;">
+          <div style="display:flex;align-items:flex-start;justify-content:space-between;gap:8px;">
+            <div style="min-width:0;">
+              <div style="font-size:13.5px;font-weight:800;color:#f8fafc;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;">${escapeHtml(t.title)}</div>
+              <div style="font-size:11px;color:#94a3b8;margin-top:2px;">${Number(t.distanceKm || 0).toFixed(1)} km · ${dateStr}</div>
+            </div>
+            <div style="display:flex;gap:6px;flex:0 0 auto;">
+              <button type="button" onclick="loadFavoriteTrackToGroup('${t.id}')" style="background:#16a34a;color:#fff;border:none;border-radius:8px;padding:6px 10px;font-size:11.5px;font-weight:800;cursor:pointer;">Cargar</button>
+              <button type="button" onclick="deleteFavoriteTrack('${t.id}')" style="background:#7f1d1d;color:#fecaca;border:none;border-radius:8px;padding:6px 8px;font-size:11.5px;font-weight:700;cursor:pointer;">✕</button>
+            </div>
+          </div>
+          ${noteHtml}
+        </div>
+      `;
+    }).join('');
+  }
+
+  function openSavedTracksModal() {
+    renderSavedTracksList();
+    openModal('savedTracksModal');
+  }
+  // [BLOCK-2: FAVORITE-TRACKS-TERRAIN-END]
 
   // --- ADDRESS / PEAK / MOUNTAIN SEARCH & "WANT TO GO?" MAP PREVIEW ---
   let selectedSearchedPlace = null;
@@ -7918,7 +8039,7 @@ function keepOriginalRouteAndNavigate() {
       : '';
     const activeRasterFallback = getPreferredDetectedOfflineFolder();
     const lines = [
-      `=== LOG MAPA OFFLINE TRAILSYNC v18.1.9 ===`,
+      `=== LOG MAPA OFFLINE TRAILSYNC v18.2.1 ===`,
       `Fecha: ${new Date().toLocaleString('es-ES')}`,
       `Online: ${navigator.onLine ? 'SI' : 'NO'} | Capa seleccionada: ${selectedLayerKey}`,
       `Motor activo: ${activeMapEngineId} (${activeMapEngineDetail})`,
@@ -9944,7 +10065,7 @@ function keepOriginalRouteAndNavigate() {
     }).join('\n');
 
     return `<?xml version="1.0" encoding="UTF-8"?>
-<gpx version="1.1" creator="TrailSync v18.1.9" xmlns="http://www.topografix.com/GPX/1/1">
+<gpx version="1.1" creator="TrailSync v18.2.1" xmlns="http://www.topografix.com/GPX/1/1">
   <metadata><name>${escapeXml(titleText)}</name>${descTag}</metadata>
   <trk><name>${escapeXml(titleText)}</name>${descTag}<trkseg>
 ${trkpts}
@@ -13154,6 +13275,24 @@ if (btn) {
         💾 Guardar GPX
       </button>
     </div>
+  
+    <!-- [BLOCK-2: FAVORITE-TRACKS-TERRAIN-START] -->
+    <div class="route-summary-section" style="margin-top:10px;">
+      <div class="route-summary-title">📝 Nota de terreno y favoritos</div>
+      <div style="display:flex;flex-wrap:wrap;gap:6px;margin-bottom:8px;">
+        <button type="button" onclick="appendTerrainTag('Grava seca')" style="background:#1e293b;color:#e2e8f0;border:1px solid #475569;border-radius:999px;padding:4px 9px;font-size:11px;font-weight:700;cursor:pointer;">+ Grava seca</button>
+        <button type="button" onclick="appendTerrainTag('Barro')" style="background:#1e293b;color:#e2e8f0;border:1px solid #475569;border-radius:999px;padding:4px 9px;font-size:11px;font-weight:700;cursor:pointer;">+ Barro</button>
+        <button type="button" onclick="appendTerrainTag('Piedra suelta')" style="background:#1e293b;color:#e2e8f0;border:1px solid #475569;border-radius:999px;padding:4px 9px;font-size:11px;font-weight:700;cursor:pointer;">+ Piedra suelta</button>
+        <button type="button" onclick="appendTerrainTag('Tramo técnico')" style="background:#1e293b;color:#e2e8f0;border:1px solid #475569;border-radius:999px;padding:4px 9px;font-size:11px;font-weight:700;cursor:pointer;">+ Tramo técnico</button>
+      </div>
+      <input id="routeTerrainNoteInput" type="text" placeholder="Ej: Pista rápida con algún charco tras lluvia..." style="width:100%;padding:9px 11px;border-radius:10px;border:1px solid #475569;background:#161b26;color:#fff;font-size:12.5px;margin-bottom:8px;" />
+      <div style="display:flex;gap:8px;">
+        <button type="button" onclick="saveCurrentRouteToFavorites()" style="flex:1;background:#16a34a;color:#fff;border:none;border-radius:10px;padding:9px 12px;font-size:12.5px;font-weight:800;cursor:pointer;">⭐ Guardar track y nota</button>
+        <button type="button" onclick="closeQuickMenu();checkActiveRouteLegality(true)" style="background:#1e293b;color:#fde68a;border:1px solid #d97706;border-radius:10px;padding:9px 12px;font-size:12.5px;font-weight:800;cursor:pointer;">⚖️ Viabilidad</button>
+      </div>
+    </div>
+    <!-- [BLOCK-2: FAVORITE-TRACKS-TERRAIN-END] -->
+
   </div>
 </div>
 
@@ -13248,6 +13387,27 @@ if (btn) {
     </div>
   </div>
 </div>
+
+
+<!-- [BLOCK-2: FAVORITE-TRACKS-TERRAIN-START] -->
+<div class="modal-backdrop" id="savedTracksModal" onclick="if(event.target===this)closeModal('savedTracksModal')">
+  <div class="modal-card" style="max-width:470px;">
+    <div style="display:flex;align-items:center;justify-content:space-between;gap:8px;margin-bottom:10px;">
+      <h2 style="margin:0;font-size:18px;">⭐ Tracks guardados y notas de terreno</h2>
+      <button type="button" onclick="closeModal('savedTracksModal')" style="background:#334155;color:#f8fafc;border:none;border-radius:8px;padding:6px 10px;font-size:12px;font-weight:700;cursor:pointer;">✕</button>
+    </div>
+    <p style="font-size:12px;color:#cbd5e1;margin:0 0 10px;line-height:1.4;">
+      Guarda rutas o tracks GPX del grupo con tus notas de terreno para reutilizarlos o revisarlos antes de salir.
+    </p>
+    <button type="button" onclick="saveCurrentRouteToFavorites(true)" style="width:100%;background:#16a34a;color:#fff;border:none;border-radius:11px;padding:10px 12px;font-size:13px;font-weight:800;cursor:pointer;margin-bottom:10px;">
+      💾 Guardar ruta activa actual en favoritos
+    </button>
+    <div id="savedTracksListContainer" style="max-height:54vh;overflow-y:auto;display:flex;flex-direction:column;gap:8px;">
+      <div style="font-size:12px;color:#94a3b8;text-align:center;padding:14px;">Cargando historial de tracks...</div>
+    </div>
+  </div>
+</div>
+<!-- [BLOCK-2: FAVORITE-TRACKS-TERRAIN-END] -->
 
 </body>
 </html>

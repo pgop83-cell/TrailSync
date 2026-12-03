@@ -1,3 +1,22 @@
+# TrailSync v18.2.1 - Notas de versión
+
+## Cambios en v18.2.1 (Bloque 2: Preparación rápida de salidas, favoritos y notas de terreno)
+
+- **Historial de tracks favoritos y notas de terreno (`index.html`)**:
+  - Nuevo acceso **Tracks guardados y terreno** en el menú rápido inferior izquierdo que abre el gestor `savedTracksModal` para guardar rutas/GPX probadas, cargarlas de nuevo al grupo en un toque o eliminarlas.
+  - En el resumen de ruta (`routeSummaryModal`), se añade campo de **Nota de terreno y favoritos** con etiquetas rápidas (`+ Grava seca`, `+ Barro`, `+ Piedra suelta`, `+ Tramo técnico`), botón **Guardar track y nota** y acceso directo a **Viabilidad** legal antes de salir.
+
+---
+
+# TrailSync v18.2.0 - Notas de versión
+
+## Cambios en v18.2.0
+
+- **Modo guante 100 % automático y menú rápido más limpio (`index.html`)**:
+  - Eliminado el botón manual de **Modo guante** del desplegable rápido inferior izquierdo, ya que se activa y desactiva automáticamente en función de si hay una ruta o track GPX activo en el mapa (dejando el desplegable limpio con las 4 acciones principales en verde).
+
+---
+
 # TrailSync v18.1.9 - Notas de versión
 
 ## Cambios en v18.1.9
