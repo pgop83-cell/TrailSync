@@ -11,7 +11,7 @@
   <link rel="manifest" href="manifest.json" />
   <link rel="icon" type="image/png" sizes="192x192" href="icon-192.png" />
   <link rel="apple-touch-icon" sizes="192x192" href="icon-192.png" />
-  <title>TrailSync v18.2.14 — Navegación y grupo sin voz integrada</title>
+  <title>TrailSync v18.2.13 — Voz de grupo más fiable (reinicio ICE, reconexión tras recarga, señalización limpia)</title>
 
   <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/leaflet@1.9.4/dist/leaflet.css" integrity="sha384-sHL9NAb7lN7rfvG5lfHpm643Xkcjzp4jFvuavGOndn6pjVqS6ny56CAt3nsEVT4H" crossorigin="anonymous"
         onerror="this.onerror=null;this.href='https://unpkg.com/leaflet@1.9.4/dist/leaflet.css';" />
@@ -928,6 +928,103 @@
     }
 
 
+    /* REAL-TIME GROUP VOICE INTERCOM (OPEN CHANNEL + MUTE MIC) */
+    .voice-control-wrap {
+      position: relative;
+      display: inline-flex;
+      align-items: center;
+      pointer-events: auto;
+    }
+    .circle-action.act-voice.voice-open-live {
+      background: rgba(16, 185, 129, 0.28) !important;
+      border-color: #10b981 !important;
+      color: #6ee7b7 !important;
+      box-shadow: 0 0 0 3px rgba(16, 185, 129, 0.25);
+    }
+    .circle-action.act-voice.voice-muted {
+      background: rgba(239, 68, 68, 0.25) !important;
+      border-color: #ef4444 !important;
+      color: #fca5a5 !important;
+    }
+    .voice-status-dot {
+      position: absolute;
+      top: -2px;
+      right: -2px;
+      width: 11px;
+      height: 11px;
+      border-radius: 50%;
+      background: #64748b;
+      border: 2px solid #0f172a;
+      pointer-events: none;
+    }
+    .voice-status-dot.live {
+      background: #10b981;
+      box-shadow: 0 0 8px #10b981;
+    }
+    .voice-status-dot.muted {
+      background: #ef4444;
+    }
+    #voiceIntercomPopover {
+      display: none;
+      position: absolute;
+      left: 56px;
+      top: 0;
+      width: 248px;
+      background: rgba(15, 23, 42, 0.97);
+      border: 1.5px solid #0284c7;
+      border-radius: 16px;
+      padding: 10px;
+      box-shadow: 0 12px 28px rgba(0, 0, 0, 0.6);
+      z-index: 980;
+      flex-direction: column;
+      gap: 7px;
+    }
+    #voiceIntercomPopover.open {
+      display: flex;
+    }
+    .voice-pop-title {
+      font-size: 12px;
+      font-weight: 900;
+      color: #38bdf8;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+    }
+    .voice-pop-sub {
+      font-size: 11px;
+      color: #cbd5e1;
+      line-height: 1.35;
+    }
+    .voice-mode-btn {
+      width: 100%;
+      border: 1px solid #334155;
+      background: #1e293b;
+      color: #f8fafc;
+      border-radius: 11px;
+      padding: 9px 11px;
+      font-size: 12.5px;
+      font-weight: 800;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      cursor: pointer;
+      text-align: left;
+    }
+    .voice-mode-btn.selected-open {
+      background: rgba(16, 185, 129, 0.22);
+      border-color: #10b981;
+      color: #6ee7b7;
+    }
+    .voice-mode-btn.selected-muted {
+      background: rgba(239, 68, 68, 0.22);
+      border-color: #ef4444;
+      color: #fca5a5;
+    }
+    .voice-mode-btn.selected-off {
+      background: rgba(2, 132, 199, 0.2);
+      border-color: #38bdf8;
+      color: #bae6fd;
+    }
 
 
     /* PASSIVE FAMILY SPECTATOR MODE (READ-ONLY MAP VIEW, ZERO GROUP INTERACTION) */
@@ -1477,7 +1574,7 @@
 <div id="lobby-screen">
   <div>
     <div style="display:flex;align-items:center;justify-content:space-between;margin-bottom:14px;">
-      <div class="lobby-title">🧭 TrailSync <span class="free-pill">v18.2.14</span></div>
+      <div class="lobby-title">🧭 TrailSync <span class="free-pill">v18.2.13</span></div>
     </div>
 
     <div id="inviteBanner" class="invite-banner">
@@ -1520,7 +1617,7 @@
         <span id="lobbyPermSummaryBadge" style="font-size:11px;font-weight:800;color:#fbbf24;">Comprobando...</span>
       </div>
       <div id="lobbyPermStatusText" style="font-size:12.5px;color:#cbd5e1;line-height:1.45;">
-        🛰️ GPS: pendiente
+        🛰️ GPS: pendiente · 🎙️ Micrófono: pendiente
       </div>
     </div>
   </div>
@@ -1535,7 +1632,7 @@
       </button>
     </div>
     <div style="text-align:center;font-size:11px;color:#64748b;margin-top:8px;">
-      Versión 18.2.14 · Capas Online/Offline + Carpeta local TrailSync en dispositivo
+      Versión 18.2.13 · Capas Online/Offline + Carpeta local TrailSync en dispositivo
     </div>
   </div>
 </div>
@@ -1773,6 +1870,16 @@
           </svg>
         </button>
 
+        <div class="voice-control-wrap" id="voiceControlWrap">
+          <div id="remoteAudioContainer" style="display:none;"></div>
+
+          <button class="circle-action act-voice" id="btnVoice" onclick="handleVoiceButtonTap(event)" title="Activar / Desactivar micrófono y audio del grupo (ON/OFF)">
+            <svg id="btnVoiceIconSvg" fill="none" stroke="currentColor" stroke-width="2.3" viewBox="0 0 24 24">
+              <rect x="9" y="2" width="6" height="11" rx="3"/><path d="M5 10a7 7 0 0014 0M12 19v3M8 22h8"/>
+            </svg>
+            <span class="voice-status-dot" id="voiceStatusDot"></span>
+          </button>
+        </div>
 
         <button type="button" class="circle-action act-legal" id="floatingLegalCheckPill" onclick="checkActiveRouteLegality(true)" title="Comprobar ruta legal" aria-label="Comprobar ruta legal">
           <svg fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" viewBox="0 0 24 24">
@@ -1945,7 +2052,7 @@
 <!-- MODAL: DESCARGAR MAPAS OFFLINE EN CARPETA DEL DISPOSITIVO -->
 <div class="modal-backdrop" id="offlineModal">
   <div class="modal-card">
-    <h2>🗺️ Descargar Mapa Offline (v18.2.14)</h2>
+    <h2>🗺️ Descargar Mapa Offline (v18.2.13)</h2>
     <p style="font-size:12.5px;color:#cbd5e1;margin-bottom:12px;">
       Fuente fija: <strong>OpenTopoMap (Relieve)</strong> · Descarga provincias en <strong>Z10, Z12, Z14 y Z15</strong> y deja el detalle <strong>Z16</strong> para tu ruta o zona al apuntar, sumándose a <code>TrailSync/mapas/opentopo/</code>.
     </p>
@@ -2153,6 +2260,11 @@
       <button class="solid-btn" style="background:#334155;color:#fff;" onclick="spawnSimulatedFriend()">+ Amigo test</button>
     </div>
 
+    <div style="display:flex;gap:6px;margin-bottom:10px;">
+      <button type="button" class="solid-btn" style="flex:1;background:#10b981;color:#052e16;padding:9px;font-size:12.5px;" onclick="setGroupVoiceMode('open');openGroupModal();">🎙️ Canal abierto</button>
+      <button type="button" class="solid-btn" style="flex:1;background:#ef4444;color:#fff;padding:9px;font-size:12.5px;" onclick="setGroupVoiceMode('muted');openGroupModal();">🔇 Silenciar micro</button>
+      <button type="button" class="solid-btn" style="flex:0 0 auto;background:#334155;color:#f8fafc;padding:9px 11px;font-size:12.5px;" onclick="setGroupVoiceMode('off');openGroupModal();">📴</button>
+    </div>
     <div id="membersContainer" style="margin-bottom:12px;"></div>
     <div style="font-weight:700;font-size:13px;margin-bottom:6px;">Incidencias y chinchetas registradas:</div>
     <div id="incidentsContainer" style="font-size:12px;color:#cbd5e1;max-height:110px;overflow-y:auto;"></div>
@@ -2349,7 +2461,7 @@
     <h2>Ajustes de ruta y App</h2>
     <div style="background:#18141a;padding:10px 12px;border-radius:12px;margin-bottom:12px;border:1px solid #334155;display:flex;align-items:center;justify-content:space-between;gap:8px;">
       <div>
-        <div style="font-size:12px;font-weight:800;color:#f8fafc;">Versión instalada: <span id="installedVerLabel">18.2.14</span></div>
+        <div style="font-size:12px;font-weight:800;color:#f8fafc;">Versión instalada: <span id="installedVerLabel">18.2.13</span></div>
         <div style="font-size:11px;color:#94a3b8;" id="webVerStatusLabel">Comprobando actualizaciones en la web...</div>
       </div>
       <button class="solid-btn" style="flex:0 0 auto;background:#16a34a;color:#fff;padding:8px 12px;font-size:12px;" onclick="manualCheckForUpdates()">🔄 Buscar / Actualizar</button>
@@ -2358,6 +2470,9 @@
     <label style="font-size:12px;color:#94a3b8;">Tu indicativo en el mapa</label>
     <input id="nickInput" value="" placeholder="Tu indicativo en el mapa" style="width:100%;padding:10px;border-radius:10px;border:1px solid #475569;background:#161b26;color:#fff;margin:6px 0 12px;" onchange="updateNick(this.value)" />
 
+    <label style="display:flex;align-items:center;gap:8px;font-size:13.5px;margin-bottom:10px;cursor:pointer;">
+      <input type="checkbox" id="voiceAlertsToggle" checked /> 🔊 Avisos de voz para intercomunicador
+    </label>
 
     <label style="display:flex;align-items:center;gap:8px;font-size:13.5px;margin-bottom:10px;cursor:pointer;">
       <input type="checkbox" id="groupSeparationAlertToggle" checked /> 🚨 Alertar si un compañero se retrasa (&gt;2 min o &gt;1.5 km)
@@ -2466,7 +2581,7 @@
     localStorage.removeItem('trailsync_mapbox_token');
     localStorage.setItem('trailsync_offline_prefer_mapbox', '0');
   } catch (e) {}
-  const APP_VERSION = '18.2.14';
+  const APP_VERSION = '18.2.13';
   let swWaitingWorker = null;
   let remoteVersionFound = null;
 
@@ -4288,7 +4403,8 @@
   let userNick = localStorage.getItem('trailsync_nick') || '';
   let myPeerId = localStorage.getItem('trailsync_peer_id') || ('peer_' + Math.random().toString(36).slice(2, 10));
   localStorage.setItem('trailsync_peer_id', myPeerId);
-  // v18.2.14: identificador de SESIÓN de voz (cambia en cada carga de la app aunque el peerId se conserve)
+  // v18.2.13: identificador de SESIÓN de voz (cambia en cada carga de la app aunque el peerId se conserve)
+  const myVoiceEpoch = Date.now().toString(36) + Math.random().toString(36).slice(2, 8);
 
   
   let hasValidGpsFix = false;
@@ -6984,8 +7100,17 @@ function keepOriginalRouteAndNavigate() {
     document.getElementById('mapLegendBox').style.display = show ? 'block' : 'none';
   }
 
-  function speakAlert(_text) {
-    // Voz de aplicación eliminada en v18.2.14
+  function speakAlert(text) {
+    if (!document.getElementById('voiceAlertsToggle')?.checked) return;
+    if ('speechSynthesis' in window) {
+      try {
+        window.speechSynthesis.cancel();
+        const u = new SpeechSynthesisUtterance(text);
+        u.lang = 'es-ES';
+        u.rate = 1.05;
+        window.speechSynthesis.speak(u);
+      } catch (e) {}
+    }
   }
 
   function getDefaultDeviceNick() {
@@ -7157,6 +7282,7 @@ function keepOriginalRouteAndNavigate() {
 
   function removePeerFromTracking(peerId) {
     if (typeof closeRtcPeer === 'function') closeRtcPeer(peerId);
+    if (peerVoiceStates && peerVoiceStates[peerId]) delete peerVoiceStates[peerId];
     if (!peerId) return;
     if (peerMarkers[peerId]) {
       try {
@@ -7166,6 +7292,7 @@ function keepOriginalRouteAndNavigate() {
       delete peerMarkers[peerId];
     }
     delete peers[peerId];
+    delete peerVoiceStates[peerId];
     peerAlertedIds.delete(peerId);
     if (typeof closeRtcPeer === 'function') {
       closeRtcPeer(peerId);
@@ -7252,6 +7379,9 @@ function keepOriginalRouteAndNavigate() {
       openSaveFinishedRoutePrompt(true);
       return;
     }
+    if (typeof setGroupVoiceMode === 'function' && groupVoiceMode !== 'off') {
+      await setGroupVoiceMode('off');
+    }
     await publishGroupLeaveNotice();
     returnToLobby(false);
     showToast('🚪 Has salido del grupo y se ha avisado a los compañeros');
@@ -7259,6 +7389,9 @@ function keepOriginalRouteAndNavigate() {
 
   function returnToLobby(forceClose = true) {
     stopAsyncIncrementalTileRecorder();
+    if (typeof setGroupVoiceMode === 'function' && groupVoiceMode !== 'off') {
+      setGroupVoiceMode('off');
+    }
     clearActiveGroupSession();
     mqttClients.forEach(c => {
       try { c.end(Boolean(forceClose)); } catch (e) {}
@@ -7280,6 +7413,13 @@ function keepOriginalRouteAndNavigate() {
   });
 
   document.addEventListener('visibilitychange', () => {
+    if (!document.hidden && typeof groupVoiceMode !== 'undefined' && groupVoiceMode !== 'off' && !isFamilySpectator) {
+      setTimeout(() => {
+        if (typeof handleAutomaticAudioRouteChange === 'function') {
+          handleAutomaticAudioRouteChange('visibilitychange');
+        }
+      }, 350);
+    }
   });
 
   // Keep user inside the active group when pressing hardware/browser Back button
@@ -7543,14 +7683,16 @@ function keepOriginalRouteAndNavigate() {
 
   async function broadcastState(kind, extra = {}) {
     if (isFamilySpectator) return;
-    if (!hasValidGpsFix && kind !== 'LEAVE_GROUP' && kind !== 'STOP' && kind !== 'STOP_CLEAR') return;
+    if (!hasValidGpsFix && kind !== 'LEAVE_GROUP' && kind !== 'VOICE_SIG' && kind !== 'STOP' && kind !== 'STOP_CLEAR') return;
     if (familyExpireAt && Date.now() > familyExpireAt) {
       stopFamilyShare();
       showToast('⏱️ El enlace temporal para la familia ha caducado');
     }
     if (kind === 'STOP' || kind === 'STOP_CLEAR') {
+      logAudioDiag('STOP_TX', `kind=${kind} nick=${userNick} peer=${myPeerId}`);
     }
-    // v18.2.14: la señalización de voz es un mensaje mínimo (sin posición), con topic propio, sin retain y QoS 1
+    // v18.2.13: la señalización de voz es un mensaje mínimo (sin posición), con topic propio, sin retain y QoS 1
+    const isVoiceSig = (kind === 'VOICE_SIG');
     const msg = isVoiceSig ? {
       peerId: myPeerId,
       nick: userNick,
@@ -7618,7 +7760,8 @@ function keepOriginalRouteAndNavigate() {
   function handleIncomingGroupMessage(msg) {
     if (!msg) return;
     if (msg.ts && (Date.now() - msg.ts > 12 * 3600 * 1000)) return;
-    // v18.2.14: la señalización de voz caduca a los 90 s (antes valía hasta 12 h y se reproducía al reconectar)
+    // v18.2.13: la señalización de voz caduca a los 90 s (antes valía hasta 12 h y se reproducía al reconectar)
+    if (msg.kind === 'VOICE_SIG' && (!msg.ts || (Date.now() - msg.ts > 90000))) return;
 
     if (msg.kind === 'STOP' && msg.peerId !== myPeerId) {
       const nowStopTs = Date.now();
@@ -7626,6 +7769,7 @@ function keepOriginalRouteAndNavigate() {
       const prevStopTs = window._lastStopRxByPeer[msg.peerId] || 0;
       window._lastStopRxByPeer[msg.peerId] = nowStopTs;
       const senderName = (peers[msg.peerId]?.nick || msg.requester || msg.nick || 'Un compañero').trim();
+      logAudioDiag('STOP_RX', `from=${senderName} peer=${msg.peerId}`);
       if (nowStopTs - prevStopTs > 4000) {
         const stopVoiceText = showStopAlertState(senderName, msg.directStop ? '' : (msg.reason || ''));
         speakAlert(stopVoiceText);
@@ -7633,6 +7777,7 @@ function keepOriginalRouteAndNavigate() {
         showStopAlertState(senderName, msg.directStop ? '' : (msg.reason || ''));
       }
     } else if (msg.kind === 'STOP_CLEAR' && msg.peerId !== myPeerId) {
+      logAudioDiag('STOP_CLEAR_RX', `peer=${msg.peerId}`);
       clearStopAlertState(false);
     }
 
@@ -7649,6 +7794,10 @@ function keepOriginalRouteAndNavigate() {
       return;
     }
 
+    if (msg.kind === 'VOICE_SIG') {
+      if (!isFamilySpectator) handleIncomingVoiceSignal(msg);
+      return;
+    }
 
     if (msg.kind === 'WAYPOINT' && msg.waypoint) {
       renderSharedWaypointMarker(msg.waypoint);
@@ -7669,7 +7818,7 @@ function keepOriginalRouteAndNavigate() {
       if (!window._seenLeaveKeys) window._seenLeaveKeys = new Set();
       window._seenLeaveKeys.add(leaveKey);
 
-      const hadPeer = Boolean(peers[msg.peerId] || peerMarkers[msg.peerId]);
+      const hadPeer = Boolean(peers[msg.peerId] || peerMarkers[msg.peerId] || peerVoiceStates[msg.peerId]);
       const departedName = (peers[msg.peerId] && peers[msg.peerId].nick) || msg.nick || 'Un compañero';
       removePeerFromTracking(msg.peerId);
       if (hadPeer || (msg.ts && (Date.now() - msg.ts < 20000))) {
@@ -7680,7 +7829,9 @@ function keepOriginalRouteAndNavigate() {
     }
 
     const isNewFriend = !peers[msg.peerId];
+    if (isNewFriend && !isFamilySpectator && groupVoiceMode !== 'off' && typeof rtcPeers !== 'undefined' && !rtcPeers[msg.peerId]) {
       setTimeout(() => {
+        if (groupVoiceMode !== 'off' && typeof rtcPeers !== 'undefined' && !rtcPeers[msg.peerId]) {
           if (String(myPeerId) > String(msg.peerId)) {
             initiateVoiceOfferToPeer(msg.peerId);
           } else {
@@ -7742,6 +7893,7 @@ function keepOriginalRouteAndNavigate() {
         speakAlert(`${peers[msg.peerId].nick} ha entrado al grupo`);
         if (hasValidGpsFix) broadcastState('POS');
         if (activeSharedRoute) publishGroupRoute(activeSharedRoute);
+        if (groupVoiceMode !== 'off') sendVoiceSignal(msg.peerId, 'JOIN');
       }
       if (!firstFriendAutoFitted && hasValidGpsFix && msg.hasFix !== false) {
         firstFriendAutoFitted = true;
@@ -8284,7 +8436,7 @@ function keepOriginalRouteAndNavigate() {
       : '';
     const activeRasterFallback = getPreferredDetectedOfflineFolder();
     const lines = [
-      `=== LOG MAPA OFFLINE TRAILSYNC v18.2.14 ===`,
+      `=== LOG MAPA OFFLINE TRAILSYNC v18.2.13 ===`,
       `Fecha: ${new Date().toLocaleString('es-ES')}`,
       `Online: ${navigator.onLine ? 'SI' : 'NO'} | Capa seleccionada: ${selectedLayerKey}`,
       `Motor activo: ${activeMapEngineId} (${activeMapEngineDetail})`,
@@ -10312,7 +10464,7 @@ function keepOriginalRouteAndNavigate() {
     }).join('\n');
 
     return `<?xml version="1.0" encoding="UTF-8"?>
-<gpx version="1.1" creator="TrailSync v18.2.14" xmlns="http://www.topografix.com/GPX/1/1">
+<gpx version="1.1" creator="TrailSync v18.2.13" xmlns="http://www.topografix.com/GPX/1/1">
   <metadata><name>${escapeXml(titleText)}</name>${descTag}</metadata>
   <trk><name>${escapeXml(titleText)}</name>${descTag}<trkseg>
 ${trkpts}
@@ -10815,6 +10967,9 @@ ${trkpts}
     closeModal('saveFinishedRouteModal');
     if (leaveGroupAfterSavePrompt) {
       leaveGroupAfterSavePrompt = false;
+      if (typeof setGroupVoiceMode === 'function' && groupVoiceMode !== 'off') {
+        await setGroupVoiceMode('off');
+      }
       await publishGroupLeaveNotice();
       returnToLobby(false);
       showToast('🚪 Has salido del grupo y se ha avisado a los compañeros');
@@ -11101,9 +11256,1343 @@ ${trkptsXml}
     speakAlert(shortMsg);
   }
 
-// --- VOZ DE GRUPO ELIMINADA EN v18.2.14 (COMUNICACIÓN POR TERCEROS) ---
-  function toggleWalkie() {}
-  function toggleWalkie() {}
+// --- REAL-TIME GROUP VOICE INTERCOM (WEBRTC MESH + OPEN CHANNEL + MUTE MIC) ---
+  // Modes: 'off' (disconnected), 'open' (live open mic + speaker), 'muted' (speaker active, local mic muted)
+  let groupVoiceMode = 'off';
+  let localVoiceStream = null;
+  let rtcPeers = {};       // peerId -> RTCPeerConnection
+  let remoteAudioEls = {}; // peerId -> HTMLAudioElement
+  let peerVoiceStates = {}; // peerId -> { mode: 'open'|'muted'|'off', nick }
+
+  const MAX_GROUP_PARTICIPANTS = 10;
+
+  const DEFAULT_RTC_ICE_SERVERS = [
+    { urls: 'stun:stun.l.google.com:19302' },
+    { urls: 'stun:stun1.l.google.com:19302' },
+    { urls: 'stun:stun2.l.google.com:19302' },
+    { urls: 'stun:stun3.l.google.com:19302' },
+    { urls: 'stun:stun.cloudflare.com:3478' }
+  ];
+
+  function hasConfiguredCustomTurn() {
+    try {
+      const customUrl = (localStorage.getItem('trailsync_custom_turn_url') || '').trim();
+      return Boolean(customUrl);
+    } catch (e) {
+      return false;
+    }
+  }
+
+  function isMobileCellularConnection() {
+    try {
+      const conn = navigator.connection || navigator.mozConnection || navigator.webkitConnection;
+      // v18.2.13: effectiveType describe la velocidad, no el tipo de red (daba true también en wifi)
+      if (conn && typeof conn.type === 'string' && conn.type !== 'unknown') {
+        return conn.type === 'cellular';
+      }
+    } catch (e) {}
+    return /Android|iPhone|iPad|iPod/i.test(navigator.userAgent || '');
+  }
+
+  function getActiveRtcIceServers(forceRelayFirst = false) {
+    const list = [...DEFAULT_RTC_ICE_SERVERS];
+    try {
+      const customUrl = (localStorage.getItem('trailsync_custom_turn_url') || '').trim();
+      const customUser = (localStorage.getItem('trailsync_custom_turn_user') || '').trim();
+      const customPass = (localStorage.getItem('trailsync_custom_turn_pass') || '').trim();
+      if (customUrl) {
+        const urls = customUrl.split(',').map(s => s.trim()).filter(Boolean);
+        if (urls.length) {
+          const entry = { urls: urls.length === 1 ? urls[0] : urls };
+          if (customUser) entry.username = customUser;
+          if (customPass) entry.credential = customPass;
+          list.unshift(entry);
+        }
+      }
+    } catch (e) {}
+    if (forceRelayFirst || isMobileCellularConnection()) {
+      const turnsFirst = list.filter(s => Array.isArray(s.urls) ? s.urls.some(u => String(u).indexOf('turn') === 0) : String(s.urls || '').indexOf('turn') === 0);
+      const rest = list.filter(s => !turnsFirst.includes(s));
+      return [...turnsFirst, ...rest];
+    }
+    return list;
+  }
+
+  function toggleVoicePopover() {
+    // Popover disabled: microphone button acts as direct ON/OFF toggle
+  }
+
+  function handleVoiceButtonTap(ev) {
+    if (ev) ev.stopPropagation();
+    if (groupVoiceMode === 'off') {
+      logAudioDiag('MIC_BTN_ON', 'User tapped mic button -> activating mic + audio');
+      setGroupVoiceMode('open');
+    } else {
+      logAudioDiag('MIC_BTN_OFF', 'User tapped mic button -> deactivating mic + audio');
+      setGroupVoiceMode('off');
+    }
+  }
+
+  document.addEventListener('click', (ev) => {
+    const wrap = document.getElementById('voiceControlWrap');
+    const pop = document.getElementById('voiceIntercomPopover');
+    if (pop && pop.classList.contains('open') && wrap && !wrap.contains(ev.target)) {
+      pop.classList.remove('open');
+    }
+  });
+
+  function updateGroupVoiceUI() {
+    const btn = document.getElementById('btnVoice');
+    const dot = document.getElementById('voiceStatusDot');
+    const svg = document.getElementById('btnVoiceIconSvg');
+    const sub = document.getElementById('voiceStatusSub');
+    const badge = document.getElementById('voicePeersBadge');
+    const bOpen = document.getElementById('btnVoiceModeOpen');
+    const bMute = document.getElementById('btnVoiceModeMute');
+    const bOff = document.getElementById('btnVoiceModeOff');
+
+    const activeVoiceCount = Object.values(peerVoiceStates).filter(s => s && s.mode !== 'off').length + (groupVoiceMode !== 'off' ? 1 : 0);
+    if (badge) badge.textContent = `${activeVoiceCount} en voz`;
+
+if (btn) {
+      btn.classList.remove('voice-open-live', 'voice-muted');
+      if (groupVoiceMode === 'open') btn.classList.add('voice-open-live');
+      if (groupVoiceMode === 'muted') btn.classList.add('voice-muted');
+    }
+    if (dot) {
+      dot.classList.remove('live', 'muted');
+      if (groupVoiceMode === 'open') dot.classList.add('live');
+      if (groupVoiceMode === 'muted') dot.classList.add('muted');
+    }
+    if (svg) {
+      if (groupVoiceMode === 'muted') {
+        svg.innerHTML = '<line x1="2" y1="2" x2="22" y2="22"/><path d="M18.89 13.23A7.12 7.12 0 0019 12v-2M5 10v2a7 7 0 0012 5M15 9.34V5a3 3 0 00-5.68-1.33M9 9v3a3 3 0 005.12 2.12M12 19v3M8 22h8"/>';
+      } else {
+        svg.innerHTML = '<rect x="9" y="2" width="6" height="11" rx="3"/><path d="M5 10a7 7 0 0014 0M12 19v3M8 22h8"/>';
+      }
+    }
+
+    if (bOpen) bOpen.classList.toggle('selected-open', groupVoiceMode === 'open');
+    if (bMute) bMute.classList.toggle('selected-muted', groupVoiceMode === 'muted');
+    if (bOff) bOff.classList.toggle('selected-off', groupVoiceMode === 'off');
+
+    const ckOpen = document.getElementById('badgeVoiceOpen');
+    const ckMute = document.getElementById('badgeVoiceMute');
+    const ckOff = document.getElementById('badgeVoiceOff');
+    if (ckOpen) ckOpen.textContent = groupVoiceMode === 'open' ? 'ACTIVO' : '';
+    if (ckMute) ckMute.textContent = groupVoiceMode === 'muted' ? 'SILENCIADO' : '';
+    if (ckOff) ckOff.textContent = groupVoiceMode === 'off' ? '✓' : '';
+
+    if (sub) {
+      if (groupVoiceMode === 'open') {
+        sub.textContent = '🎙️ Canal abierto en vivo: hablas y escuchas al grupo en tiempo real.';
+      } else if (groupVoiceMode === 'muted') {
+        sub.textContent = '🔇 Tu micrófono está silenciado; sigues escuchando al grupo.';
+      } else {
+        sub.textContent = 'Pulsa «Canal abierto» para conversación en grupo en tiempo real.';
+      }
+    }
+  }
+
+  let rawMicStream = null;
+  let micInitPromise = null;
+  let voiceAudioCtx = null;
+  let vadIntervalId = null;
+  let voiceReconcileTimer = null;
+  let windNoiseGateEnabled = localStorage.getItem('trailsync_wind_gate') === '1';
+  let vadHoldUntil = 0;
+  let pendingIceByPeer = {};
+  let seenVoiceSigIds = new Set();
+
+  function toggleWindNoiseGate(enabled) {
+    windNoiseGateEnabled = !!enabled;
+    localStorage.setItem('trailsync_wind_gate', windNoiseGateEnabled ? '1' : '0');
+    showToast(windNoiseGateEnabled ? '🌬️ Filtro antiviento y puerta de voz activados' : '🎙️ Filtro antiviento desactivado (audio directo)');
+  }
+
+  function stopVoiceDspPipeline() {
+    micInitPromise = null;
+    if (vadIntervalId) {
+      clearInterval(vadIntervalId);
+      vadIntervalId = null;
+    }
+    if (rawMicStream) {
+      rawMicStream.getTracks().forEach(t => t.stop());
+      rawMicStream = null;
+    }
+    if (voiceAudioCtx) {
+      try { voiceAudioCtx.close(); } catch (e) {}
+      voiceAudioCtx = null;
+    }
+    const meter = document.getElementById('micLevelMeterFill');
+    const vadLbl = document.getElementById('vadGateBadge');
+    if (meter) meter.style.width = '0%';
+    if (vadLbl) { vadLbl.textContent = 'CERRADA'; vadLbl.style.color = '#64748b'; }
+  }
+
+
+  // --- UNIFIED RUNTIME LOG RECORDED INTO A SINGLE FILE ---
+  const UNIFIED_LOG_STORAGE_KEY = 'trailsync_unified_runtime_log_v1';
+  const UNIFIED_LOG_FILENAME = 'trailsync_log_unico.txt';
+  const audioDiagLogs = [];
+  let unifiedLogLines = [];
+
+  let _logPersistTimer = null; // v18.2.13: declarado antes de su primer uso
+  (function initUnifiedRuntimeLog() {
+    try {
+      const saved = localStorage.getItem(UNIFIED_LOG_STORAGE_KEY);
+      if (saved) {
+        const parsed = JSON.parse(saved);
+        if (Array.isArray(parsed)) unifiedLogLines = parsed.slice(-1500);
+      }
+    } catch (e) {}
+    const bootLine = `[${new Date().toISOString()}] [APP_BOOT] TrailSync v${APP_VERSION} iniciado`;
+    unifiedLogLines.push(bootLine);
+    audioDiagLogs.push(bootLine);
+    persistUnifiedLogBuffer();
+  })();
+
+  // v18.2.13: escritura diferida (antes se serializaban 1.500 líneas en localStorage por CADA línea de log)
+  function flushUnifiedLogBufferNow() {
+    if (_logPersistTimer) { clearTimeout(_logPersistTimer); _logPersistTimer = null; }
+    try {
+      if (unifiedLogLines.length > 1500) {
+        unifiedLogLines = unifiedLogLines.slice(-1500);
+      }
+      localStorage.setItem(UNIFIED_LOG_STORAGE_KEY, JSON.stringify(unifiedLogLines));
+    } catch (e) {}
+  }
+  function persistUnifiedLogBuffer() {
+    if (_logPersistTimer) return;
+    _logPersistTimer = setTimeout(flushUnifiedLogBufferNow, 5000);
+  }
+  window.addEventListener('pagehide', flushUnifiedLogBufferNow);
+  document.addEventListener('visibilitychange', () => { if (document.hidden) flushUnifiedLogBufferNow(); });
+
+  function appendUnifiedLogEntry(tag, detail = '') {
+    try {
+      const nowIso = new Date().toISOString();
+      const textDetail = typeof detail === 'string' ? detail : JSON.stringify(detail);
+      const line = `[${nowIso}] [${tag}] ${textDetail}`;
+      unifiedLogLines.push(line);
+      audioDiagLogs.push(line);
+      if (audioDiagLogs.length > 500) audioDiagLogs.shift();
+      persistUnifiedLogBuffer();
+      return line;
+    } catch (e) {
+      return '';
+    }
+  }
+
+  function logAudioDiag(tag, detail = '') {
+    return appendUnifiedLogEntry(tag, detail);
+  }
+
+  (function hookConsoleToUnifiedLog() {
+    ['log', 'warn', 'error'].forEach((level) => {
+      const orig = console[level];
+      if (!orig) return;
+      console[level] = function (...args) {
+        try {
+          const msg = args.map(a => typeof a === 'object' ? JSON.stringify(a) : String(a)).join(' ');
+          appendUnifiedLogEntry('CONSOLE_' + level.toUpperCase(), msg);
+        } catch (e) {}
+        return orig.apply(console, args);
+      };
+    });
+  })();
+
+  window.addEventListener('error', (ev) => {
+    appendUnifiedLogEntry('WINDOW_ERR', `${ev.message || ''} @ ${ev.filename || ''}:${ev.lineno || 0}:${ev.colno || 0}`);
+  });
+  window.addEventListener('unhandledrejection', (ev) => {
+    appendUnifiedLogEntry('PROMISE_ERR', String(ev.reason && (ev.reason.message || ev.reason) || 'unknown'));
+  });
+
+  function buildSingleUnifiedLogFileContent() {
+    const header = [
+      '====================================================',
+      `TRAILSYNC LOG ÚNICO DE FUNCIONAMIENTO (${APP_VERSION})`,
+      '====================================================',
+      `Archivo único: ${UNIFIED_LOG_FILENAME}`,
+      `Fecha exportación: ${new Date().toISOString()}`,
+      `Grupo: "${groupName || ''}" (#${groupCode || ''}) | Indicativo: "${userNick || ''}"`,
+      `Participantes activos: ${getActiveGroupParticipantCount()}/${MAX_GROUP_PARTICIPANTS}`,
+      `Voz: ${groupVoiceMode} | Online: ${navigator.onLine} | UA: ${navigator.userAgent}`,
+      '----------------------------------------------------'
+    ].join('\n');
+    return header + '\n' + unifiedLogLines.join('\n') + '\n';
+  }
+
+  function downloadUnifiedLogFile() {
+    try {
+      const content = buildSingleUnifiedLogFileContent();
+      const blob = new Blob([content], { type: 'text/plain;charset=utf-8' });
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement('a');
+      a.href = url;
+      a.download = UNIFIED_LOG_FILENAME;
+      document.body.appendChild(a);
+      a.click();
+      setTimeout(() => {
+        try { document.body.removeChild(a); URL.revokeObjectURL(url); } catch (e) {}
+      }, 1500);
+      appendUnifiedLogEntry('LOG_FILE_EXPORT', `Descargado archivo único ${UNIFIED_LOG_FILENAME}`);
+      showToast(`💾 Archivo único guardado: ${UNIFIED_LOG_FILENAME}`);
+    } catch (e) {
+      showToast('❌ No se pudo descargar el archivo de log');
+    }
+  }
+
+  async function copyUnifiedLogClipboard() {
+    const text = buildSingleUnifiedLogFileContent();
+    try {
+      if (navigator.clipboard && navigator.clipboard.writeText) {
+        await navigator.clipboard.writeText(text);
+        showToast('📋 Log completo copiado al portapapeles');
+        return;
+      }
+    } catch (e) {}
+    try {
+      const ta = document.createElement('textarea');
+      ta.value = text;
+      ta.style.position = 'fixed';
+      ta.style.opacity = '0';
+      document.body.appendChild(ta);
+      ta.select();
+      document.execCommand('copy');
+      document.body.removeChild(ta);
+      showToast('📋 Log completo copiado al portapapeles');
+    } catch (e) {
+      showToast('❌ No se pudo copiar el log');
+    }
+  }
+
+  async function sendUnifiedLogWhatsApp() {
+    const fullText = buildSingleUnifiedLogFileContent();
+    downloadUnifiedLogFile();
+    try {
+      if (navigator.share) {
+        const fileObj = new File([fullText], UNIFIED_LOG_FILENAME, { type: 'text/plain' });
+        if (navigator.canShare && navigator.canShare({ files: [fileObj] })) {
+          await navigator.share({
+            title: `Log TrailSync (${APP_VERSION})`,
+            text: `Log de funcionamiento TrailSync (${APP_VERSION})`,
+            files: [fileObj]
+          });
+          return;
+        }
+      }
+    } catch (e) {}
+    const snippet = fullText.length > 3500 ? ('...\n' + fullText.slice(-3500)) : fullText;
+    const waUrl = `https://wa.me/?text=${encodeURIComponent(snippet)}`;
+    window.open(waUrl, '_blank', 'noopener,noreferrer');
+  }
+
+  function openUnifiedLogModal() {
+    try {
+      const fnLbl = document.getElementById('unifiedLogFileNameLabel');
+      if (fnLbl) fnLbl.textContent = UNIFIED_LOG_FILENAME;
+      const stLbl = document.getElementById('unifiedLogStatsText');
+      if (stLbl) stLbl.textContent = `Líneas registradas en archivo único: ${unifiedLogLines.length}`;
+      openModal('unifiedLogModal');
+    } catch (e) {}
+  }
+
+
+  let rxMeterTimerId = null;
+  let rxAnalysers = {};
+
+
+  let externalBtHeadsetConnected = false;
+  let remoteSpeakingHoldUntil = 0;
+  let deviceChangeDebounceTimer = null;
+  let audioRouteWatchdogTimer = null;
+  let lastKnownAudioDeviceSignature = '';
+
+  function isExternalBluetoothOrHeadsetLabel(label) {
+    const lbl = String(label || '');
+    if (!lbl) return false;
+    if (/earpiece|speakerphone|built-in|internal|altavoz|auricular interno/i.test(lbl)) return false;
+    return /bluetooth|bt|headset|headphones|auricular|casco|airpods|buds|freebuds|galaxy buds|intercom|cardo|sena|lexin|ejeas|hands-free|hfp|sco|usb/i.test(lbl);
+  }
+
+  function pickPreferredAudioOutput(outputs) {
+    if (!Array.isArray(outputs) || !outputs.length) return null;
+    const btOut = outputs.find(d =>
+      d.deviceId &&
+      d.deviceId !== 'default' &&
+      d.deviceId !== 'communications' &&
+      isExternalBluetoothOrHeadsetLabel(d.label)
+    );
+    if (btOut) return btOut;
+    const nonInternalOut = outputs.find(d =>
+      d.deviceId &&
+      d.deviceId !== 'default' &&
+      d.deviceId !== 'communications' &&
+      d.label &&
+      !/earpiece|speakerphone|built-in|internal|altavoz|auricular interno/i.test(d.label)
+    );
+    if (nonInternalOut) return nonInternalOut;
+    return outputs.find(d => d.deviceId === 'default') || outputs[0];
+  }
+
+  function pickPreferredAudioInput(inputs) {
+    if (!Array.isArray(inputs) || !inputs.length) return null;
+    const btIn = inputs.find(d =>
+      d.deviceId &&
+      d.deviceId !== 'default' &&
+      d.deviceId !== 'communications' &&
+      isExternalBluetoothOrHeadsetLabel(d.label)
+    );
+    if (btIn) return btIn;
+    return null;
+  }
+
+  async function applyDeviceOutputSinkToAudioElements(forceResetSink = false) {
+    try {
+      if (!navigator.mediaDevices || !navigator.mediaDevices.enumerateDevices) return;
+      const devs = await navigator.mediaDevices.enumerateDevices();
+      const inputs = devs.filter(d => d.kind === 'audioinput');
+      const outputs = devs.filter(d => d.kind === 'audiooutput');
+      const btOut = pickPreferredAudioOutput(outputs);
+      const btIn = pickPreferredAudioInput(inputs);
+
+      const hasExternalOut = Boolean(btOut && btOut.deviceId && btOut.deviceId !== 'default' && btOut.deviceId !== 'communications');
+      externalBtHeadsetConnected = Boolean(hasExternalOut || btIn);
+      const targetSinkId = hasExternalOut ? btOut.deviceId : '';
+
+      logAudioDiag('AUDIO_SINK', `in=${inputs.length} out=${outputs.length} btIn="${btIn ? btIn.label : 'default'}" btOut="${btOut ? (btOut.label || btOut.deviceId) : 'system'}" targetSink="${targetSinkId || 'system-default'}"`);
+
+      for (const el of Object.values(remoteAudioEls)) {
+        if (!el) continue;
+        if (typeof el.setSinkId === 'function') {
+          const currentSink = el.sinkId || '';
+          if (forceResetSink || currentSink !== targetSinkId) {
+            try {
+              await el.setSinkId(targetSinkId);
+            } catch (eSink) {
+              logAudioDiag('AUDIO_SINK_ERR', `${eSink && eSink.message ? eSink.message : eSink}`);
+            }
+          }
+        }
+        if (el.srcObject) {
+          el.muted = false;
+          el.volume = 1.0;
+          try { await el.play(); } catch (ePlay) {}
+        }
+      }
+    } catch (e) {}
+  }
+
+  function computeAudioDeviceSignature(devs) {
+    const audioDevs = (devs || []).filter(d => d.kind === 'audioinput' || d.kind === 'audiooutput');
+    return audioDevs.map(d => `${d.kind}:${d.deviceId}:${isExternalBluetoothOrHeadsetLabel(d.label) ? 'bt' : 'sys'}`).join('|');
+  }
+
+  function hasAnyIceNegotiating() {
+    return Object.values(rtcPeers).some(pc =>
+      pc && (pc.iceConnectionState === 'checking' || pc.signalingState !== 'stable')
+    );
+  }
+
+  async function handleAutomaticAudioRouteChange(reason = 'devicechange') {
+    try {
+      if (!navigator.mediaDevices || !navigator.mediaDevices.enumerateDevices) return;
+      const devs = await navigator.mediaDevices.enumerateDevices();
+      const sig = computeAudioDeviceSignature(devs);
+      const hadPrevSig = Boolean(lastKnownAudioDeviceSignature);
+      const sigChanged = hadPrevSig && (sig !== lastKnownAudioDeviceSignature);
+      lastKnownAudioDeviceSignature = sig;
+
+      if (reason === 'watchdog' && !sigChanged) {
+        for (const el of Object.values(remoteAudioEls)) {
+          if (el && el.paused && el.srcObject) {
+            try { await el.play(); } catch (e) {}
+          }
+        }
+        return;
+      }
+
+      const prevBtState = externalBtHeadsetConnected;
+      logAudioDiag('AUDIO_ROUTE_CHANGE', `reason=${reason} sigChanged=${sigChanged}`);
+      await applyDeviceOutputSinkToAudioElements(reason === 'devicechange');
+
+      const btStateFlipped = (prevBtState !== externalBtHeadsetConnected);
+      const allowMicRefresh = (reason === 'devicechange' && (sigChanged || btStateFlipped)) || (sigChanged && btStateFlipped);
+      if (groupVoiceMode !== 'off' && !isFamilySpectator && allowMicRefresh && !hasAnyIceNegotiating()) {
+        try {
+          await ensureLocalMicrophoneStream(true);
+        } catch (e) {}
+        await applyDeviceOutputSinkToAudioElements(true);
+        showToast(externalBtHeadsetConnected
+          ? '🎧 Salida y micro cambiados a auriculares / intercom Bluetooth'
+          : '🔊 Salida y micro cambiados al teléfono');
+      }
+    } catch (e) {}
+  }
+
+  function startAudioRouteWatchdog() {
+    if (audioRouteWatchdogTimer) clearInterval(audioRouteWatchdogTimer);
+    audioRouteWatchdogTimer = setInterval(() => {
+      if (groupVoiceMode === 'off' || isFamilySpectator) return;
+      handleAutomaticAudioRouteChange('watchdog');
+    }, 5000);
+  }
+
+  function stopAudioRouteWatchdog() {
+    if (audioRouteWatchdogTimer) {
+      clearInterval(audioRouteWatchdogTimer);
+      audioRouteWatchdogTimer = null;
+    }
+  }
+
+  if (navigator.mediaDevices && navigator.mediaDevices.addEventListener) {
+    navigator.mediaDevices.addEventListener('devicechange', () => {
+      if (deviceChangeDebounceTimer) clearTimeout(deviceChangeDebounceTimer);
+      deviceChangeDebounceTimer = setTimeout(() => {
+        handleAutomaticAudioRouteChange('devicechange');
+        setTimeout(() => handleAutomaticAudioRouteChange('devicechange-confirm'), 1400);
+      }, 550);
+    });
+  }
+
+  let rxPrevBytesByPeer = {};
+
+  function attachRemoteAudioLevelMonitor(peerId, _stream) {
+    rxAnalysers[peerId] = { active: true };
+    if (!rxMeterTimerId) {
+      rxMeterTimerId = setInterval(async () => {
+        if (document.hidden) { syncLocalMicTrackState(); return; }
+        const peerIds = Object.keys(rtcPeers);
+        let maxPct = 0;
+        let hasConnectedPeer = false;
+
+        for (const pid of peerIds) {
+          const pc = rtcPeers[pid];
+          if (!pc) continue;
+          if (pc.connectionState === 'connected' || pc.iceConnectionState === 'connected') {
+            hasConnectedPeer = true;
+          }
+          try {
+            const stats = await pc.getStats();
+            stats.forEach(rep => {
+              if (rep.type === 'inbound-rtp' && rep.kind === 'audio') {
+                const prevBytes = rxPrevBytesByPeer[pid] || 0;
+                const curBytes = rep.bytesReceived || 0;
+                const delta = Math.max(0, curBytes - prevBytes);
+                rxPrevBytesByPeer[pid] = curBytes;
+                const rawLevel = typeof rep.audioLevel === 'number' ? rep.audioLevel : 0;
+                const lvl = typeof rep.audioLevel === 'number'
+                  ? Math.min(100, Math.round(rawLevel * 280))
+                  : (delta > 120 ? Math.min(100, Math.round(delta / 25)) : 0);
+                if (lvl > maxPct) maxPct = lvl;
+                if (rawLevel > 0.015 || lvl >= 12) {
+                  remoteSpeakingHoldUntil = Date.now() + 450;
+                }
+              }
+            });
+          } catch (e) {}
+        }
+
+        syncLocalMicTrackState();
+        const fill = document.getElementById('rxLevelMeterFill');
+        const badge = document.getElementById('rxAudioBadge');
+        if (fill) fill.style.width = maxPct + '%';
+        if (badge) {
+          if (!hasConnectedPeer && peerIds.length === 0) {
+            badge.textContent = 'SIN SEÑAL';
+            badge.style.color = '#64748b';
+          } else if (maxPct > 5) {
+            badge.textContent = 'RECIBIENDO';
+            badge.style.color = '#38bdf8';
+          } else {
+            badge.textContent = 'CONECTADO';
+            badge.style.color = '#10b981';
+          }
+        }
+      }, 1000);
+    }
+  }
+
+  function syncLocalMicTrackState() {
+    // v18.2.13: el corte del micro al oír a otro (semidúplex) queda DESACTIVADO por defecto: con viento en moto
+    // se disparaba casi siempre y cortaba tu voz. La cancelación de eco del navegador ya está activa.
+    // Para volver al comportamiento anterior: localStorage.setItem('trailsync_loop_guard','1')
+    let loopGuardOn = false;
+    try { loopGuardOn = localStorage.getItem('trailsync_loop_guard') === '1'; } catch (e) {}
+    const speakerLoopGuardActive = (loopGuardOn && !externalBtHeadsetConnected && Date.now() < remoteSpeakingHoldUntil);
+    const enableMic = (groupVoiceMode === 'open') && !speakerLoopGuardActive;
+    if (localVoiceStream) {
+      localVoiceStream.getAudioTracks().forEach(track => {
+        track.enabled = enableMic;
+      });
+    }
+    Object.values(rtcPeers).forEach(pc => {
+      try {
+        pc.getSenders().forEach(sender => {
+          if (sender.track && sender.track.kind === 'audio') {
+            sender.track.enabled = enableMic;
+          }
+        });
+      } catch (e) {}
+    });
+  }
+
+  async function ensureLocalMicrophoneStream(forceRefresh = false) {
+    if (!forceRefresh && localVoiceStream && localVoiceStream.getAudioTracks().some(t => t.readyState === 'live')) {
+      syncLocalMicTrackState();
+      return localVoiceStream;
+    }
+    if (!forceRefresh && micInitPromise) {
+      const sharedStream = await micInitPromise;
+      syncLocalMicTrackState();
+      return sharedStream;
+    }
+    if (!navigator.mediaDevices || !navigator.mediaDevices.getUserMedia) {
+      throw new Error('Navegador sin soporte de micrófono WebRTC');
+    }
+
+    micInitPromise = (async () => {
+      if (forceRefresh && localVoiceStream) {
+        try {
+          localVoiceStream.getTracks().forEach(t => t.stop());
+        } catch (e) {}
+        localVoiceStream = null;
+        rawMicStream = null;
+      }
+
+      let preferredInputId = undefined;
+      try {
+        if (navigator.mediaDevices.enumerateDevices) {
+          const devs = await navigator.mediaDevices.enumerateDevices();
+          const inputs = devs.filter(d => d.kind === 'audioinput');
+          const btIn = pickPreferredAudioInput(inputs);
+          if (btIn) {
+            preferredInputId = btIn.deviceId;
+            externalBtHeadsetConnected = true;
+          }
+        }
+      } catch (e) {}
+
+      logAudioDiag('MIC_REQ', `Requesting getUserMedia audio forceRefresh=${forceRefresh} preferredInput=${preferredInputId || 'default'}`);
+      const audioConstraints = {
+        echoCancellation: true,
+        noiseSuppression: true,
+        autoGainControl: true,
+        channelCount: 1
+      };
+      if (preferredInputId) {
+        audioConstraints.deviceId = { ideal: preferredInputId };
+      }
+      const capturedStream = await navigator.mediaDevices.getUserMedia({
+        audio: audioConstraints,
+        video: false
+      });
+
+      rawMicStream = capturedStream;
+      localVoiceStream = capturedStream;
+      syncLocalMicTrackState();
+
+      if (vadIntervalId) clearInterval(vadIntervalId);
+      let txPrevBytesByPeer = {};
+      vadIntervalId = setInterval(async () => {
+        if (document.hidden) return;
+        const meter = document.getElementById('micLevelMeterFill');
+        const vadLbl = document.getElementById('vadGateBadge');
+        if (groupVoiceMode !== 'open') {
+          if (meter) meter.style.width = '0%';
+          if (vadLbl) {
+            vadLbl.textContent = groupVoiceMode === 'muted' ? 'SILENCIADO' : 'CERRADA';
+            vadLbl.style.color = '#64748b';
+          }
+          return;
+        }
+        let txPct = 15;
+        let txActive = false;
+        for (const [pid, pc] of Object.entries(rtcPeers)) {
+          if (!pc) continue;
+          try {
+            const stats = await pc.getStats();
+            stats.forEach(rep => {
+              if (rep.type === 'outbound-rtp' && rep.kind === 'audio') {
+                const prev = txPrevBytesByPeer[pid] || 0;
+                const cur = rep.bytesSent || 0;
+                const delta = Math.max(0, cur - prev);
+                txPrevBytesByPeer[pid] = cur;
+                if (delta > 120) {
+                  txActive = true;
+                  const p = Math.min(100, Math.max(25, Math.round(delta / 25)));
+                  if (p > txPct) txPct = p;
+                }
+              }
+            });
+          } catch (e) {}
+        }
+        if (meter) meter.style.width = txPct + '%';
+        if (vadLbl) {
+          vadLbl.textContent = txActive ? 'TRANSMITIENDO' : 'ABIERTO';
+          vadLbl.style.color = '#10b981';
+        }
+      }, 1500);
+
+      logAudioDiag('MIC_OK', `ctx=direct-webrtc tracks=${localVoiceStream.getAudioTracks().length} enabled=${localVoiceStream.getAudioTracks()[0] ? localVoiceStream.getAudioTracks()[0].enabled : false}`);
+      try {
+        if (navigator.mediaDevices && navigator.mediaDevices.enumerateDevices) {
+          const curDevs = await navigator.mediaDevices.enumerateDevices();
+          lastKnownAudioDeviceSignature = computeAudioDeviceSignature(curDevs);
+        }
+      } catch (e) {}
+
+      const mTrack = localVoiceStream.getAudioTracks()[0];
+      if (mTrack) {
+        for (const pc of Object.values(rtcPeers)) {
+          try {
+            const senders = pc.getSenders ? pc.getSenders() : [];
+            const audioSender = senders.find(s => !s.track || s.track.kind === 'audio');
+            if (audioSender) {
+              if (audioSender.track !== mTrack) {
+                await audioSender.replaceTrack(mTrack).catch(() => {});
+              }
+            } else {
+              pc.addTrack(mTrack, localVoiceStream);
+            }
+          } catch (e) {}
+        }
+      }
+      await applyDeviceOutputSinkToAudioElements();
+      return localVoiceStream;
+    })();
+
+    try {
+      const res = await micInitPromise;
+      syncLocalMicTrackState();
+      return res;
+    } finally {
+      micInitPromise = null;
+    }
+  }
+
+  function updateVoiceDiagStatus(extraNote = '') {
+    const diagEl = document.getElementById('voiceLinkDiagText');
+    if (!diagEl) return;
+    const mqttUp = mqttClients.filter(c => c && c.connected).length;
+    const entries = Object.entries(rtcPeers);
+    if (!entries.length) {
+      const base = extraNote || (groupVoiceMode === 'off' ? 'Canal apagado' : 'Esperando enlace WebRTC con compañeros...');
+      diagEl.textContent = `${base} [MQTT:${mqttUp}/${mqttClients.length}]`;
+      return;
+    }
+    const parts = entries.map(([pid, pc]) => {
+      const nick = (peerVoiceStates[pid] && peerVoiceStates[pid].nick) || (peers[pid] && peers[pid].nick) || pid.slice(-4);
+      const state = `${pc.connectionState || 'new'}/ice:${pc.iceConnectionState || 'new'}`;
+      const ofC = voiceOfferCounts[pid] || 0;
+      const anC = voiceAnswerCounts[pid] || 0;
+      const icS = voiceIceSentCounts[pid] || 0;
+      const icR = voiceIceRecvCounts[pid] || 0;
+      return `${nick}: ${state} (O:${ofC}/A:${anC}/IC:${icS}>${icR})`;
+    });
+    diagEl.textContent = parts.join(' · ') + ` [MQTT:${mqttUp}]` + (extraNote ? ` (${extraNote})` : '');
+  }
+
+  function flushPendingIceForPeer(peerId, pc) {
+    const queue = pendingIceByPeer[peerId];
+    if (!Array.isArray(queue) || !queue.length || !pc.remoteDescription) return;
+    const copy = [...queue];
+    pendingIceByPeer[peerId] = [];
+    copy.forEach(async (cand) => {
+      try { await pc.addIceCandidate(new RTCIceCandidate(cand)); } catch (e) {}
+    });
+  }
+
+  function forceUnlockAndReconnectVoice() {
+    applyDeviceOutputSinkToAudioElements();
+    const container = document.getElementById('remoteAudioContainer');
+    Object.entries(remoteAudioEls).forEach(([pid, el]) => {
+      try {
+        if (el && el.error && el.srcObject) {
+          const st = el.srcObject;
+          el.remove();
+          const freshEl = document.createElement('audio');
+          freshEl.autoplay = true;
+          freshEl.playsInline = true;
+          freshEl.muted = false;
+          freshEl.volume = 1.0;
+          if (container) container.appendChild(freshEl);
+          remoteAudioEls[pid] = freshEl;
+          freshEl.srcObject = st;
+          freshEl.play().catch(() => {});
+          return;
+        }
+        el.muted = false;
+        el.volume = 1.0;
+        const p = el.play();
+        if (p && typeof p.catch === 'function') p.catch(() => {});
+      } catch (e) {}
+    });
+    if (voiceAudioCtx && voiceAudioCtx.state === 'suspended') {
+      voiceAudioCtx.resume().catch(() => {});
+    }
+    if (groupVoiceMode === 'off') {
+      setGroupVoiceMode('open');
+      return;
+    }
+    // Re-acquire mic on active Bluetooth/system device and rebuild peer connections cleanly
+    ensureLocalMicrophoneStream(true).then(() => {
+      Object.keys(rtcPeers).forEach(closeRtcPeer);
+      sendVoiceSignal('*', 'JOIN');
+      Object.keys(peers).forEach(pid => {
+        if (String(myPeerId) > String(pid)) {
+          initiateVoiceOfferToPeer(pid);
+        }
+      });
+      updateVoiceDiagStatus('reintentando enlace BT');
+      showToast('🎧 Audio Bluetooth reconectado');
+    }).catch(() => {});
+  }
+
+  function sendVoiceSignal(targetPeerId, signalKind, payloadData = {}) {
+    const sigId = `vsig_${myPeerId}_${Date.now()}_${Math.random().toString(36).slice(2, 7)}`;
+    broadcastState('VOICE_SIG', {
+      sigId,
+      targetPeerId: targetPeerId || '*',
+      signalKind,
+      voiceMode: groupVoiceMode,
+      ...payloadData
+    });
+  }
+
+  function closeRtcPeer(peerId) {
+    delete pendingIceByPeer[peerId];
+    delete rxAnalysers[peerId];
+    if (rtcPeers[peerId]) {
+      try { rtcPeers[peerId].close(); } catch (e) {}
+      delete rtcPeers[peerId];
+    }
+    if (remoteAudioEls[peerId]) {
+      try {
+        remoteAudioEls[peerId].pause();
+        remoteAudioEls[peerId].srcObject = null;
+        remoteAudioEls[peerId].remove();
+      } catch (e) {}
+      delete remoteAudioEls[peerId];
+    }
+    updateVoiceDiagStatus();
+  }
+
+  function getActiveGroupParticipantCount() {
+    try {
+      const peersCount = Object.keys(peers || {}).length;
+      return Math.max(1, peersCount + 1);
+    } catch (e) {
+      return 1;
+    }
+  }
+
+  function createOrGetRtcConnection(remotePeerId, forceRelayFirst = false) {
+    if (rtcPeers[remotePeerId]) return rtcPeers[remotePeerId];
+    if (getActiveGroupParticipantCount() > MAX_GROUP_PARTICIPANTS && !peers[remotePeerId]) {
+      logAudioDiag('GROUP_CAP', `Max ${MAX_GROUP_PARTICIPANTS} participants reached`);
+      return null;
+    }
+    const relayMode = forceRelayFirst || isMobileCellularConnection();
+    const pc = new RTCPeerConnection({
+      iceServers: getActiveRtcIceServers(relayMode),
+      iceTransportPolicy: forceRelayFirst ? 'relay' : 'all',
+      iceCandidatePoolSize: 4
+    });
+    pc._relayFallbackTried = Boolean(forceRelayFirst);
+    logAudioDiag('RTC_NEW', `peer=${remotePeerId} hasLocalStream=${Boolean(localVoiceStream)}`);
+    rtcPeers[remotePeerId] = pc;
+    if (!pendingIceByPeer[remotePeerId]) pendingIceByPeer[remotePeerId] = [];
+
+    // Attach local audio track directly or open bidirectional sendrecv transceiver
+    if (localVoiceStream) {
+      localVoiceStream.getAudioTracks().forEach(track => {
+        pc.addTrack(track, localVoiceStream);
+      });
+    } else {
+      pc.addTransceiver('audio', { direction: 'sendrecv' });
+    }
+
+    pc.onicecandidate = (event) => {
+      if (event.candidate) {
+        voiceIceSentCounts[remotePeerId] = (voiceIceSentCounts[remotePeerId] || 0) + 1;
+        logAudioDiag('ICE_LOCAL', `to=${remotePeerId} type=${event.candidate.type || ''} proto=${event.candidate.protocol || ''}`);
+        sendVoiceSignal(remotePeerId, 'ICE', { candidate: event.candidate.toJSON() });
+      }
+    };
+
+    pc.ontrack = (event) => {
+      if (event.track && event.track.kind !== 'audio') return;
+      if (remotePeerId === myPeerId) return;
+      const container = document.getElementById('remoteAudioContainer');
+      let audioEl = remoteAudioEls[remotePeerId];
+      if (audioEl && audioEl.error) {
+        try {
+          audioEl.pause();
+          audioEl.srcObject = null;
+          audioEl.remove();
+        } catch (e) {}
+        audioEl = null;
+        delete remoteAudioEls[remotePeerId];
+      }
+      if (!audioEl) {
+        audioEl = document.createElement('audio');
+        audioEl.autoplay = true;
+        audioEl.playsInline = true;
+        audioEl.muted = false;
+        audioEl.volume = 1.0;
+        audioEl.onerror = () => {
+          const code = audioEl && audioEl.error ? audioEl.error.code : 'unknown';
+          logAudioDiag('AUDIO_EL_ERR', `from=${remotePeerId} code=${code} -> recreating`);
+          try {
+            const currentStream = audioEl.srcObject;
+            audioEl.remove();
+            delete remoteAudioEls[remotePeerId];
+            if (currentStream) {
+              const freshEl = document.createElement('audio');
+              freshEl.autoplay = true;
+              freshEl.playsInline = true;
+              freshEl.muted = false;
+              freshEl.volume = 1.0;
+              if (container) container.appendChild(freshEl);
+              remoteAudioEls[remotePeerId] = freshEl;
+              freshEl.srcObject = currentStream;
+              freshEl.play().catch(() => {});
+            }
+          } catch (eRec) {}
+        };
+        if (container) container.appendChild(audioEl);
+        remoteAudioEls[remotePeerId] = audioEl;
+      }
+      const existingStream = audioEl.srcObject;
+      const hasSameTrack = existingStream && typeof existingStream.getAudioTracks === 'function' &&
+        existingStream.getAudioTracks().some(t => t && event.track && t.id === event.track.id && t.readyState === 'live');
+      const streamToPlay = hasSameTrack ? existingStream : new MediaStream([event.track]);
+      logAudioDiag('RTC_ONTRACK', `from=${remotePeerId} trackState=${event.track ? event.track.readyState : 'none'} sameTrack=${Boolean(hasSameTrack)}`);
+      if (!hasSameTrack) {
+        audioEl.srcObject = streamToPlay;
+        applyDeviceOutputSinkToAudioElements();
+        attachRemoteAudioLevelMonitor(remotePeerId, streamToPlay);
+      }
+      audioEl.play().then(() => {
+        logAudioDiag('AUDIO_PLAY_OK', `from=${remotePeerId}`);
+        updateVoiceDiagStatus('escuchando en auricular');
+      }).catch((err) => {
+        logAudioDiag('AUDIO_PLAY_ERR', `from=${remotePeerId} err=${err && err.message}`);
+        updateVoiceDiagStatus('pulsa «Forzar salida audio»');
+      });
+    };
+
+    pc.onconnectionstatechange = () => {
+      logAudioDiag('RTC_CONN_STATE', `peer=${remotePeerId} state=${pc.connectionState} ice=${pc.iceConnectionState}`);
+      updateVoiceDiagStatus();
+      if (pc.connectionState === 'connected') {
+        const nick = (peerVoiceStates[remotePeerId] && peerVoiceStates[remotePeerId].nick) || (peers[remotePeerId] && peers[remotePeerId].nick) || 'Compañero';
+        showToast(`🎧 Conectado por voz con ${nick}`);
+      } else if (pc.connectionState === 'failed' || pc.connectionState === 'closed') {
+        closeRtcPeer(remotePeerId);
+      }
+    };
+
+    const triggerRelayFallbackForPeer = (reason) => {
+      if (pc._relayFallbackTried || groupVoiceMode === 'off') return;
+      if (pc.iceConnectionState === 'connected' || pc.iceConnectionState === 'completed') return;
+      pc._relayFallbackTried = true;
+      if (pc._checkingWatchdog) {
+        clearTimeout(pc._checkingWatchdog);
+        pc._checkingWatchdog = null;
+      }
+      logAudioDiag('RTC_RELAY_FALLBACK', `peer=${remotePeerId} reason=${reason} -> relayOnly=true`);
+      try { pc.close(); } catch (eClose) {}
+      if (rtcPeers[remotePeerId] === pc) delete rtcPeers[remotePeerId];
+      delete lastOfferSentAtByPeer[remotePeerId];
+      setTimeout(() => {
+        if (groupVoiceMode === 'off') return;
+        if (rtcPeers[remotePeerId]) return;
+        const retryPc = createOrGetRtcConnection(remotePeerId, true);
+        if (retryPc && typeof initiateVoiceOfferToPeer === 'function') {
+          initiateVoiceOfferToPeer(remotePeerId);
+        }
+      }, 350);
+    };
+
+    pc.oniceconnectionstatechange = () => {
+      logAudioDiag('RTC_ICE_STATE', `peer=${remotePeerId} ice=${pc.iceConnectionState} gathering=${pc.iceGatheringState} relayTried=${Boolean(pc._relayFallbackTried)}`);
+      if (pc.iceConnectionState === 'connected' || pc.iceConnectionState === 'completed') {
+        if (pc._checkingWatchdog) {
+          clearTimeout(pc._checkingWatchdog);
+          pc._checkingWatchdog = null;
+        }
+        if (pc._disconnectTimer) {
+          clearTimeout(pc._disconnectTimer);
+          pc._disconnectTimer = null;
+        }
+        pc._iceRestartTried = false;
+      } else if (pc.iceConnectionState === 'checking' && !pc._relayFallbackTried && !pc._checkingWatchdog) {
+        // v18.2.13: 12 s (antes 4,5 s): con MQTT público y reserva de TURN en 4G 4,5 s cortaba conexiones válidas
+        pc._checkingWatchdog = setTimeout(() => {
+          pc._checkingWatchdog = null;
+          if (rtcPeers[remotePeerId] === pc && pc.iceConnectionState !== 'connected' && pc.iceConnectionState !== 'completed') {
+            triggerRelayFallbackForPeer('checking-timeout-12s');
+          }
+        }, 12000);
+      } else if (pc.iceConnectionState === 'disconnected' && groupVoiceMode !== 'off') {
+        // v18.2.13: 'disconnected' suele ser transitorio (cambio de celda): se espera 3 s y se reinicia ICE de verdad
+        if (!pc._disconnectTimer) {
+          pc._disconnectTimer = setTimeout(() => {
+            pc._disconnectTimer = null;
+            if (rtcPeers[remotePeerId] === pc && pc.iceConnectionState === 'disconnected') {
+              restartIceForPeer(remotePeerId, 'disconnected-3s');
+            }
+          }, 3000);
+        }
+      } else if (pc.iceConnectionState === 'failed' && groupVoiceMode !== 'off') {
+        if (!pc._iceRestartTried && pc.signalingState === 'stable') {
+          pc._iceRestartTried = true;
+          restartIceForPeer(remotePeerId, 'failed');
+        } else if (!pc._relayFallbackTried) {
+          triggerRelayFallbackForPeer('failed');
+        }
+      }
+      updateVoiceDiagStatus();
+    };
+
+    return pc;
+  }
+
+  let peerVoiceEpochs = {};   // peerId -> epoch de sesión de voz del compañero
+  let lastVoiceInviteToastAt = 0;
+
+  function sdpFingerprint(sdp) {
+    const m = /a=fingerprint:(\S+\s+\S+)/.exec(String(sdp || ''));
+    return m ? m[1].toLowerCase() : '';
+  }
+
+  // v18.2.13: reinicio de ICE real (restartIce() por sí solo no genera ninguna oferta)
+  async function restartIceForPeer(peerId, reason) {
+    const pc = rtcPeers[peerId];
+    if (!pc || groupVoiceMode === 'off' || isFamilySpectator) return;
+    if (pc.signalingState !== 'stable') return;
+    const nowTs = Date.now();
+    if (pc._lastIceRestartAt && nowTs - pc._lastIceRestartAt < 4000) return;
+    pc._lastIceRestartAt = nowTs;
+    try {
+      logAudioDiag('ICE_RESTART', `peer=${peerId} reason=${reason} ice=${pc.iceConnectionState}`);
+      const offer = await pc.createOffer({ iceRestart: true, offerToReceiveAudio: true });
+      await pc.setLocalDescription(offer);
+      pc._offerAt = Date.now();
+      voiceOfferCounts[peerId] = (voiceOfferCounts[peerId] || 0) + 1;
+      const ld = pc.localDescription;
+      sendVoiceSignal(peerId, 'OFFER', { sdp: { type: ld.type, sdp: ld.sdp } });
+      updateVoiceDiagStatus('reiniciando ICE');
+    } catch (e) {
+      logAudioDiag('ICE_RESTART_ERR', `peer=${peerId} ${e && e.message ? e.message : e}`);
+    }
+  }
+
+  let voiceOfferCounts = {};
+  let voiceAnswerCounts = {};
+  let voiceIceSentCounts = {};
+  let voiceIceRecvCounts = {};
+
+  let lastOfferSentAtByPeer = {};
+  async function initiateVoiceOfferToPeer(remotePeerId) {
+    if (!remotePeerId || remotePeerId === myPeerId) return;
+    if (groupVoiceMode === 'off') return;
+    const nowOfferTs = Date.now();
+    if (lastOfferSentAtByPeer[remotePeerId] && (nowOfferTs - lastOfferSentAtByPeer[remotePeerId] < 2200)) {
+      return;
+    }
+    try {
+      await ensureLocalMicrophoneStream();
+      const pc = createOrGetRtcConnection(remotePeerId);
+      if (!pc) return;
+      if (pc.iceConnectionState === 'connected' || pc.iceConnectionState === 'completed') return;
+      if (pc.signalingState === 'have-local-offer') {
+        // Re-send existing local offer if no answer arrived yet
+        if (pc.localDescription) {
+          logAudioDiag('SIG_SEND_OFFER', `to=${remotePeerId}`);
+      sendVoiceSignal(remotePeerId, 'OFFER', { sdp: pc.localDescription });
+          updateVoiceDiagStatus('re-enviando oferta');
+        }
+        return;
+      }
+      if (pc.signalingState !== 'stable') return;
+      const offer = await pc.createOffer({ offerToReceiveAudio: true });
+      await pc.setLocalDescription(offer);
+      lastOfferSentAtByPeer[remotePeerId] = Date.now();
+      pc._offerAt = Date.now();
+      voiceOfferCounts[remotePeerId] = (voiceOfferCounts[remotePeerId] || 0) + 1;
+      const plainOffer = pc.localDescription ? { type: pc.localDescription.type, sdp: pc.localDescription.sdp } : { type: offer.type, sdp: offer.sdp };
+      sendVoiceSignal(remotePeerId, 'OFFER', { sdp: plainOffer });
+      updateVoiceDiagStatus('oferta enviada');
+    } catch (e) {
+      logAudioDiag('SIG_OFFER_TX_ERR', `to=${remotePeerId} ${e && e.message ? e.message : e}`);
+      updateVoiceDiagStatus('error oferta');
+    }
+  }
+
+  async function handleIncomingVoiceSignal(msg) {
+    if (msg && msg.peerId !== myPeerId) logAudioDiag('SIG_RECV', `from=${msg.peerId} kind=${msg.signalKind} mode=${msg.voiceMode || ''} target=${msg.targetPeerId || '*'}`);
+    if (!msg || msg.peerId === myPeerId) return;
+    if (msg.targetPeerId && msg.targetPeerId !== '*' && msg.targetPeerId !== myPeerId) return;
+
+    if (msg.sigId) {
+      if (seenVoiceSigIds.has(msg.sigId)) return;
+      seenVoiceSigIds.add(msg.sigId);
+      if (seenVoiceSigIds.size > 500) {
+        const first = seenVoiceSigIds.values().next().value;
+        seenVoiceSigIds.delete(first);
+      }
+    } else {
+      const sigFingerprint = `${msg.peerId || ''}|${msg.signalKind || ''}|${msg.targetPeerId || '*'}|${msg.sdp ? String(msg.sdp.sdp || '').slice(0, 96) : (msg.candidate ? String(msg.candidate.candidate || '') : '')}`;
+      const nowSigTs = Date.now();
+      window._recentVoiceSigFingerprints = window._recentVoiceSigFingerprints || new Map();
+      const prevSigTs = window._recentVoiceSigFingerprints.get(sigFingerprint) || 0;
+      if (nowSigTs - prevSigTs < 1200) return;
+      window._recentVoiceSigFingerprints.set(sigFingerprint, nowSigTs);
+      if (window._recentVoiceSigFingerprints.size > 300) {
+        const oldestKey = window._recentVoiceSigFingerprints.keys().next().value;
+        window._recentVoiceSigFingerprints.delete(oldestKey);
+      }
+    }
+
+    const fromId = msg.peerId;
+    const fromNick = msg.nick || 'Compañero';
+
+    // v18.2.13: si el compañero ha recargado la app (mismo peerId, epoch distinto) su conexión vieja ya no sirve
+    if (msg.epoch) {
+      const knownEpoch = peerVoiceEpochs[fromId];
+      if (knownEpoch && knownEpoch !== msg.epoch) {
+        logAudioDiag('RTC_PEER_RESTARTED', `peer=${fromId} epoch ${knownEpoch} -> ${msg.epoch}: descartando conexión antigua`);
+        closeRtcPeer(fromId);
+        delete lastOfferSentAtByPeer[fromId];
+        delete voiceOfferCounts[fromId]; delete voiceAnswerCounts[fromId];
+        delete voiceIceSentCounts[fromId]; delete voiceIceRecvCounts[fromId];
+      }
+      peerVoiceEpochs[fromId] = msg.epoch;
+    }
+
+    if (msg.voiceMode) {
+      peerVoiceStates[fromId] = { mode: msg.voiceMode, nick: fromNick };
+      updateGroupVoiceUI();
+    }
+
+    if (msg.signalKind === 'LEAVE') {
+      peerVoiceStates[fromId] = { mode: 'off', nick: fromNick };
+      closeRtcPeer(fromId);
+      updateGroupVoiceUI();
+      return;
+    }
+
+    // v18.2.13: ya NO se activa tu micrófono por una señal remota (privacidad + iOS exige un toque del usuario).
+    // Se avisa y te unes pulsando el botón del micrófono. Para el comportamiento anterior (unión automática):
+    // localStorage.setItem('trailsync_voice_autojoin','1')
+    if ((msg.signalKind === 'JOIN' || msg.signalKind === 'OFFER' || msg.signalKind === 'STATE') && msg.voiceMode === 'open' && groupVoiceMode === 'off') {
+      let autoJoin = false;
+      try { autoJoin = localStorage.getItem('trailsync_voice_autojoin') === '1'; } catch (e) {}
+      if (autoJoin) {
+        await setGroupVoiceMode('open');
+      } else {
+        if (Date.now() - lastVoiceInviteToastAt > 20000) {
+          lastVoiceInviteToastAt = Date.now();
+          showToast(`🎙️ ${fromNick} ha abierto el canal de voz — pulsa el micrófono para unirte`);
+        }
+        return;
+      }
+    }
+
+    if (msg.signalKind === 'JOIN' || msg.signalKind === 'STATE') {
+      if (groupVoiceMode !== 'off') {
+        await ensureLocalMicrophoneStream();
+        if (String(myPeerId) > String(fromId)) {
+          await initiateVoiceOfferToPeer(fromId);
+        } else {
+          sendVoiceSignal(fromId, 'READY');
+        }
+      }
+      return;
+    }
+
+    if (msg.signalKind === 'READY') {
+      if (groupVoiceMode !== 'off') {
+        await initiateVoiceOfferToPeer(fromId);
+      }
+      return;
+    }
+
+    if (msg.signalKind === 'OFFER' && msg.sdp) {
+      if (groupVoiceMode === 'off') return;
+      try {
+        await ensureLocalMicrophoneStream();
+        // v18.2.13: una oferta con otra huella DTLS viene de una conexión NUEVA del compañero (recarga, o
+        // reintento solo-relay): la conexión vieja no puede completarse, hay que sustituirla.
+        const existingPc = rtcPeers[fromId];
+        if (existingPc && existingPc.remoteDescription) {
+          const curFp = sdpFingerprint(existingPc.remoteDescription.sdp);
+          const newFp = sdpFingerprint(msg.sdp.sdp);
+          if (curFp && newFp && curFp !== newFp) {
+            logAudioDiag('RTC_STALE_PEER', `peer=${fromId} huella distinta -> recreando conexión`);
+            const keepPendingIce = pendingIceByPeer[fromId];
+            closeRtcPeer(fromId);
+            delete lastOfferSentAtByPeer[fromId];
+            if (Array.isArray(keepPendingIce) && keepPendingIce.length) pendingIceByPeer[fromId] = keepPendingIce;
+          }
+        }
+        const pc = createOrGetRtcConnection(fromId);
+        if (!pc) { logAudioDiag('SIG_OFFER_DROP', `from=${fromId} sin conexión disponible (límite de grupo)`); return; }
+        if (pc.remoteDescription && pc.remoteDescription.sdp === msg.sdp.sdp) {
+          // oferta repetida: si la respuesta se perdió, se vuelve a enviar
+          if (pc.localDescription && pc.localDescription.type === 'answer') {
+            sendVoiceSignal(fromId, 'ANSWER', { sdp: { type: pc.localDescription.type, sdp: pc.localDescription.sdp } });
+          }
+          return;
+        }
+        if (pc.signalingState === 'have-local-offer') {
+          if (String(myPeerId) > String(fromId)) {
+            return;
+          }
+          await pc.setLocalDescription({ type: 'rollback' });
+        }
+        await pc.setRemoteDescription(new RTCSessionDescription(msg.sdp));
+        flushPendingIceForPeer(fromId, pc);
+        const answer = await pc.createAnswer();
+        await pc.setLocalDescription(answer);
+        voiceAnswerCounts[fromId] = (voiceAnswerCounts[fromId] || 0) + 1;
+        const plainAnswer = pc.localDescription ? { type: pc.localDescription.type, sdp: pc.localDescription.sdp } : { type: answer.type, sdp: answer.sdp };
+        logAudioDiag('SIG_SEND_ANSWER', `to=${fromId}`);
+        sendVoiceSignal(fromId, 'ANSWER', { sdp: plainAnswer });
+        updateVoiceDiagStatus('respuesta enviada');
+      } catch (e) {
+        logAudioDiag('SIG_OFFER_ERR', `from=${fromId} ${e && e.message ? e.message : e}`);
+      }
+      return;
+    }
+
+    if (msg.signalKind === 'ANSWER' && msg.sdp) {
+      const pc = rtcPeers[fromId];
+      if (pc) {
+        try {
+          if (pc.signalingState === 'have-local-offer') {
+            await pc.setRemoteDescription(new RTCSessionDescription(msg.sdp));
+            flushPendingIceForPeer(fromId, pc);
+          }
+        } catch (e) {
+          logAudioDiag('SIG_ANSWER_ERR', `from=${fromId} ${e && e.message ? e.message : e}`);
+        }
+      }
+      return;
+    }
+
+    if (msg.signalKind === 'ICE' && msg.candidate) {
+      const pc = rtcPeers[fromId];
+      // v18.2.13: un candidato con un ufrag que la descripción remota actual no contiene pertenece a una
+      // negociación posterior (oferta nueva todavía no recibida): se guarda en cola en vez de perderse.
+      let belongsToCurrentRemote = true;
+      if (pc && pc.remoteDescription && msg.candidate.usernameFragment) {
+        belongsToCurrentRemote = String(pc.remoteDescription.sdp || '').indexOf('a=ice-ufrag:' + msg.candidate.usernameFragment) !== -1;
+      }
+      if (pc && pc.remoteDescription && belongsToCurrentRemote) {
+        try {
+          voiceIceRecvCounts[fromId] = (voiceIceRecvCounts[fromId] || 0) + 1;
+          await pc.addIceCandidate(new RTCIceCandidate(msg.candidate));
+        } catch (e) {
+          logAudioDiag('SIG_ICE_ERR', `from=${fromId} ${e && e.message ? e.message : e}`);
+        }
+      } else {
+        if (!pendingIceByPeer[fromId]) pendingIceByPeer[fromId] = [];
+        pendingIceByPeer[fromId].push(msg.candidate);
+      }
+    }
+  }
+
+  async function setGroupVoiceMode(nextMode) {
+    logAudioDiag('VOICE_MODE', `next=${nextMode} prev=${groupVoiceMode}`);
+    if (isFamilySpectator) return;
+    if (nextMode === 'off') {
+      if (groupVoiceMode !== 'off') {
+        sendVoiceSignal('*', 'LEAVE');
+      }
+      groupVoiceMode = 'off';
+      walkieActive = false;
+      Object.keys(rtcPeers).forEach(closeRtcPeer);
+      if (localVoiceStream) {
+        localVoiceStream.getTracks().forEach(t => t.stop());
+        localVoiceStream = null;
+      }
+      if (voiceReconcileTimer) {
+        clearInterval(voiceReconcileTimer);
+        voiceReconcileTimer = null;
+      }
+      stopAudioRouteWatchdog();
+      stopVoiceDspPipeline();
+      updateGroupVoiceUI();
+      showToast('📴 Canal de voz desconectado');
+      return;
+    }
+
+    try {
+      const wasOff = (groupVoiceMode === 'off');
+      const enableMic = (nextMode === 'open');
+      groupVoiceMode = nextMode;
+      walkieActive = enableMic;
+      syncLocalMicTrackState();
+      updateGroupVoiceUI();
+      await ensureLocalMicrophoneStream();
+      startAudioRouteWatchdog();
+      syncLocalMicTrackState();
+
+      if (wasOff) {
+        sendVoiceSignal('*', 'JOIN');
+        Object.keys(peers).forEach(pid => {
+          if (String(myPeerId) > String(pid)) {
+            initiateVoiceOfferToPeer(pid);
+          }
+        });
+      } else {
+        sendVoiceSignal('*', 'STATE');
+      }
+
+      if (!voiceReconcileTimer) {
+        voiceReconcileTimer = setInterval(() => {
+          if (groupVoiceMode === 'off' || isFamilySpectator) return;
+          Object.keys(peers).forEach(pid => {
+            const pc = rtcPeers[pid];
+            if (!pc || pc.connectionState === 'failed' || pc.connectionState === 'closed' || pc.iceConnectionState === 'failed') {
+              if (pc) closeRtcPeer(pid);
+              if (String(myPeerId) > String(pid)) {
+                initiateVoiceOfferToPeer(pid);
+              } else {
+                sendVoiceSignal(pid, 'READY');
+              }
+            } else if (pc.iceConnectionState === 'disconnected') {
+              restartIceForPeer(pid, 'reconcile-disconnected');
+            } else if (pc.signalingState === 'have-local-offer' && pc.localDescription && (Date.now() - (pc._offerAt || 0) > 6000)) {
+              // v18.2.13: oferta sin respuesta (mensaje perdido en el broker): se reenvía
+              pc._offerAt = Date.now();
+              logAudioDiag('SIG_RESEND_OFFER', `to=${pid}`);
+              sendVoiceSignal(pid, 'OFFER', { sdp: { type: pc.localDescription.type, sdp: pc.localDescription.sdp } });
+            }
+          });
+          updateVoiceDiagStatus();
+        }, 8500);
+      }
+
+      if (nextMode === 'open') {
+        showToast('🎙️ Canal abierto en vivo: hablando con el grupo');
+      } else {
+        showToast('🔇 Micro silenciado (sigues escuchando al grupo)');
+      }
+    } catch (err) {
+      showToast('⚠️ Permite el acceso al micrófono para hablar con el grupo');
+    }
+  }
+
+  function toggleWalkie() {
+    setGroupVoiceMode(groupVoiceMode === 'open' ? 'muted' : 'open');
+  }
 
   function toggleBacktrack() {
     backtrackOn = !backtrackOn;
@@ -11641,9 +13130,11 @@ ${trkptsXml}
     document.getElementById('statsSummary').textContent =
       `${totalMembers} conectados · ${totalDistanceKm.toFixed(1)} km · +${Math.round(totalAscentM)} m · ${recordedIncidents.length} hitos`;
 
+    const myVoiceTag = groupVoiceMode === 'open' ? ' · 🎙️ Canal abierto' : (groupVoiceMode === 'muted' ? ' · 🔇 Micro silenciado' : '');
     const allMembers = [
-      { name: userNick + ' (tú)', status: `${realGpsActive ? 'GPS en vivo' : 'Ubicación activa'} · ${Math.round(currentSpeedKmh)} km/h`, coords: userPos },
+      { name: userNick + ' (tú)', status: `${realGpsActive ? 'GPS en vivo' : 'Ubicación activa'} · ${Math.round(currentSpeedKmh)} km/h${myVoiceTag}`, coords: userPos },
       ...Object.entries(peers).map(([pid, p]) => {
+        const vs = peerVoiceStates[pid]?.mode;
         const vTag = vs === 'open' ? ' · 🎙️ En voz' : (vs === 'muted' ? ' · 🔇 Silenciado' : '');
         return {
           name: p.nick,
@@ -12228,6 +13719,7 @@ ${trkptsXml}
     const badgeEl = document.getElementById('lobbyPermSummaryBadge');
     if (!statusEl) return;
     let geoState = 'prompt';
+    let micState = 'prompt';
     try {
       if (navigator.permissions && navigator.permissions.query) {
         try {
@@ -12235,16 +13727,21 @@ ${trkptsXml}
           geoState = g.state;
           g.onchange = () => refreshLobbyPermissionsStatus();
         } catch (e) {}
+        try {
+          const m = await navigator.permissions.query({ name: 'microphone' });
+          micState = m.state;
+          m.onchange = () => refreshLobbyPermissionsStatus();
+        } catch (e) {}
       }
     } catch (e) {}
 
     const fmt = (st) => st === 'granted' ? '✅ Permitido' : (st === 'denied' ? '⛔ Bloqueado' : '⚠️ Pendiente');
-    statusEl.textContent = `🛰️ GPS: ${fmt(geoState)}`;
+    statusEl.textContent = `🛰️ GPS: ${fmt(geoState)} · 🎙️ Micrófono: ${fmt(micState)}`;
     if (badgeEl) {
-      if (geoState === 'granted') {
+      if (geoState === 'granted' && micState === 'granted') {
         badgeEl.textContent = 'LISTO';
         badgeEl.style.color = '#4ade80';
-      } else if (geoState === 'denied') {
+      } else if (geoState === 'denied' || micState === 'denied') {
         badgeEl.textContent = 'BLOQUEADO';
         badgeEl.style.color = '#f87171';
       } else {
