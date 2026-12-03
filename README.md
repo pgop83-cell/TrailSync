@@ -1,3 +1,13 @@
+# TrailSync v18.2.9 - Notas de versión
+
+## Cambios en v18.2.9
+
+- **Procesamiento prioritario de `STOP` y `STOP_CLEAR` y trazas de diagnóstico (`index.html`)**:
+  - `handleIncomingGroupMessage()` procesa `STOP` y `STOP_CLEAR` al inicio antes de filtros de coordenadas o estado de compañero, garantizando que el aviso visual (`stopScreenGlowBorder`, `stopPersistentBanner`, `btnStopAction`) y por voz salte en los demás dispositivos.
+  - Se registran eventos `STOP_TX`, `STOP_RX` y `STOP_CLEAR_RX` en el log unificado para diagnosticar cualquier envío o recepción.
+
+---
+
 # TrailSync v18.2.8 - Notas de versión
 
 ## Cambios en v18.2.8
