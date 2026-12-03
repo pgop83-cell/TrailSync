@@ -1,11 +1,22 @@
-# TrailSync v18.1.5 - Notas de versión
+# TrailSync v18.1.7 - Notas de versión
 
-## Cambios en v18.1.5
+## Cambios en v18.1.7 (Bloque 1: Experiencia en moto, fiabilidad sin cobertura y alertas prácticas)
 
-- **Acceso acotado a Wikiloc y repositorios GPX (`index.html`)**:
-  - Añadido un botón circular con el icono de Wikiloc (`#btnWikilocRepo`) justo encima de la columna lateral de botones (micrófono, centrar, STOP y menú).
-  - Abre el modal `wikilocRepoModal` con enlace directo a Wikiloc (rutas moto trail en España), accesos gratuitos a **Trans Euro Trail (TET)**, **Motrek** y **WildTrack**, y botón directo para importar el archivo `.gpx` descargado al grupo.
-  - Todo el bloque (CSS, botón HTML, modal y JS) está delimitado con marcadores `[MODULE: WIKILOC-REPO-START]` / `[MODULE: WIKILOC-REPO-END]` para poder retirarlo o ajustarlo sin afectar al resto de la aplicación.
+- **Modo guante / conducción (`index.html`)**:
+  - Nuevo interruptor en el menú rápido (`Modo guante / conducción: ON/OFF`) y en **Ajustes de ruta y App** que amplía botones táctiles de acción, menú, zoom y barra de telemetría para operar con guantes o en marcha, junto con acceso directo al bloqueo de pantalla por lluvia.
+- **Aviso de desvío de track en tiempo real (`index.html`)**:
+  - Cálculo continuo de distancia respecto a la ruta activa (`checkOffRouteDeviation`): si te sales más de `85 m` del track, muestra una píldora visible de alerta con los metros de desvío (tocable para centrar) y emite aviso por intercomunicador con protección anti-repetición, confirmando automáticamente al volver al trazado.
+- **Verificación de estado offline y cola sin cobertura (`index.html`)**:
+  - Tarjeta de estado en el modal **Descargar Mapa Offline** con botón **✓ Verificar** que audita las teselas guardadas en `TrailSync/mapas/opentopo/` y muestra los mensajes pendientes en la cola local sin cobertura (`offlineMessageQueue`).
+
+---
+
+# TrailSync v18.1.6 - Notas de versión
+
+## Cambios en v18.1.6
+
+- **Versión alineada con v18.1.4 sin enlaces a páginas externas (`index.html`)**:
+  - Se mantiene íntegramente la base de **TrailSync v18.1.4** (resumen completo de ruta/GPX al pulsar «Ver ruta» con mapa de altura, kilometraje, tiempo estimado, tipos y porcentaje de vías, número de curvas e inclinaciones máximas; búsqueda de direcciones, montes y picos con vista previa y confirmación «¿Quieres ir?»; 6 emblemas circulares de ruta y exclusión de autovías en «Divertida») sin incluir botones ni enlaces hacia páginas externas.
 
 ---
 

@@ -11,7 +11,7 @@
   <link rel="manifest" href="manifest.json" />
   <link rel="icon" type="image/png" sizes="192x192" href="icon-192.png" />
   <link rel="apple-touch-icon" sizes="192x192" href="icon-192.png" />
-  <title>TrailSync v18.1.5 — Capas Online/Offline limpias y carpeta local TrailSync en el dispositivo</title>
+  <title>TrailSync v18.1.7 — Capas Online/Offline limpias y carpeta local TrailSync en el dispositivo</title>
 
   <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/leaflet@1.9.4/dist/leaflet.css" integrity="sha384-sHL9NAb7lN7rfvG5lfHpm643Xkcjzp4jFvuavGOndn6pjVqS6ny56CAt3nsEVT4H" crossorigin="anonymous"
         onerror="this.onerror=null;this.href='https://unpkg.com/leaflet@1.9.4/dist/leaflet.css';" />
@@ -748,18 +748,77 @@
     .circle-action:active { transform: scale(0.92); }
     .circle-action svg { width: 23px; height: 23px; }
     .act-voice  { border: 2.5px solid #0284c7; color: #38bdf8; }
-    /* [MODULE: WIKILOC-REPO-START] */
-    .act-wikiloc { border: 2.5px solid #84cc16; color: #a3e635; background: rgba(20, 26, 34, 0.94); }
-    .act-wikiloc:hover { box-shadow: 0 0 14px rgba(132, 204, 22, 0.55); }
-    body.family-spectator-mode #btnWikilocRepo { display: none !important; }
-    .repo-link-card {
-      display: flex; align-items: center; justify-content: space-between; gap: 10px;
-      background: #18141a; border: 1px solid #38303c; border-radius: 13px;
-      padding: 11px 12px; margin-bottom: 8px; text-decoration: none; color: #f8fafc;
-      transition: border-color 0.14s ease, background 0.14s ease;
+    /* [BLOCK-1: RIDING-OFFLINE-ALERTS-START] */
+    body.glove-riding-mode .circle-action {
+      width: 56px !important;
+      height: 56px !important;
+      min-width: 56px !important;
+      min-height: 56px !important;
+      border-width: 3px !important;
+      box-shadow: 0 6px 18px rgba(0,0,0,0.65) !important;
     }
-    .repo-link-card:hover { border-color: #84cc16; background: rgba(132, 204, 22, 0.08); }
-    /* [MODULE: WIKILOC-REPO-END] */
+    body.glove-riding-mode .circle-action svg {
+      width: 27px !important;
+      height: 27px !important;
+    }
+    body.glove-riding-mode .btn-single-menu {
+      width: 56px !important;
+      height: 56px !important;
+      border-width: 3px !important;
+    }
+    body.glove-riding-mode .zoom-btn {
+      width: 50px !important;
+      height: 48px !important;
+      font-size: 24px !important;
+    }
+    body.glove-riding-mode .telemetry-bar {
+      height: 56px !important;
+      min-height: 56px !important;
+    }
+    body.glove-riding-mode .telem-val {
+      font-size: 19px !important;
+    }
+    #offRouteAlertPill {
+      display: none;
+      position: fixed;
+      top: 96px;
+      left: 50%;
+      transform: translateX(-50%);
+      z-index: 965;
+      background: rgba(153, 27, 27, 0.96);
+      border: 2px solid #fca5a5;
+      color: #fef2f2;
+      border-radius: 999px;
+      padding: 8px 16px;
+      font-size: 12.5px;
+      font-weight: 800;
+      box-shadow: 0 8px 22px rgba(220, 38, 38, 0.55);
+      white-space: nowrap;
+      align-items: center;
+      gap: 8px;
+      cursor: pointer;
+    }
+    #offRouteAlertPill.visible {
+      display: inline-flex;
+      animation: offRoutePulse 1.4s infinite ease-in-out;
+    }
+    @keyframes offRoutePulse {
+      0%, 100% { transform: translateX(-50%) scale(1); }
+      50% { transform: translateX(-50%) scale(1.04); }
+    }
+    body.family-spectator-mode #offRouteAlertPill { display: none !important; }
+    .offline-sync-status-card {
+      background: #161b26;
+      border: 1px solid #334155;
+      border-radius: 10px;
+      padding: 10px 12px;
+      margin-bottom: 10px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+    }
+    /* [BLOCK-1: RIDING-OFFLINE-ALERTS-END] */
     .act-stop   { border: 2.5px solid #ef4444; color: #f87171; transition: transform 0.2s ease, box-shadow 0.2s ease; }
     .act-stop.act-stop-active {
       background: rgba(220, 38, 38, 0.35) !important;
@@ -1511,7 +1570,7 @@
 <div id="lobby-screen">
   <div>
     <div style="display:flex;align-items:center;justify-content:space-between;margin-bottom:14px;">
-      <div class="lobby-title">🧭 TrailSync <span class="free-pill">v18.1.5</span></div>
+      <div class="lobby-title">🧭 TrailSync <span class="free-pill">v18.1.7</span></div>
     </div>
 
     <div id="inviteBanner" class="invite-banner">
@@ -1569,7 +1628,7 @@
       </button>
     </div>
     <div style="text-align:center;font-size:11px;color:#64748b;margin-top:8px;">
-      Versión 18.1.5 · Capas Online/Offline + Carpeta local TrailSync en dispositivo
+      Versión 18.1.7 · Capas Online/Offline + Carpeta local TrailSync en dispositivo
     </div>
   </div>
 </div>
@@ -1734,6 +1793,16 @@
           <span>📂</span> <span>Cargar GPX al grupo</span>
           <input type="file" accept=".gpx,application/gpx+xml,text/xml" style="display:none" onchange="closeQuickMenu();handleGPXFile(event)" />
         </label>
+
+        <!-- [BLOCK-1: RIDING-OFFLINE-ALERTS-START] -->
+        <button type="button" class="menu-item-btn" id="btnMenuGloveMode" onclick="closeQuickMenu();toggleGloveRidingMode()" style="border-color:#f59e0b;color:#fde68a;">
+          <span>🧤</span> <span id="menuGloveModeLabel">Modo guante / conducción: OFF</span>
+        </button>
+
+        <button type="button" class="menu-item-btn" onclick="closeQuickMenu();lockScreen()" style="border-color:#38bdf8;color:#bae6fd;">
+          <span>🌧️</span> <span>Bloquear pantalla (lluvia)</span>
+        </button>
+        <!-- [BLOCK-1: RIDING-OFFLINE-ALERTS-END] -->
       </div>
 
       <button class="btn-single-menu" id="btnMainMenu" onclick="toggleQuickMenu(event)" title="Menú de ruta y grupo" aria-label="Menú">
@@ -1750,6 +1819,11 @@
     </div>
 
     <div class="family-spectator-banner" id="familySpectatorBanner">👁️ Vista familiar en directo (solo lectura)</div>
+    <!-- [BLOCK-1: RIDING-OFFLINE-ALERTS-START] -->
+    <button type="button" id="offRouteAlertPill" onclick="recenterUser()" title="Pulsa para centrar en la ruta">
+      <span>🧭</span> <span id="offRouteAlertText">Desvío de ruta: 0 m</span>
+    </button>
+    <!-- [BLOCK-1: RIDING-OFFLINE-ALERTS-END] -->
 
 
 
@@ -1803,16 +1877,6 @@
             <span class="voice-status-dot" id="voiceStatusDot"></span>
           </button>
         </div>
-
-        <!-- [MODULE: WIKILOC-REPO-START] -->
-        <button type="button" class="circle-action act-wikiloc" id="btnWikilocRepo" onclick="openWikilocRepoModal()" title="Repositorios GPX (Wikiloc, TET, Motrek) e importación" aria-label="Wikiloc y repositorios GPX">
-          <svg viewBox="0 0 24 24" fill="none">
-            <path d="M3.5 14.5c0 2.6 2.1 4.2 4.1 2.2l2.1-2.2 2.1 2.2c2 2 4.1.4 4.1-2.2V13" stroke="#a3e635" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/>
-            <circle cx="17.5" cy="7.2" r="2.6" stroke="#a3e635" stroke-width="2.1" fill="#18201a"/>
-            <circle cx="17.5" cy="7.2" r="0.9" fill="#a3e635"/>
-          </svg>
-        </button>
-        <!-- [MODULE: WIKILOC-REPO-END] -->
 
         <button type="button" class="circle-action act-legal" id="floatingLegalCheckPill" onclick="checkActiveRouteLegality(true)" title="Comprobar ruta legal" aria-label="Comprobar ruta legal">
           <svg fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" viewBox="0 0 24 24">
@@ -1985,7 +2049,7 @@
 <!-- MODAL: DESCARGAR MAPAS OFFLINE EN CARPETA DEL DISPOSITIVO -->
 <div class="modal-backdrop" id="offlineModal">
   <div class="modal-card">
-    <h2>🗺️ Descargar Mapa Offline (v18.1.5)</h2>
+    <h2>🗺️ Descargar Mapa Offline (v18.1.7)</h2>
     <p style="font-size:12.5px;color:#cbd5e1;margin-bottom:12px;">
       Fuente fija: <strong>OpenTopoMap (Relieve)</strong> · Descarga provincias en <strong>Z10, Z12, Z14 y Z15</strong> y deja el detalle <strong>Z16</strong> para tu ruta o zona al apuntar, sumándose a <code>TrailSync/mapas/opentopo/</code>.
     </p>
@@ -2018,9 +2082,21 @@
         <div id="routeCorridorProgressText" style="font-size:11px;color:#cbd5e1;margin-top:3px;">Preparando descarga...</div>
       </div>
 
-      <div id="spainMapsDownloadStatus" style="font-size:11.5px;color:#cbd5e1;background:#161b26;border:1px solid #263042;border-radius:8px;padding:8px;">
+      <div id="spainMapsDownloadStatus" style="font-size:11.5px;color:#cbd5e1;background:#161b26;border:1px solid #263042;border-radius:8px;padding:8px;margin-bottom:8px;">
         Capa offline incremental: <strong>OpenTopoMap (Relieve)</strong> · Carpeta fija <code>TrailSync/mapas/opentopo/</code>.
       </div>
+
+      <!-- [BLOCK-1: RIDING-OFFLINE-ALERTS-START] -->
+      <div class="offline-sync-status-card" id="offlineCheckVerifyCard">
+        <div>
+          <div style="font-size:12px;font-weight:800;color:#f8fafc;" id="offlineVerifyHeadline">Estado offline y cola sin cobertura</div>
+          <div style="font-size:11px;color:#94a3b8;margin-top:2px;" id="offlineVerifySubline">Comprobando teselas guardadas y cola local...</div>
+        </div>
+        <button type="button" class="solid-btn" style="flex:0 0 auto;background:#0284c7;color:#fff;padding:7px 10px;font-size:11.5px;" onclick="verifyOfflineReadinessNow()">
+          ✓ Verificar
+        </button>
+      </div>
+      <!-- [BLOCK-1: RIDING-OFFLINE-ALERTS-END] -->
 
       
     </div>
@@ -2382,7 +2458,7 @@
     <h2>Ajustes de ruta y App</h2>
     <div style="background:#18141a;padding:10px 12px;border-radius:12px;margin-bottom:12px;border:1px solid #334155;display:flex;align-items:center;justify-content:space-between;gap:8px;">
       <div>
-        <div style="font-size:12px;font-weight:800;color:#f8fafc;">Versión instalada: <span id="installedVerLabel">18.1.5</span></div>
+        <div style="font-size:12px;font-weight:800;color:#f8fafc;">Versión instalada: <span id="installedVerLabel">18.1.7</span></div>
         <div style="font-size:11px;color:#94a3b8;" id="webVerStatusLabel">Comprobando actualizaciones en la web...</div>
       </div>
       <button class="solid-btn" style="flex:0 0 auto;background:#16a34a;color:#fff;padding:8px 12px;font-size:12px;" onclick="manualCheckForUpdates()">🔄 Buscar / Actualizar</button>
@@ -2402,6 +2478,16 @@
     <label style="display:flex;align-items:center;gap:8px;font-size:13.5px;margin-bottom:10px;cursor:pointer;">
       <input type="checkbox" id="dynamicSpeedZoomToggle" checked onchange="toggleDynamicSpeedZoom(this.checked)" /> 🔍 Zoom dinámico según velocidad (estilo navegador off-road)
     </label>
+
+    <!-- [BLOCK-1: RIDING-OFFLINE-ALERTS-START] -->
+    <label style="display:flex;align-items:center;gap:8px;font-size:13.5px;margin-bottom:10px;cursor:pointer;">
+      <input type="checkbox" id="gloveRidingModeToggle" onchange="toggleGloveRidingMode(this.checked)" /> 🧤 Modo guante / conducción (botones XL y alto contraste)
+    </label>
+
+    <label style="display:flex;align-items:center;gap:8px;font-size:13.5px;margin-bottom:10px;cursor:pointer;">
+      <input type="checkbox" id="offRouteAlertToggle" checked onchange="toggleOffRouteAlerts(this.checked)" /> 🧭 Aviso de desvío de track (&gt; 85 m fuera de ruta)
+    </label>
+    <!-- [BLOCK-1: RIDING-OFFLINE-ALERTS-END] -->
 
     <button type="button" id="btnWakeLock" class="solid-btn" style="background:#eab308;color:#0f172a;width:100%;margin-bottom:12px;display:flex;align-items:center;justify-content:center;gap:8px;" onclick="toggleWakeLock(true)">
       ☀️ Pantalla siempre encendida: ACTIVADA (Pulsa para apagar)
@@ -2492,7 +2578,7 @@
     localStorage.removeItem('trailsync_mapbox_token');
     localStorage.setItem('trailsync_offline_prefer_mapbox', '0');
   } catch (e) {}
-  const APP_VERSION = '18.1.5';
+  const APP_VERSION = '18.1.7';
   let swWaitingWorker = null;
   let remoteVersionFound = null;
 
@@ -5469,11 +5555,131 @@ function keepOriginalRouteAndNavigate() {
 
 
 
-  // [MODULE: WIKILOC-REPO-START]
-  function openWikilocRepoModal() {
-    openModal('wikilocRepoModal');
+  // [BLOCK-1: RIDING-OFFLINE-ALERTS-START]
+  let gloveRidingModeEnabled = localStorage.getItem('trailsync_glove_mode_v1') === '1';
+  let offRouteAlertsEnabled = localStorage.getItem('trailsync_offroute_alert_v1') !== '0';
+  let lastOffRouteVoiceTs = 0;
+  let wasOffRouteState = false;
+
+  function applyGloveRidingModeUI() {
+    document.body.classList.toggle('glove-riding-mode', gloveRidingModeEnabled);
+    const lbl = document.getElementById('menuGloveModeLabel');
+    if (lbl) lbl.textContent = `Modo guante / conducción: ${gloveRidingModeEnabled ? 'ON' : 'OFF'}`;
+    const chk = document.getElementById('gloveRidingModeToggle');
+    if (chk) chk.checked = gloveRidingModeEnabled;
   }
-  // [MODULE: WIKILOC-REPO-END]
+
+  function toggleGloveRidingMode(explicitVal) {
+    gloveRidingModeEnabled = (typeof explicitVal === 'boolean') ? explicitVal : !gloveRidingModeEnabled;
+    try { localStorage.setItem('trailsync_glove_mode_v1', gloveRidingModeEnabled ? '1' : '0'); } catch (e) {}
+    applyGloveRidingModeUI();
+    showToast(gloveRidingModeEnabled
+      ? '🧤 Modo guante activado: botones XL y mayor contraste'
+      : '🧤 Modo guante desactivado');
+  }
+
+  function toggleOffRouteAlerts(explicitVal) {
+    offRouteAlertsEnabled = (typeof explicitVal === 'boolean') ? explicitVal : !offRouteAlertsEnabled;
+    try { localStorage.setItem('trailsync_offroute_alert_v1', offRouteAlertsEnabled ? '1' : '0'); } catch (e) {}
+    if (!offRouteAlertsEnabled) {
+      const pill = document.getElementById('offRouteAlertPill');
+      if (pill) pill.classList.remove('visible');
+      wasOffRouteState = false;
+    }
+  }
+
+  function pointToSegmentMeters(lat, lon, lat1, lon1, lat2, lon2) {
+    const cosLat = Math.cos(((lat1 + lat2) * 0.5) * Math.PI / 180);
+    const x = (lon - lon1) * cosLat;
+    const y = (lat - lat1);
+    const dx = (lon2 - lon1) * cosLat;
+    const dy = (lat2 - lat1);
+    const lenSq = dx * dx + dy * dy;
+    let t = lenSq > 0 ? ((x * dx + y * dy) / lenSq) : 0;
+    t = Math.max(0, Math.min(1, t));
+    const projLat = lat1 + t * (lat2 - lat1);
+    const projLon = lon1 + t * (lon2 - lon1);
+    return haversineKm(lat, lon, projLat, projLon) * 1000;
+  }
+
+  function computeMinDistanceToPlannedRouteMeters(lat, lon) {
+    if (!Array.isArray(plannedCoords) || plannedCoords.length < 2) return null;
+    let minMeters = Infinity;
+    for (let i = 0; i < plannedCoords.length - 1; i++) {
+      const a = plannedCoords[i];
+      const b = plannedCoords[i + 1];
+      if (!a || !b) continue;
+      const d = pointToSegmentMeters(lat, lon, a[0], a[1], b[0], b[1]);
+      if (d < minMeters) minMeters = d;
+    }
+    return Number.isFinite(minMeters) ? minMeters : null;
+  }
+
+  function checkOffRouteDeviation(lat, lon) {
+    const pill = document.getElementById('offRouteAlertPill');
+    const txtEl = document.getElementById('offRouteAlertText');
+    if (!offRouteAlertsEnabled || isFamilySpectator || !Array.isArray(plannedCoords) || plannedCoords.length < 2) {
+      if (pill) pill.classList.remove('visible');
+      wasOffRouteState = false;
+      return;
+    }
+    const distM = computeMinDistanceToPlannedRouteMeters(lat, lon);
+    if (distM === null) return;
+
+    const OFF_ROUTE_THRESHOLD_M = 85;
+    if (distM > OFF_ROUTE_THRESHOLD_M) {
+      if (txtEl) txtEl.textContent = `Desvío de track: ${Math.round(distM)} m fuera de ruta`;
+      if (pill) pill.classList.add('visible');
+      const now = Date.now();
+      if (!wasOffRouteState || (now - lastOffRouteVoiceTs) > 45000) {
+        lastOffRouteVoiceTs = now;
+        if (typeof speakAlert === 'function') {
+          speakAlert(`Atención, desvío de ruta a ${Math.round(distM)} metros`);
+        }
+      }
+      wasOffRouteState = true;
+    } else {
+      if (wasOffRouteState && distM <= 55) {
+        showToast('✅ De vuelta en el track de la ruta');
+        if (typeof speakAlert === 'function') speakAlert('De vuelta en la ruta');
+        wasOffRouteState = false;
+      }
+      if (pill) pill.classList.remove('visible');
+    }
+  }
+
+  function updateOfflineReadinessSummary(tileCount, totalBytes) {
+    const headEl = document.getElementById('offlineVerifyHeadline');
+    const subEl = document.getElementById('offlineVerifySubline');
+    if (!headEl || !subEl) return;
+    const queueLen = Array.isArray(offlineMessageQueue) ? offlineMessageQueue.length : 0;
+    const onlineTxt = navigator.onLine ? 'Con red' : 'Modo sin cobertura (Offline)';
+    const mbStr = totalBytes > 0 ? `${(totalBytes / (1024 * 1024)).toFixed(1)} MB` : `${tileCount} teselas`;
+    if (tileCount >= 120) {
+      headEl.style.color = '#4ade80';
+      headEl.textContent = `✅ Mapa offline listo (${tileCount} teselas · ${mbStr})`;
+    } else if (tileCount > 0) {
+      headEl.style.color = '#fbbf24';
+      headEl.textContent = `⚠️ Cobertura parcial (${tileCount} teselas · ${mbStr})`;
+    } else {
+      headEl.style.color = '#f87171';
+      headEl.textContent = '❌ Sin teselas offline descargadas aún';
+    }
+    subEl.textContent = `${onlineTxt} · Cola sin cobertura pendiente: ${queueLen} msg`;
+  }
+
+  async function verifyOfflineReadinessNow() {
+    await refreshOfflineStats();
+    const queueLen = Array.isArray(offlineMessageQueue) ? offlineMessageQueue.length : 0;
+    showToast(`✓ Verificación offline completada (${queueLen} eventos en cola local)`);
+  }
+
+  document.addEventListener('DOMContentLoaded', () => {
+    applyGloveRidingModeUI();
+    const offChk = document.getElementById('offRouteAlertToggle');
+    if (offChk) offChk.checked = offRouteAlertsEnabled;
+  });
+  // [BLOCK-1: RIDING-OFFLINE-ALERTS-END]
 
   // --- ADDRESS / PEAK / MOUNTAIN SEARCH & "WANT TO GO?" MAP PREVIEW ---
   let selectedSearchedPlace = null;
@@ -7670,7 +7876,7 @@ function keepOriginalRouteAndNavigate() {
       : '';
     const activeRasterFallback = getPreferredDetectedOfflineFolder();
     const lines = [
-      `=== LOG MAPA OFFLINE TRAILSYNC v18.1.5 ===`,
+      `=== LOG MAPA OFFLINE TRAILSYNC v18.1.7 ===`,
       `Fecha: ${new Date().toLocaleString('es-ES')}`,
       `Online: ${navigator.onLine ? 'SI' : 'NO'} | Capa seleccionada: ${selectedLayerKey}`,
       `Motor activo: ${activeMapEngineId} (${activeMapEngineDetail})`,
@@ -9007,6 +9213,9 @@ function keepOriginalRouteAndNavigate() {
       }
     }
 
+    if (typeof updateOfflineReadinessSummary === 'function') {
+      updateOfflineReadinessSummary(tileCount, totalBytes);
+    }
     const detectedNames = detectedOfflineDownloadedFolders.map(k => OFFLINE_FOLDER_LABELS[k] || k);
     if (qEl) {
       qEl.textContent = root
@@ -9693,7 +9902,7 @@ function keepOriginalRouteAndNavigate() {
     }).join('\n');
 
     return `<?xml version="1.0" encoding="UTF-8"?>
-<gpx version="1.1" creator="TrailSync v18.1.5" xmlns="http://www.topografix.com/GPX/1/1">
+<gpx version="1.1" creator="TrailSync v18.1.7" xmlns="http://www.topografix.com/GPX/1/1">
   <metadata><name>${escapeXml(titleText)}</name>${descTag}</metadata>
   <trk><name>${escapeXml(titleText)}</name>${descTag}<trkseg>
 ${trkpts}
@@ -12546,6 +12755,7 @@ if (btn) {
       if (courseUpMode) applyMapOrientation();
 
       recordPoint(userPos[0], userPos[1], Math.round(pos.coords.altitude || 0));
+      checkOffRouteDeviation(userPos[0], userPos[1]);
       checkLiveZoneRestrictionAtUserPos(userPos[0], userPos[1]);
       broadcastState('POS');
     }, err => {
@@ -12752,67 +12962,5 @@ if (btn) {
     </div>
   </div>
 </div>
-
-<!-- [MODULE: WIKILOC-REPO-START] -->
-<div class="modal-backdrop" id="wikilocRepoModal" onclick="if(event.target===this)closeModal('wikilocRepoModal')">
-  <div class="modal-card" style="max-width:450px;">
-    <div style="display:flex;align-items:center;justify-content:space-between;gap:8px;margin-bottom:10px;">
-      <div style="display:flex;align-items:center;gap:9px;">
-        <span style="width:34px;height:34px;border-radius:50%;border:2px solid #84cc16;display:inline-flex;align-items:center;justify-content:center;background:#18201a;">
-          <svg width="20" height="20" viewBox="0 0 24 24" fill="none">
-            <path d="M3.5 14.5c0 2.6 2.1 4.2 4.1 2.2l2.1-2.2 2.1 2.2c2 2 4.1.4 4.1-2.2V13" stroke="#a3e635" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/>
-            <circle cx="17.5" cy="7.2" r="2.6" stroke="#a3e635" stroke-width="2.1"/>
-          </svg>
-        </span>
-        <h2 style="margin:0;font-size:18px;">Repositorios Trail y Wikiloc</h2>
-      </div>
-      <button type="button" onclick="closeModal('wikilocRepoModal')" style="background:#334155;color:#f8fafc;border:none;border-radius:8px;padding:6px 10px;font-size:12px;font-weight:700;cursor:pointer;">✕</button>
-    </div>
-
-    <p style="font-size:12px;color:#cbd5e1;margin:0 0 12px;line-height:1.45;">
-      Descarga el archivo <strong>.GPX</strong> desde Wikiloc o un repositorio trail abierto y cárgalo directamente al grupo para ver su resumen, altimetría y legalidad:
-    </p>
-
-    <a class="repo-link-card" href="https://es.wikiloc.com/rutas/moto-trail/espana" target="_blank" rel="noopener noreferrer" style="border-color:#84cc16;">
-      <div>
-        <div style="font-size:13.5px;font-weight:800;color:#bef264;">Wikiloc · Rutas Moto Trail España</div>
-        <div style="font-size:11px;color:#94a3b8;margin-top:2px;">Abre Wikiloc en el navegador para descargar el GPX</div>
-      </div>
-      <span style="font-size:12px;font-weight:800;color:#a3e635;">Abrir ↗</span>
-    </a>
-
-    <a class="repo-link-card" href="https://transeurotrail.org/spain/" target="_blank" rel="noopener noreferrer">
-      <div>
-        <div style="font-size:13px;font-weight:800;color:#f8fafc;">Trans Euro Trail (TET España)</div>
-        <div style="font-size:11px;color:#94a3b8;margin-top:2px;">Tracks GPX gratuitos oficiales por secciones</div>
-      </div>
-      <span style="font-size:12px;font-weight:700;color:#38bdf8;">GPX ↗</span>
-    </a>
-
-    <a class="repo-link-card" href="https://www.motrek.net/es" target="_blank" rel="noopener noreferrer">
-      <div>
-        <div style="font-size:13px;font-weight:800;color:#f8fafc;">Motrek · Comunidad Trail</div>
-        <div style="font-size:11px;color:#94a3b8;margin-top:2px;">Rutas trail compartidas con nivel de dificultad</div>
-      </div>
-      <span style="font-size:12px;font-weight:700;color:#38bdf8;">GPX ↗</span>
-    </a>
-
-    <a class="repo-link-card" href="https://wildtrack.life" target="_blank" rel="noopener noreferrer">
-      <div>
-        <div style="font-size:13px;font-weight:800;color:#f8fafc;">WildTrack · Rutas Trail & Off-Road</div>
-        <div style="font-size:11px;color:#94a3b8;margin-top:2px;">Tracks con perfil de desnivel y descarga GPX</div>
-      </div>
-      <span style="font-size:12px;font-weight:700;color:#38bdf8;">GPX ↗</span>
-    </a>
-
-    <div style="margin-top:12px;padding-top:10px;border-top:1px solid #38303c;">
-      <label class="solid-btn" style="background:#16a34a;color:#fff;width:100%;display:flex;align-items:center;justify-content:center;gap:8px;cursor:pointer;margin:0;">
-        <span>📂 Importar archivo .GPX descargado al grupo</span>
-        <input type="file" accept=".gpx,application/gpx+xml,text/xml" style="display:none" onchange="closeModal('wikilocRepoModal');handleGPXFile(event)" />
-      </label>
-    </div>
-  </div>
-</div>
-<!-- [MODULE: WIKILOC-REPO-END] -->
 </body>
 </html>
