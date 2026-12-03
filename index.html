@@ -11,7 +11,7 @@
   <link rel="manifest" href="manifest.json" />
   <link rel="icon" type="image/png" sizes="192x192" href="icon-192.png" />
   <link rel="apple-touch-icon" sizes="192x192" href="icon-192.png" />
-  <title>TrailSync v18.2.9 — Capas Online/Offline limpias y carpeta local TrailSync en el dispositivo</title>
+  <title>TrailSync v18.2.10 — Capas Online/Offline limpias y carpeta local TrailSync en el dispositivo</title>
 
   <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/leaflet@1.9.4/dist/leaflet.css" integrity="sha384-sHL9NAb7lN7rfvG5lfHpm643Xkcjzp4jFvuavGOndn6pjVqS6ny56CAt3nsEVT4H" crossorigin="anonymous"
         onerror="this.onerror=null;this.href='https://unpkg.com/leaflet@1.9.4/dist/leaflet.css';" />
@@ -1574,7 +1574,7 @@
 <div id="lobby-screen">
   <div>
     <div style="display:flex;align-items:center;justify-content:space-between;margin-bottom:14px;">
-      <div class="lobby-title">🧭 TrailSync <span class="free-pill">v18.2.9</span></div>
+      <div class="lobby-title">🧭 TrailSync <span class="free-pill">v18.2.10</span></div>
     </div>
 
     <div id="inviteBanner" class="invite-banner">
@@ -1632,7 +1632,7 @@
       </button>
     </div>
     <div style="text-align:center;font-size:11px;color:#64748b;margin-top:8px;">
-      Versión 18.2.9 · Capas Online/Offline + Carpeta local TrailSync en dispositivo
+      Versión 18.2.10 · Capas Online/Offline + Carpeta local TrailSync en dispositivo
     </div>
   </div>
 </div>
@@ -2052,7 +2052,7 @@
 <!-- MODAL: DESCARGAR MAPAS OFFLINE EN CARPETA DEL DISPOSITIVO -->
 <div class="modal-backdrop" id="offlineModal">
   <div class="modal-card">
-    <h2>🗺️ Descargar Mapa Offline (v18.2.9)</h2>
+    <h2>🗺️ Descargar Mapa Offline (v18.2.10)</h2>
     <p style="font-size:12.5px;color:#cbd5e1;margin-bottom:12px;">
       Fuente fija: <strong>OpenTopoMap (Relieve)</strong> · Descarga provincias en <strong>Z10, Z12, Z14 y Z15</strong> y deja el detalle <strong>Z16</strong> para tu ruta o zona al apuntar, sumándose a <code>TrailSync/mapas/opentopo/</code>.
     </p>
@@ -2461,7 +2461,7 @@
     <h2>Ajustes de ruta y App</h2>
     <div style="background:#18141a;padding:10px 12px;border-radius:12px;margin-bottom:12px;border:1px solid #334155;display:flex;align-items:center;justify-content:space-between;gap:8px;">
       <div>
-        <div style="font-size:12px;font-weight:800;color:#f8fafc;">Versión instalada: <span id="installedVerLabel">18.2.9</span></div>
+        <div style="font-size:12px;font-weight:800;color:#f8fafc;">Versión instalada: <span id="installedVerLabel">18.2.10</span></div>
         <div style="font-size:11px;color:#94a3b8;" id="webVerStatusLabel">Comprobando actualizaciones en la web...</div>
       </div>
       <button class="solid-btn" style="flex:0 0 auto;background:#16a34a;color:#fff;padding:8px 12px;font-size:12px;" onclick="manualCheckForUpdates()">🔄 Buscar / Actualizar</button>
@@ -2581,7 +2581,7 @@
     localStorage.removeItem('trailsync_mapbox_token');
     localStorage.setItem('trailsync_offline_prefer_mapbox', '0');
   } catch (e) {}
-  const APP_VERSION = '18.2.9';
+  const APP_VERSION = '18.2.10';
   let swWaitingWorker = null;
   let remoteVersionFound = null;
 
@@ -8412,7 +8412,7 @@ function keepOriginalRouteAndNavigate() {
       : '';
     const activeRasterFallback = getPreferredDetectedOfflineFolder();
     const lines = [
-      `=== LOG MAPA OFFLINE TRAILSYNC v18.2.9 ===`,
+      `=== LOG MAPA OFFLINE TRAILSYNC v18.2.10 ===`,
       `Fecha: ${new Date().toLocaleString('es-ES')}`,
       `Online: ${navigator.onLine ? 'SI' : 'NO'} | Capa seleccionada: ${selectedLayerKey}`,
       `Motor activo: ${activeMapEngineId} (${activeMapEngineDetail})`,
@@ -10440,7 +10440,7 @@ function keepOriginalRouteAndNavigate() {
     }).join('\n');
 
     return `<?xml version="1.0" encoding="UTF-8"?>
-<gpx version="1.1" creator="TrailSync v18.2.9" xmlns="http://www.topografix.com/GPX/1/1">
+<gpx version="1.1" creator="TrailSync v18.2.10" xmlns="http://www.topografix.com/GPX/1/1">
   <metadata><name>${escapeXml(titleText)}</name>${descTag}</metadata>
   <trk><name>${escapeXml(titleText)}</name>${descTag}<trkseg>
 ${trkpts}
@@ -11259,6 +11259,28 @@ ${trkptsXml}
       ],
       username: 'openrelayproject',
       credential: 'openrelayproject'
+    },
+    {
+      urls: [
+        'turn:a.relay.metered.ca:80',
+        'turn:a.relay.metered.ca:80?transport=tcp',
+        'turn:a.relay.metered.ca:443',
+        'turn:a.relay.metered.ca:443?transport=tcp',
+        'turns:a.relay.metered.ca:443?transport=tcp'
+      ],
+      username: 'e8dd65b92f5d1e5b27f41046',
+      credential: 'r2h1+l6F3v2J6v9E'
+    },
+    {
+      urls: [
+        'turn:standard.relay.metered.ca:80',
+        'turn:standard.relay.metered.ca:80?transport=tcp',
+        'turn:standard.relay.metered.ca:443',
+        'turn:standard.relay.metered.ca:443?transport=tcp',
+        'turns:standard.relay.metered.ca:443?transport=tcp'
+      ],
+      username: 'e8dd65b92f5d1e5b27f41046',
+      credential: 'r2h1+l6F3v2J6v9E'
     }
   ];
 
@@ -12160,18 +12182,42 @@ if (btn) {
       }
     };
 
+    const triggerRelayFallbackForPeer = (reason) => {
+      if (pc._relayFallbackTried || groupVoiceMode === 'off') return;
+      if (pc.iceConnectionState === 'connected' || pc.iceConnectionState === 'completed') return;
+      pc._relayFallbackTried = true;
+      if (pc._checkingWatchdog) {
+        clearTimeout(pc._checkingWatchdog);
+        pc._checkingWatchdog = null;
+      }
+      logAudioDiag('RTC_RELAY_FALLBACK', `peer=${remotePeerId} reason=${reason}`);
+      try { pc.close(); } catch (eClose) {}
+      delete rtcPeers[remotePeerId];
+      setTimeout(() => {
+        if (groupVoiceMode === 'off') return;
+        const retryPc = createOrGetRtcConnection(remotePeerId, true);
+        if (retryPc && typeof initiateVoiceOfferToPeer === 'function') {
+          initiateVoiceOfferToPeer(remotePeerId);
+        }
+      }, 350);
+    };
+
     pc.oniceconnectionstatechange = () => {
       logAudioDiag('RTC_ICE_STATE', `peer=${remotePeerId} ice=${pc.iceConnectionState} gathering=${pc.iceGatheringState} relayTried=${Boolean(pc._relayFallbackTried)}`);
-      if ((pc.iceConnectionState === 'failed' || pc.iceConnectionState === 'disconnected') && !pc._relayFallbackTried && groupVoiceMode !== 'off') {
-        pc._relayFallbackTried = true;
-        try { pc.close(); } catch (eClose) {}
-        delete rtcPeers[remotePeerId];
-        setTimeout(() => {
-          const retryPc = createOrGetRtcConnection(remotePeerId, true);
-          if (retryPc && typeof initiateVoiceOfferToPeer === 'function') {
-            initiateVoiceOfferToPeer(remotePeerId);
+      if (pc.iceConnectionState === 'connected' || pc.iceConnectionState === 'completed') {
+        if (pc._checkingWatchdog) {
+          clearTimeout(pc._checkingWatchdog);
+          pc._checkingWatchdog = null;
+        }
+      } else if (pc.iceConnectionState === 'checking' && !pc._relayFallbackTried && !pc._checkingWatchdog) {
+        pc._checkingWatchdog = setTimeout(() => {
+          pc._checkingWatchdog = null;
+          if (rtcPeers[remotePeerId] === pc && pc.iceConnectionState !== 'connected' && pc.iceConnectionState !== 'completed') {
+            triggerRelayFallbackForPeer('checking-timeout-4.5s');
           }
-        }, 400);
+        }, 4500);
+      } else if ((pc.iceConnectionState === 'failed' || pc.iceConnectionState === 'disconnected') && !pc._relayFallbackTried && groupVoiceMode !== 'off') {
+        triggerRelayFallbackForPeer(pc.iceConnectionState);
       }
       updateVoiceDiagStatus();
     };
@@ -12184,11 +12230,19 @@ if (btn) {
   let voiceIceSentCounts = {};
   let voiceIceRecvCounts = {};
 
+  let lastOfferSentAtByPeer = {};
   async function initiateVoiceOfferToPeer(remotePeerId) {
+    if (!remotePeerId || remotePeerId === myPeerId) return;
     if (groupVoiceMode === 'off') return;
+    const nowOfferTs = Date.now();
+    if (lastOfferSentAtByPeer[remotePeerId] && (nowOfferTs - lastOfferSentAtByPeer[remotePeerId] < 2200)) {
+      return;
+    }
     try {
       await ensureLocalMicrophoneStream();
       const pc = createOrGetRtcConnection(remotePeerId);
+      if (!pc) return;
+      if (pc.iceConnectionState === 'connected' || pc.iceConnectionState === 'completed') return;
       if (pc.signalingState === 'have-local-offer') {
         // Re-send existing local offer if no answer arrived yet
         if (pc.localDescription) {
@@ -12201,6 +12255,7 @@ if (btn) {
       if (pc.signalingState !== 'stable') return;
       const offer = await pc.createOffer({ offerToReceiveAudio: true });
       await pc.setLocalDescription(offer);
+      lastOfferSentAtByPeer[remotePeerId] = Date.now();
       voiceOfferCounts[remotePeerId] = (voiceOfferCounts[remotePeerId] || 0) + 1;
       const plainOffer = pc.localDescription ? { type: pc.localDescription.type, sdp: pc.localDescription.sdp } : { type: offer.type, sdp: offer.sdp };
       sendVoiceSignal(remotePeerId, 'OFFER', { sdp: plainOffer });
@@ -12268,10 +12323,6 @@ if (btn) {
         await ensureLocalMicrophoneStream();
         const pc = createOrGetRtcConnection(fromId);
         if (pc.remoteDescription && pc.remoteDescription.sdp === msg.sdp.sdp) {
-          if (pc.signalingState === 'stable' && pc.localDescription) {
-            const plainAnswer = { type: pc.localDescription.type, sdp: pc.localDescription.sdp };
-            sendVoiceSignal(fromId, 'ANSWER', { sdp: plainAnswer });
-          }
           return;
         }
         if (pc.signalingState === 'have-local-offer') {

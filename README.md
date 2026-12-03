@@ -1,3 +1,14 @@
+# TrailSync v18.2.10 - Notas de versión
+
+## Cambios en v18.2.10
+
+- **Corrección de negociación WebRTC/ICE en redes móviles 4G/5G con CGNAT (`index.html`)**:
+  - Se añaden servidores TURN adicionales (`a.relay.metered.ca` y `standard.relay.metered.ca` en puertos 80/443 TCP/TLS) junto a `openrelay.metered.ca` para garantizar candidatos `relay` cuando el operador móvil bloquea UDP P2P directo (`host`/`srflx`).
+  - Se añade un temporizador de respaldo de 4,5 segundos (`checking-timeout-4.5s`) cuando `iceConnectionState` queda atascado en `checking`, conmutando automáticamente a `iceTransportPolicy: 'relay'` (`RTC_RELAY_FALLBACK`) sin esperar los 15 segundos de caída del navegador.
+  - Se filtra la ráfaga de ofertas SDP duplicadas por doble bróker MQTT (`HiveMQ` + `EMQX`) en ventanas de 2,2 segundos para evitar reiniciar la negociación ICE mientras los candidatos están conectando.
+
+---
+
 # TrailSync v18.2.9 - Notas de versión
 
 ## Cambios en v18.2.9
