@@ -1,3 +1,12 @@
+# TrailSync v18.2.8 - Notas de versión
+
+## Cambios en v18.2.8
+
+- **Entrega fiable del aviso de parada (`STOP` / `STOP_CLEAR`) entre dispositivos del grupo (`index.html`)**:
+  - Además del topic del compañero, se publica el aviso de parada en un topic dedicado (`stop_<peerId>`) con `qos: 1` y reintento a `1500 ms` para asegurar que salta en los demás dispositivos del grupo, evitando duplicados en 4 segundos.
+
+---
+
 # TrailSync v18.2.7 - Notas de versión
 
 ## Cambios en v18.2.7
