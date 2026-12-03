@@ -1,3 +1,13 @@
+# TrailSync v18.2.7 - Notas de versión
+
+## Cambios en v18.2.7
+
+- **Prioridad y fiabilidad al abrir enlaces de invitación (`?grupo=...&nombre=...`) (`index.html`)**:
+  - Al abrir un enlace de invitación con `?grupo=`, se prioriza siempre el código invitado sobre un grupo anterior guardado en memoria (`savedActiveCode`) y se muestra el aviso de invitación para unirse al grupo indicado.
+  - `joinExistingGroup()` conserva el código de invitación si el campo está vacío o si el usuario entra desde el enlace de invitación.
+
+---
+
 # TrailSync v18.2.6 - Notas de versión
 
 ## Cambios en v18.2.6
