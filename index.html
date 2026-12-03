@@ -11,7 +11,7 @@
   <link rel="manifest" href="manifest.json" />
   <link rel="icon" type="image/png" sizes="192x192" href="icon-192.png" />
   <link rel="apple-touch-icon" sizes="192x192" href="icon-192.png" />
-  <title>TrailSync v18.2.12 — Voz de grupo más fiable (reinicio ICE, reconexión tras recarga, señalización limpia)</title>
+  <title>TrailSync v18.2.13 — Voz de grupo más fiable (reinicio ICE, reconexión tras recarga, señalización limpia)</title>
 
   <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/leaflet@1.9.4/dist/leaflet.css" integrity="sha384-sHL9NAb7lN7rfvG5lfHpm643Xkcjzp4jFvuavGOndn6pjVqS6ny56CAt3nsEVT4H" crossorigin="anonymous"
         onerror="this.onerror=null;this.href='https://unpkg.com/leaflet@1.9.4/dist/leaflet.css';" />
@@ -1574,7 +1574,7 @@
 <div id="lobby-screen">
   <div>
     <div style="display:flex;align-items:center;justify-content:space-between;margin-bottom:14px;">
-      <div class="lobby-title">🧭 TrailSync <span class="free-pill">v18.2.12</span></div>
+      <div class="lobby-title">🧭 TrailSync <span class="free-pill">v18.2.13</span></div>
     </div>
 
     <div id="inviteBanner" class="invite-banner">
@@ -1632,7 +1632,7 @@
       </button>
     </div>
     <div style="text-align:center;font-size:11px;color:#64748b;margin-top:8px;">
-      Versión 18.2.12 · Capas Online/Offline + Carpeta local TrailSync en dispositivo
+      Versión 18.2.13 · Capas Online/Offline + Carpeta local TrailSync en dispositivo
     </div>
   </div>
 </div>
@@ -2052,7 +2052,7 @@
 <!-- MODAL: DESCARGAR MAPAS OFFLINE EN CARPETA DEL DISPOSITIVO -->
 <div class="modal-backdrop" id="offlineModal">
   <div class="modal-card">
-    <h2>🗺️ Descargar Mapa Offline (v18.2.12)</h2>
+    <h2>🗺️ Descargar Mapa Offline (v18.2.13)</h2>
     <p style="font-size:12.5px;color:#cbd5e1;margin-bottom:12px;">
       Fuente fija: <strong>OpenTopoMap (Relieve)</strong> · Descarga provincias en <strong>Z10, Z12, Z14 y Z15</strong> y deja el detalle <strong>Z16</strong> para tu ruta o zona al apuntar, sumándose a <code>TrailSync/mapas/opentopo/</code>.
     </p>
@@ -2461,7 +2461,7 @@
     <h2>Ajustes de ruta y App</h2>
     <div style="background:#18141a;padding:10px 12px;border-radius:12px;margin-bottom:12px;border:1px solid #334155;display:flex;align-items:center;justify-content:space-between;gap:8px;">
       <div>
-        <div style="font-size:12px;font-weight:800;color:#f8fafc;">Versión instalada: <span id="installedVerLabel">18.2.12</span></div>
+        <div style="font-size:12px;font-weight:800;color:#f8fafc;">Versión instalada: <span id="installedVerLabel">18.2.13</span></div>
         <div style="font-size:11px;color:#94a3b8;" id="webVerStatusLabel">Comprobando actualizaciones en la web...</div>
       </div>
       <button class="solid-btn" style="flex:0 0 auto;background:#16a34a;color:#fff;padding:8px 12px;font-size:12px;" onclick="manualCheckForUpdates()">🔄 Buscar / Actualizar</button>
@@ -2581,7 +2581,7 @@
     localStorage.removeItem('trailsync_mapbox_token');
     localStorage.setItem('trailsync_offline_prefer_mapbox', '0');
   } catch (e) {}
-  const APP_VERSION = '18.2.12';
+  const APP_VERSION = '18.2.13';
   let swWaitingWorker = null;
   let remoteVersionFound = null;
 
@@ -3599,7 +3599,10 @@
             }
           }
         } catch (eTileSave) {
-          console.warn('Grabador incremental: error', eTileSave);
+          const errDetail = (eTileSave && (eTileSave.message || eTileSave.name))
+            ? `${eTileSave.name || 'Error'}: ${eTileSave.message || ''}`
+            : (() => { try { const s = JSON.stringify(eTileSave); return s && s !== '{}' ? s : String(eTileSave || 'error desconocido'); } catch (_) { return String(eTileSave || 'error desconocido'); } })();
+          console.warn('Grabador incremental: error', errDetail);
         }
 
         await yieldIdleOrFrameSlice(220);
@@ -4400,7 +4403,7 @@
   let userNick = localStorage.getItem('trailsync_nick') || '';
   let myPeerId = localStorage.getItem('trailsync_peer_id') || ('peer_' + Math.random().toString(36).slice(2, 10));
   localStorage.setItem('trailsync_peer_id', myPeerId);
-  // v18.2.12: identificador de SESIÓN de voz (cambia en cada carga de la app aunque el peerId se conserve)
+  // v18.2.13: identificador de SESIÓN de voz (cambia en cada carga de la app aunque el peerId se conserve)
   const myVoiceEpoch = Date.now().toString(36) + Math.random().toString(36).slice(2, 8);
 
   
@@ -5577,6 +5580,7 @@ function keepOriginalRouteAndNavigate() {
 
   // [BLOCK-1: RIDING-OFFLINE-ALERTS-START]
   let offRouteAlertsEnabled = localStorage.getItem('trailsync_offroute_alert_v1') !== '0';
+  let wasOffRouteState = false;
   let gloveAutoModeEnabled = localStorage.getItem('trailsync_glove_auto_v1') !== '0';
   let gloveRidingModeEnabled = false;
 
@@ -7687,7 +7691,7 @@ function keepOriginalRouteAndNavigate() {
     if (kind === 'STOP' || kind === 'STOP_CLEAR') {
       logAudioDiag('STOP_TX', `kind=${kind} nick=${userNick} peer=${myPeerId}`);
     }
-    // v18.2.12: la señalización de voz es un mensaje mínimo (sin posición), con topic propio, sin retain y QoS 1
+    // v18.2.13: la señalización de voz es un mensaje mínimo (sin posición), con topic propio, sin retain y QoS 1
     const isVoiceSig = (kind === 'VOICE_SIG');
     const msg = isVoiceSig ? {
       peerId: myPeerId,
@@ -7756,7 +7760,7 @@ function keepOriginalRouteAndNavigate() {
   function handleIncomingGroupMessage(msg) {
     if (!msg) return;
     if (msg.ts && (Date.now() - msg.ts > 12 * 3600 * 1000)) return;
-    // v18.2.12: la señalización de voz caduca a los 90 s (antes valía hasta 12 h y se reproducía al reconectar)
+    // v18.2.13: la señalización de voz caduca a los 90 s (antes valía hasta 12 h y se reproducía al reconectar)
     if (msg.kind === 'VOICE_SIG' && (!msg.ts || (Date.now() - msg.ts > 90000))) return;
 
     if (msg.kind === 'STOP' && msg.peerId !== myPeerId) {
@@ -8432,7 +8436,7 @@ function keepOriginalRouteAndNavigate() {
       : '';
     const activeRasterFallback = getPreferredDetectedOfflineFolder();
     const lines = [
-      `=== LOG MAPA OFFLINE TRAILSYNC v18.2.12 ===`,
+      `=== LOG MAPA OFFLINE TRAILSYNC v18.2.13 ===`,
       `Fecha: ${new Date().toLocaleString('es-ES')}`,
       `Online: ${navigator.onLine ? 'SI' : 'NO'} | Capa seleccionada: ${selectedLayerKey}`,
       `Motor activo: ${activeMapEngineId} (${activeMapEngineDetail})`,
@@ -10460,7 +10464,7 @@ function keepOriginalRouteAndNavigate() {
     }).join('\n');
 
     return `<?xml version="1.0" encoding="UTF-8"?>
-<gpx version="1.1" creator="TrailSync v18.2.12" xmlns="http://www.topografix.com/GPX/1/1">
+<gpx version="1.1" creator="TrailSync v18.2.13" xmlns="http://www.topografix.com/GPX/1/1">
   <metadata><name>${escapeXml(titleText)}</name>${descTag}</metadata>
   <trk><name>${escapeXml(titleText)}</name>${descTag}<trkseg>
 ${trkpts}
@@ -11267,27 +11271,22 @@ ${trkptsXml}
     { urls: 'stun:stun1.l.google.com:19302' },
     { urls: 'stun:stun2.l.google.com:19302' },
     { urls: 'stun:stun3.l.google.com:19302' },
-    { urls: 'stun:stun.cloudflare.com:3478' },
-    { urls: 'stun:openrelay.metered.ca:80' },
-    {
-      urls: [
-        'turn:openrelay.metered.ca:80',
-        'turn:openrelay.metered.ca:80?transport=tcp',
-        'turn:openrelay.metered.ca:443',
-        'turn:openrelay.metered.ca:443?transport=tcp',
-        'turns:openrelay.metered.ca:443?transport=tcp'
-      ],
-      username: 'openrelayproject',
-      credential: 'openrelayproject'
-    }
-    // v18.2.12: eliminadas las credenciales privadas de Metered que estaban incrustadas en el cliente.
-    // Configura tu propio TURN en Ajustes (trailsync_custom_turn_*) o sirve credenciales temporales desde un Worker.
+    { urls: 'stun:stun.cloudflare.com:3478' }
   ];
+
+  function hasConfiguredCustomTurn() {
+    try {
+      const customUrl = (localStorage.getItem('trailsync_custom_turn_url') || '').trim();
+      return Boolean(customUrl);
+    } catch (e) {
+      return false;
+    }
+  }
 
   function isMobileCellularConnection() {
     try {
       const conn = navigator.connection || navigator.mozConnection || navigator.webkitConnection;
-      // v18.2.12: effectiveType describe la velocidad, no el tipo de red (daba true también en wifi)
+      // v18.2.13: effectiveType describe la velocidad, no el tipo de red (daba true también en wifi)
       if (conn && typeof conn.type === 'string' && conn.type !== 'unknown') {
         return conn.type === 'cellular';
       }
@@ -11302,10 +11301,13 @@ ${trkptsXml}
       const customUser = (localStorage.getItem('trailsync_custom_turn_user') || '').trim();
       const customPass = (localStorage.getItem('trailsync_custom_turn_pass') || '').trim();
       if (customUrl) {
-        const entry = { urls: customUrl.split(',').map(s => s.trim()).filter(Boolean) };
-        if (customUser) entry.username = customUser;
-        if (customPass) entry.credential = customPass;
-        list.unshift(entry);
+        const urls = customUrl.split(',').map(s => s.trim()).filter(Boolean);
+        if (urls.length) {
+          const entry = { urls: urls.length === 1 ? urls[0] : urls };
+          if (customUser) entry.username = customUser;
+          if (customPass) entry.credential = customPass;
+          list.unshift(entry);
+        }
       }
     } catch (e) {}
     if (forceRelayFirst || isMobileCellularConnection()) {
@@ -11435,7 +11437,7 @@ if (btn) {
   const audioDiagLogs = [];
   let unifiedLogLines = [];
 
-  let _logPersistTimer = null; // v18.2.12: declarado antes de su primer uso
+  let _logPersistTimer = null; // v18.2.13: declarado antes de su primer uso
   (function initUnifiedRuntimeLog() {
     try {
       const saved = localStorage.getItem(UNIFIED_LOG_STORAGE_KEY);
@@ -11450,7 +11452,7 @@ if (btn) {
     persistUnifiedLogBuffer();
   })();
 
-  // v18.2.12: escritura diferida (antes se serializaban 1.500 líneas en localStorage por CADA línea de log)
+  // v18.2.13: escritura diferida (antes se serializaban 1.500 líneas en localStorage por CADA línea de log)
   function flushUnifiedLogBufferNow() {
     if (_logPersistTimer) { clearTimeout(_logPersistTimer); _logPersistTimer = null; }
     try {
@@ -11814,7 +11816,7 @@ if (btn) {
   }
 
   function syncLocalMicTrackState() {
-    // v18.2.12: el corte del micro al oír a otro (semidúplex) queda DESACTIVADO por defecto: con viento en moto
+    // v18.2.13: el corte del micro al oír a otro (semidúplex) queda DESACTIVADO por defecto: con viento en moto
     // se disparaba casi siempre y cortaba tu voz. La cancelación de eco del navegador ya está activa.
     // Para volver al comportamiento anterior: localStorage.setItem('trailsync_loop_guard','1')
     let loopGuardOn = false;
@@ -12229,7 +12231,7 @@ if (btn) {
         }
         pc._iceRestartTried = false;
       } else if (pc.iceConnectionState === 'checking' && !pc._relayFallbackTried && !pc._checkingWatchdog) {
-        // v18.2.12: 12 s (antes 4,5 s): con MQTT público y reserva de TURN en 4G 4,5 s cortaba conexiones válidas
+        // v18.2.13: 12 s (antes 4,5 s): con MQTT público y reserva de TURN en 4G 4,5 s cortaba conexiones válidas
         pc._checkingWatchdog = setTimeout(() => {
           pc._checkingWatchdog = null;
           if (rtcPeers[remotePeerId] === pc && pc.iceConnectionState !== 'connected' && pc.iceConnectionState !== 'completed') {
@@ -12237,7 +12239,7 @@ if (btn) {
           }
         }, 12000);
       } else if (pc.iceConnectionState === 'disconnected' && groupVoiceMode !== 'off') {
-        // v18.2.12: 'disconnected' suele ser transitorio (cambio de celda): se espera 3 s y se reinicia ICE de verdad
+        // v18.2.13: 'disconnected' suele ser transitorio (cambio de celda): se espera 3 s y se reinicia ICE de verdad
         if (!pc._disconnectTimer) {
           pc._disconnectTimer = setTimeout(() => {
             pc._disconnectTimer = null;
@@ -12268,7 +12270,7 @@ if (btn) {
     return m ? m[1].toLowerCase() : '';
   }
 
-  // v18.2.12: reinicio de ICE real (restartIce() por sí solo no genera ninguna oferta)
+  // v18.2.13: reinicio de ICE real (restartIce() por sí solo no genera ninguna oferta)
   async function restartIceForPeer(peerId, reason) {
     const pc = rtcPeers[peerId];
     if (!pc || groupVoiceMode === 'off' || isFamilySpectator) return;
@@ -12360,7 +12362,7 @@ if (btn) {
     const fromId = msg.peerId;
     const fromNick = msg.nick || 'Compañero';
 
-    // v18.2.12: si el compañero ha recargado la app (mismo peerId, epoch distinto) su conexión vieja ya no sirve
+    // v18.2.13: si el compañero ha recargado la app (mismo peerId, epoch distinto) su conexión vieja ya no sirve
     if (msg.epoch) {
       const knownEpoch = peerVoiceEpochs[fromId];
       if (knownEpoch && knownEpoch !== msg.epoch) {
@@ -12385,7 +12387,7 @@ if (btn) {
       return;
     }
 
-    // v18.2.12: ya NO se activa tu micrófono por una señal remota (privacidad + iOS exige un toque del usuario).
+    // v18.2.13: ya NO se activa tu micrófono por una señal remota (privacidad + iOS exige un toque del usuario).
     // Se avisa y te unes pulsando el botón del micrófono. Para el comportamiento anterior (unión automática):
     // localStorage.setItem('trailsync_voice_autojoin','1')
     if ((msg.signalKind === 'JOIN' || msg.signalKind === 'OFFER' || msg.signalKind === 'STATE') && msg.voiceMode === 'open' && groupVoiceMode === 'off') {
@@ -12425,7 +12427,7 @@ if (btn) {
       if (groupVoiceMode === 'off') return;
       try {
         await ensureLocalMicrophoneStream();
-        // v18.2.12: una oferta con otra huella DTLS viene de una conexión NUEVA del compañero (recarga, o
+        // v18.2.13: una oferta con otra huella DTLS viene de una conexión NUEVA del compañero (recarga, o
         // reintento solo-relay): la conexión vieja no puede completarse, hay que sustituirla.
         const existingPc = rtcPeers[fromId];
         if (existingPc && existingPc.remoteDescription) {
@@ -12486,7 +12488,7 @@ if (btn) {
 
     if (msg.signalKind === 'ICE' && msg.candidate) {
       const pc = rtcPeers[fromId];
-      // v18.2.12: un candidato con un ufrag que la descripción remota actual no contiene pertenece a una
+      // v18.2.13: un candidato con un ufrag que la descripción remota actual no contiene pertenece a una
       // negociación posterior (oferta nueva todavía no recibida): se guarda en cola en vez de perderse.
       let belongsToCurrentRemote = true;
       if (pc && pc.remoteDescription && msg.candidate.usernameFragment) {
@@ -12568,7 +12570,7 @@ if (btn) {
             } else if (pc.iceConnectionState === 'disconnected') {
               restartIceForPeer(pid, 'reconcile-disconnected');
             } else if (pc.signalingState === 'have-local-offer' && pc.localDescription && (Date.now() - (pc._offerAt || 0) > 6000)) {
-              // v18.2.12: oferta sin respuesta (mensaje perdido en el broker): se reenvía
+              // v18.2.13: oferta sin respuesta (mensaje perdido en el broker): se reenvía
               pc._offerAt = Date.now();
               logAudioDiag('SIG_RESEND_OFFER', `to=${pid}`);
               sendVoiceSignal(pid, 'OFFER', { sdp: { type: pc.localDescription.type, sdp: pc.localDescription.sdp } });
