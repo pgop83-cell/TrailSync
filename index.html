@@ -11,7 +11,7 @@
   <link rel="manifest" href="manifest.json" />
   <link rel="icon" type="image/png" sizes="192x192" href="icon-192.png" />
   <link rel="apple-touch-icon" sizes="192x192" href="icon-192.png" />
-  <title>TrailSync v18.2.5 — Capas Online/Offline limpias y carpeta local TrailSync en el dispositivo</title>
+  <title>TrailSync v18.2.6 — Capas Online/Offline limpias y carpeta local TrailSync en el dispositivo</title>
 
   <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/leaflet@1.9.4/dist/leaflet.css" integrity="sha384-sHL9NAb7lN7rfvG5lfHpm643Xkcjzp4jFvuavGOndn6pjVqS6ny56CAt3nsEVT4H" crossorigin="anonymous"
         onerror="this.onerror=null;this.href='https://unpkg.com/leaflet@1.9.4/dist/leaflet.css';" />
@@ -1574,7 +1574,7 @@
 <div id="lobby-screen">
   <div>
     <div style="display:flex;align-items:center;justify-content:space-between;margin-bottom:14px;">
-      <div class="lobby-title">🧭 TrailSync <span class="free-pill">v18.2.5</span></div>
+      <div class="lobby-title">🧭 TrailSync <span class="free-pill">v18.2.6</span></div>
     </div>
 
     <div id="inviteBanner" class="invite-banner">
@@ -1632,7 +1632,7 @@
       </button>
     </div>
     <div style="text-align:center;font-size:11px;color:#64748b;margin-top:8px;">
-      Versión 18.2.5 · Capas Online/Offline + Carpeta local TrailSync en dispositivo
+      Versión 18.2.6 · Capas Online/Offline + Carpeta local TrailSync en dispositivo
     </div>
   </div>
 </div>
@@ -2052,7 +2052,7 @@
 <!-- MODAL: DESCARGAR MAPAS OFFLINE EN CARPETA DEL DISPOSITIVO -->
 <div class="modal-backdrop" id="offlineModal">
   <div class="modal-card">
-    <h2>🗺️ Descargar Mapa Offline (v18.2.5)</h2>
+    <h2>🗺️ Descargar Mapa Offline (v18.2.6)</h2>
     <p style="font-size:12.5px;color:#cbd5e1;margin-bottom:12px;">
       Fuente fija: <strong>OpenTopoMap (Relieve)</strong> · Descarga provincias en <strong>Z10, Z12, Z14 y Z15</strong> y deja el detalle <strong>Z16</strong> para tu ruta o zona al apuntar, sumándose a <code>TrailSync/mapas/opentopo/</code>.
     </p>
@@ -2461,7 +2461,7 @@
     <h2>Ajustes de ruta y App</h2>
     <div style="background:#18141a;padding:10px 12px;border-radius:12px;margin-bottom:12px;border:1px solid #334155;display:flex;align-items:center;justify-content:space-between;gap:8px;">
       <div>
-        <div style="font-size:12px;font-weight:800;color:#f8fafc;">Versión instalada: <span id="installedVerLabel">18.2.5</span></div>
+        <div style="font-size:12px;font-weight:800;color:#f8fafc;">Versión instalada: <span id="installedVerLabel">18.2.6</span></div>
         <div style="font-size:11px;color:#94a3b8;" id="webVerStatusLabel">Comprobando actualizaciones en la web...</div>
       </div>
       <button class="solid-btn" style="flex:0 0 auto;background:#16a34a;color:#fff;padding:8px 12px;font-size:12px;" onclick="manualCheckForUpdates()">🔄 Buscar / Actualizar</button>
@@ -2581,7 +2581,7 @@
     localStorage.removeItem('trailsync_mapbox_token');
     localStorage.setItem('trailsync_offline_prefer_mapbox', '0');
   } catch (e) {}
-  const APP_VERSION = '18.2.5';
+  const APP_VERSION = '18.2.6';
   let swWaitingWorker = null;
   let remoteVersionFound = null;
 
@@ -5288,18 +5288,26 @@ function keepOriginalRouteAndNavigate() {
     }
   }
 
+  let clearedRouteTimestamp = 0;
+
   function clearSharedRoute() {
+    clearedRouteTimestamp = Date.now();
     activeSharedRoute = null;
     lastSeenRouteId = null;
     plannedCoords = [];
+    wasOffRouteState = false;
+    lastOffRouteVoiceTs = 0;
     if (plannedLine) plannedLine.setLatLngs([]);
     clearLegalOverlay();
     const legalPill = document.getElementById('floatingLegalCheckPill');
     if (legalPill) legalPill.style.display = 'none';
+    const offRoutePill = document.getElementById('offRouteAlertPill');
+    if (offRoutePill) offRoutePill.classList.remove('visible');
     if (destMarker) { map.removeLayer(destMarker); destMarker = null; }
-    document.getElementById('sharedRouteMenuCard').classList.remove('visible');
+    const routeCard = document.getElementById('sharedRouteMenuCard');
+    if (routeCard) routeCard.classList.remove('visible');
     if (typeof syncAutoGloveModeForTrack === 'function') syncAutoGloveModeForTrack(false);
-    showToast('🗑️ Ruta retirada del mapa');
+    showToast('🗑️ Ruta retirada del mapa · Navegación libre');
   }
 
   // --- IMMERSIVE FULLSCREEN TOGGLE ("Pantalla completa" <-> "Volver") ---
@@ -7719,6 +7727,10 @@ function keepOriginalRouteAndNavigate() {
     if (msg.ts && (Date.now() - msg.ts > 12 * 3600 * 1000)) return;
 
     if (msg.kind === 'SHARED_ROUTE' && msg.route && msg.route.id !== lastSeenRouteId) {
+      const msgTs = Number(msg.ts || msg.route.ts || 0);
+      if (clearedRouteTimestamp && msgTs && msgTs <= clearedRouteTimestamp) {
+        return;
+      }
       applySharedGroupRoute(msg.route, false);
       if (msg.peerId !== myPeerId) {
         showToast(`🧭 ${msg.route.author} ha compartido una ruta (${msg.route.title}) con todo el grupo`);
@@ -8375,7 +8387,7 @@ function keepOriginalRouteAndNavigate() {
       : '';
     const activeRasterFallback = getPreferredDetectedOfflineFolder();
     const lines = [
-      `=== LOG MAPA OFFLINE TRAILSYNC v18.2.5 ===`,
+      `=== LOG MAPA OFFLINE TRAILSYNC v18.2.6 ===`,
       `Fecha: ${new Date().toLocaleString('es-ES')}`,
       `Online: ${navigator.onLine ? 'SI' : 'NO'} | Capa seleccionada: ${selectedLayerKey}`,
       `Motor activo: ${activeMapEngineId} (${activeMapEngineDetail})`,
@@ -10401,7 +10413,7 @@ function keepOriginalRouteAndNavigate() {
     }).join('\n');
 
     return `<?xml version="1.0" encoding="UTF-8"?>
-<gpx version="1.1" creator="TrailSync v18.2.5" xmlns="http://www.topografix.com/GPX/1/1">
+<gpx version="1.1" creator="TrailSync v18.2.6" xmlns="http://www.topografix.com/GPX/1/1">
   <metadata><name>${escapeXml(titleText)}</name>${descTag}</metadata>
   <trk><name>${escapeXml(titleText)}</name>${descTag}<trkseg>
 ${trkpts}

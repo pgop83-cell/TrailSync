@@ -1,3 +1,12 @@
+# TrailSync v18.2.6 - Notas de versión
+
+## Cambios en v18.2.6
+
+- **Limpieza completa al cerrar el track para navegación libre (`index.html`)**:
+  - `clearSharedRoute()` oculta de inmediato el aviso rojo de desvío de track (`offRouteAlertPill`), limpia `plannedCoords` y el estado de desvío (`wasOffRouteState`) y registra el instante de cierre (`clearedRouteTimestamp`) para que un mensaje retenido antiguo no vuelva a activar la ruta cerrada.
+
+---
+
 # TrailSync v18.2.5 - Notas de versión
 
 ## Cambios en v18.2.5
