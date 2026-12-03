@@ -1,3 +1,38 @@
+# TrailSync v18.2.5 - Notas de versión
+
+## Cambios en v18.2.5
+
+- **Envío de toda la ficha del track entre usuarios del grupo (`index.html`)**:
+  - Al cargar o compartir un track del grupo (`SHARED_ROUTE`), se transmiten junto con el trazado el creador (`creatorAuthor`), origen, destino, lugares de paso, dificultad, estrellas de disfrute, temporada recomendada y nota de terreno.
+- **Guardar en favoritos conservando los datos del creador (`index.html`)**:
+  - Al pulsar **Guardar** en la tarjeta de ruta compartida o dentro de **Tracks guardados**, el formulario carga los datos del creador y permite a cualquier compañero guardarlo en sus favoritos manteniendo el autor original y los metadatos del track.
+
+---
+
+# TrailSync v18.2.4 - Notas de versión
+
+## Cambios en v18.2.4
+
+- **Ficha previa al guardar ruta favorita (`index.html`)**:
+  - Al pulsar guardar ruta (tanto desde **Tracks guardados** como desde el menú rápido) se abre un formulario rápido para elegir **Dificultad** (`🟢 Fácil`, `🟡 Media`, `🔴 Difícil`, `🟣 Extrema`), **Nivel de disfrute** (`1⭐` a `5⭐`), **Temporada** (`❄️ Invierno / Todo el año` o `☀️ Solo verano`) y **Nota de terreno**.
+- **Insignias con iconos bajo los kilómetros en la lista (`index.html`)**:
+  - Cada track guardado muestra bajo el título y los kilómetros sus etiquetas visuales con iconos de dificultad, estrellas de disfrute y temporada recomendada.
+
+---
+
+# TrailSync v18.2.3 - Notas de versión
+
+## Cambios en v18.2.3
+
+- **Nombre automático con origen, destino y hasta 3 lugares de paso (`index.html`)**:
+  - Al guardar una ruta o track en favoritos, `resolveTrackRouteDescriptor` consulta el inicio, el final y 3 puntos intermedios del trazado para componer un nombre descriptivo (`Origen → Destino (Lugar 1, Lugar 2, Lugar 3)`) y guardar esos datos en el registro del track.
+- **Botón «Ver» desplegable sin salir de la lista (`index.html`)**:
+  - Cada track guardado incluye un botón **Ver** que abre o cierra (con un toque cada vez) los detalles guardados directamente dentro de la tarjeta sin cerrar la ventana ni navegar al mapa.
+- **Confirmación previa al borrar con el aspa (`index.html`)**:
+  - Pulsar `✕` abre una confirmación dentro de la misma ventana preguntando si deseas borrar el track antes de eliminarlo.
+
+---
+
 # TrailSync v18.2.2 - Notas de versión
 
 ## Cambios en v18.2.2 (Corrección de errores en runtime)
