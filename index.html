@@ -11,7 +11,7 @@
   <link rel="manifest" href="manifest.json" />
   <link rel="icon" type="image/png" sizes="192x192" href="icon-192.png" />
   <link rel="apple-touch-icon" sizes="192x192" href="icon-192.png" />
-  <title>TrailSync v18.1.7 — Capas Online/Offline limpias y carpeta local TrailSync en el dispositivo</title>
+  <title>TrailSync v18.1.9 — Capas Online/Offline limpias y carpeta local TrailSync en el dispositivo</title>
 
   <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/leaflet@1.9.4/dist/leaflet.css" integrity="sha384-sHL9NAb7lN7rfvG5lfHpm643Xkcjzp4jFvuavGOndn6pjVqS6ny56CAt3nsEVT4H" crossorigin="anonymous"
         onerror="this.onerror=null;this.href='https://unpkg.com/leaflet@1.9.4/dist/leaflet.css';" />
@@ -691,24 +691,28 @@
 
     .menu-item-btn {
       width: 100%;
-      border: none;
+      border: 1.5px solid #22c55e;
       border-radius: 12px;
       padding: 10px 12px;
       font-size: 13px;
       font-weight: 800;
+      background: #16a34a;
+      color: #ffffff;
       display: flex;
       align-items: center;
       gap: 10px;
       cursor: pointer;
       text-align: left;
-      transition: transform 0.1s ease;
+      transition: transform 0.1s ease, background 0.14s ease;
     }
+    .menu-item-btn:hover { background: #15803d; }
     .menu-item-btn:active { transform: scale(0.97); }
-    .mi-route   { background: #f97316; color: #ffffff; }
-    .mi-pin     { background: #eab308; color: #111827; }
+    .mi-route   { background: #16a34a; color: #ffffff; }
+    .mi-pin     { background: #16a34a; color: #ffffff; }
     .mi-invite  { background: #16a34a; color: #ffffff; }
-    .mi-offline { background: #0f172a; color: #38bdf8; border: 1.5px solid #38bdf8; }
-    .mi-gpx     { background: #d32f2f; color: #ffffff; }
+    .mi-qr      { background: #16a34a; color: #ffffff; }
+    .mi-offline { background: #16a34a; color: #ffffff; }
+    .mi-gpx     { background: #16a34a; color: #ffffff; }
 
     /* ZOOM CONTROLS */
     .zoom-box {
@@ -1570,7 +1574,7 @@
 <div id="lobby-screen">
   <div>
     <div style="display:flex;align-items:center;justify-content:space-between;margin-bottom:14px;">
-      <div class="lobby-title">🧭 TrailSync <span class="free-pill">v18.1.7</span></div>
+      <div class="lobby-title">🧭 TrailSync <span class="free-pill">v18.1.9</span></div>
     </div>
 
     <div id="inviteBanner" class="invite-banner">
@@ -1628,7 +1632,7 @@
       </button>
     </div>
     <div style="text-align:center;font-size:11px;color:#64748b;margin-top:8px;">
-      Versión 18.1.7 · Capas Online/Offline + Carpeta local TrailSync en dispositivo
+      Versión 18.1.9 · Capas Online/Offline + Carpeta local TrailSync en dispositivo
     </div>
   </div>
 </div>
@@ -1795,12 +1799,8 @@
         </label>
 
         <!-- [BLOCK-1: RIDING-OFFLINE-ALERTS-START] -->
-        <button type="button" class="menu-item-btn" id="btnMenuGloveMode" onclick="closeQuickMenu();toggleGloveRidingMode()" style="border-color:#f59e0b;color:#fde68a;">
-          <span>🧤</span> <span id="menuGloveModeLabel">Modo guante / conducción: OFF</span>
-        </button>
-
-        <button type="button" class="menu-item-btn" onclick="closeQuickMenu();lockScreen()" style="border-color:#38bdf8;color:#bae6fd;">
-          <span>🌧️</span> <span>Bloquear pantalla (lluvia)</span>
+        <button type="button" class="menu-item-btn" id="btnMenuGloveMode" onclick="closeQuickMenu();toggleGloveRidingMode()">
+          <span>🧤</span> <span id="menuGloveModeLabel">Modo guante: AUTO (OFF)</span>
         </button>
         <!-- [BLOCK-1: RIDING-OFFLINE-ALERTS-END] -->
       </div>
@@ -1923,7 +1923,7 @@
             ontouchend="cancelUnlockHold()"
             ontouchcancel="cancelUnlockHold()"
             oncontextmenu="return false;"
-            title="Mantén pulsado 3 segundos para desbloquear">
+            title="Mantén pulsado 1,5 segundos para desbloquear">
       <svg class="rain-lock-ring" viewBox="0 0 52 52">
         <circle cx="26" cy="26" r="23" fill="none" stroke="rgba(255,255,255,0.22)" stroke-width="3"/>
         <circle id="rainUnlockArc" cx="26" cy="26" r="23" fill="none" stroke="#ffffff" stroke-width="3.5"
@@ -2049,7 +2049,7 @@
 <!-- MODAL: DESCARGAR MAPAS OFFLINE EN CARPETA DEL DISPOSITIVO -->
 <div class="modal-backdrop" id="offlineModal">
   <div class="modal-card">
-    <h2>🗺️ Descargar Mapa Offline (v18.1.7)</h2>
+    <h2>🗺️ Descargar Mapa Offline (v18.1.9)</h2>
     <p style="font-size:12.5px;color:#cbd5e1;margin-bottom:12px;">
       Fuente fija: <strong>OpenTopoMap (Relieve)</strong> · Descarga provincias en <strong>Z10, Z12, Z14 y Z15</strong> y deja el detalle <strong>Z16</strong> para tu ruta o zona al apuntar, sumándose a <code>TrailSync/mapas/opentopo/</code>.
     </p>
@@ -2458,7 +2458,7 @@
     <h2>Ajustes de ruta y App</h2>
     <div style="background:#18141a;padding:10px 12px;border-radius:12px;margin-bottom:12px;border:1px solid #334155;display:flex;align-items:center;justify-content:space-between;gap:8px;">
       <div>
-        <div style="font-size:12px;font-weight:800;color:#f8fafc;">Versión instalada: <span id="installedVerLabel">18.1.7</span></div>
+        <div style="font-size:12px;font-weight:800;color:#f8fafc;">Versión instalada: <span id="installedVerLabel">18.1.9</span></div>
         <div style="font-size:11px;color:#94a3b8;" id="webVerStatusLabel">Comprobando actualizaciones en la web...</div>
       </div>
       <button class="solid-btn" style="flex:0 0 auto;background:#16a34a;color:#fff;padding:8px 12px;font-size:12px;" onclick="manualCheckForUpdates()">🔄 Buscar / Actualizar</button>
@@ -2578,7 +2578,7 @@
     localStorage.removeItem('trailsync_mapbox_token');
     localStorage.setItem('trailsync_offline_prefer_mapbox', '0');
   } catch (e) {}
-  const APP_VERSION = '18.1.7';
+  const APP_VERSION = '18.1.9';
   let swWaitingWorker = null;
   let remoteVersionFound = null;
 
@@ -3256,7 +3256,7 @@
   let unlockHoldTimer = null;
   let unlockHoldRaf = null;
   let unlockHoldStart = 0;
-  const UNLOCK_HOLD_DURATION_MS = 3000;
+  const UNLOCK_HOLD_DURATION_MS = 1500;
   const RING_CIRCUMFERENCE = 144.51;
 
   function syncLockedTelemetryValues() {
@@ -3280,7 +3280,7 @@
     resetUnlockHoldVisuals();
     document.getElementById('rain-lock-shield').classList.add('open');
     document.body.classList.add('rain-lock-active');
-    showToast('🌧️ Táctil bloqueado por lluvia. Mantén 3s el candado rojo para desbloquear.');
+    showToast('🌧️ Táctil bloqueado por lluvia. Mantén 1,5s el candado rojo para desbloquear.');
   }
 
   setInterval(() => {
@@ -3307,7 +3307,7 @@
     const hint = document.getElementById('rainLockHint');
     if (arc) arc.style.strokeDashoffset = String(RING_CIRCUMFERENCE);
     if (btn) btn.classList.remove('holding');
-    if (hint) hint.textContent = '🔒 Pantalla bloqueada · Mantén 3s para desbloquear';
+    if (hint) hint.textContent = '🔒 Pantalla bloqueada · Mantén 1,5s para desbloquear';
   }
 
   function startUnlockHold(e) {
@@ -4611,6 +4611,7 @@
     document.getElementById('sharedRouteTitle').textContent = `🧭 ${routeObj.title} (${routeObj.author})`;
     document.getElementById('sharedRouteStats').textContent = `${distKm.toFixed(1)} km · Activa en mapa`;
     document.getElementById('sharedRouteMenuCard').classList.add('visible');
+    if (typeof syncAutoGloveModeForTrack === 'function') syncAutoGloveModeForTrack(true);
     const legalPill = document.getElementById('floatingLegalCheckPill');
     if (legalPill && !isFamilySpectator) {
       legalPill.style.display = 'flex';
@@ -5289,6 +5290,7 @@ function keepOriginalRouteAndNavigate() {
     if (legalPill) legalPill.style.display = 'none';
     if (destMarker) { map.removeLayer(destMarker); destMarker = null; }
     document.getElementById('sharedRouteMenuCard').classList.remove('visible');
+    if (typeof syncAutoGloveModeForTrack === 'function') syncAutoGloveModeForTrack(false);
     showToast('🗑️ Ruta retirada del mapa');
   }
 
@@ -5556,26 +5558,66 @@ function keepOriginalRouteAndNavigate() {
 
 
   // [BLOCK-1: RIDING-OFFLINE-ALERTS-START]
-  let gloveRidingModeEnabled = localStorage.getItem('trailsync_glove_mode_v1') === '1';
-  let offRouteAlertsEnabled = localStorage.getItem('trailsync_offroute_alert_v1') !== '0';
-  let lastOffRouteVoiceTs = 0;
-  let wasOffRouteState = false;
+  let gloveModePreference = localStorage.getItem('trailsync_glove_mode_pref_v1') || 'auto'; // 'auto' | 'on' | 'off'
+  let gloveRidingModeEnabled = false;
+
+  function hasActiveTrackForGloveMode() {
+    return Array.isArray(plannedCoords) && plannedCoords.length >= 2;
+  }
 
   function applyGloveRidingModeUI() {
     document.body.classList.toggle('glove-riding-mode', gloveRidingModeEnabled);
     const lbl = document.getElementById('menuGloveModeLabel');
-    if (lbl) lbl.textContent = `Modo guante / conducción: ${gloveRidingModeEnabled ? 'ON' : 'OFF'}`;
+    if (lbl) {
+      const modeTag = gloveModePreference === 'auto'
+        ? `AUTO (${gloveRidingModeEnabled ? 'ON' : 'OFF'})`
+        : (gloveRidingModeEnabled ? 'ON' : 'OFF');
+      lbl.textContent = `Modo guante: ${modeTag}`;
+    }
     const chk = document.getElementById('gloveRidingModeToggle');
     if (chk) chk.checked = gloveRidingModeEnabled;
   }
 
+  function syncAutoGloveModeForTrack(forceHasTrack) {
+    const activeTrack = (typeof forceHasTrack === 'boolean') ? forceHasTrack : hasActiveTrackForGloveMode();
+    if (gloveModePreference === 'auto') {
+      const prev = gloveRidingModeEnabled;
+      gloveRidingModeEnabled = activeTrack;
+      applyGloveRidingModeUI();
+      if (prev !== gloveRidingModeEnabled) {
+        showToast(gloveRidingModeEnabled
+          ? '🧤 Track activo: Modo guante activado automáticamente'
+          : '🧤 Sin track activo: Modo guante desactivado automáticamente');
+      }
+    } else {
+      gloveRidingModeEnabled = (gloveModePreference === 'on');
+      applyGloveRidingModeUI();
+    }
+  }
+
   function toggleGloveRidingMode(explicitVal) {
-    gloveRidingModeEnabled = (typeof explicitVal === 'boolean') ? explicitVal : !gloveRidingModeEnabled;
-    try { localStorage.setItem('trailsync_glove_mode_v1', gloveRidingModeEnabled ? '1' : '0'); } catch (e) {}
+    if (typeof explicitVal === 'boolean') {
+      gloveRidingModeEnabled = explicitVal;
+      gloveModePreference = explicitVal ? 'on' : 'off';
+    } else {
+      // Cycle: AUTO -> ON -> OFF -> AUTO
+      if (gloveModePreference === 'auto') {
+        gloveModePreference = 'on';
+        gloveRidingModeEnabled = true;
+      } else if (gloveModePreference === 'on') {
+        gloveModePreference = 'off';
+        gloveRidingModeEnabled = false;
+      } else {
+        gloveModePreference = 'auto';
+        gloveRidingModeEnabled = hasActiveTrackForGloveMode();
+      }
+    }
+    try { localStorage.setItem('trailsync_glove_mode_pref_v1', gloveModePreference); } catch (e) {}
     applyGloveRidingModeUI();
-    showToast(gloveRidingModeEnabled
-      ? '🧤 Modo guante activado: botones XL y mayor contraste'
-      : '🧤 Modo guante desactivado');
+    const msg = gloveModePreference === 'auto'
+      ? `🧤 Modo guante en automático (${gloveRidingModeEnabled ? 'ON por track activo' : 'OFF sin track'})`
+      : (gloveRidingModeEnabled ? '🧤 Modo guante fijado en ON' : '🧤 Modo guante fijado en OFF');
+    showToast(msg);
   }
 
   function toggleOffRouteAlerts(explicitVal) {
@@ -5675,7 +5717,7 @@ function keepOriginalRouteAndNavigate() {
   }
 
   document.addEventListener('DOMContentLoaded', () => {
-    applyGloveRidingModeUI();
+    syncAutoGloveModeForTrack();
     const offChk = document.getElementById('offRouteAlertToggle');
     if (offChk) offChk.checked = offRouteAlertsEnabled;
   });
@@ -7876,7 +7918,7 @@ function keepOriginalRouteAndNavigate() {
       : '';
     const activeRasterFallback = getPreferredDetectedOfflineFolder();
     const lines = [
-      `=== LOG MAPA OFFLINE TRAILSYNC v18.1.7 ===`,
+      `=== LOG MAPA OFFLINE TRAILSYNC v18.1.9 ===`,
       `Fecha: ${new Date().toLocaleString('es-ES')}`,
       `Online: ${navigator.onLine ? 'SI' : 'NO'} | Capa seleccionada: ${selectedLayerKey}`,
       `Motor activo: ${activeMapEngineId} (${activeMapEngineDetail})`,
@@ -9902,7 +9944,7 @@ function keepOriginalRouteAndNavigate() {
     }).join('\n');
 
     return `<?xml version="1.0" encoding="UTF-8"?>
-<gpx version="1.1" creator="TrailSync v18.1.7" xmlns="http://www.topografix.com/GPX/1/1">
+<gpx version="1.1" creator="TrailSync v18.1.9" xmlns="http://www.topografix.com/GPX/1/1">
   <metadata><name>${escapeXml(titleText)}</name>${descTag}</metadata>
   <trk><name>${escapeXml(titleText)}</name>${descTag}<trkseg>
 ${trkpts}
@@ -12426,6 +12468,196 @@ if (btn) {
     openModal('groupModal');
   }
 
+  let pendingImportedGpxState = null;
+
+  function findNearestPointIndexOnTrack(pts, refLat, refLon) {
+    if (!Array.isArray(pts) || pts.length === 0) return { index: 0, distKm: 0 };
+    let bestIdx = 0;
+    let bestDistKm = Infinity;
+    for (let i = 0; i < pts.length; i++) {
+      const p = pts[i];
+      if (!p || p.length < 2) continue;
+      const d = haversineKm(refLat, refLon, p[0], p[1]);
+      if (d < bestDistKm) {
+        bestDistKm = d;
+        bestIdx = i;
+      }
+    }
+    return { index: bestIdx, distKm: Number.isFinite(bestDistKm) ? bestDistKm : 0 };
+  }
+
+  function formatApproxKmOrM(km) {
+    if (!Number.isFinite(km) || km < 0) return '0 m';
+    return km < 1 ? `${Math.round(km * 1000)} m` : `${km.toFixed(1)} km`;
+  }
+
+  function openGpxJoinEntryModal(state) {
+    pendingImportedGpxState = state;
+    const subEl = document.getElementById('gpxJoinTrackSubtitle');
+    const startDet = document.getElementById('gpxJoinStartDetail');
+    const nearDet = document.getElementById('gpxJoinNearestDetail');
+    const profSec = document.getElementById('gpxJoinProfileSection');
+    const calcSt = document.getElementById('gpxJoinCalcStatus');
+    const btnStart = document.getElementById('btnGpxJoinStart');
+    const btnNear = document.getElementById('btnGpxJoinNearest');
+
+    if (profSec) profSec.style.display = 'none';
+    if (calcSt) calcSt.style.display = 'none';
+    if (btnStart) btnStart.style.background = '#161b26';
+    if (btnNear) btnNear.style.background = '#161b26';
+
+    if (subEl) {
+      subEl.innerHTML = `Track <strong>${escapeHtml(state.title)}</strong> (${state.fullDistKm.toFixed(1)} km). ¿Desde qué punto quieres enlazar desde tu ubicación actual?`;
+    }
+    if (startDet) {
+      startDet.textContent = `A ${formatApproxKmOrM(state.startDistKm)} de ti · Enlace hasta el inicio + ${state.fullDistKm.toFixed(1)} km de track hasta el final`;
+    }
+    if (nearDet) {
+      const remKm = computeTotalDistanceKm(state.pts.slice(state.nearestIdx));
+      nearDet.textContent = `A ${formatApproxKmOrM(state.nearestDistKm)} de ti (punto ${state.nearestIdx + 1}/${state.pts.length}) · Enlace + ${remKm.toFixed(1)} km restantes hasta el final`;
+    }
+    openModal('gpxJoinEntryModal');
+  }
+
+  function selectGpxEntryPoint(mode) {
+    if (!pendingImportedGpxState) return;
+    if (mode === 'direct_only') {
+      const st = pendingImportedGpxState;
+      const compactCoords = simplifyRoutePreservingTurns(st.pts, 4500);
+      const routeObj = {
+        id: 'gpx_' + Date.now() + '_' + Math.random().toString(36).slice(2, 6),
+        title: st.title,
+        author: userNick,
+        color: '#ea580c',
+        distanceKm: Number(st.fullDistKm.toFixed(2)),
+        coords: compactCoords,
+        ts: Date.now()
+      };
+      closeModal('gpxJoinEntryModal');
+      applySharedGroupRoute(routeObj, true);
+      fitSharedRouteBounds();
+      recordIncident('GPX_LOADED', `Track GPX cargado: ${st.fileName} (${routeObj.distanceKm} km)`);
+      showToast(`📂 Track GPX "${routeObj.title}" cargado (${routeObj.distanceKm} km)`);
+      speakAlert('Track GPX cargado en el mapa');
+      pendingImportedGpxState = null;
+      return;
+    }
+
+    pendingImportedGpxState.selectedEntryMode = mode; // 'start' | 'nearest'
+    const btnStart = document.getElementById('btnGpxJoinStart');
+    const btnNear = document.getElementById('btnGpxJoinNearest');
+    if (btnStart) btnStart.style.background = mode === 'start' ? 'rgba(249, 115, 22, 0.22)' : '#161b26';
+    if (btnNear) btnNear.style.background = mode === 'nearest' ? 'rgba(34, 197, 94, 0.22)' : '#161b26';
+
+    const profSec = document.getElementById('gpxJoinProfileSection');
+    const profPrompt = document.getElementById('gpxJoinProfilePrompt');
+    if (profPrompt) {
+      profPrompt.textContent = mode === 'start'
+        ? 'Elige cómo llegar desde tu posición al principio del track:'
+        : 'Elige cómo llegar desde tu posición al punto más cercano del track:';
+    }
+    if (profSec) profSec.style.display = 'block';
+  }
+
+  async function buildJoinedGpxRouteWithProfile(profileKey) {
+    const st = pendingImportedGpxState;
+    if (!st || !Array.isArray(st.pts) || st.pts.length < 2) return;
+    const mode = st.selectedEntryMode || 'start';
+    const entryIdx = mode === 'nearest' ? st.nearestIdx : 0;
+    const entryCoord = st.pts[entryIdx];
+    const remainingTrack = st.pts.slice(entryIdx);
+
+    const prof = BROUTER_PROFILES[profileKey] || BROUTER_PROFILES.road_fun;
+    const calcSt = document.getElementById('gpxJoinCalcStatus');
+    if (calcSt) {
+      calcSt.style.display = 'block';
+      calcSt.textContent = `⏳ Calculando enlace (${prof.label}) hasta ${mode === 'start' ? 'el inicio del track' : 'el punto más cercano'} y uniendo hasta el final...`;
+    }
+
+    const startLon = userPos[1].toFixed(6), startLat = userPos[0].toFixed(6);
+    const endLon = entryCoord[1].toFixed(6), endLat = entryCoord[0].toFixed(6);
+
+    let approachCoords = null;
+    const distToEntryKm = haversineKm(userPos[0], userPos[1], entryCoord[0], entryCoord[1]);
+
+    if (distToEntryKm < 0.04) {
+      approachCoords = [userPos, entryCoord];
+    } else {
+      const primaryCand = await fetchBrouterCandidate(startLon, startLat, endLon, endLat, prof.brouter, 0);
+      let chosenCand = primaryCand;
+      if (prof.avoidMotorwaysStrict) {
+        const candidates = [];
+        if (primaryCand) candidates.push(primaryCand);
+        const altCand = await fetchBrouterCandidate(startLon, startLat, endLon, endLat, prof.brouter, 1);
+        if (altCand) candidates.push(altCand);
+        if (prof.fallbackBrouter) {
+          const fbCand = await fetchBrouterCandidate(startLon, startLat, endLon, endLat, prof.fallbackBrouter, 0);
+          if (fbCand) candidates.push(fbCand);
+        }
+        if (candidates.length > 0) {
+          candidates.sort((a, b) => (a.motorwayPenaltyM - b.motorwayPenaltyM) || (a.distKm - b.distKm));
+          chosenCand = candidates[0];
+        }
+      }
+      if (chosenCand && Array.isArray(chosenCand.coords) && chosenCand.coords.length >= 2) {
+        approachCoords = chosenCand.coords;
+      }
+
+      if (!approachCoords || approachCoords.length < 2) {
+        try {
+          const excludeParam = prof.osrmExcludeMotorway ? '&exclude=motorway' : '';
+          const osrmUrl = `https://router.project-osrm.org/route/v1/driving/${startLon},${startLat};${endLon},${endLat}?overview=full&geometries=geojson${excludeParam}`;
+          const resp2 = await fetch(osrmUrl);
+          if (resp2.ok) {
+            const data2 = await resp2.json();
+            const r = data2.routes && data2.routes[0];
+            if (r && r.geometry && Array.isArray(r.geometry.coordinates)) {
+              approachCoords = r.geometry.coordinates.map(c => [c[1], c[0]]);
+            }
+          }
+        } catch (e) {}
+      }
+
+      if (!approachCoords || approachCoords.length < 2) {
+        approachCoords = [userPos, entryCoord];
+      }
+    }
+
+    // Concatenate approach route + track from selected entry point to the end (avoiding duplicate join point)
+    const combinedRaw = [...approachCoords];
+    for (let i = 0; i < remainingTrack.length; i++) {
+      const pt = remainingTrack[i];
+      const last = combinedRaw[combinedRaw.length - 1];
+      if (!last || haversineKm(last[0], last[1], pt[0], pt[1]) > 0.005) {
+        combinedRaw.push(pt);
+      }
+    }
+
+    const totalCombinedKm = computeTotalDistanceKm(combinedRaw);
+    const approachKm = computeTotalDistanceKm(approachCoords);
+    const compactCoords = simplifyRoutePreservingTurns(combinedRaw, 4500);
+    const entryTag = mode === 'start' ? 'Inicio' : 'Punto cercano';
+
+    const routeObj = {
+      id: 'gpx_join_' + Date.now() + '_' + Math.random().toString(36).slice(2, 6),
+      title: `${st.title} (Enlace ${entryTag})`,
+      author: userNick,
+      color: '#ea580c',
+      profileKey,
+      distanceKm: Number(totalCombinedKm.toFixed(2)),
+      coords: compactCoords,
+      ts: Date.now()
+    };
+
+    closeModal('gpxJoinEntryModal');
+    applySharedGroupRoute(routeObj, true);
+    fitSharedRouteBounds();
+    recordIncident('GPX_LOADED', `Track GPX con enlace (${entryTag} · ${approachKm.toFixed(1)} km enlace + resto hasta final = ${routeObj.distanceKm} km)`);
+    showToast(`🧭 Ruta lista: ${approachKm.toFixed(1)} km hasta ${entryTag.toLowerCase()} + track hasta el final (${routeObj.distanceKm} km)`);
+    speakAlert(`Ruta planificada hasta ${mode === 'start' ? 'el principio del track' : 'el punto más cercano'} y continuando hasta el final`);
+    pendingImportedGpxState = null;
+  }
+
   function importGpxTextDirectly(gpxText, fileName = 'ruta.gpx') {
     if (!gpxText) return false;
     const xml = new DOMParser().parseFromString(gpxText, 'text/xml');
@@ -12452,23 +12684,22 @@ if (btn) {
       enterTracker(false);
     }
 
-    const distKm = computeTotalDistanceKm(pts);
-    const compactCoords = simplifyRoutePreservingTurns(pts, 4500);
-    const routeObj = {
-      id: 'gpx_' + Date.now() + '_' + Math.random().toString(36).slice(2, 6),
-      title: String(fileName || 'ruta.gpx').replace(/\.gpx$/i, ''),
-      author: userNick,
-      color: '#ea580c',
-      distanceKm: Number(distKm.toFixed(2)),
-      coords: compactCoords,
-      ts: Date.now()
-    };
+    const fullDistKm = computeTotalDistanceKm(pts);
+    const startDistKm = haversineKm(userPos[0], userPos[1], pts[0][0], pts[0][1]);
+    const nearestInfo = findNearestPointIndexOnTrack(pts, userPos[0], userPos[1]);
+    const cleanTitle = String(fileName || 'ruta.gpx').replace(/\.gpx$/i, '');
+
     setTimeout(() => {
-      applySharedGroupRoute(routeObj, true);
-      fitSharedRouteBounds();
-      recordIncident('GPX_LOADED', `Track GPX cargado: ${fileName} (${routeObj.distanceKm} km)`);
-      showToast(`📂 Track GPX "${routeObj.title}" cargado (${routeObj.distanceKm} km)`);
-      speakAlert('Track GPX cargado en el mapa');
+      openGpxJoinEntryModal({
+        fileName,
+        title: cleanTitle,
+        pts,
+        fullDistKm,
+        startDistKm,
+        nearestIdx: nearestInfo.index,
+        nearestDistKm: nearestInfo.distKm,
+        selectedEntryMode: 'start'
+      });
     }, 180);
     return true;
   }
@@ -12962,5 +13193,61 @@ if (btn) {
     </div>
   </div>
 </div>
+
+<!-- MODAL: ELEGIR PUNTO DE ENTRADA AL CARGAR UN TRACK GPX -->
+<div class="modal-backdrop sheet-mode" id="gpxJoinEntryModal" onclick="if(event.target===this)closeModal('gpxJoinEntryModal')">
+  <div class="layers-sheet" style="max-width:480px;">
+    <div class="sheet-handle" onclick="closeModal('gpxJoinEntryModal')"></div>
+    <h2 style="margin:0 0 6px;">🧭 ¿Cómo quieres iniciar este track?</h2>
+    <p id="gpxJoinTrackSubtitle" style="font-size:12.5px;color:#cbd5e1;margin:0 0 12px;line-height:1.45;">
+      Track cargado. Elige desde dónde quieres enlazar desde tu posición actual:
+    </p>
+
+    <div style="display:flex;flex-direction:column;gap:9px;margin-bottom:12px;">
+      <button type="button" id="btnGpxJoinStart" onclick="selectGpxEntryPoint('start')" style="width:100%;text-align:left;background:#161b26;border:2px solid #f97316;border-radius:14px;padding:12px 14px;color:#f8fafc;cursor:pointer;">
+        <div style="font-size:14px;font-weight:800;color:#fb923c;">🚩 Ir al principio del track</div>
+        <div id="gpxJoinStartDetail" style="font-size:11.5px;color:#94a3b8;margin-top:3px;">Ruta desde tu posición al inicio + track completo hasta el final</div>
+      </button>
+
+      <button type="button" id="btnGpxJoinNearest" onclick="selectGpxEntryPoint('nearest')" style="width:100%;text-align:left;background:#161b26;border:2px solid #22c55e;border-radius:14px;padding:12px 14px;color:#f8fafc;cursor:pointer;">
+        <div style="font-size:14px;font-weight:800;color:#4ade80;">📍 Ir al punto más cercano del track</div>
+        <div id="gpxJoinNearestDetail" style="font-size:11.5px;color:#94a3b8;margin-top:3px;">Ruta al punto más próximo + resto del track hasta el final</div>
+      </button>
+
+      <button type="button" id="btnGpxJoinDirectOnly" onclick="selectGpxEntryPoint('direct_only')" style="width:100%;text-align:left;background:#161b26;border:1.5px solid #475569;border-radius:14px;padding:10px 14px;color:#cbd5e1;cursor:pointer;">
+        <div style="font-size:13px;font-weight:700;">🗺️ Cargar solo el track original (sin tramo de enlace)</div>
+        <div style="font-size:11px;color:#94a3b8;margin-top:2px;">Muestra únicamente el archivo GPX tal como viene</div>
+      </button>
+    </div>
+
+    <div id="gpxJoinProfileSection" style="display:none;border-top:1px solid #334155;padding-top:10px;">
+      <div id="gpxJoinProfilePrompt" style="font-size:12px;font-weight:800;color:#38bdf8;margin-bottom:8px;">
+        Elige tipo de ruta para llegar desde tu posición hasta el punto elegido:
+      </div>
+      <div class="profile-grid" style="margin-bottom:8px;">
+        <button type="button" class="profile-card-btn road-opt" onclick="buildJoinedGpxRouteWithProfile('road_fast')">
+          <img src="./badge_road_fast.png" alt="Rápida" class="prof-badge-img" />
+          <span class="prof-name">Rápida</span>
+          <span class="prof-sub">Enlace rápido por carretera</span>
+        </button>
+        <button type="button" class="profile-card-btn road-opt" onclick="buildJoinedGpxRouteWithProfile('road_fun')">
+          <img src="./badge_road_fun.png" alt="Divertida" class="prof-badge-img" />
+          <span class="prof-name">Divertida</span>
+          <span class="prof-sub">Sin autovía hasta el track</span>
+        </button>
+        <button type="button" class="profile-card-btn offroad-opt" onclick="buildJoinedGpxRouteWithProfile('trail_easy')">
+          <img src="./badge_trail_easy.png" alt="Trail Fácil" class="prof-badge-img" />
+          <span class="prof-name">Trail Fácil</span>
+          <span class="prof-sub">Enlace por pista y enlace suave</span>
+        </button>
+      </div>
+    </div>
+
+    <div id="gpxJoinCalcStatus" style="display:none;background:#18141a;padding:10px;border-radius:12px;font-size:12.5px;color:#4ade80;text-align:center;margin-top:6px;">
+      ⏳ Calculando enlace desde tu posición y uniendo el track hasta el final...
+    </div>
+  </div>
+</div>
+
 </body>
 </html>

@@ -1,5 +1,5 @@
-// TrailSync Service Worker v18.1.7
-const APP_CACHE = 'trailsync-app-shell-v18-1-7';
+// TrailSync Service Worker v18.1.9
+const APP_CACHE = 'trailsync-app-shell-v18-1-9';
 const APP_ASSETS = [
   './',
   './index.html',

@@ -1,3 +1,28 @@
+# TrailSync v18.1.9 - Notas de versión
+
+## Cambios en v18.1.9
+
+- **Asistente de enlace al cargar un track GPX (`index.html`)**:
+  - Al importar o abrir un archivo `.gpx`, se muestra automáticamente el selector `gpxJoinEntryModal` preguntando si deseas ir **al principio del track** o **al punto más cercano del track** respecto a tu ubicación actual (mostrando la distancia exacta a cada opción y los kilómetros restantes hasta el final).
+  - Tras elegir el punto de entrada y el perfil de enlace (**Rápida**, **Divertida** sin autovías o **Trail Fácil**), calcula la ruta desde tu posición actual hasta ese punto y la une de forma continua con el tramo del track GPX hasta el final, compartiendo la ruta completa con el grupo (conservando también la opción de cargar solo el track original sin enlace).
+
+---
+
+# TrailSync v18.1.8 - Notas de versión
+
+## Cambios en v18.1.8 (Ajustes finos del Bloque 1)
+
+- **Botones del menú rápido unificados en verde con texto blanco (`index.html`)**:
+  - Todos los botones del desplegable inferior izquierdo (`Invitar amigos`, `QR del grupo`, `Descargar mapa offline`, `Cargar GPX al grupo` y `Modo guante`) pasan a tener fondo verde (`#16a34a`) y texto blanco de alto contraste para facilitar su lectura.
+- **Eliminado el botón redundante de bloqueo de lluvia del menú rápido (`index.html`)**:
+  - Se retira de ese desplegable al estar ya accesible mediante el botón superior derecho del candado (`BLOQ`).
+- **Desbloqueo de pantalla por lluvia reducido a 1,5 segundos (`index.html`)**:
+  - La pulsación larga necesaria en el candado rojo para desbloquear la pantalla pasa de `3 s` a `1,5 s` (`UNLOCK_HOLD_DURATION_MS = 1500`).
+- **Modo guante automático según track activo (`index.html`)**:
+  - Por defecto funciona en modo `AUTO`: se activa automáticamente en cuanto hay una ruta o track GPX activo en el mapa y se desactiva al retirar o finalizar la ruta (manteniendo opción de fijarlo manualmente en `ON`, `OFF` o volver a `AUTO`).
+
+---
+
 # TrailSync v18.1.7 - Notas de versión
 
 ## Cambios en v18.1.7 (Bloque 1: Experiencia en moto, fiabilidad sin cobertura y alertas prácticas)
