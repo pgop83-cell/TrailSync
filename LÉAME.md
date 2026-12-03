@@ -1,3 +1,12 @@
+# TrailSync v18.2.14
+
+## Eliminación completa de voz de grupo e intercomunicador integrado
+- Se elimina por completo el intercomunicador de voz en grupo (malla WebRTC, canales `open` / `muted` / `off`, señalización `VOICE_SIG`, captura de micrófono `getUserMedia`, monitorización/conmutación de salida de audio y avisos por `speechSynthesis`) para delegar la comunicación de voz a aplicaciones externas.
+- Se retira el botón flotante de micrófono (`#btnVoice` / `#voiceControlWrap`), los controles de modo de voz en el modal de grupo, el ajuste de avisos de voz y el estado de permiso de micrófono en el lobby.
+- Se actualiza la versión a `18.2.14` en `index.html`, `manifest.json` y `sw.js` (`trailsync-app-shell-v18-2-14`).
+
+---
+
 # TrailSync v18.2.13 - Notas de version
 
 ## Cambios en v18.2.13 (limpieza TURN, estado fuera de ruta y log del grabador)
