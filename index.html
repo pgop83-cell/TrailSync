@@ -11,7 +11,7 @@
   <link rel="manifest" href="manifest.json" />
   <link rel="icon" type="image/png" sizes="192x192" href="icon-192.png" />
   <link rel="apple-touch-icon" sizes="192x192" href="icon-192.png" />
-  <title>TrailSync v18.2.1 — Capas Online/Offline limpias y carpeta local TrailSync en el dispositivo</title>
+  <title>TrailSync v18.2.2 — Capas Online/Offline limpias y carpeta local TrailSync en el dispositivo</title>
 
   <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/leaflet@1.9.4/dist/leaflet.css" integrity="sha384-sHL9NAb7lN7rfvG5lfHpm643Xkcjzp4jFvuavGOndn6pjVqS6ny56CAt3nsEVT4H" crossorigin="anonymous"
         onerror="this.onerror=null;this.href='https://unpkg.com/leaflet@1.9.4/dist/leaflet.css';" />
@@ -1574,7 +1574,7 @@
 <div id="lobby-screen">
   <div>
     <div style="display:flex;align-items:center;justify-content:space-between;margin-bottom:14px;">
-      <div class="lobby-title">🧭 TrailSync <span class="free-pill">v18.2.1</span></div>
+      <div class="lobby-title">🧭 TrailSync <span class="free-pill">v18.2.2</span></div>
     </div>
 
     <div id="inviteBanner" class="invite-banner">
@@ -1632,7 +1632,7 @@
       </button>
     </div>
     <div style="text-align:center;font-size:11px;color:#64748b;margin-top:8px;">
-      Versión 18.2.1 · Capas Online/Offline + Carpeta local TrailSync en dispositivo
+      Versión 18.2.2 · Capas Online/Offline + Carpeta local TrailSync en dispositivo
     </div>
   </div>
 </div>
@@ -2051,7 +2051,7 @@
 <!-- MODAL: DESCARGAR MAPAS OFFLINE EN CARPETA DEL DISPOSITIVO -->
 <div class="modal-backdrop" id="offlineModal">
   <div class="modal-card">
-    <h2>🗺️ Descargar Mapa Offline (v18.2.1)</h2>
+    <h2>🗺️ Descargar Mapa Offline (v18.2.2)</h2>
     <p style="font-size:12.5px;color:#cbd5e1;margin-bottom:12px;">
       Fuente fija: <strong>OpenTopoMap (Relieve)</strong> · Descarga provincias en <strong>Z10, Z12, Z14 y Z15</strong> y deja el detalle <strong>Z16</strong> para tu ruta o zona al apuntar, sumándose a <code>TrailSync/mapas/opentopo/</code>.
     </p>
@@ -2460,7 +2460,7 @@
     <h2>Ajustes de ruta y App</h2>
     <div style="background:#18141a;padding:10px 12px;border-radius:12px;margin-bottom:12px;border:1px solid #334155;display:flex;align-items:center;justify-content:space-between;gap:8px;">
       <div>
-        <div style="font-size:12px;font-weight:800;color:#f8fafc;">Versión instalada: <span id="installedVerLabel">18.2.1</span></div>
+        <div style="font-size:12px;font-weight:800;color:#f8fafc;">Versión instalada: <span id="installedVerLabel">18.2.2</span></div>
         <div style="font-size:11px;color:#94a3b8;" id="webVerStatusLabel">Comprobando actualizaciones en la web...</div>
       </div>
       <button class="solid-btn" style="flex:0 0 auto;background:#16a34a;color:#fff;padding:8px 12px;font-size:12px;" onclick="manualCheckForUpdates()">🔄 Buscar / Actualizar</button>
@@ -2580,7 +2580,7 @@
     localStorage.removeItem('trailsync_mapbox_token');
     localStorage.setItem('trailsync_offline_prefer_mapbox', '0');
   } catch (e) {}
-  const APP_VERSION = '18.2.1';
+  const APP_VERSION = '18.2.2';
   let swWaitingWorker = null;
   let remoteVersionFound = null;
 
@@ -5561,6 +5561,7 @@ function keepOriginalRouteAndNavigate() {
 
 
   // [BLOCK-1: RIDING-OFFLINE-ALERTS-START]
+  let offRouteAlertsEnabled = localStorage.getItem('trailsync_offroute_alert_v1') !== '0';
   let gloveAutoModeEnabled = localStorage.getItem('trailsync_glove_auto_v1') !== '0';
   let gloveRidingModeEnabled = false;
 
@@ -5700,6 +5701,14 @@ function keepOriginalRouteAndNavigate() {
 
 
   // [BLOCK-2: FAVORITE-TRACKS-TERRAIN-START]
+  function escapeHtml(str) {
+    return String(str == null ? '' : str)
+      .replace(/&/g, '&amp;')
+      .replace(/</g, '&lt;')
+      .replace(/>/g, '&gt;')
+      .replace(/"/g, '&quot;')
+      .replace(/'/g, '&#39;');
+  }
   const SAVED_TRACKS_STORAGE_KEY = 'trailsync_favorite_tracks_v1';
 
   function loadSavedFavoriteTracks() {
@@ -5807,35 +5816,42 @@ function keepOriginalRouteAndNavigate() {
   }
 
   function renderSavedTracksList() {
-    const container = document.getElementById('savedTracksListContainer');
-    if (!container) return;
-    const list = loadSavedFavoriteTracks();
-    if (!list.length) {
-      container.innerHTML = `<div style="background:#161b26;border:1px solid #334155;border-radius:12px;padding:16px;text-align:center;font-size:12px;color:#94a3b8;">Aún no tienes tracks guardados. Carga o calcula una ruta y pulsa «Guardar track y nota» en el resumen de ruta.</div>`;
-      return;
-    }
+    try {
+      const container = document.getElementById('savedTracksListContainer');
+      if (!container) return;
+      const list = loadSavedFavoriteTracks();
+      if (!list.length) {
+        container.innerHTML = `<div style="background:#161b26;border:1px solid #334155;border-radius:12px;padding:16px;text-align:center;font-size:12px;color:#94a3b8;">Aún no tienes tracks guardados. Carga o calcula una ruta y pulsa «Guardar track y nota» en el resumen de ruta.</div>`;
+        return;
+      }
 
-    container.innerHTML = list.map(t => {
-      const dateStr = t.savedAt ? new Date(t.savedAt).toLocaleDateString('es-ES', { day: '2-digit', month: 'short' }) : '';
-      const noteHtml = t.terrainNote
-        ? `<div style="font-size:11.5px;color:#fde68a;background:rgba(217,119,6,0.16);border:1px solid rgba(245,158,11,0.35);border-radius:8px;padding:5px 8px;margin-top:6px;">📝 Terreno: ${escapeHtml(t.terrainNote)}</div>`
-        : `<div style="font-size:11px;color:#64748b;margin-top:4px;">Sin nota de terreno anotada</div>`;
-      return `
-        <div style="background:#161b26;border:1px solid #334155;border-radius:12px;padding:10px 12px;">
-          <div style="display:flex;align-items:flex-start;justify-content:space-between;gap:8px;">
-            <div style="min-width:0;">
-              <div style="font-size:13.5px;font-weight:800;color:#f8fafc;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;">${escapeHtml(t.title)}</div>
-              <div style="font-size:11px;color:#94a3b8;margin-top:2px;">${Number(t.distanceKm || 0).toFixed(1)} km · ${dateStr}</div>
+      container.innerHTML = list.map(t => {
+        const dateStr = t.savedAt ? new Date(t.savedAt).toLocaleDateString('es-ES', { day: '2-digit', month: 'short' }) : '';
+        const noteHtml = t.terrainNote
+          ? `<div style="font-size:11.5px;color:#fde68a;background:rgba(217,119,6,0.16);border:1px solid rgba(245,158,11,0.35);border-radius:8px;padding:5px 8px;margin-top:6px;">📝 Terreno: ${escapeHtml(t.terrainNote)}</div>`
+          : `<div style="font-size:11px;color:#64748b;margin-top:4px;">Sin nota de terreno anotada</div>`;
+        return `
+          <div style="background:#161b26;border:1px solid #334155;border-radius:12px;padding:10px 12px;">
+            <div style="display:flex;align-items:flex-start;justify-content:space-between;gap:8px;">
+              <div style="min-width:0;">
+                <div style="font-size:13.5px;font-weight:800;color:#f8fafc;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;">${escapeHtml(t.title)}</div>
+                <div style="font-size:11px;color:#94a3b8;margin-top:2px;">${Number(t.distanceKm || 0).toFixed(1)} km · ${dateStr}</div>
+              </div>
+              <div style="display:flex;gap:6px;flex:0 0 auto;">
+                <button type="button" onclick="loadFavoriteTrackToGroup('${t.id}')" style="background:#16a34a;color:#fff;border:none;border-radius:8px;padding:6px 10px;font-size:11.5px;font-weight:800;cursor:pointer;">Cargar</button>
+                <button type="button" onclick="deleteFavoriteTrack('${t.id}')" style="background:#7f1d1d;color:#fecaca;border:none;border-radius:8px;padding:6px 8px;font-size:11.5px;font-weight:700;cursor:pointer;">✕</button>
+              </div>
             </div>
-            <div style="display:flex;gap:6px;flex:0 0 auto;">
-              <button type="button" onclick="loadFavoriteTrackToGroup('${t.id}')" style="background:#16a34a;color:#fff;border:none;border-radius:8px;padding:6px 10px;font-size:11.5px;font-weight:800;cursor:pointer;">Cargar</button>
-              <button type="button" onclick="deleteFavoriteTrack('${t.id}')" style="background:#7f1d1d;color:#fecaca;border:none;border-radius:8px;padding:6px 8px;font-size:11.5px;font-weight:700;cursor:pointer;">✕</button>
-            </div>
+            ${noteHtml}
           </div>
-          ${noteHtml}
-        </div>
-      `;
-    }).join('');
+        `;
+      }).join('');
+    } catch (err) {
+      const container = document.getElementById('savedTracksListContainer');
+      if (container) {
+        container.innerHTML = `<div style="background:#7f1d1d;border:1px solid #f87171;border-radius:10px;padding:10px;font-size:12px;color:#fecaca;">No se pudo mostrar la lista: ${escapeHtml(err && err.message ? err.message : String(err))}</div>`;
+      }
+    }
   }
 
   function openSavedTracksModal() {
@@ -8039,7 +8055,7 @@ function keepOriginalRouteAndNavigate() {
       : '';
     const activeRasterFallback = getPreferredDetectedOfflineFolder();
     const lines = [
-      `=== LOG MAPA OFFLINE TRAILSYNC v18.2.1 ===`,
+      `=== LOG MAPA OFFLINE TRAILSYNC v18.2.2 ===`,
       `Fecha: ${new Date().toLocaleString('es-ES')}`,
       `Online: ${navigator.onLine ? 'SI' : 'NO'} | Capa seleccionada: ${selectedLayerKey}`,
       `Motor activo: ${activeMapEngineId} (${activeMapEngineDetail})`,
@@ -10065,7 +10081,7 @@ function keepOriginalRouteAndNavigate() {
     }).join('\n');
 
     return `<?xml version="1.0" encoding="UTF-8"?>
-<gpx version="1.1" creator="TrailSync v18.2.1" xmlns="http://www.topografix.com/GPX/1/1">
+<gpx version="1.1" creator="TrailSync v18.2.2" xmlns="http://www.topografix.com/GPX/1/1">
   <metadata><name>${escapeXml(titleText)}</name>${descTag}</metadata>
   <trk><name>${escapeXml(titleText)}</name>${descTag}<trkseg>
 ${trkpts}

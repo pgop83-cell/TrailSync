@@ -1,3 +1,14 @@
+# TrailSync v18.2.2 - Notas de versión
+
+## Cambios en v18.2.2 (Corrección de errores en runtime)
+
+- **Declarada variable global `offRouteAlertsEnabled` (`index.html`)**:
+  - Se define explícitamente `let offRouteAlertsEnabled` al inicio del bloque de alertas de ruta para evitar `Uncaught ReferenceError: offRouteAlertsEnabled is not defined` en la comprobación de desvío de track.
+- **Añadida función `escapeHtml` y protección en `renderSavedTracksList` (`index.html`)**:
+  - Se define `escapeHtml` y se envuelve el renderizado de tracks guardados en `try/catch` para evitar `Uncaught ReferenceError: escapeHtml is not defined` al abrir **Tracks guardados y terreno** o cargar un GPX.
+
+---
+
 # TrailSync v18.2.1 - Notas de versión
 
 ## Cambios en v18.2.1 (Bloque 2: Preparación rápida de salidas, favoritos y notas de terreno)
