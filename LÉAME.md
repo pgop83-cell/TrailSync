@@ -1,3 +1,12 @@
+# TrailSync v19.0.4 - Notas de version
+
+## Cambios en v19.0.4 (actualizacion de version y empaquetado de release)
+
+- **Versionado**: actualizada la version a `19.0.4` en `index.html`, `manifest.json`, `sw.js` (`trailsync-app-shell-v19-0-4`), `README.md` y `LÉAME.md`.
+- **Integridad de recursos**: conservados sin modificaciones los iconos (`icon-192.png`, `icon-512.png`), el modelo 3D (`icono_motorista.glb`) y los distintivos (`badge_*.png`).
+
+---
+
 # TrailSync v19.0.3 - Notas de version
 
 ## Cambios en v19.0.3 (repostaje del grupo por kilometraje y gasolineras siempre visibles)
