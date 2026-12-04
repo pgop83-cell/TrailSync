@@ -1,9 +1,9 @@
 # TrailSync v19.0.2 - Notas de version
 
-## Cambios en v19.0.2
+## Cambios en v19.0.2 (actualizacion de version y empaquetado de release)
 
-- **Versionado**: actualizada la versión a `19.0.2` en `index.html`, `manifest.json`, `sw.js` (`trailsync-app-shell-v19-0-2`) y `LÉAME.md`.
-- **Integridad de recursos**: mantenidos sin cambios los iconos, insignias, modelo 3D y la protección de mapas offline en carpeta local.
+- **Versionado**: actualizada la version a `19.0.2` en `index.html`, `manifest.json`, `sw.js` (`trailsync-app-shell-v19-0-2`) y `LÉAME.md`.
+- **Integridad de recursos**: conservados sin modificaciones los iconos (`icon-192.png`, `icon-512.png`), el modelo 3D (`icono_motorista.glb`) y los distintivos (`badge_*.png`).
 
 ---
 

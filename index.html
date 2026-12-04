@@ -8715,7 +8715,7 @@ function keepOriginalRouteAndNavigate() {
   }
 
   async function deleteTsmapPackage(idx) {
-    // v19.0.1: no se borran archivos de mapas ni paquetes desde código; el usuario los borra manualmente
+    // v19.0.2: no se borran archivos de mapas ni paquetes desde código; el usuario los borra manualmente
     const pkg = mountedTsmapPackages[idx];
     const label = pkg ? pkg.name : 'paquete';
     showToast(`ℹ️ ${label} se conserva en el dispositivo; bórralo manualmente si lo deseas`);
@@ -9678,7 +9678,7 @@ function keepOriginalRouteAndNavigate() {
   }
 
   async function clearOfflineMapCache() {
-    // v19.0.1: la carpeta TrailSync/mapas nunca se borra desde código; el borrado es exclusivamente manual en el dispositivo
+    // v19.0.2: la carpeta TrailSync/mapas nunca se borra desde código; el borrado es exclusivamente manual en el dispositivo
     clearOfflineRuntimeCaches();
     await refreshOfflineStats();
     updateDynamicMapScale();
