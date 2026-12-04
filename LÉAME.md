@@ -1,3 +1,12 @@
+# TrailSync v19.0.1 - Notas de version
+
+## Cambios en v19.0.1 (protección permanente de mapas en carpeta)
+
+- **Mapas protegidos ante cambios de versión y limpieza**: desactivado cualquier borrado programático de `TrailSync/mapas` y paquetes de mapas desde el código (`clearOfflineMapCache` y `deleteTsmapPackage`), manteniendo intactos los mapas en el dispositivo salvo borrado manual del usuario.
+- **Versionado**: actualizada la versión a `19.0.1` en `index.html`, `manifest.json`, `sw.js` (`trailsync-app-shell-v19-0-1`) y `LÉAME.md`.
+
+---
+
 # TrailSync v19.0.0 - Notas de version
 
 ## Cambios en v19.0.0 (eliminado botón de voz en el mapa)
