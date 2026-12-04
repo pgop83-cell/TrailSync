@@ -1,3 +1,14 @@
+# TrailSync v19.0.3 - Notas de version
+
+## Cambios en v19.0.3 (repostaje del grupo por kilometraje y gasolineras siempre visibles)
+
+- **Selector de repostaje en planificador de ruta (`#routePlannerModal`)**: añadido encima de los perfiles de Carretera y Off-Road el bloque de repostaje del grupo con el distintivo `badge_fuel_stop.png` y accesos rápidos de autonomía (`100 km`, `150 km`, `200 km`, `250 km` y `300 km`) para adaptarse a la moto de menor autonomía sin lanzar alertas automáticas.
+- **Paradas automáticas en la ruta generada**: si el usuario activa el intervalo de repostaje al crear una ruta rutable, se calculan y marcan sobre el trazado las paradas cada `N` kilómetros (vinculadas a la gasolinera más cercana cuando hay datos disponibles) y se incluyen como waypoints `<wpt>` al exportar el GPX.
+- **Gasolineras siempre visibles en el mapa**: añadida la capa permanente `fuelStationsMapLayer` que muestra estaciones de servicio (`amenity=fuel`) en el área visible del mapa de forma continua.
+- **Versionado**: actualizada la version a `19.0.3` en `index.html`, `manifest.json`, `sw.js` (`trailsync-app-shell-v19-0-3`), `README.md` y `LÉAME.md`.
+
+---
+
 # TrailSync v19.0.2 - Notas de version
 
 ## Cambios en v19.0.2 (actualizacion de version y empaquetado de release)

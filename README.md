@@ -1,3 +1,10 @@
+# TrailSync v19.0.3
+
+- **Repostaje por kilometraje en rutas de grupo**: selector rápido (`100`, `150`, `200`, `250`, `300 km`) encima de los perfiles de ruta con icono `badge_fuel_stop.png`, cálculo automático de paradas en el track y exportación GPX sin avisos intrusivos.
+- **Gasolineras siempre visibles**: capa continua de estaciones de servicio (`amenity=fuel`) sobre el mapa.
+
+---
+
 # TrailSync v18.2.12 - Notas de versión
 
 ## Cambios en v18.2.12 (voz de grupo, arquitectura actual: malla WebRTC + MQTT)

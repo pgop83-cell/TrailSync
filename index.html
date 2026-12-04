@@ -11,7 +11,7 @@
   <link rel="manifest" href="manifest.json" />
   <link rel="icon" type="image/png" sizes="192x192" href="icon-192.png" />
   <link rel="apple-touch-icon" sizes="192x192" href="icon-192.png" />
-  <title>TrailSync v19.0.2 — Voz de grupo más fiable (reinicio ICE, reconexión tras recarga, señalización limpia)</title>
+  <title>TrailSync v19.0.3 — Voz de grupo más fiable (reinicio ICE, reconexión tras recarga, señalización limpia)</title>
 
   <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/leaflet@1.9.4/dist/leaflet.css" integrity="sha384-sHL9NAb7lN7rfvG5lfHpm643Xkcjzp4jFvuavGOndn6pjVqS6ny56CAt3nsEVT4H" crossorigin="anonymous"
         onerror="this.onerror=null;this.href='https://unpkg.com/leaflet@1.9.4/dist/leaflet.css';" />
@@ -1566,6 +1566,125 @@
       z-index: 5500; display: none; box-shadow: 0 6px 20px rgba(0,0,0,0.45);
       max-width: 90vw; text-align: center;
     }
+  
+    /* GROUP REFUELING PLANNER CARD & ALWAYS-ON FUEL STATION MARKERS (v19.0.3) */
+    .fuel-planner-card {
+      background: #18141a;
+      border: 1.5px solid #3f3842;
+      border-radius: 14px;
+      padding: 10px 11px;
+      margin: 8px 0 10px;
+      transition: border-color 0.15s ease, background 0.15s ease;
+    }
+    .fuel-planner-card.active {
+      border-color: #f59e0b;
+      background: rgba(245, 158, 11, 0.08);
+    }
+    .fuel-planner-top {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+    }
+    .fuel-planner-badge {
+      width: 56px;
+      height: 56px;
+      border-radius: 50%;
+      object-fit: cover;
+      flex-shrink: 0;
+      box-shadow: 0 3px 10px rgba(0,0,0,0.45);
+    }
+    .fuel-planner-info {
+      flex: 1;
+      min-width: 0;
+    }
+    .fuel-planner-title {
+      font-size: 13px;
+      font-weight: 800;
+      color: #fbbf24;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 6px;
+    }
+    .fuel-planner-sub {
+      font-size: 11px;
+      color: #cbd5e1;
+      margin-top: 2px;
+      line-height: 1.3;
+    }
+    .fuel-toggle-switch {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      font-size: 11.5px;
+      font-weight: 700;
+      color: #f8fafc;
+      cursor: pointer;
+      user-select: none;
+    }
+    .fuel-toggle-switch input {
+      width: 17px;
+      height: 17px;
+      accent-color: #f59e0b;
+      cursor: pointer;
+    }
+    .fuel-km-chips {
+      display: grid;
+      grid-template-columns: repeat(5, 1fr);
+      gap: 5px;
+      margin-top: 9px;
+    }
+    .fuel-km-chip {
+      background: #231f26;
+      border: 1px solid #47404a;
+      color: #e2e8f0;
+      border-radius: 9px;
+      padding: 7px 2px;
+      font-size: 12px;
+      font-weight: 800;
+      text-align: center;
+      cursor: pointer;
+      transition: all 0.12s ease;
+    }
+    .fuel-km-chip:active {
+      transform: scale(0.95);
+    }
+    .fuel-km-chip.selected {
+      background: #d97706;
+      border-color: #fbbf24;
+      color: #ffffff;
+      box-shadow: 0 2px 8px rgba(217, 119, 6, 0.45);
+    }
+    .fuel-planner-card.disabled-km .fuel-km-chips {
+      opacity: 0.45;
+      pointer-events: none;
+    }
+    .map-fuel-station-pin {
+      width: 26px;
+      height: 26px;
+      border-radius: 50%;
+      background: #1e293b;
+      border: 2px solid #f59e0b;
+      color: #fbbf24;
+      font-size: 13px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      box-shadow: 0 2px 6px rgba(0,0,0,0.55);
+    }
+    .route-refuel-stop-pin {
+      background: #d97706;
+      border: 2px solid #fef3c7;
+      color: #ffffff;
+      font-size: 11px;
+      font-weight: 800;
+      padding: 3px 7px;
+      border-radius: 999px;
+      white-space: nowrap;
+      box-shadow: 0 3px 8px rgba(0,0,0,0.6);
+      text-align: center;
+    }
+
   </style>
 </head>
 <body>
@@ -1574,7 +1693,7 @@
 <div id="lobby-screen">
   <div>
     <div style="display:flex;align-items:center;justify-content:space-between;margin-bottom:14px;">
-      <div class="lobby-title">🧭 TrailSync <span class="free-pill">v19.0.2</span></div>
+      <div class="lobby-title">🧭 TrailSync <span class="free-pill">v19.0.3</span></div>
     </div>
 
     <div id="inviteBanner" class="invite-banner">
@@ -1632,7 +1751,7 @@
       </button>
     </div>
     <div style="text-align:center;font-size:11px;color:#64748b;margin-top:8px;">
-      Versión 19.0.2 · Capas Online/Offline + Carpeta local TrailSync en dispositivo
+      Versión 19.0.3 · Capas Online/Offline + Carpeta local TrailSync en dispositivo
     </div>
   </div>
 </div>
@@ -1974,6 +2093,31 @@
       Destino: 43.3420, -3.3090 · Mantén pulsado cualquier punto del mapa para cambiar el destino.
     </p>
 
+    <div class="fuel-planner-card disabled-km" id="fuelPlannerCard">
+      <div class="fuel-planner-top">
+        <img src="./badge_fuel_stop.png" alt="Gasolinera" class="fuel-planner-badge" />
+        <div class="fuel-planner-info">
+          <div class="fuel-planner-title">
+            <span>⛽ Repostaje del grupo (km)</span>
+            <label class="fuel-toggle-switch">
+              <input type="checkbox" id="fuelStopsEnabledChk" onchange="toggleFuelStopsPlanner(this.checked)" />
+              <span>Activar</span>
+            </label>
+          </div>
+          <div class="fuel-planner-sub" id="fuelPlannerSummaryText">
+            Autonomía mínima del grupo · Gasolineras siempre visibles en el mapa (sin avisos).
+          </div>
+        </div>
+      </div>
+      <div class="fuel-km-chips" id="fuelKmChipsRow">
+        <button type="button" class="fuel-km-chip" data-km="100" onclick="selectFuelIntervalKm(100)">100 km</button>
+        <button type="button" class="fuel-km-chip selected" data-km="150" onclick="selectFuelIntervalKm(150)">150 km</button>
+        <button type="button" class="fuel-km-chip" data-km="200" onclick="selectFuelIntervalKm(200)">200 km</button>
+        <button type="button" class="fuel-km-chip" data-km="250" onclick="selectFuelIntervalKm(250)">250 km</button>
+        <button type="button" class="fuel-km-chip" data-km="300" onclick="selectFuelIntervalKm(300)">300 km</button>
+      </div>
+    </div>
+
     <div class="route-section-badge badge-road">🛣️ Carretera (Asfalto)</div>
     <div class="profile-grid">
       <button class="profile-card-btn road-opt" onclick="calculateBrouterRoute('road_fast')">
@@ -2043,7 +2187,7 @@
 <!-- MODAL: DESCARGAR MAPAS OFFLINE EN CARPETA DEL DISPOSITIVO -->
 <div class="modal-backdrop" id="offlineModal">
   <div class="modal-card">
-    <h2>🗺️ Descargar Mapa Offline (v19.0.2)</h2>
+    <h2>🗺️ Descargar Mapa Offline (v19.0.3)</h2>
     <p style="font-size:12.5px;color:#cbd5e1;margin-bottom:12px;">
       Fuente fija: <strong>OpenTopoMap (Relieve)</strong> · Descarga provincias en <strong>Z10, Z12, Z14 y Z15</strong> y deja el detalle <strong>Z16</strong> para tu ruta o zona al apuntar, sumándose a <code>TrailSync/mapas/opentopo/</code>.
     </p>
@@ -2452,7 +2596,7 @@
     <h2>Ajustes de ruta y App</h2>
     <div style="background:#18141a;padding:10px 12px;border-radius:12px;margin-bottom:12px;border:1px solid #334155;display:flex;align-items:center;justify-content:space-between;gap:8px;">
       <div>
-        <div style="font-size:12px;font-weight:800;color:#f8fafc;">Versión instalada: <span id="installedVerLabel">19.0.2</span></div>
+        <div style="font-size:12px;font-weight:800;color:#f8fafc;">Versión instalada: <span id="installedVerLabel">19.0.3</span></div>
         <div style="font-size:11px;color:#94a3b8;" id="webVerStatusLabel">Comprobando actualizaciones en la web...</div>
       </div>
       <button class="solid-btn" style="flex:0 0 auto;background:#16a34a;color:#fff;padding:8px 12px;font-size:12px;" onclick="manualCheckForUpdates()">🔄 Buscar / Actualizar</button>
@@ -2572,7 +2716,7 @@
     localStorage.removeItem('trailsync_mapbox_token');
     localStorage.setItem('trailsync_offline_prefer_mapbox', '0');
   } catch (e) {}
-  const APP_VERSION = '19.0.2';
+  const APP_VERSION = '19.0.3';
   let swWaitingWorker = null;
   let remoteVersionFound = null;
 
@@ -4383,6 +4527,218 @@
   let selectedLayerKey = localStorage.getItem('trailsync_selected_layer') || 'opentopo';
 
   let map, baseTileLayer, plannedLine, recordedLine, backtrackLine, incidentLayer, sharedWaypointsLayer, userMarker, destMarker;
+
+  // --- GROUP REFUELING INTERVAL & ALWAYS-ON FUEL STATIONS ON MAP (v19.0.3) ---
+  let fuelStopsEnabled = localStorage.getItem('trailsync_fuel_stops_enabled_v1') === '1';
+  let fuelIntervalKm = Number(localStorage.getItem('trailsync_fuel_interval_km_v1')) || 150;
+  let fuelStationsMapLayer = null;
+  let routeRefuelStopsLayer = null;
+  let fuelFetchTimer = null;
+  let lastFuelBboxKey = '';
+  const fuelBboxCache = new Map();
+
+  function syncFuelPlannerUI() {
+    const card = document.getElementById('fuelPlannerCard');
+    const chk = document.getElementById('fuelStopsEnabledChk');
+    const summary = document.getElementById('fuelPlannerSummaryText');
+    if (chk) chk.checked = fuelStopsEnabled;
+    if (card) {
+      card.classList.toggle('active', fuelStopsEnabled);
+      card.classList.toggle('disabled-km', !fuelStopsEnabled);
+    }
+    document.querySelectorAll('#fuelKmChipsRow .fuel-km-chip').forEach(btn => {
+      const km = Number(btn.getAttribute('data-km'));
+      btn.classList.toggle('selected', km === fuelIntervalKm);
+    });
+    if (summary) {
+      summary.textContent = fuelStopsEnabled
+        ? `Paradas automáticas cada ${fuelIntervalKm} km (autonomía mínima del grupo · sin avisos).`
+        : 'Sin paradas forzadas · Gasolineras siempre visibles en el mapa.';
+    }
+  }
+
+  function toggleFuelStopsPlanner(enabled) {
+    fuelStopsEnabled = !!enabled;
+    try { localStorage.setItem('trailsync_fuel_stops_enabled_v1', fuelStopsEnabled ? '1' : '0'); } catch (e) {}
+    syncFuelPlannerUI();
+  }
+
+  function selectFuelIntervalKm(km) {
+    fuelIntervalKm = Number(km) || 150;
+    fuelStopsEnabled = true;
+    try {
+      localStorage.setItem('trailsync_fuel_interval_km_v1', String(fuelIntervalKm));
+      localStorage.setItem('trailsync_fuel_stops_enabled_v1', '1');
+    } catch (e) {}
+    syncFuelPlannerUI();
+  }
+
+  function renderFuelStationsOnMap(elements) {
+    if (!fuelStationsMapLayer || !map) return;
+    fuelStationsMapLayer.clearLayers();
+    if (!Array.isArray(elements) || !elements.length) return;
+    const seen = new Set();
+    const fuelIcon = L.divIcon({
+      className: '',
+      html: '<div class="map-fuel-station-pin" title="Gasolinera">⛽</div>',
+      iconSize: [26, 26],
+      iconAnchor: [13, 13]
+    });
+    for (const el of elements) {
+      const lat = (typeof el.lat === 'number') ? el.lat : (el.center && el.center.lat);
+      const lon = (typeof el.lon === 'number') ? el.lon : (el.center && el.center.lon);
+      if (typeof lat !== 'number' || typeof lon !== 'number') continue;
+      const key = `${lat.toFixed(4)}_${lon.toFixed(4)}`;
+      if (seen.has(key)) continue;
+      seen.add(key);
+      const tags = el.tags || {};
+      const name = tags.name || tags.brand || tags.operator || 'Gasolinera';
+      const brand = tags.brand && tags.brand !== name ? ` (${tags.brand})` : '';
+      L.marker([lat, lon], { icon: fuelIcon })
+        .addTo(fuelStationsMapLayer)
+        .bindPopup(`<strong>⛽ ${escapeXml(name)}${escapeXml(brand)}</strong><br><span style="font-size:11px;color:#94a3b8;">${lat.toFixed(5)}, ${lon.toFixed(5)}</span>`);
+    }
+  }
+
+  function scheduleFuelStationsRefresh(force = false) {
+    if (!fuelStationsMapLayer || !map) return;
+    if (map.getZoom() < 11) {
+      fuelStationsMapLayer.clearLayers();
+      lastFuelBboxKey = '';
+      return;
+    }
+    clearTimeout(fuelFetchTimer);
+    fuelFetchTimer = setTimeout(async () => {
+      if (!fuelStationsMapLayer || !map || map.getZoom() < 11) return;
+      const b = map.getBounds().pad(0.2);
+      const grid = 0.08;
+      const s = (Math.floor(b.getSouth() / grid) * grid).toFixed(2);
+      const w = (Math.floor(b.getWest() / grid) * grid).toFixed(2);
+      const n = (Math.ceil(b.getNorth() / grid) * grid).toFixed(2);
+      const e = (Math.ceil(b.getEast() / grid) * grid).toFixed(2);
+      const bboxKey = `${s},${w},${n},${e}`;
+      if (!force && bboxKey === lastFuelBboxKey) return;
+      lastFuelBboxKey = bboxKey;
+
+      if (fuelBboxCache.has(bboxKey)) {
+        renderFuelStationsOnMap(fuelBboxCache.get(bboxKey));
+        return;
+      }
+      if (!navigator.onLine) return;
+
+      const q = `[out:json][timeout:10];(node["amenity"="fuel"](${s},${w},${n},${e});way["amenity"="fuel"](${s},${w},${n},${e}););out center 120;`;
+      try {
+        const winner = await fetchFastestCartographyElements(q, 10000);
+        if (winner && Array.isArray(winner.elements)) {
+          if (fuelBboxCache.size > 24) {
+            const firstKey = fuelBboxCache.keys().next().value;
+            fuelBboxCache.delete(firstKey);
+          }
+          fuelBboxCache.set(bboxKey, winner.elements);
+          renderFuelStationsOnMap(winner.elements);
+        }
+      } catch (err) {}
+    }, force ? 150 : 500);
+  }
+
+  function renderRouteRefuelStopsOnMap(stops) {
+    if (!routeRefuelStopsLayer || !map) return;
+    routeRefuelStopsLayer.clearLayers();
+    if (!Array.isArray(stops) || !stops.length) return;
+    stops.forEach((st, idx) => {
+      const label = st.stationName
+        ? `⛽ #${idx + 1} · ${Math.round(st.kmMark)} km (${st.stationName})`
+        : `⛽ Repostaje #${idx + 1} · ${Math.round(st.kmMark)} km`;
+      const stopIcon = L.divIcon({
+        className: '',
+        html: `<div class="route-refuel-stop-pin">⛽ #${idx + 1} · ${Math.round(st.kmMark)} km</div>`,
+        iconSize: [110, 24],
+        iconAnchor: [55, 12]
+      });
+      L.marker([st.lat, st.lon], { icon: stopIcon })
+        .addTo(routeRefuelStopsLayer)
+        .bindPopup(`<strong>${escapeXml(label)}</strong><br><span style="font-size:11px;color:#94a3b8;">Parada planificada cada ${fuelIntervalKm} km</span>`);
+    });
+  }
+
+  async function computeRouteRefuelStops(coords, intervalKm) {
+    if (!Array.isArray(coords) || coords.length < 2 || !intervalKm || intervalKm <= 0) return [];
+    const targetPoints = [];
+    let accKm = 0;
+    let nextTargetKm = intervalKm;
+    for (let i = 1; i < coords.length; i++) {
+      const segKm = haversineKm(coords[i - 1][0], coords[i - 1][1], coords[i][0], coords[i][1]);
+      while (accKm + segKm >= nextTargetKm && segKm > 0) {
+        const ratio = (nextTargetKm - accKm) / segKm;
+        const lat = coords[i - 1][0] + (coords[i][0] - coords[i - 1][0]) * ratio;
+        const lon = coords[i - 1][1] + (coords[i][1] - coords[i - 1][1]) * ratio;
+        targetPoints.push({ lat, lon, kmMark: nextTargetKm });
+        nextTargetKm += intervalKm;
+      }
+      accKm += segKm;
+    }
+    if (!targetPoints.length) return [];
+
+    // Try finding real nearby fuel stations along the route via Overpass when online
+    let nearbyStations = [];
+    if (navigator.onLine) {
+      let minLat = 90, maxLat = -90, minLon = 180, maxLon = -180;
+      for (const tp of targetPoints) {
+        if (tp.lat < minLat) minLat = tp.lat;
+        if (tp.lat > maxLat) maxLat = tp.lat;
+        if (tp.lon < minLon) minLon = tp.lon;
+        if (tp.lon > maxLon) maxLon = tp.lon;
+      }
+      const pad = 0.08;
+      const q = `[out:json][timeout:10];(node["amenity"="fuel"](${(minLat - pad).toFixed(3)},${(minLon - pad).toFixed(3)},${(maxLat + pad).toFixed(3)},${(maxLon + pad).toFixed(3)});way["amenity"="fuel"](${(minLat - pad).toFixed(3)},${(minLon - pad).toFixed(3)},${(maxLat + pad).toFixed(3)},${(maxLon + pad).toFixed(3)}););out center 150;`;
+      try {
+        const winner = await fetchFastestCartographyElements(q, 8000);
+        if (winner && Array.isArray(winner.elements)) {
+          nearbyStations = winner.elements.map(el => {
+            const slat = (typeof el.lat === 'number') ? el.lat : (el.center && el.center.lat);
+            const slon = (typeof el.lon === 'number') ? el.lon : (el.center && el.center.lon);
+            const tags = el.tags || {};
+            return (typeof slat === 'number' && typeof slon === 'number')
+              ? { lat: slat, lon: slon, name: tags.name || tags.brand || tags.operator || 'Gasolinera' }
+              : null;
+          }).filter(Boolean);
+        }
+      } catch (err) {}
+    }
+
+    return targetPoints.map((tp, idx) => {
+      let best = null;
+      let bestDist = Infinity;
+      for (const st of nearbyStations) {
+        const d = haversineKm(tp.lat, tp.lon, st.lat, st.lon);
+        if (d < bestDist) {
+          bestDist = d;
+          best = st;
+        }
+      }
+      if (best && bestDist <= 8) {
+        return {
+          lat: Number(best.lat.toFixed(6)),
+          lon: Number(best.lon.toFixed(6)),
+          kmMark: tp.kmMark,
+          stationName: best.name,
+          name: `Repostaje #${idx + 1} (${best.name})`
+        };
+      }
+      return {
+        lat: Number(tp.lat.toFixed(6)),
+        lon: Number(tp.lon.toFixed(6)),
+        kmMark: tp.kmMark,
+        stationName: '',
+        name: `Repostaje #${idx + 1} (${Math.round(tp.kmMark)} km)`
+      };
+    });
+  }
+
+  document.addEventListener('DOMContentLoaded', () => {
+    syncFuelPlannerUI();
+  });
+
   let isRecording = true;
   let realGpsActive = false;
   let realGpsWatch = null;
@@ -4612,6 +4968,7 @@
 
     const distKm = routeObj.distanceKm || computeTotalDistanceKm(plannedCoords);
     clearLegalOverlay();
+    renderRouteRefuelStopsOnMap(Array.isArray(routeObj.refuelStops) ? routeObj.refuelStops : []);
     document.getElementById('sharedRouteTitle').textContent = `🧭 ${routeObj.title} (${routeObj.author})`;
     document.getElementById('sharedRouteStats').textContent = `${distKm.toFixed(1)} km · Activa en mapa`;
     document.getElementById('sharedRouteMenuCard').classList.add('visible');
@@ -5300,6 +5657,7 @@ function keepOriginalRouteAndNavigate() {
     const offRoutePill = document.getElementById('offRouteAlertPill');
     if (offRoutePill) offRoutePill.classList.remove('visible');
     if (destMarker) { map.removeLayer(destMarker); destMarker = null; }
+    if (routeRefuelStopsLayer) routeRefuelStopsLayer.clearLayers();
     const routeCard = document.getElementById('sharedRouteMenuCard');
     if (routeCard) routeCard.classList.remove('visible');
     if (typeof syncAutoGloveModeForTrack === 'function') syncAutoGloveModeForTrack(false);
@@ -5524,6 +5882,12 @@ function keepOriginalRouteAndNavigate() {
     if (!distKm) distKm = computeTotalDistanceKm(routeCoords);
     const compactCoords = simplifyRoutePreservingTurns(routeCoords, 4500);
 
+    let refuelStops = [];
+    if (fuelStopsEnabled && fuelIntervalKm > 0 && distKm > fuelIntervalKm) {
+      statusEl.textContent = `⛽ Buscando gasolineras cada ${fuelIntervalKm} km a lo largo de la ruta...`;
+      refuelStops = await computeRouteRefuelStops(compactCoords, fuelIntervalKm);
+    }
+
     const routeObj = {
       id: 'rt_' + Date.now() + '_' + Math.random().toString(36).slice(2, 6),
       title: prof.label,
@@ -5532,6 +5896,8 @@ function keepOriginalRouteAndNavigate() {
       profileKey,
       distanceKm: Number(distKm.toFixed(2)),
       coords: compactCoords,
+      refuelIntervalKm: fuelStopsEnabled ? fuelIntervalKm : 0,
+      refuelStops,
       wayMix: (chosenCand && chosenCand.wayMix) ? chosenCand.wayMix : null,
       ts: Date.now()
     };
@@ -5547,13 +5913,17 @@ function keepOriginalRouteAndNavigate() {
   function exportPlannedRouteAsGPX() {
     if (!plannedCoords || plannedCoords.length < 2) return showToast('No hay ruta activa para exportar');
     const title = activeSharedRoute ? activeSharedRoute.title : 'Ruta_Grupo';
+    const refuelList = (activeSharedRoute && Array.isArray(activeSharedRoute.refuelStops)) ? activeSharedRoute.refuelStops : [];
+    const wptsXml = refuelList.map((st, idx) =>
+      `  <wpt lat="${Number(st.lat).toFixed(6)}" lon="${Number(st.lon).toFixed(6)}"><name>${escapeXml(st.name || ('Repostaje #' + (idx + 1)))}</name><sym>Gas Station</sym></wpt>`
+    ).join('\n');
     const trkptsXml = plannedCoords.map(p =>
       `      <trkpt lat="${p[0].toFixed(6)}" lon="${p[1].toFixed(6)}"></trkpt>`
     ).join('\n');
     const gpx = `<?xml version="1.0" encoding="UTF-8"?>
-<gpx version="1.1" creator="TrailSync BRouter Group" xmlns="http://www.topografix.com/GPX/1/1">
+<gpx version="1.1" creator="TrailSync v19.0.3" xmlns="http://www.topografix.com/GPX/1/1">
   <metadata><name>${escapeXml(title)}</name></metadata>
-  <trk><name>${escapeXml(title)}</name><trkseg>\n${trkptsXml}\n  </trkseg></trk>
+${wptsXml ? wptsXml + '\n' : ''}  <trk><name>${escapeXml(title)}</name><trkseg>\n${trkptsXml}\n  </trkseg></trk>
 </gpx>`;
     const blob = new Blob([gpx], { type: 'application/gpx+xml' });
     const url = URL.createObjectURL(blob);
@@ -8715,7 +9085,7 @@ function keepOriginalRouteAndNavigate() {
   }
 
   async function deleteTsmapPackage(idx) {
-    // v19.0.2: no se borran archivos de mapas ni paquetes desde código; el usuario los borra manualmente
+    // v19.0.3: no se borran archivos de mapas ni paquetes desde código; el usuario los borra manualmente
     const pkg = mountedTsmapPackages[idx];
     const label = pkg ? pkg.name : 'paquete';
     showToast(`ℹ️ ${label} se conserva en el dispositivo; bórralo manualmente si lo deseas`);
@@ -9052,6 +9422,7 @@ function keepOriginalRouteAndNavigate() {
     map.on('zoomend moveend', () => {
       updateDynamicMapScale();
       scheduleOffroadRoadsRefresh(false);
+      scheduleFuelStationsRefresh(false);
       enqueueViewportDiscreteZoomTiles();
     });
     map.on('dragstart', () => {
@@ -9089,6 +9460,9 @@ function keepOriginalRouteAndNavigate() {
     backtrackLine = L.polyline([], { color: '#4f46e5', weight: 4, dashArray: '5, 6' }).addTo(map);
     incidentLayer = L.layerGroup().addTo(map);
     sharedWaypointsLayer = L.layerGroup().addTo(map);
+    fuelStationsMapLayer = L.layerGroup().addTo(map);
+    routeRefuelStopsLayer = L.layerGroup().addTo(map);
+    scheduleFuelStationsRefresh(true);
 
     userMarker = L.marker(userPos, { icon: createRiderIcon(`${userNick} (tú)`, '#f59e0b', true) }).addTo(map);
 
@@ -9678,7 +10052,7 @@ function keepOriginalRouteAndNavigate() {
   }
 
   async function clearOfflineMapCache() {
-    // v19.0.2: la carpeta TrailSync/mapas nunca se borra desde código; el borrado es exclusivamente manual en el dispositivo
+    // v19.0.3: la carpeta TrailSync/mapas nunca se borra desde código; el borrado es exclusivamente manual en el dispositivo
     clearOfflineRuntimeCaches();
     await refreshOfflineStats();
     updateDynamicMapScale();
@@ -10429,7 +10803,7 @@ function keepOriginalRouteAndNavigate() {
     }).join('\n');
 
     return `<?xml version="1.0" encoding="UTF-8"?>
-<gpx version="1.1" creator="TrailSync v19.0.2" xmlns="http://www.topografix.com/GPX/1/1">
+<gpx version="1.1" creator="TrailSync v19.0.3" xmlns="http://www.topografix.com/GPX/1/1">
   <metadata><name>${escapeXml(titleText)}</name>${descTag}</metadata>
   <trk><name>${escapeXml(titleText)}</name>${descTag}<trkseg>
 ${trkpts}
@@ -11220,6 +11594,7 @@ ${trkptsXml}
     closeModal('stopModal');
     speakAlert(shortMsg);
   }
+
 
 // --- REAL-TIME GROUP VOICE INTERCOM (WEBRTC MESH + OPEN CHANNEL + MUTE MIC) ---
   // Modes: 'off' (disconnected), 'open' (live open mic + speaker), 'muted' (speaker active, local mic muted)
