@@ -1,3 +1,9 @@
+# TrailSync v19.0.6
+
+- **Versionado y empaquetado**: actualizacion de version a `19.0.6` en `index.html`, `manifest.json`, `sw.js` (`trailsync-app-shell-v19-0-6`), `README.md` y `LÉAME.md`, sin incluir ni modificar iconos.
+
+---
+
 # TrailSync v19.0.5
 
 - **Repostaje por kilometraje en rutas de grupo**: selector rápido (`100`, `150`, `200`, `250`, `300 km`) encima de los perfiles de ruta con icono `badge_fuel_stop.png`, cálculo automático de paradas en el track y exportación GPX sin avisos intrusivos.
