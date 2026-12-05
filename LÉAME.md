@@ -1,10 +1,12 @@
-# TrailSync v19.1.2 - Notas de version
+# TrailSync v19.1.3 - Notas de version
 
-## Cambios en v19.1.2 (proteccion permanente de mapas en carpeta y paquetes .tsmap)
+## Cambios en v19.1.3 (repostaje de grupo por kilometraje y gasolineras siempre visibles)
 
-- **Mapas protegidos ante limpiezas y cambios de version (`index.html`)**: desactivado cualquier borrado programatico de la carpeta `TrailSync/mapas`, `TrailSync/paquetes` y paquetes `.tsmap` en las funciones `clearOfflineMapCache` y `deleteTsmapPackage`, manteniendo intactos los mapas descargados en el dispositivo salvo borrado manual del usuario.
-- **Versionado**: actualizada la version a `19.1.2` en `index.html`, `manifest.json`, `sw.js` (`trailsync-app-shell-v19-1-2`), `README.md` y `LÉAME.md`.
-- **Empaquetado sin iconos**: conservada la estructura de archivos de `v19.1.1` sin anadir iconos ni alterar las referencias existentes.
+- **Bloque de repostaje en planificador de ruta (`#routePlannerModal`)**: anadido encima de los perfiles de Carretera y Off-Road el selector de repostaje del grupo con el distintivo `badge_fuel_stop.png` (anadido tambien a `APP_ASSETS` en `sw.js`) y accesos rapidos (`100`, `150`, `200`, `250` y `300 km`) para adaptarse a la moto de menor autonomia sin lanzar avisos intrusivos.
+- **Paradas automaticas en rutas rutables y exportacion GPX**: calculadas y marcadas sobre el trazado las paradas cada `N` kilometros (`computeRouteRefuelStops` y `routeRefuelStopsLayer`), vinculadas a la gasolinera cercana cuando hay datos disponibles e incluidas como waypoints `<wpt>` al exportar el GPX.
+- **Capa permanente de gasolineras (`fuelStationsMapLayer`)**: muestra continuamente las estaciones de servicio (`amenity=fuel`) en el area visible del mapa (`zoom >= 11`).
+- **Base funcional de v19.1.1 conservada**: mantiene el boton del microfono retirado en el mapa y no altera los controles tactiles ni de orientacion.
+- **Versionado**: actualizada la version a `19.1.3` en `index.html`, `manifest.json`, `sw.js` (`trailsync-app-shell-v19-1-3`), `README.md` y `LÉAME.md`.
 
 ---
 

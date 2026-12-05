@@ -1,9 +1,12 @@
-# TrailSync v19.1.2 - Notas de version
+# TrailSync v19.1.3 - Notas de version
 
-## Cambios en v19.1.2
+## Cambios en v19.1.3
 
-- **Proteccion permanente de mapas locales**: desactivado cualquier borrado programatico de la carpeta `TrailSync/mapas` y de paquetes `.tsmap` en `clearOfflineMapCache` y `deleteTsmapPackage`, conservando los archivos en el dispositivo salvo borrado manual del usuario.
-- **Versionado**: actualizada la version a `19.1.2` en `index.html`, `manifest.json`, `sw.js` (`trailsync-app-shell-v19-1-2`), `README.md` y `LÉAME.md`.
+- **Repostaje de grupo y gasolineras (`index.html`, `sw.js`)**:
+  - Anadido en `#routePlannerModal` el bloque de repostaje del grupo con el distintivo `badge_fuel_stop.png` (registrado en `APP_ASSETS` de `sw.js`) y accesos rapidos de autonomia (`100`, `150`, `200`, `250` y `300 km`).
+  - Calculo automatico de paradas cada `N` km en rutas rutables (`computeRouteRefuelStops`), vinculacion con gasolineras cercanas via Overpass y exportacion como waypoints `<wpt>` en el GPX.
+  - Anadida la capa permanente `fuelStationsMapLayer` para mostrar estaciones de servicio (`amenity=fuel`) continuamente en el mapa.
+- **Versionado**: actualizada la version a `19.1.3` en `index.html`, `manifest.json`, `sw.js` (`trailsync-app-shell-v19-1-3`), `README.md` y `LÉAME.md`.
 
 ---
 
