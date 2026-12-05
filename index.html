@@ -11,7 +11,7 @@
   <link rel="manifest" href="manifest.json" />
   <link rel="icon" type="image/png" sizes="192x192" href="icon-192.png" />
   <link rel="apple-touch-icon" sizes="192x192" href="icon-192.png" />
-  <title>TrailSync v19.1.8 — Capas Online/Offline limpias y carpeta local TrailSync en el dispositivo</title>
+  <title>TrailSync v19.1.9 — Capas Online/Offline limpias y carpeta local TrailSync en el dispositivo</title>
 
   <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/leaflet@1.9.4/dist/leaflet.css" integrity="sha384-sHL9NAb7lN7rfvG5lfHpm643Xkcjzp4jFvuavGOndn6pjVqS6ny56CAt3nsEVT4H" crossorigin="anonymous"
         onerror="this.onerror=null;this.href='https://unpkg.com/leaflet@1.9.4/dist/leaflet.css';" />
@@ -154,13 +154,13 @@
 
     /* MAP AREA WITH EXACT PIVOT ON RIDER ARROW IN COURSE-UP MODE */
     #map-container {
-      position: relative; flex: 1; width: 100%; overflow: hidden; background: #f2efe9;
-      perspective: 860px;
-      perspective-origin: 50% calc(100% - 92px);
+      position: relative; flex: 1; width: 100%; overflow: hidden; background: #1e2430;
+      perspective: 1180px;
+      perspective-origin: 50% calc(100% - 96px);
     }
     #map-rotator {
       position: absolute;
-      width: 220vmax; height: 220vmax;
+      width: 320vmax; height: 320vmax;
       left: 50%; top: 50%;
       transform: translate3d(-50%, -50%, 0) rotateX(0deg) rotateZ(0deg) scale(1);
       transform-origin: 50% 50%;
@@ -174,7 +174,7 @@
       backface-visibility: hidden;
     }
     #map-rotator.course-up-pivot {
-      top: calc(100% - 92px);
+      top: calc(100% - 96px);
     }
     @media (orientation: portrait) {
       #map-container {
@@ -228,6 +228,15 @@
       height: 100dvh;
       width: 100vw;
       z-index: 3000;
+    }
+    #app.map-fullscreen #turnByTurnHudCard {
+      top: 6px;
+    }
+    #app.map-fullscreen .telemetry-bar {
+      bottom: 4px;
+    }
+    #app.map-fullscreen .left-menu-wrapper {
+      bottom: 4px;
     }
 
     /* ACTIVE SHARED GROUP ROUTE CARD (EMBEDDED INSIDE LEFT MENU POPOVER) */
@@ -579,120 +588,136 @@
       }
     }
 
-    /* LANDSCAPE / HORIZONTAL HANDLEBAR LAYOUT SUPPORT (CLEAR MAP + COMPACT HUD) */
-    @media (orientation: landscape) and (max-height: 560px) {
+    /* LANDSCAPE / HORIZONTAL HANDLEBAR LAYOUT SUPPORT (MAX MAP VISIBILITY LIKE REFERENCE) */
+    @media (orientation: landscape) and (max-height: 620px) {
       header {
         display: none !important;
       }
       .top-pills {
-        top: 8px;
-        left: 10px;
-        gap: 5px;
+        top: 2px;
+        left: 8px;
+        gap: 4px;
       }
       .fullscreen-pill-btn {
-        padding: 5px 11px;
-        font-size: 11px;
+        width: 46px;
+        height: 46px;
+        padding: 0;
+        border-radius: 50%;
+        justify-content: center;
+        background: rgba(15, 23, 42, 0.94);
+        border: 1.5px solid #f59e0b;
+        color: #ffffff;
+      }
+      .fullscreen-pill-btn #fullscreenBtnLabel {
+        display: none !important;
+      }
+      .fullscreen-pill-btn svg {
+        width: 20px;
+        height: 20px;
       }
       .top-center-members {
-        top: 8px;
-        max-width: calc(100vw - 260px);
+        top: 4px;
+        max-width: calc(100vw - 140px);
       }
-      /* Keep TBT HUD compact at top-center in landscape so map horizon stays wide open */
+      /* Flush TBT HUD at the very top edge spanning between left back button and right RUMBO button */
       #turnByTurnHudCard {
         position: absolute;
-        top: 8px;
-        left: 50%;
-        transform: translateX(-50%);
-        width: min(430px, calc(100vw - 220px));
-        padding: 6px 11px;
-        border-radius: 14px;
-        gap: 9px;
+        top: 2px;
+        left: 62px;
+        right: 62px;
+        width: auto;
+        max-width: none;
+        transform: none;
+        padding: 6px 14px;
+        border-radius: 0 0 18px 18px;
+        border-top: none;
+        gap: 12px;
       }
       #turnByTurnHudCard .tbt-icon-box {
-        width: 38px;
-        height: 38px;
-        min-width: 38px;
-        border-radius: 10px;
+        width: 44px;
+        height: 44px;
+        min-width: 44px;
+        border-radius: 12px;
       }
       #turnByTurnHudCard .tbt-dist-val {
-        font-size: 16px;
+        font-size: 18px;
       }
       #turnByTurnHudCard .tbt-instruction-txt {
-        font-size: 12px;
+        font-size: 13px;
       }
       #turnByTurnHudCard .tbt-next-row {
-        font-size: 10px;
+        font-size: 11px;
       }
-      /* Hide top-center bubbles when TBT card is visible so they never stack over the map */
+      /* Hide top-center bubbles when TBT card is visible so they never overlap */
       #map-container:has(#turnByTurnHudCard.visible) .top-center-members {
         display: none !important;
       }
       .top-right-stack {
-        top: 8px;
-        right: 10px;
+        top: 2px;
+        right: 8px;
         gap: 6px;
       }
       .top-right-stack.shifted {
-        top: 8px;
+        top: 2px;
       }
       .scale-box {
-        padding: 1px 10px 0;
-        font-size: 10.5px;
+        display: none !important;
       }
       .gmaps-compass-btn {
-        width: 40px;
-        height: 40px;
-        border-radius: 12px;
+        width: 44px;
+        height: 44px;
+        border-radius: 14px;
       }
       .display-mode-btn {
-        width: 40px;
-        min-width: 40px;
+        width: 44px;
+        min-width: 44px;
         padding: 4px 2px;
         font-size: 8px;
       }
+      /* Flush bottom telemetry bar & menu button at very bottom edge */
       .telemetry-bar {
-        bottom: 8px;
+        bottom: 2px;
         left: 60px;
-        right: 10px;
-        height: 40px;
-        min-height: 40px;
-        border-radius: 20px;
-        padding: 0 12px;
+        right: 8px;
+        height: 44px;
+        min-height: 44px;
+        border-radius: 22px;
+        padding: 0 14px;
         gap: 6px;
       }
       .telem-cell { min-width: 0; }
-      .telem-val { font-size: 14.5px; }
-      .telem-lbl { font-size: 7.5px; }
-      .telem-sep { height: 20px; }
+      .telem-val { font-size: 15.5px; }
+      .telem-lbl { font-size: 8px; }
+      .telem-sep { height: 22px; }
       .bottom-actions {
-        left: 10px;
-        bottom: 56px;
-        gap: 7px;
+        left: 8px;
+        bottom: 54px;
+        gap: 8px;
       }
-      .bottom-cluster { gap: 7px; }
+      .bottom-cluster { gap: 8px; }
       .circle-action {
-        width: 39px;
-        height: 39px;
-        min-width: 39px;
-        min-height: 39px;
+        width: 42px;
+        height: 42px;
+        min-width: 42px;
+        min-height: 42px;
       }
-      .circle-action.act-sos { font-size: 10px; }
-      .circle-action svg { width: 19px; height: 19px; }
+      .circle-action.act-sos { font-size: 10.5px; }
+      .circle-action svg { width: 20px; height: 20px; }
       .left-menu-wrapper {
-        left: 10px;
-        bottom: 8px;
+        left: 8px;
+        bottom: 2px;
       }
       .btn-single-menu {
-        width: 40px;
-        height: 40px;
+        width: 44px;
+        height: 44px;
       }
       .zoom-box {
-        right: 10px;
-        bottom: 56px;
+        right: 8px;
+        bottom: 54px;
       }
       .zoom-btn {
-        width: 36px;
-        height: 33px;
+        width: 38px;
+        height: 36px;
       }
       .menu-popover-card {
         max-height: 66vh;
@@ -1762,7 +1787,7 @@
       max-width: 90vw; text-align: center;
     }
   
-    /* GROUP REFUELING PLANNER CARD & ALWAYS-ON FUEL STATION MARKERS (v19.1.8) */
+    /* GROUP REFUELING PLANNER CARD & ALWAYS-ON FUEL STATION MARKERS (v19.1.9) */
     .fuel-planner-card {
       background: #18141a;
       border: 1.5px solid #3f3842;
@@ -1888,7 +1913,7 @@
 <div id="lobby-screen">
   <div>
     <div style="display:flex;align-items:center;justify-content:space-between;margin-bottom:14px;">
-      <div class="lobby-title">🧭 TrailSync <span class="free-pill">v19.1.8</span></div>
+      <div class="lobby-title">🧭 TrailSync <span class="free-pill">v19.1.9</span></div>
     </div>
 
     <div id="inviteBanner" class="invite-banner">
@@ -1946,7 +1971,7 @@
       </button>
     </div>
     <div style="text-align:center;font-size:11px;color:#64748b;margin-top:8px;">
-      Versión 19.1.8 · Capas Online/Offline + Carpeta local TrailSync en dispositivo
+      Versión 19.1.9 · Capas Online/Offline + Carpeta local TrailSync en dispositivo
     </div>
   </div>
 </div>
@@ -2404,7 +2429,7 @@
 <!-- MODAL: DESCARGAR MAPAS OFFLINE EN CARPETA DEL DISPOSITIVO -->
 <div class="modal-backdrop" id="offlineModal">
   <div class="modal-card">
-    <h2>🗺️ Descargar Mapa Offline (v19.1.8)</h2>
+    <h2>🗺️ Descargar Mapa Offline (v19.1.9)</h2>
     <p style="font-size:12.5px;color:#cbd5e1;margin-bottom:12px;">
       Fuente fija: <strong>OpenTopoMap (Relieve)</strong> · Descarga provincias en <strong>Z10, Z12, Z14 y Z15</strong> y deja el detalle <strong>Z16</strong> para tu ruta o zona al apuntar, sumándose a <code>TrailSync/mapas/opentopo/</code>.
     </p>
@@ -2813,7 +2838,7 @@
     <h2>Ajustes de ruta y App</h2>
     <div style="background:#18141a;padding:10px 12px;border-radius:12px;margin-bottom:12px;border:1px solid #334155;display:flex;align-items:center;justify-content:space-between;gap:8px;">
       <div>
-        <div style="font-size:12px;font-weight:800;color:#f8fafc;">Versión instalada: <span id="installedVerLabel">19.1.8</span></div>
+        <div style="font-size:12px;font-weight:800;color:#f8fafc;">Versión instalada: <span id="installedVerLabel">19.1.9</span></div>
         <div style="font-size:11px;color:#94a3b8;" id="webVerStatusLabel">Comprobando actualizaciones en la web...</div>
       </div>
       <button class="solid-btn" style="flex:0 0 auto;background:#16a34a;color:#fff;padding:8px 12px;font-size:12px;" onclick="manualCheckForUpdates()">🔄 Buscar / Actualizar</button>
@@ -2939,7 +2964,7 @@
     localStorage.removeItem('trailsync_mapbox_token');
     localStorage.setItem('trailsync_offline_prefer_mapbox', '0');
   } catch (e) {}
-  const APP_VERSION = '19.1.8';
+  const APP_VERSION = '19.1.9';
   let swWaitingWorker = null;
   let remoteVersionFound = null;
 
@@ -4748,7 +4773,7 @@
   let selectedLayerKey = localStorage.getItem('trailsync_selected_layer') || 'opentopo';
 
   let map, baseTileLayer, plannedLine, recordedLine, backtrackLine, incidentLayer, sharedWaypointsLayer, userMarker, destMarker;
-  // --- GROUP REFUELING INTERVAL & ALWAYS-ON FUEL STATIONS ON MAP (v19.1.8) ---
+  // --- GROUP REFUELING INTERVAL & ALWAYS-ON FUEL STATIONS ON MAP (v19.1.9) ---
   let fuelStopsEnabled = localStorage.getItem('trailsync_fuel_stops_enabled_v1') === '1';
   let fuelIntervalKm = Number(localStorage.getItem('trailsync_fuel_interval_km_v1')) || 150;
   let fuelStationsMapLayer = null;
@@ -6142,7 +6167,7 @@ function keepOriginalRouteAndNavigate() {
       `      <trkpt lat="${p[0].toFixed(6)}" lon="${p[1].toFixed(6)}"></trkpt>`
     ).join('\n');
     const gpx = `<?xml version="1.0" encoding="UTF-8"?>
-<gpx version="1.1" creator="TrailSync v19.1.8" xmlns="http://www.topografix.com/GPX/1/1">
+<gpx version="1.1" creator="TrailSync v19.1.9" xmlns="http://www.topografix.com/GPX/1/1">
   <metadata><name>${escapeXml(title)}</name></metadata>
 ${wptsXml ? wptsXml + '\n' : ''}  <trk><name>${escapeXml(title)}</name><trkseg>\n${trkptsXml}\n  </trkseg></trk>
 </gpx>`;
@@ -7858,8 +7883,8 @@ ${wptsXml ? wptsXml + '\n' : ''}  <trk><name>${escapeXml(title)}</name><trkseg>\
     // Keep map flat and aligned with screen axes while exploring/dragging so finger movement is always 1:1
     const activeCourseUp = courseUpMode && !userExploringMap && !isUserDraggingMap;
     const shouldTilt = activeCourseUp && !isFamilySpectator;
-    const tiltDeg = shouldTilt ? 40 : 0;
-    const mapScale = shouldTilt ? 1.24 : 1;
+    const tiltDeg = shouldTilt ? 34 : 0;
+    const mapScale = shouldTilt ? 1.18 : 1;
     const rotZDeg = activeCourseUp ? (-continuousHeadingDeg) : 0;
 
     if (rotator) {
@@ -9555,7 +9580,7 @@ ${wptsXml ? wptsXml + '\n' : ''}  <trk><name>${escapeXml(title)}</name><trkseg>\
       : '';
     const activeRasterFallback = getPreferredDetectedOfflineFolder();
     const lines = [
-      `=== LOG MAPA OFFLINE TRAILSYNC v19.1.8 ===`,
+      `=== LOG MAPA OFFLINE TRAILSYNC v19.1.9 ===`,
       `Fecha: ${new Date().toLocaleString('es-ES')}`,
       `Online: ${navigator.onLine ? 'SI' : 'NO'} | Capa seleccionada: ${selectedLayerKey}`,
       `Motor activo: ${activeMapEngineId} (${activeMapEngineDetail})`,
@@ -10108,7 +10133,7 @@ ${wptsXml ? wptsXml + '\n' : ''}  <trk><name>${escapeXml(title)}</name><trkseg>\
       subdomains: ['a', 'b', 'c'],
       maxNativeZoom: effectiveMaxNativeZoom,
       maxZoom: Math.max(20, modeObj.maxZoom || 18),
-      keepBuffer: 8,
+      keepBuffer: 14,
       updateWhenIdle: false,
       updateWhenZooming: true
     });
@@ -11570,7 +11595,7 @@ ${wptsXml ? wptsXml + '\n' : ''}  <trk><name>${escapeXml(title)}</name><trkseg>\
     }).join('\n');
 
     return `<?xml version="1.0" encoding="UTF-8"?>
-<gpx version="1.1" creator="TrailSync v19.1.8" xmlns="http://www.topografix.com/GPX/1/1">
+<gpx version="1.1" creator="TrailSync v19.1.9" xmlns="http://www.topografix.com/GPX/1/1">
   <metadata><name>${escapeXml(titleText)}</name>${descTag}</metadata>
   <trk><name>${escapeXml(titleText)}</name>${descTag}<trkseg>
 ${trkpts}

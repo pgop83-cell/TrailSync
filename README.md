@@ -1,3 +1,16 @@
+# TrailSync v19.1.9 - Notas de version
+
+## Cambios en v19.1.9 (cobertura completa de teselas en perspectiva 3D y HUD horizontal pegado a bordes superior e inferior)
+
+- **Cobertura de teselas hacia el horizonte en modo rumbo 3D (`#map-rotator`, `applyMapOrientation` y `keepBuffer` en `index.html`)**:
+  - Ampliado el lienzo de rotacion `#map-rotator` a `320vmax`, aumentado `keepBuffer` a `14` y calibrada la inclinacion 3D (`rotateX(34deg)`, `perspective: 1180px`, `scale(1.18)`) para que el mapa mantenga la vista inclinada hacia delante sin bandas grises ni teselas sin cargar en la parte superior.
+- **Disposicion horizontal pegada a los bordes superior e inferior (`@media (orientation: landscape) and (max-height: 620px)` en `index.html`)**:
+  - Pegado el aviso de direccion paso a paso (`#turnByTurnHudCard`) al borde superior (`top: 2px`) entre el boton circular de volver (izquierda) y `RUMBO` (derecha).
+  - Pegada la barra inferior de telemetria y el boton de menu circular al borde inferior (`bottom: 2px`), maximizando el area central libre de mapa.
+- **Versionado**: actualizada la version a `19.1.9` en `index.html`, `manifest.json`, `sw.js` (`trailsync-app-shell-v19-1-9`), `README.md` y `LÉAME.md`.
+
+---
+
 # TrailSync v19.1.8 - Notas de version
 
 ## Cambios en v19.1.8 (mayor inclinacion 3D en sentido de marcha y HUD horizontal despejado)
