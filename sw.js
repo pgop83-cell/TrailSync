@@ -1,5 +1,5 @@
-// TrailSync Service Worker v19.0.6
-const APP_CACHE = 'trailsync-app-shell-v19-0-6';
+// TrailSync Service Worker v19.1.0
+const APP_CACHE = 'trailsync-app-shell-v19-1-0';
 const APP_ASSETS = [
   './',
   './index.html',
@@ -12,8 +12,7 @@ const APP_ASSETS = [
   './badge_road_curvy.png',
   './badge_trail_easy.png',
   './badge_trail_medium.png',
-  './badge_trail_hard.png',
-  './badge_fuel_stop.png'
+  './badge_trail_hard.png'
 ];
 
 self.addEventListener('install', event => {

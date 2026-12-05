@@ -11,7 +11,7 @@
   <link rel="manifest" href="manifest.json" />
   <link rel="icon" type="image/png" sizes="192x192" href="icon-192.png" />
   <link rel="apple-touch-icon" sizes="192x192" href="icon-192.png" />
-  <title>TrailSync v19.0.6 — Voz de grupo más fiable (reinicio ICE, reconexión tras recarga, señalización limpia)</title>
+  <title>TrailSync v19.1.0 — Capas Online/Offline limpias y carpeta local TrailSync en el dispositivo</title>
 
   <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/leaflet@1.9.4/dist/leaflet.css" integrity="sha384-sHL9NAb7lN7rfvG5lfHpm643Xkcjzp4jFvuavGOndn6pjVqS6ny56CAt3nsEVT4H" crossorigin="anonymous"
         onerror="this.onerror=null;this.href='https://unpkg.com/leaflet@1.9.4/dist/leaflet.css';" />
@@ -1566,125 +1566,6 @@
       z-index: 5500; display: none; box-shadow: 0 6px 20px rgba(0,0,0,0.45);
       max-width: 90vw; text-align: center;
     }
-  
-    /* GROUP REFUELING PLANNER CARD & ALWAYS-ON FUEL STATION MARKERS (v19.0.6) */
-    .fuel-planner-card {
-      background: #18141a;
-      border: 1.5px solid #3f3842;
-      border-radius: 14px;
-      padding: 10px 11px;
-      margin: 8px 0 10px;
-      transition: border-color 0.15s ease, background 0.15s ease;
-    }
-    .fuel-planner-card.active {
-      border-color: #f59e0b;
-      background: rgba(245, 158, 11, 0.08);
-    }
-    .fuel-planner-top {
-      display: flex;
-      align-items: center;
-      gap: 10px;
-    }
-    .fuel-planner-badge {
-      width: 56px;
-      height: 56px;
-      border-radius: 50%;
-      object-fit: cover;
-      flex-shrink: 0;
-      box-shadow: 0 3px 10px rgba(0,0,0,0.45);
-    }
-    .fuel-planner-info {
-      flex: 1;
-      min-width: 0;
-    }
-    .fuel-planner-title {
-      font-size: 13px;
-      font-weight: 800;
-      color: #fbbf24;
-      display: flex;
-      align-items: center;
-      justify-content: space-between;
-      gap: 6px;
-    }
-    .fuel-planner-sub {
-      font-size: 11px;
-      color: #cbd5e1;
-      margin-top: 2px;
-      line-height: 1.3;
-    }
-    .fuel-toggle-switch {
-      display: inline-flex;
-      align-items: center;
-      gap: 6px;
-      font-size: 11.5px;
-      font-weight: 700;
-      color: #f8fafc;
-      cursor: pointer;
-      user-select: none;
-    }
-    .fuel-toggle-switch input {
-      width: 17px;
-      height: 17px;
-      accent-color: #f59e0b;
-      cursor: pointer;
-    }
-    .fuel-km-chips {
-      display: grid;
-      grid-template-columns: repeat(5, 1fr);
-      gap: 5px;
-      margin-top: 9px;
-    }
-    .fuel-km-chip {
-      background: #231f26;
-      border: 1px solid #47404a;
-      color: #e2e8f0;
-      border-radius: 9px;
-      padding: 7px 2px;
-      font-size: 12px;
-      font-weight: 800;
-      text-align: center;
-      cursor: pointer;
-      transition: all 0.12s ease;
-    }
-    .fuel-km-chip:active {
-      transform: scale(0.95);
-    }
-    .fuel-km-chip.selected {
-      background: #d97706;
-      border-color: #fbbf24;
-      color: #ffffff;
-      box-shadow: 0 2px 8px rgba(217, 119, 6, 0.45);
-    }
-    .fuel-planner-card.disabled-km .fuel-km-chips {
-      opacity: 0.45;
-      pointer-events: none;
-    }
-    .map-fuel-station-pin {
-      width: 26px;
-      height: 26px;
-      border-radius: 50%;
-      background: #1e293b;
-      border: 2px solid #f59e0b;
-      color: #fbbf24;
-      font-size: 13px;
-      display: flex;
-      align-items: center;
-      justify-content: center;
-      box-shadow: 0 2px 6px rgba(0,0,0,0.55);
-    }
-    .route-refuel-stop-pin {
-      background: #d97706;
-      border: 2px solid #fef3c7;
-      color: #ffffff;
-      font-size: 11px;
-      font-weight: 800;
-      padding: 3px 7px;
-      border-radius: 999px;
-      white-space: nowrap;
-      box-shadow: 0 3px 8px rgba(0,0,0,0.6);
-      text-align: center;
-    }
-
   </style>
 </head>
 <body>
@@ -1693,7 +1574,7 @@
 <div id="lobby-screen">
   <div>
     <div style="display:flex;align-items:center;justify-content:space-between;margin-bottom:14px;">
-      <div class="lobby-title">🧭 TrailSync <span class="free-pill">v19.0.6</span></div>
+      <div class="lobby-title">🧭 TrailSync <span class="free-pill">v19.1.0</span></div>
     </div>
 
     <div id="inviteBanner" class="invite-banner">
@@ -1751,7 +1632,7 @@
       </button>
     </div>
     <div style="text-align:center;font-size:11px;color:#64748b;margin-top:8px;">
-      Versión 19.0.6 · Capas Online/Offline + Carpeta local TrailSync en dispositivo
+      Versión 19.1.0 · Capas Online/Offline + Carpeta local TrailSync en dispositivo
     </div>
   </div>
 </div>
@@ -1989,7 +1870,16 @@
           </svg>
         </button>
 
-        <div id="remoteAudioContainer" style="display:none;"></div>
+        <div class="voice-control-wrap" id="voiceControlWrap">
+          <div id="remoteAudioContainer" style="display:none;"></div>
+
+          <button class="circle-action act-voice" id="btnVoice" onclick="handleVoiceButtonTap(event)" title="Activar / Desactivar micrófono y audio del grupo (ON/OFF)">
+            <svg id="btnVoiceIconSvg" fill="none" stroke="currentColor" stroke-width="2.3" viewBox="0 0 24 24">
+              <rect x="9" y="2" width="6" height="11" rx="3"/><path d="M5 10a7 7 0 0014 0M12 19v3M8 22h8"/>
+            </svg>
+            <span class="voice-status-dot" id="voiceStatusDot"></span>
+          </button>
+        </div>
 
         <button type="button" class="circle-action act-legal" id="floatingLegalCheckPill" onclick="checkActiveRouteLegality(true)" title="Comprobar ruta legal" aria-label="Comprobar ruta legal">
           <svg fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" viewBox="0 0 24 24">
@@ -2093,31 +1983,6 @@
       Destino: 43.3420, -3.3090 · Mantén pulsado cualquier punto del mapa para cambiar el destino.
     </p>
 
-    <div class="fuel-planner-card disabled-km" id="fuelPlannerCard">
-      <div class="fuel-planner-top">
-        <img src="./badge_fuel_stop.png" alt="Gasolinera" class="fuel-planner-badge" />
-        <div class="fuel-planner-info">
-          <div class="fuel-planner-title">
-            <span>⛽ Repostaje del grupo (km)</span>
-            <label class="fuel-toggle-switch">
-              <input type="checkbox" id="fuelStopsEnabledChk" onchange="toggleFuelStopsPlanner(this.checked)" />
-              <span>Activar</span>
-            </label>
-          </div>
-          <div class="fuel-planner-sub" id="fuelPlannerSummaryText">
-            Autonomía mínima del grupo · Gasolineras siempre visibles en el mapa (sin avisos).
-          </div>
-        </div>
-      </div>
-      <div class="fuel-km-chips" id="fuelKmChipsRow">
-        <button type="button" class="fuel-km-chip" data-km="100" onclick="selectFuelIntervalKm(100)">100 km</button>
-        <button type="button" class="fuel-km-chip selected" data-km="150" onclick="selectFuelIntervalKm(150)">150 km</button>
-        <button type="button" class="fuel-km-chip" data-km="200" onclick="selectFuelIntervalKm(200)">200 km</button>
-        <button type="button" class="fuel-km-chip" data-km="250" onclick="selectFuelIntervalKm(250)">250 km</button>
-        <button type="button" class="fuel-km-chip" data-km="300" onclick="selectFuelIntervalKm(300)">300 km</button>
-      </div>
-    </div>
-
     <div class="route-section-badge badge-road">🛣️ Carretera (Asfalto)</div>
     <div class="profile-grid">
       <button class="profile-card-btn road-opt" onclick="calculateBrouterRoute('road_fast')">
@@ -2187,7 +2052,7 @@
 <!-- MODAL: DESCARGAR MAPAS OFFLINE EN CARPETA DEL DISPOSITIVO -->
 <div class="modal-backdrop" id="offlineModal">
   <div class="modal-card">
-    <h2>🗺️ Descargar Mapa Offline (v19.0.6)</h2>
+    <h2>🗺️ Descargar Mapa Offline (v19.1.0)</h2>
     <p style="font-size:12.5px;color:#cbd5e1;margin-bottom:12px;">
       Fuente fija: <strong>OpenTopoMap (Relieve)</strong> · Descarga provincias en <strong>Z10, Z12, Z14 y Z15</strong> y deja el detalle <strong>Z16</strong> para tu ruta o zona al apuntar, sumándose a <code>TrailSync/mapas/opentopo/</code>.
     </p>
@@ -2596,7 +2461,7 @@
     <h2>Ajustes de ruta y App</h2>
     <div style="background:#18141a;padding:10px 12px;border-radius:12px;margin-bottom:12px;border:1px solid #334155;display:flex;align-items:center;justify-content:space-between;gap:8px;">
       <div>
-        <div style="font-size:12px;font-weight:800;color:#f8fafc;">Versión instalada: <span id="installedVerLabel">19.0.6</span></div>
+        <div style="font-size:12px;font-weight:800;color:#f8fafc;">Versión instalada: <span id="installedVerLabel">19.1.0</span></div>
         <div style="font-size:11px;color:#94a3b8;" id="webVerStatusLabel">Comprobando actualizaciones en la web...</div>
       </div>
       <button class="solid-btn" style="flex:0 0 auto;background:#16a34a;color:#fff;padding:8px 12px;font-size:12px;" onclick="manualCheckForUpdates()">🔄 Buscar / Actualizar</button>
@@ -2716,7 +2581,7 @@
     localStorage.removeItem('trailsync_mapbox_token');
     localStorage.setItem('trailsync_offline_prefer_mapbox', '0');
   } catch (e) {}
-  const APP_VERSION = '19.0.6';
+  const APP_VERSION = '19.1.0';
   let swWaitingWorker = null;
   let remoteVersionFound = null;
 
@@ -3734,10 +3599,7 @@
             }
           }
         } catch (eTileSave) {
-          const errDetail = (eTileSave && (eTileSave.message || eTileSave.name))
-            ? `${eTileSave.name || 'Error'}: ${eTileSave.message || ''}`
-            : (() => { try { const s = JSON.stringify(eTileSave); return s && s !== '{}' ? s : String(eTileSave || 'error desconocido'); } catch (_) { return String(eTileSave || 'error desconocido'); } })();
-          console.warn('Grabador incremental: error', errDetail);
+          console.warn('Grabador incremental: error', eTileSave);
         }
 
         await yieldIdleOrFrameSlice(220);
@@ -4527,218 +4389,6 @@
   let selectedLayerKey = localStorage.getItem('trailsync_selected_layer') || 'opentopo';
 
   let map, baseTileLayer, plannedLine, recordedLine, backtrackLine, incidentLayer, sharedWaypointsLayer, userMarker, destMarker;
-
-  // --- GROUP REFUELING INTERVAL & ALWAYS-ON FUEL STATIONS ON MAP (v19.0.6) ---
-  let fuelStopsEnabled = localStorage.getItem('trailsync_fuel_stops_enabled_v1') === '1';
-  let fuelIntervalKm = Number(localStorage.getItem('trailsync_fuel_interval_km_v1')) || 150;
-  let fuelStationsMapLayer = null;
-  let routeRefuelStopsLayer = null;
-  let fuelFetchTimer = null;
-  let lastFuelBboxKey = '';
-  const fuelBboxCache = new Map();
-
-  function syncFuelPlannerUI() {
-    const card = document.getElementById('fuelPlannerCard');
-    const chk = document.getElementById('fuelStopsEnabledChk');
-    const summary = document.getElementById('fuelPlannerSummaryText');
-    if (chk) chk.checked = fuelStopsEnabled;
-    if (card) {
-      card.classList.toggle('active', fuelStopsEnabled);
-      card.classList.toggle('disabled-km', !fuelStopsEnabled);
-    }
-    document.querySelectorAll('#fuelKmChipsRow .fuel-km-chip').forEach(btn => {
-      const km = Number(btn.getAttribute('data-km'));
-      btn.classList.toggle('selected', km === fuelIntervalKm);
-    });
-    if (summary) {
-      summary.textContent = fuelStopsEnabled
-        ? `Paradas automáticas cada ${fuelIntervalKm} km (autonomía mínima del grupo · sin avisos).`
-        : 'Sin paradas forzadas · Gasolineras siempre visibles en el mapa.';
-    }
-  }
-
-  function toggleFuelStopsPlanner(enabled) {
-    fuelStopsEnabled = !!enabled;
-    try { localStorage.setItem('trailsync_fuel_stops_enabled_v1', fuelStopsEnabled ? '1' : '0'); } catch (e) {}
-    syncFuelPlannerUI();
-  }
-
-  function selectFuelIntervalKm(km) {
-    fuelIntervalKm = Number(km) || 150;
-    fuelStopsEnabled = true;
-    try {
-      localStorage.setItem('trailsync_fuel_interval_km_v1', String(fuelIntervalKm));
-      localStorage.setItem('trailsync_fuel_stops_enabled_v1', '1');
-    } catch (e) {}
-    syncFuelPlannerUI();
-  }
-
-  function renderFuelStationsOnMap(elements) {
-    if (!fuelStationsMapLayer || !map) return;
-    fuelStationsMapLayer.clearLayers();
-    if (!Array.isArray(elements) || !elements.length) return;
-    const seen = new Set();
-    const fuelIcon = L.divIcon({
-      className: '',
-      html: '<div class="map-fuel-station-pin" title="Gasolinera">⛽</div>',
-      iconSize: [26, 26],
-      iconAnchor: [13, 13]
-    });
-    for (const el of elements) {
-      const lat = (typeof el.lat === 'number') ? el.lat : (el.center && el.center.lat);
-      const lon = (typeof el.lon === 'number') ? el.lon : (el.center && el.center.lon);
-      if (typeof lat !== 'number' || typeof lon !== 'number') continue;
-      const key = `${lat.toFixed(4)}_${lon.toFixed(4)}`;
-      if (seen.has(key)) continue;
-      seen.add(key);
-      const tags = el.tags || {};
-      const name = tags.name || tags.brand || tags.operator || 'Gasolinera';
-      const brand = tags.brand && tags.brand !== name ? ` (${tags.brand})` : '';
-      L.marker([lat, lon], { icon: fuelIcon })
-        .addTo(fuelStationsMapLayer)
-        .bindPopup(`<strong>⛽ ${escapeXml(name)}${escapeXml(brand)}</strong><br><span style="font-size:11px;color:#94a3b8;">${lat.toFixed(5)}, ${lon.toFixed(5)}</span>`);
-    }
-  }
-
-  function scheduleFuelStationsRefresh(force = false) {
-    if (!fuelStationsMapLayer || !map) return;
-    if (map.getZoom() < 11) {
-      fuelStationsMapLayer.clearLayers();
-      lastFuelBboxKey = '';
-      return;
-    }
-    clearTimeout(fuelFetchTimer);
-    fuelFetchTimer = setTimeout(async () => {
-      if (!fuelStationsMapLayer || !map || map.getZoom() < 11) return;
-      const b = map.getBounds().pad(0.2);
-      const grid = 0.08;
-      const s = (Math.floor(b.getSouth() / grid) * grid).toFixed(2);
-      const w = (Math.floor(b.getWest() / grid) * grid).toFixed(2);
-      const n = (Math.ceil(b.getNorth() / grid) * grid).toFixed(2);
-      const e = (Math.ceil(b.getEast() / grid) * grid).toFixed(2);
-      const bboxKey = `${s},${w},${n},${e}`;
-      if (!force && bboxKey === lastFuelBboxKey) return;
-      lastFuelBboxKey = bboxKey;
-
-      if (fuelBboxCache.has(bboxKey)) {
-        renderFuelStationsOnMap(fuelBboxCache.get(bboxKey));
-        return;
-      }
-      if (!navigator.onLine) return;
-
-      const q = `[out:json][timeout:10];(node["amenity"="fuel"](${s},${w},${n},${e});way["amenity"="fuel"](${s},${w},${n},${e}););out center 120;`;
-      try {
-        const winner = await fetchFastestCartographyElements(q, 10000);
-        if (winner && Array.isArray(winner.elements)) {
-          if (fuelBboxCache.size > 24) {
-            const firstKey = fuelBboxCache.keys().next().value;
-            fuelBboxCache.delete(firstKey);
-          }
-          fuelBboxCache.set(bboxKey, winner.elements);
-          renderFuelStationsOnMap(winner.elements);
-        }
-      } catch (err) {}
-    }, force ? 150 : 500);
-  }
-
-  function renderRouteRefuelStopsOnMap(stops) {
-    if (!routeRefuelStopsLayer || !map) return;
-    routeRefuelStopsLayer.clearLayers();
-    if (!Array.isArray(stops) || !stops.length) return;
-    stops.forEach((st, idx) => {
-      const label = st.stationName
-        ? `⛽ #${idx + 1} · ${Math.round(st.kmMark)} km (${st.stationName})`
-        : `⛽ Repostaje #${idx + 1} · ${Math.round(st.kmMark)} km`;
-      const stopIcon = L.divIcon({
-        className: '',
-        html: `<div class="route-refuel-stop-pin">⛽ #${idx + 1} · ${Math.round(st.kmMark)} km</div>`,
-        iconSize: [110, 24],
-        iconAnchor: [55, 12]
-      });
-      L.marker([st.lat, st.lon], { icon: stopIcon })
-        .addTo(routeRefuelStopsLayer)
-        .bindPopup(`<strong>${escapeXml(label)}</strong><br><span style="font-size:11px;color:#94a3b8;">Parada planificada cada ${fuelIntervalKm} km</span>`);
-    });
-  }
-
-  async function computeRouteRefuelStops(coords, intervalKm) {
-    if (!Array.isArray(coords) || coords.length < 2 || !intervalKm || intervalKm <= 0) return [];
-    const targetPoints = [];
-    let accKm = 0;
-    let nextTargetKm = intervalKm;
-    for (let i = 1; i < coords.length; i++) {
-      const segKm = haversineKm(coords[i - 1][0], coords[i - 1][1], coords[i][0], coords[i][1]);
-      while (accKm + segKm >= nextTargetKm && segKm > 0) {
-        const ratio = (nextTargetKm - accKm) / segKm;
-        const lat = coords[i - 1][0] + (coords[i][0] - coords[i - 1][0]) * ratio;
-        const lon = coords[i - 1][1] + (coords[i][1] - coords[i - 1][1]) * ratio;
-        targetPoints.push({ lat, lon, kmMark: nextTargetKm });
-        nextTargetKm += intervalKm;
-      }
-      accKm += segKm;
-    }
-    if (!targetPoints.length) return [];
-
-    // Try finding real nearby fuel stations along the route via Overpass when online
-    let nearbyStations = [];
-    if (navigator.onLine) {
-      let minLat = 90, maxLat = -90, minLon = 180, maxLon = -180;
-      for (const tp of targetPoints) {
-        if (tp.lat < minLat) minLat = tp.lat;
-        if (tp.lat > maxLat) maxLat = tp.lat;
-        if (tp.lon < minLon) minLon = tp.lon;
-        if (tp.lon > maxLon) maxLon = tp.lon;
-      }
-      const pad = 0.08;
-      const q = `[out:json][timeout:10];(node["amenity"="fuel"](${(minLat - pad).toFixed(3)},${(minLon - pad).toFixed(3)},${(maxLat + pad).toFixed(3)},${(maxLon + pad).toFixed(3)});way["amenity"="fuel"](${(minLat - pad).toFixed(3)},${(minLon - pad).toFixed(3)},${(maxLat + pad).toFixed(3)},${(maxLon + pad).toFixed(3)}););out center 150;`;
-      try {
-        const winner = await fetchFastestCartographyElements(q, 8000);
-        if (winner && Array.isArray(winner.elements)) {
-          nearbyStations = winner.elements.map(el => {
-            const slat = (typeof el.lat === 'number') ? el.lat : (el.center && el.center.lat);
-            const slon = (typeof el.lon === 'number') ? el.lon : (el.center && el.center.lon);
-            const tags = el.tags || {};
-            return (typeof slat === 'number' && typeof slon === 'number')
-              ? { lat: slat, lon: slon, name: tags.name || tags.brand || tags.operator || 'Gasolinera' }
-              : null;
-          }).filter(Boolean);
-        }
-      } catch (err) {}
-    }
-
-    return targetPoints.map((tp, idx) => {
-      let best = null;
-      let bestDist = Infinity;
-      for (const st of nearbyStations) {
-        const d = haversineKm(tp.lat, tp.lon, st.lat, st.lon);
-        if (d < bestDist) {
-          bestDist = d;
-          best = st;
-        }
-      }
-      if (best && bestDist <= 8) {
-        return {
-          lat: Number(best.lat.toFixed(6)),
-          lon: Number(best.lon.toFixed(6)),
-          kmMark: tp.kmMark,
-          stationName: best.name,
-          name: `Repostaje #${idx + 1} (${best.name})`
-        };
-      }
-      return {
-        lat: Number(tp.lat.toFixed(6)),
-        lon: Number(tp.lon.toFixed(6)),
-        kmMark: tp.kmMark,
-        stationName: '',
-        name: `Repostaje #${idx + 1} (${Math.round(tp.kmMark)} km)`
-      };
-    });
-  }
-
-  document.addEventListener('DOMContentLoaded', () => {
-    syncFuelPlannerUI();
-  });
-
   let isRecording = true;
   let realGpsActive = false;
   let realGpsWatch = null;
@@ -4750,8 +4400,6 @@
   let userNick = localStorage.getItem('trailsync_nick') || '';
   let myPeerId = localStorage.getItem('trailsync_peer_id') || ('peer_' + Math.random().toString(36).slice(2, 10));
   localStorage.setItem('trailsync_peer_id', myPeerId);
-  // v18.2.13: identificador de SESIÓN de voz (cambia en cada carga de la app aunque el peerId se conserve)
-  const myVoiceEpoch = Date.now().toString(36) + Math.random().toString(36).slice(2, 8);
 
   
   let hasValidGpsFix = false;
@@ -4968,7 +4616,6 @@
 
     const distKm = routeObj.distanceKm || computeTotalDistanceKm(plannedCoords);
     clearLegalOverlay();
-    renderRouteRefuelStopsOnMap(Array.isArray(routeObj.refuelStops) ? routeObj.refuelStops : []);
     document.getElementById('sharedRouteTitle').textContent = `🧭 ${routeObj.title} (${routeObj.author})`;
     document.getElementById('sharedRouteStats').textContent = `${distKm.toFixed(1)} km · Activa en mapa`;
     document.getElementById('sharedRouteMenuCard').classList.add('visible');
@@ -5657,7 +5304,6 @@ function keepOriginalRouteAndNavigate() {
     const offRoutePill = document.getElementById('offRouteAlertPill');
     if (offRoutePill) offRoutePill.classList.remove('visible');
     if (destMarker) { map.removeLayer(destMarker); destMarker = null; }
-    if (routeRefuelStopsLayer) routeRefuelStopsLayer.clearLayers();
     const routeCard = document.getElementById('sharedRouteMenuCard');
     if (routeCard) routeCard.classList.remove('visible');
     if (typeof syncAutoGloveModeForTrack === 'function') syncAutoGloveModeForTrack(false);
@@ -5882,12 +5528,6 @@ function keepOriginalRouteAndNavigate() {
     if (!distKm) distKm = computeTotalDistanceKm(routeCoords);
     const compactCoords = simplifyRoutePreservingTurns(routeCoords, 4500);
 
-    let refuelStops = [];
-    if (fuelStopsEnabled && fuelIntervalKm > 0 && distKm > fuelIntervalKm) {
-      statusEl.textContent = `⛽ Buscando gasolineras cada ${fuelIntervalKm} km a lo largo de la ruta...`;
-      refuelStops = await computeRouteRefuelStops(compactCoords, fuelIntervalKm);
-    }
-
     const routeObj = {
       id: 'rt_' + Date.now() + '_' + Math.random().toString(36).slice(2, 6),
       title: prof.label,
@@ -5896,8 +5536,6 @@ function keepOriginalRouteAndNavigate() {
       profileKey,
       distanceKm: Number(distKm.toFixed(2)),
       coords: compactCoords,
-      refuelIntervalKm: fuelStopsEnabled ? fuelIntervalKm : 0,
-      refuelStops,
       wayMix: (chosenCand && chosenCand.wayMix) ? chosenCand.wayMix : null,
       ts: Date.now()
     };
@@ -5913,17 +5551,13 @@ function keepOriginalRouteAndNavigate() {
   function exportPlannedRouteAsGPX() {
     if (!plannedCoords || plannedCoords.length < 2) return showToast('No hay ruta activa para exportar');
     const title = activeSharedRoute ? activeSharedRoute.title : 'Ruta_Grupo';
-    const refuelList = (activeSharedRoute && Array.isArray(activeSharedRoute.refuelStops)) ? activeSharedRoute.refuelStops : [];
-    const wptsXml = refuelList.map((st, idx) =>
-      `  <wpt lat="${Number(st.lat).toFixed(6)}" lon="${Number(st.lon).toFixed(6)}"><name>${escapeXml(st.name || ('Repostaje #' + (idx + 1)))}</name><sym>Gas Station</sym></wpt>`
-    ).join('\n');
     const trkptsXml = plannedCoords.map(p =>
       `      <trkpt lat="${p[0].toFixed(6)}" lon="${p[1].toFixed(6)}"></trkpt>`
     ).join('\n');
     const gpx = `<?xml version="1.0" encoding="UTF-8"?>
-<gpx version="1.1" creator="TrailSync v19.0.6" xmlns="http://www.topografix.com/GPX/1/1">
+<gpx version="1.1" creator="TrailSync BRouter Group" xmlns="http://www.topografix.com/GPX/1/1">
   <metadata><name>${escapeXml(title)}</name></metadata>
-${wptsXml ? wptsXml + '\n' : ''}  <trk><name>${escapeXml(title)}</name><trkseg>\n${trkptsXml}\n  </trkseg></trk>
+  <trk><name>${escapeXml(title)}</name><trkseg>\n${trkptsXml}\n  </trkseg></trk>
 </gpx>`;
     const blob = new Blob([gpx], { type: 'application/gpx+xml' });
     const url = URL.createObjectURL(blob);
@@ -5941,7 +5575,6 @@ ${wptsXml ? wptsXml + '\n' : ''}  <trk><name>${escapeXml(title)}</name><trkseg>\
 
   // [BLOCK-1: RIDING-OFFLINE-ALERTS-START]
   let offRouteAlertsEnabled = localStorage.getItem('trailsync_offroute_alert_v1') !== '0';
-  let wasOffRouteState = false;
   let gloveAutoModeEnabled = localStorage.getItem('trailsync_glove_auto_v1') !== '0';
   let gloveRidingModeEnabled = false;
 
@@ -8052,16 +7685,7 @@ ${wptsXml ? wptsXml + '\n' : ''}  <trk><name>${escapeXml(title)}</name><trkseg>\
     if (kind === 'STOP' || kind === 'STOP_CLEAR') {
       logAudioDiag('STOP_TX', `kind=${kind} nick=${userNick} peer=${myPeerId}`);
     }
-    // v18.2.13: la señalización de voz es un mensaje mínimo (sin posición), con topic propio, sin retain y QoS 1
-    const isVoiceSig = (kind === 'VOICE_SIG');
-    const msg = isVoiceSig ? {
-      peerId: myPeerId,
-      nick: userNick,
-      kind,
-      epoch: myVoiceEpoch,
-      ts: Date.now(),
-      ...extra
-    } : {
+    const msg = {
       peerId: myPeerId,
       nick: userNick,
       kind,
@@ -8081,13 +7705,6 @@ ${wptsXml ? wptsXml + '\n' : ''}  <trk><name>${escapeXml(title)}</name><trkseg>\
       } catch (e) {}
     }
     const encrypted = await encryptPayload(msg);
-    if (isVoiceSig) {
-      const voiceTopic = `${groupTopicBase()}/voice_${myPeerId}`;
-      mqttClients.filter(c => c && c.connected).forEach(c => {
-        try { c.publish(voiceTopic, encrypted, { retain: false, qos: 1 }); } catch (eVs) {}
-      });
-      return;
-    }
     const peerTopic = `${groupTopicBase()}/${myPeerId}`;
     const stopTopic = (kind === 'STOP' || kind === 'STOP_CLEAR') ? `${groupTopicBase()}/stop_${myPeerId}` : '';
     const pubQos = (kind === 'STOP' || kind === 'STOP_CLEAR' || kind === 'SOS') ? 1 : 0;
@@ -8121,8 +7738,6 @@ ${wptsXml ? wptsXml + '\n' : ''}  <trk><name>${escapeXml(title)}</name><trkseg>\
   function handleIncomingGroupMessage(msg) {
     if (!msg) return;
     if (msg.ts && (Date.now() - msg.ts > 12 * 3600 * 1000)) return;
-    // v18.2.13: la señalización de voz caduca a los 90 s (antes valía hasta 12 h y se reproducía al reconectar)
-    if (msg.kind === 'VOICE_SIG' && (!msg.ts || (Date.now() - msg.ts > 90000))) return;
 
     if (msg.kind === 'STOP' && msg.peerId !== myPeerId) {
       const nowStopTs = Date.now();
@@ -8797,7 +8412,7 @@ ${wptsXml ? wptsXml + '\n' : ''}  <trk><name>${escapeXml(title)}</name><trkseg>\
       : '';
     const activeRasterFallback = getPreferredDetectedOfflineFolder();
     const lines = [
-      `=== LOG MAPA OFFLINE TRAILSYNC v18.2.13 ===`,
+      `=== LOG MAPA OFFLINE TRAILSYNC v19.1.0 ===`,
       `Fecha: ${new Date().toLocaleString('es-ES')}`,
       `Online: ${navigator.onLine ? 'SI' : 'NO'} | Capa seleccionada: ${selectedLayerKey}`,
       `Motor activo: ${activeMapEngineId} (${activeMapEngineDetail})`,
@@ -9085,10 +8700,18 @@ ${wptsXml ? wptsXml + '\n' : ''}  <trk><name>${escapeXml(title)}</name><trkseg>\
   }
 
   async function deleteTsmapPackage(idx) {
-    // v19.0.6: no se borran archivos de mapas ni paquetes desde código; el usuario los borra manualmente
     const pkg = mountedTsmapPackages[idx];
-    const label = pkg ? pkg.name : 'paquete';
-    showToast(`ℹ️ ${label} se conserva en el dispositivo; bórralo manualmente si lo deseas`);
+    if (!pkg) return;
+    const root = await ensureTrailSyncFolderReady(false);
+    if (!root) return;
+    try {
+      const pkgDir = await root.getDirectoryHandle('paquetes', { create: false });
+      await pkgDir.removeEntry(pkg.filename);
+      clearOfflineRuntimeCaches();
+      await mountAllTsmapPackages(true);
+      await refreshOfflineStats();
+      showToast(`🗑️ Paquete ${pkg.name} eliminado`);
+    } catch (e) {}
   }
 
   async function importTsmapPackageFile(event) {
@@ -9422,7 +9045,6 @@ ${wptsXml ? wptsXml + '\n' : ''}  <trk><name>${escapeXml(title)}</name><trkseg>\
     map.on('zoomend moveend', () => {
       updateDynamicMapScale();
       scheduleOffroadRoadsRefresh(false);
-      scheduleFuelStationsRefresh(false);
       enqueueViewportDiscreteZoomTiles();
     });
     map.on('dragstart', () => {
@@ -9460,9 +9082,6 @@ ${wptsXml ? wptsXml + '\n' : ''}  <trk><name>${escapeXml(title)}</name><trkseg>\
     backtrackLine = L.polyline([], { color: '#4f46e5', weight: 4, dashArray: '5, 6' }).addTo(map);
     incidentLayer = L.layerGroup().addTo(map);
     sharedWaypointsLayer = L.layerGroup().addTo(map);
-    fuelStationsMapLayer = L.layerGroup().addTo(map);
-    routeRefuelStopsLayer = L.layerGroup().addTo(map);
-    scheduleFuelStationsRefresh(true);
 
     userMarker = L.marker(userPos, { icon: createRiderIcon(`${userNick} (tú)`, '#f59e0b', true) }).addTo(map);
 
@@ -10052,11 +9671,29 @@ ${wptsXml ? wptsXml + '\n' : ''}  <trk><name>${escapeXml(title)}</name><trkseg>\
   }
 
   async function clearOfflineMapCache() {
-    // v19.0.6: la carpeta TrailSync/mapas nunca se borra desde código; el borrado es exclusivamente manual en el dispositivo
-    clearOfflineRuntimeCaches();
+    clearOfflineRuntimeCaches(); cachedMapasDirHandle = null;
+    if ('caches' in window) {
+      await caches.delete(TILE_CACHE_NAME).catch(() => {});
+    }
+    const root = await ensureTrailSyncFolderReady(false);
+    if (root) {
+      try {
+        await root.removeEntry('mapas', { recursive: true });
+        await root.getDirectoryHandle('mapas', { create: true });
+        await root.removeEntry('paquetes', { recursive: true }).catch(() => {});
+        await root.getDirectoryHandle('paquetes', { create: true }).catch(() => {});
+        mountedTsmapPackages = [];
+        renderTsmapPackagesListUI();
+      } catch (e) {}
+    }
+    localStorage.removeItem('peninsulaOfflineReady');
+    const bar = document.getElementById('offlineProgressBar');
+    const lbl = document.getElementById('offlineProgressLabel');
+    if (bar) bar.style.width = '0%';
+    if (lbl) lbl.textContent = 'Carpeta TrailSync/mapas vaciada.';
     await refreshOfflineStats();
     updateDynamicMapScale();
-    showToast('ℹ️ Los mapas en TrailSync/mapas se conservan; bórralos manualmente desde el gestor de archivos del dispositivo');
+    showToast('🗑️ Mapas eliminados de la carpeta TrailSync/mapas');
   }
 
   async function countFilesAndBytesRecursive(dirHandle) {
@@ -10803,7 +10440,7 @@ ${wptsXml ? wptsXml + '\n' : ''}  <trk><name>${escapeXml(title)}</name><trkseg>\
     }).join('\n');
 
     return `<?xml version="1.0" encoding="UTF-8"?>
-<gpx version="1.1" creator="TrailSync v19.0.6" xmlns="http://www.topografix.com/GPX/1/1">
+<gpx version="1.1" creator="TrailSync v19.1.0" xmlns="http://www.topografix.com/GPX/1/1">
   <metadata><name>${escapeXml(titleText)}</name>${descTag}</metadata>
   <trk><name>${escapeXml(titleText)}</name>${descTag}<trkseg>
 ${trkpts}
@@ -11595,7 +11232,6 @@ ${trkptsXml}
     speakAlert(shortMsg);
   }
 
-
 // --- REAL-TIME GROUP VOICE INTERCOM (WEBRTC MESH + OPEN CHANNEL + MUTE MIC) ---
   // Modes: 'off' (disconnected), 'open' (live open mic + speaker), 'muted' (speaker active, local mic muted)
   let groupVoiceMode = 'off';
@@ -11611,24 +11247,48 @@ ${trkptsXml}
     { urls: 'stun:stun1.l.google.com:19302' },
     { urls: 'stun:stun2.l.google.com:19302' },
     { urls: 'stun:stun3.l.google.com:19302' },
-    { urls: 'stun:stun.cloudflare.com:3478' }
-  ];
-
-  function hasConfiguredCustomTurn() {
-    try {
-      const customUrl = (localStorage.getItem('trailsync_custom_turn_url') || '').trim();
-      return Boolean(customUrl);
-    } catch (e) {
-      return false;
+    { urls: 'stun:stun.cloudflare.com:3478' },
+    { urls: 'stun:openrelay.metered.ca:80' },
+    {
+      urls: [
+        'turn:openrelay.metered.ca:80',
+        'turn:openrelay.metered.ca:80?transport=tcp',
+        'turn:openrelay.metered.ca:443',
+        'turn:openrelay.metered.ca:443?transport=tcp',
+        'turns:openrelay.metered.ca:443?transport=tcp'
+      ],
+      username: 'openrelayproject',
+      credential: 'openrelayproject'
+    },
+    {
+      urls: [
+        'turn:a.relay.metered.ca:80',
+        'turn:a.relay.metered.ca:80?transport=tcp',
+        'turn:a.relay.metered.ca:443',
+        'turn:a.relay.metered.ca:443?transport=tcp',
+        'turns:a.relay.metered.ca:443?transport=tcp'
+      ],
+      username: 'e8dd65b92f5d1e5b27f41046',
+      credential: 'r2h1+l6F3v2J6v9E'
+    },
+    {
+      urls: [
+        'turn:standard.relay.metered.ca:80',
+        'turn:standard.relay.metered.ca:80?transport=tcp',
+        'turn:standard.relay.metered.ca:443',
+        'turn:standard.relay.metered.ca:443?transport=tcp',
+        'turns:standard.relay.metered.ca:443?transport=tcp'
+      ],
+      username: 'e8dd65b92f5d1e5b27f41046',
+      credential: 'r2h1+l6F3v2J6v9E'
     }
-  }
+  ];
 
   function isMobileCellularConnection() {
     try {
       const conn = navigator.connection || navigator.mozConnection || navigator.webkitConnection;
-      // v18.2.13: effectiveType describe la velocidad, no el tipo de red (daba true también en wifi)
-      if (conn && typeof conn.type === 'string' && conn.type !== 'unknown') {
-        return conn.type === 'cellular';
+      if (conn && (conn.type === 'cellular' || conn.effectiveType === '2g' || conn.effectiveType === '3g' || conn.effectiveType === '4g')) {
+        return true;
       }
     } catch (e) {}
     return /Android|iPhone|iPad|iPod/i.test(navigator.userAgent || '');
@@ -11641,13 +11301,10 @@ ${trkptsXml}
       const customUser = (localStorage.getItem('trailsync_custom_turn_user') || '').trim();
       const customPass = (localStorage.getItem('trailsync_custom_turn_pass') || '').trim();
       if (customUrl) {
-        const urls = customUrl.split(',').map(s => s.trim()).filter(Boolean);
-        if (urls.length) {
-          const entry = { urls: urls.length === 1 ? urls[0] : urls };
-          if (customUser) entry.username = customUser;
-          if (customPass) entry.credential = customPass;
-          list.unshift(entry);
-        }
+        const entry = { urls: customUrl.split(',').map(s => s.trim()).filter(Boolean) };
+        if (customUser) entry.username = customUser;
+        if (customPass) entry.credential = customPass;
+        list.unshift(entry);
       }
     } catch (e) {}
     if (forceRelayFirst || isMobileCellularConnection()) {
@@ -11777,7 +11434,6 @@ if (btn) {
   const audioDiagLogs = [];
   let unifiedLogLines = [];
 
-  let _logPersistTimer = null; // v18.2.13: declarado antes de su primer uso
   (function initUnifiedRuntimeLog() {
     try {
       const saved = localStorage.getItem(UNIFIED_LOG_STORAGE_KEY);
@@ -11792,9 +11448,7 @@ if (btn) {
     persistUnifiedLogBuffer();
   })();
 
-  // v18.2.13: escritura diferida (antes se serializaban 1.500 líneas en localStorage por CADA línea de log)
-  function flushUnifiedLogBufferNow() {
-    if (_logPersistTimer) { clearTimeout(_logPersistTimer); _logPersistTimer = null; }
+  function persistUnifiedLogBuffer() {
     try {
       if (unifiedLogLines.length > 1500) {
         unifiedLogLines = unifiedLogLines.slice(-1500);
@@ -11802,12 +11456,6 @@ if (btn) {
       localStorage.setItem(UNIFIED_LOG_STORAGE_KEY, JSON.stringify(unifiedLogLines));
     } catch (e) {}
   }
-  function persistUnifiedLogBuffer() {
-    if (_logPersistTimer) return;
-    _logPersistTimer = setTimeout(flushUnifiedLogBufferNow, 5000);
-  }
-  window.addEventListener('pagehide', flushUnifiedLogBufferNow);
-  document.addEventListener('visibilitychange', () => { if (document.hidden) flushUnifiedLogBufferNow(); });
 
   function appendUnifiedLogEntry(tag, detail = '') {
     try {
@@ -12077,7 +11725,7 @@ if (btn) {
     audioRouteWatchdogTimer = setInterval(() => {
       if (groupVoiceMode === 'off' || isFamilySpectator) return;
       handleAutomaticAudioRouteChange('watchdog');
-    }, 5000);
+    }, 2200);
   }
 
   function stopAudioRouteWatchdog() {
@@ -12103,7 +11751,6 @@ if (btn) {
     rxAnalysers[peerId] = { active: true };
     if (!rxMeterTimerId) {
       rxMeterTimerId = setInterval(async () => {
-        if (document.hidden) { syncLocalMicTrackState(); return; }
         const peerIds = Object.keys(rtcPeers);
         let maxPct = 0;
         let hasConnectedPeer = false;
@@ -12151,17 +11798,12 @@ if (btn) {
             badge.style.color = '#10b981';
           }
         }
-      }, 1000);
+      }, 350);
     }
   }
 
   function syncLocalMicTrackState() {
-    // v18.2.13: el corte del micro al oír a otro (semidúplex) queda DESACTIVADO por defecto: con viento en moto
-    // se disparaba casi siempre y cortaba tu voz. La cancelación de eco del navegador ya está activa.
-    // Para volver al comportamiento anterior: localStorage.setItem('trailsync_loop_guard','1')
-    let loopGuardOn = false;
-    try { loopGuardOn = localStorage.getItem('trailsync_loop_guard') === '1'; } catch (e) {}
-    const speakerLoopGuardActive = (loopGuardOn && !externalBtHeadsetConnected && Date.now() < remoteSpeakingHoldUntil);
+    const speakerLoopGuardActive = (!externalBtHeadsetConnected && Date.now() < remoteSpeakingHoldUntil);
     const enableMic = (groupVoiceMode === 'open') && !speakerLoopGuardActive;
     if (localVoiceStream) {
       localVoiceStream.getAudioTracks().forEach(track => {
@@ -12237,7 +11879,6 @@ if (btn) {
       if (vadIntervalId) clearInterval(vadIntervalId);
       let txPrevBytesByPeer = {};
       vadIntervalId = setInterval(async () => {
-        if (document.hidden) return;
         const meter = document.getElementById('micLevelMeterFill');
         const vadLbl = document.getElementById('vadGateBadge');
         if (groupVoiceMode !== 'open') {
@@ -12274,7 +11915,7 @@ if (btn) {
           vadLbl.textContent = txActive ? 'TRANSMITIENDO' : 'ABIERTO';
           vadLbl.style.color = '#10b981';
         }
-      }, 1500);
+      }, 350);
 
       logAudioDiag('MIC_OK', `ctx=direct-webrtc tracks=${localVoiceStream.getAudioTracks().length} enabled=${localVoiceStream.getAudioTracks()[0] ? localVoiceStream.getAudioTracks()[0].enabled : false}`);
       try {
@@ -12389,6 +12030,16 @@ if (btn) {
       updateVoiceDiagStatus('reintentando enlace BT');
       showToast('🎧 Audio Bluetooth reconectado');
     }).catch(() => {});
+    return;
+    Object.keys(rtcPeers).forEach(closeRtcPeer);
+    sendVoiceSignal('*', 'JOIN');
+    Object.keys(peers).forEach(pid => {
+      if (String(myPeerId) > String(pid)) {
+        initiateVoiceOfferToPeer(pid);
+      }
+    });
+    updateVoiceDiagStatus('reintentando enlace');
+    showToast('🔊 Audio Bluetooth desbloqueado y enlace reconectado');
   }
 
   function sendVoiceSignal(targetPeerId, signalKind, payloadData = {}) {
@@ -12565,71 +12216,20 @@ if (btn) {
           clearTimeout(pc._checkingWatchdog);
           pc._checkingWatchdog = null;
         }
-        if (pc._disconnectTimer) {
-          clearTimeout(pc._disconnectTimer);
-          pc._disconnectTimer = null;
-        }
-        pc._iceRestartTried = false;
       } else if (pc.iceConnectionState === 'checking' && !pc._relayFallbackTried && !pc._checkingWatchdog) {
-        // v18.2.13: 12 s (antes 4,5 s): con MQTT público y reserva de TURN en 4G 4,5 s cortaba conexiones válidas
         pc._checkingWatchdog = setTimeout(() => {
           pc._checkingWatchdog = null;
           if (rtcPeers[remotePeerId] === pc && pc.iceConnectionState !== 'connected' && pc.iceConnectionState !== 'completed') {
-            triggerRelayFallbackForPeer('checking-timeout-12s');
+            triggerRelayFallbackForPeer('checking-timeout-4.5s');
           }
-        }, 12000);
-      } else if (pc.iceConnectionState === 'disconnected' && groupVoiceMode !== 'off') {
-        // v18.2.13: 'disconnected' suele ser transitorio (cambio de celda): se espera 3 s y se reinicia ICE de verdad
-        if (!pc._disconnectTimer) {
-          pc._disconnectTimer = setTimeout(() => {
-            pc._disconnectTimer = null;
-            if (rtcPeers[remotePeerId] === pc && pc.iceConnectionState === 'disconnected') {
-              restartIceForPeer(remotePeerId, 'disconnected-3s');
-            }
-          }, 3000);
-        }
-      } else if (pc.iceConnectionState === 'failed' && groupVoiceMode !== 'off') {
-        if (!pc._iceRestartTried && pc.signalingState === 'stable') {
-          pc._iceRestartTried = true;
-          restartIceForPeer(remotePeerId, 'failed');
-        } else if (!pc._relayFallbackTried) {
-          triggerRelayFallbackForPeer('failed');
-        }
+        }, 4500);
+      } else if ((pc.iceConnectionState === 'failed' || pc.iceConnectionState === 'disconnected') && !pc._relayFallbackTried && groupVoiceMode !== 'off') {
+        triggerRelayFallbackForPeer(pc.iceConnectionState);
       }
       updateVoiceDiagStatus();
     };
 
     return pc;
-  }
-
-  let peerVoiceEpochs = {};   // peerId -> epoch de sesión de voz del compañero
-  let lastVoiceInviteToastAt = 0;
-
-  function sdpFingerprint(sdp) {
-    const m = /a=fingerprint:(\S+\s+\S+)/.exec(String(sdp || ''));
-    return m ? m[1].toLowerCase() : '';
-  }
-
-  // v18.2.13: reinicio de ICE real (restartIce() por sí solo no genera ninguna oferta)
-  async function restartIceForPeer(peerId, reason) {
-    const pc = rtcPeers[peerId];
-    if (!pc || groupVoiceMode === 'off' || isFamilySpectator) return;
-    if (pc.signalingState !== 'stable') return;
-    const nowTs = Date.now();
-    if (pc._lastIceRestartAt && nowTs - pc._lastIceRestartAt < 4000) return;
-    pc._lastIceRestartAt = nowTs;
-    try {
-      logAudioDiag('ICE_RESTART', `peer=${peerId} reason=${reason} ice=${pc.iceConnectionState}`);
-      const offer = await pc.createOffer({ iceRestart: true, offerToReceiveAudio: true });
-      await pc.setLocalDescription(offer);
-      pc._offerAt = Date.now();
-      voiceOfferCounts[peerId] = (voiceOfferCounts[peerId] || 0) + 1;
-      const ld = pc.localDescription;
-      sendVoiceSignal(peerId, 'OFFER', { sdp: { type: ld.type, sdp: ld.sdp } });
-      updateVoiceDiagStatus('reiniciando ICE');
-    } catch (e) {
-      logAudioDiag('ICE_RESTART_ERR', `peer=${peerId} ${e && e.message ? e.message : e}`);
-    }
   }
 
   let voiceOfferCounts = {};
@@ -12663,13 +12263,11 @@ if (btn) {
       const offer = await pc.createOffer({ offerToReceiveAudio: true });
       await pc.setLocalDescription(offer);
       lastOfferSentAtByPeer[remotePeerId] = Date.now();
-      pc._offerAt = Date.now();
       voiceOfferCounts[remotePeerId] = (voiceOfferCounts[remotePeerId] || 0) + 1;
       const plainOffer = pc.localDescription ? { type: pc.localDescription.type, sdp: pc.localDescription.sdp } : { type: offer.type, sdp: offer.sdp };
       sendVoiceSignal(remotePeerId, 'OFFER', { sdp: plainOffer });
       updateVoiceDiagStatus('oferta enviada');
     } catch (e) {
-      logAudioDiag('SIG_OFFER_TX_ERR', `to=${remotePeerId} ${e && e.message ? e.message : e}`);
       updateVoiceDiagStatus('error oferta');
     }
   }
@@ -12701,20 +12299,6 @@ if (btn) {
 
     const fromId = msg.peerId;
     const fromNick = msg.nick || 'Compañero';
-
-    // v18.2.13: si el compañero ha recargado la app (mismo peerId, epoch distinto) su conexión vieja ya no sirve
-    if (msg.epoch) {
-      const knownEpoch = peerVoiceEpochs[fromId];
-      if (knownEpoch && knownEpoch !== msg.epoch) {
-        logAudioDiag('RTC_PEER_RESTARTED', `peer=${fromId} epoch ${knownEpoch} -> ${msg.epoch}: descartando conexión antigua`);
-        closeRtcPeer(fromId);
-        delete lastOfferSentAtByPeer[fromId];
-        delete voiceOfferCounts[fromId]; delete voiceAnswerCounts[fromId];
-        delete voiceIceSentCounts[fromId]; delete voiceIceRecvCounts[fromId];
-      }
-      peerVoiceEpochs[fromId] = msg.epoch;
-    }
-
     if (msg.voiceMode) {
       peerVoiceStates[fromId] = { mode: msg.voiceMode, nick: fromNick };
       updateGroupVoiceUI();
@@ -12727,21 +12311,9 @@ if (btn) {
       return;
     }
 
-    // v18.2.13: ya NO se activa tu micrófono por una señal remota (privacidad + iOS exige un toque del usuario).
-    // Se avisa y te unes pulsando el botón del micrófono. Para el comportamiento anterior (unión automática):
-    // localStorage.setItem('trailsync_voice_autojoin','1')
+    // If a peer opens voice while our voice is still 'off', auto-enter 'open' so all group members transmit and listen live immediately!
     if ((msg.signalKind === 'JOIN' || msg.signalKind === 'OFFER' || msg.signalKind === 'STATE') && msg.voiceMode === 'open' && groupVoiceMode === 'off') {
-      let autoJoin = false;
-      try { autoJoin = localStorage.getItem('trailsync_voice_autojoin') === '1'; } catch (e) {}
-      if (autoJoin) {
-        await setGroupVoiceMode('open');
-      } else {
-        if (Date.now() - lastVoiceInviteToastAt > 20000) {
-          lastVoiceInviteToastAt = Date.now();
-          showToast(`🎙️ ${fromNick} ha abierto el canal de voz — pulsa el micrófono para unirte`);
-        }
-        return;
-      }
+      await setGroupVoiceMode('open');
     }
 
     if (msg.signalKind === 'JOIN' || msg.signalKind === 'STATE') {
@@ -12767,27 +12339,8 @@ if (btn) {
       if (groupVoiceMode === 'off') return;
       try {
         await ensureLocalMicrophoneStream();
-        // v18.2.13: una oferta con otra huella DTLS viene de una conexión NUEVA del compañero (recarga, o
-        // reintento solo-relay): la conexión vieja no puede completarse, hay que sustituirla.
-        const existingPc = rtcPeers[fromId];
-        if (existingPc && existingPc.remoteDescription) {
-          const curFp = sdpFingerprint(existingPc.remoteDescription.sdp);
-          const newFp = sdpFingerprint(msg.sdp.sdp);
-          if (curFp && newFp && curFp !== newFp) {
-            logAudioDiag('RTC_STALE_PEER', `peer=${fromId} huella distinta -> recreando conexión`);
-            const keepPendingIce = pendingIceByPeer[fromId];
-            closeRtcPeer(fromId);
-            delete lastOfferSentAtByPeer[fromId];
-            if (Array.isArray(keepPendingIce) && keepPendingIce.length) pendingIceByPeer[fromId] = keepPendingIce;
-          }
-        }
         const pc = createOrGetRtcConnection(fromId);
-        if (!pc) { logAudioDiag('SIG_OFFER_DROP', `from=${fromId} sin conexión disponible (límite de grupo)`); return; }
         if (pc.remoteDescription && pc.remoteDescription.sdp === msg.sdp.sdp) {
-          // oferta repetida: si la respuesta se perdió, se vuelve a enviar
-          if (pc.localDescription && pc.localDescription.type === 'answer') {
-            sendVoiceSignal(fromId, 'ANSWER', { sdp: { type: pc.localDescription.type, sdp: pc.localDescription.sdp } });
-          }
           return;
         }
         if (pc.signalingState === 'have-local-offer') {
@@ -12805,9 +12358,7 @@ if (btn) {
         logAudioDiag('SIG_SEND_ANSWER', `to=${fromId}`);
         sendVoiceSignal(fromId, 'ANSWER', { sdp: plainAnswer });
         updateVoiceDiagStatus('respuesta enviada');
-      } catch (e) {
-        logAudioDiag('SIG_OFFER_ERR', `from=${fromId} ${e && e.message ? e.message : e}`);
-      }
+      } catch (e) {}
       return;
     }
 
@@ -12819,28 +12370,18 @@ if (btn) {
             await pc.setRemoteDescription(new RTCSessionDescription(msg.sdp));
             flushPendingIceForPeer(fromId, pc);
           }
-        } catch (e) {
-          logAudioDiag('SIG_ANSWER_ERR', `from=${fromId} ${e && e.message ? e.message : e}`);
-        }
+        } catch (e) {}
       }
       return;
     }
 
     if (msg.signalKind === 'ICE' && msg.candidate) {
       const pc = rtcPeers[fromId];
-      // v18.2.13: un candidato con un ufrag que la descripción remota actual no contiene pertenece a una
-      // negociación posterior (oferta nueva todavía no recibida): se guarda en cola en vez de perderse.
-      let belongsToCurrentRemote = true;
-      if (pc && pc.remoteDescription && msg.candidate.usernameFragment) {
-        belongsToCurrentRemote = String(pc.remoteDescription.sdp || '').indexOf('a=ice-ufrag:' + msg.candidate.usernameFragment) !== -1;
-      }
-      if (pc && pc.remoteDescription && belongsToCurrentRemote) {
+      if (pc && pc.remoteDescription) {
         try {
           voiceIceRecvCounts[fromId] = (voiceIceRecvCounts[fromId] || 0) + 1;
           await pc.addIceCandidate(new RTCIceCandidate(msg.candidate));
-        } catch (e) {
-          logAudioDiag('SIG_ICE_ERR', `from=${fromId} ${e && e.message ? e.message : e}`);
-        }
+        } catch (e) {}
       } else {
         if (!pendingIceByPeer[fromId]) pendingIceByPeer[fromId] = [];
         pendingIceByPeer[fromId].push(msg.candidate);
@@ -12908,12 +12449,9 @@ if (btn) {
                 sendVoiceSignal(pid, 'READY');
               }
             } else if (pc.iceConnectionState === 'disconnected') {
-              restartIceForPeer(pid, 'reconcile-disconnected');
-            } else if (pc.signalingState === 'have-local-offer' && pc.localDescription && (Date.now() - (pc._offerAt || 0) > 6000)) {
-              // v18.2.13: oferta sin respuesta (mensaje perdido en el broker): se reenvía
-              pc._offerAt = Date.now();
-              logAudioDiag('SIG_RESEND_OFFER', `to=${pid}`);
-              sendVoiceSignal(pid, 'OFFER', { sdp: { type: pc.localDescription.type, sdp: pc.localDescription.sdp } });
+              try {
+                if (typeof pc.restartIce === 'function') pc.restartIce();
+              } catch (e) {}
             }
           });
           updateVoiceDiagStatus();

@@ -1,85 +1,10 @@
-# TrailSync v19.0.5 - Notas de version
+# TrailSync v19.1.0 - Notas de version
 
-## Cambios en v19.0.5 (actualizacion de version y empaquetado de release)
+## Cambios en v19.1.0 (actualizacion de version sobre base v18.2.11 sin iconos)
 
-- **Versionado**: actualizada la version a `19.0.5` en `index.html`, `manifest.json`, `sw.js` (`trailsync-app-shell-v19-0-5`), `README.md` y `LÉAME.md`.
-- **Integridad de recursos**: conservados sin modificaciones los iconos (`icon-192.png`, `icon-512.png`), el modelo 3D (`icono_motorista.glb`) y los distintivos (`badge_*.png`).
-
----
-
-# TrailSync v19.0.4 - Notas de version
-
-## Cambios en v19.0.4 (actualizacion de version y empaquetado de release)
-
-- **Versionado**: actualizada la version a `19.0.4` en `index.html`, `manifest.json`, `sw.js` (`trailsync-app-shell-v19-0-4`), `README.md` y `LÉAME.md`.
-- **Integridad de recursos**: conservados sin modificaciones los iconos (`icon-192.png`, `icon-512.png`), el modelo 3D (`icono_motorista.glb`) y los distintivos (`badge_*.png`).
-
----
-
-# TrailSync v19.0.3 - Notas de version
-
-## Cambios en v19.0.3 (repostaje del grupo por kilometraje y gasolineras siempre visibles)
-
-- **Selector de repostaje en planificador de ruta (`#routePlannerModal`)**: añadido encima de los perfiles de Carretera y Off-Road el bloque de repostaje del grupo con el distintivo `badge_fuel_stop.png` y accesos rápidos de autonomía (`100 km`, `150 km`, `200 km`, `250 km` y `300 km`) para adaptarse a la moto de menor autonomía sin lanzar alertas automáticas.
-- **Paradas automáticas en la ruta generada**: si el usuario activa el intervalo de repostaje al crear una ruta rutable, se calculan y marcan sobre el trazado las paradas cada `N` kilómetros (vinculadas a la gasolinera más cercana cuando hay datos disponibles) y se incluyen como waypoints `<wpt>` al exportar el GPX.
-- **Gasolineras siempre visibles en el mapa**: añadida la capa permanente `fuelStationsMapLayer` que muestra estaciones de servicio (`amenity=fuel`) en el área visible del mapa de forma continua.
-- **Versionado**: actualizada la version a `19.0.3` en `index.html`, `manifest.json`, `sw.js` (`trailsync-app-shell-v19-0-3`), `README.md` y `LÉAME.md`.
-
----
-
-# TrailSync v19.0.2 - Notas de version
-
-## Cambios en v19.0.2 (actualizacion de version y empaquetado de release)
-
-- **Versionado**: actualizada la version a `19.0.2` en `index.html`, `manifest.json`, `sw.js` (`trailsync-app-shell-v19-0-2`) y `LÉAME.md`.
-- **Integridad de recursos**: conservados sin modificaciones los iconos (`icon-192.png`, `icon-512.png`), el modelo 3D (`icono_motorista.glb`) y los distintivos (`badge_*.png`).
-
----
-
-# TrailSync v19.0.1 - Notas de version
-
-## Cambios en v19.0.1 (protección permanente de mapas en carpeta)
-
-- **Mapas protegidos ante cambios de versión y limpieza**: desactivado cualquier borrado programático de `TrailSync/mapas` y paquetes de mapas desde el código (`clearOfflineMapCache` y `deleteTsmapPackage`), manteniendo intactos los mapas en el dispositivo salvo borrado manual del usuario.
-- **Versionado**: actualizada la versión a `19.0.1` en `index.html`, `manifest.json`, `sw.js` (`trailsync-app-shell-v19-0-1`) y `LÉAME.md`.
-
----
-
-# TrailSync v19.0.0 - Notas de version
-
-## Cambios en v19.0.0 (eliminado botón de voz en el mapa)
-
-- **Pantalla del mapa**: retirado el botón flotante de micrófono (`#btnVoice` / `.voice-control-wrap`) de la barra lateral sin alterar el código JavaScript ni el resto de controles.
-- **Versionado**: actualizada la versión a `19.0.0` en `index.html`, `manifest.json`, `sw.js` (`trailsync-app-shell-v19-0-0`) y `LÉAME.md`.
-
----
-
-# TrailSync v18.2.13 - Notas de version
-
-## Cambios en v18.2.13 (limpieza TURN, estado fuera de ruta y log del grabador)
-
-- **ICE y TURN**: retirado el servidor y credenciales publicas no fiables de openrelay.metered.ca en DEFAULT_RTC_ICE_SERVERS, conservando servidores STUN base y el soporte de TURN personalizado via localStorage (trailsync_custom_turn_url, trailsync_custom_turn_user y trailsync_custom_turn_pass).
-- **Estado fuera de ruta**: declarada explicitamente la variable wasOffRouteState en el bloque de alertas de desvio para evitar referencias sin inicializar.
-- **Grabador incremental**: mejorado el registro de errores en catch (eTileSave) para mostrar nombre, mensaje o serializacion util en lugar de un objeto vacio.
-- **Versionado**: actualizada la version a 18.2.13 en index.html, manifest.json, sw.js y LÉAME.md.
-
----
-
-# TrailSync v18.2.12 - Notas de versión
-
-## Cambios en v18.2.12 (voz de grupo, arquitectura actual: malla WebRTC + MQTT)
-
-- **Seguridad**: eliminadas del cliente las credenciales TURN privadas de Metered (estaban visibles en el código). Revócalas en tu cuenta de Metered. Para TURN propio usa Ajustes (`trailsync_custom_turn_*`).
-- **Reinicio ICE real** (`restartIceForPeer`): `restartIce()` no generaba ninguna oferta. Ahora, tras 3 s en `disconnected` o en `failed`, se envía una oferta con `iceRestart:true`.
-- **Reconexión tras recarga**: cada sesión de voz lleva un `epoch`; si cambia, se descarta la conexión vieja. Una oferta con otra huella DTLS sustituye la conexión; los candidatos ICE de una negociación posterior se guardan en cola en vez de perderse.
-- **Señalización de voz limpia**: `VOICE_SIG` va a su propio topic (`voice_<peer>`), sin `retain`, QoS 1, sin posición GPS y caduca a los 90 s (antes compartía topic con la posición, con retain y 12 h de validez).
-- **Reenvíos**: oferta sin respuesta se reenvía a los 6 s; una oferta repetida reenvía la respuesta si se perdió.
-- **Micrófono**: ya no se corta tu micro al oír a otro (semidúplex desactivado; `localStorage trailsync_loop_guard=1` lo reactiva). El micrófono ya NO se activa por una señal remota: aparece un aviso y te unes pulsando el botón (`trailsync_voice_autojoin=1` restaura la unión automática).
-- **Temporizador ICE** de relay forzado: de 4,5 s a 12 s. `isMobileCellularConnection()` ya no da verdadero en wifi.
-- **Rendimiento**: el log se guarda en `localStorage` cada 5 s (antes por cada línea), bucles de estadísticas a 1-1,5 s y en pausa con la app oculta, vigilante de dispositivos cada 5 s.
-- **Diagnóstico**: los errores de señalización (`SIG_OFFER_ERR`, `SIG_ANSWER_ERR`, `SIG_ICE_ERR`, `SIG_OFFER_TX_ERR`, `ICE_RESTART_ERR`) se registran en el log único.
-- Eliminado código muerto en `forceUnlockAndReconnectVoice`.
-- **Compatibilidad**: todos los miembros del grupo deben actualizar a esta versión; las versiones anteriores no entienden el nuevo topic de voz.
+- **Versionado**: actualizada la version a `19.1.0` en `index.html`, `manifest.json`, `sw.js` (`trailsync-app-shell-v19-1-0`), `README.md` y `LÉAME.md`.
+- **Base funcional conservada**: mantenida sin alteraciones la funcionalidad de `v18.2.11` (voz de grupo WebRTC + MQTT con modo relay y deduplicacion de senales, capas Online/Offline y carpeta local `TrailSync`).
+- **Empaquetado sin iconos**: generado `TrailSync-v19.1.0.zip` sin iconos anadidos y manteniendo intactas todas las referencias existentes.
 
 ---
 
