@@ -1,3 +1,13 @@
+# TrailSync v19.1.4 - Notas de version
+
+## Cambios en v19.1.4 (correccion de ReferenceError al explorar o arrastrar el mapa)
+
+- **Correccion de `ReferenceError: routeObj is not defined` en `registerManualMapExplore()` (`index.html`)**: sustituida la referencia inexistente `routeObj` por `activeSharedRoute` (o `null` si no hay ruta compartida activa) al sincronizar la nota de terreno durante la exploracion manual del mapa, eliminando la cascada de errores `WINDOW_ERR` al arrastrar o hacer zoom con un dedo.
+- **Recuperacion limpia de la orientacion en sentido de la marcha (`index.html`)**: al evitar la excepcion no capturada al tocar/arrastrar el mapa, el desplazamiento manual con un dedo queda libre y la orientacion automatica en sentido de la marcha vuelve a activarse con normalidad al reanudar la marcha o pulsar recentrar.
+- **Versionado**: actualizada la version a `19.1.4` en `index.html`, `manifest.json`, `sw.js` (`trailsync-app-shell-v19-1-4`), `README.md` y `LÉAME.md`.
+
+---
+
 # TrailSync v19.1.3 - Notas de version
 
 ## Cambios en v19.1.3
