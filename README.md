@@ -1,3 +1,12 @@
+# TrailSync v19.1.1 - Notas de version
+
+## Cambios en v19.1.1
+
+- **Interfaz del mapa**: retirado el boton flotante del microfono (`#btnVoice` / `#voiceControlWrap`) de la barra de controles del mapa, conservando el contenedor oculto de audio (`#remoteAudioContainer`) y la logica JavaScript existente sin alteraciones.
+- **Versionado**: actualizada la version a `19.1.1` en `index.html`, `manifest.json`, `sw.js` (`trailsync-app-shell-v19-1-1`), `README.md` y `LÉAME.md`.
+
+---
+
 # TrailSync v19.1.0 - Notas de version
 
 ## Cambios en v19.1.0
