@@ -11,7 +11,7 @@
   <link rel="manifest" href="manifest.json" />
   <link rel="icon" type="image/png" sizes="192x192" href="icon-192.png" />
   <link rel="apple-touch-icon" sizes="192x192" href="icon-192.png" />
-  <title>TrailSync v19.1.9 — Capas Online/Offline limpias y carpeta local TrailSync en el dispositivo</title>
+  <title>TrailSync v19.1.10 — Capas Online/Offline limpias y carpeta local TrailSync en el dispositivo</title>
 
   <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/leaflet@1.9.4/dist/leaflet.css" integrity="sha384-sHL9NAb7lN7rfvG5lfHpm643Xkcjzp4jFvuavGOndn6pjVqS6ny56CAt3nsEVT4H" crossorigin="anonymous"
         onerror="this.onerror=null;this.href='https://unpkg.com/leaflet@1.9.4/dist/leaflet.css';" />
@@ -230,13 +230,19 @@
       z-index: 3000;
     }
     #app.map-fullscreen #turnByTurnHudCard {
-      top: 6px;
+      top: 0;
+      border-top: none;
+      border-radius: 0 0 18px 18px;
     }
     #app.map-fullscreen .telemetry-bar {
       bottom: 4px;
+      height: 46px;
+      min-height: 46px;
     }
     #app.map-fullscreen .left-menu-wrapper {
       bottom: 4px;
+      height: 46px;
+      justify-content: center;
     }
 
     /* ACTIVE SHARED GROUP ROUTE CARD (EMBEDDED INSIDE LEFT MENU POPOVER) */
@@ -594,7 +600,7 @@
         display: none !important;
       }
       .top-pills {
-        top: 2px;
+        top: 0;
         left: 8px;
         gap: 4px;
       }
@@ -616,19 +622,19 @@
         height: 20px;
       }
       .top-center-members {
-        top: 4px;
+        top: 2px;
         max-width: calc(100vw - 140px);
       }
-      /* Flush TBT HUD at the very top edge spanning between left back button and right RUMBO button */
+      /* Flush TBT HUD right at top: 0 edge spanning between left back button and right RUMBO button */
       #turnByTurnHudCard {
         position: absolute;
-        top: 2px;
+        top: 0;
         left: 62px;
         right: 62px;
         width: auto;
         max-width: none;
         transform: none;
-        padding: 6px 14px;
+        padding: 5px 14px;
         border-radius: 0 0 18px 18px;
         border-top: none;
         gap: 12px;
@@ -653,12 +659,12 @@
         display: none !important;
       }
       .top-right-stack {
-        top: 2px;
+        top: 0;
         right: 8px;
         gap: 6px;
       }
       .top-right-stack.shifted {
-        top: 2px;
+        top: 0;
       }
       .scale-box {
         display: none !important;
@@ -674,7 +680,7 @@
         padding: 4px 2px;
         font-size: 8px;
       }
-      /* Flush bottom telemetry bar & menu button at very bottom edge */
+      /* Flush bottom telemetry bar & vertically centered 3-line menu button at bottom edge */
       .telemetry-bar {
         bottom: 2px;
         left: 60px;
@@ -706,6 +712,8 @@
       .left-menu-wrapper {
         left: 8px;
         bottom: 2px;
+        height: 44px;
+        justify-content: center;
       }
       .btn-single-menu {
         width: 44px;
@@ -1787,7 +1795,7 @@
       max-width: 90vw; text-align: center;
     }
   
-    /* GROUP REFUELING PLANNER CARD & ALWAYS-ON FUEL STATION MARKERS (v19.1.9) */
+    /* GROUP REFUELING PLANNER CARD & ALWAYS-ON FUEL STATION MARKERS (v19.1.10) */
     .fuel-planner-card {
       background: #18141a;
       border: 1.5px solid #3f3842;
@@ -1913,7 +1921,7 @@
 <div id="lobby-screen">
   <div>
     <div style="display:flex;align-items:center;justify-content:space-between;margin-bottom:14px;">
-      <div class="lobby-title">🧭 TrailSync <span class="free-pill">v19.1.9</span></div>
+      <div class="lobby-title">🧭 TrailSync <span class="free-pill">v19.1.10</span></div>
     </div>
 
     <div id="inviteBanner" class="invite-banner">
@@ -1971,7 +1979,7 @@
       </button>
     </div>
     <div style="text-align:center;font-size:11px;color:#64748b;margin-top:8px;">
-      Versión 19.1.9 · Capas Online/Offline + Carpeta local TrailSync en dispositivo
+      Versión 19.1.10 · Capas Online/Offline + Carpeta local TrailSync en dispositivo
     </div>
   </div>
 </div>
@@ -2429,7 +2437,7 @@
 <!-- MODAL: DESCARGAR MAPAS OFFLINE EN CARPETA DEL DISPOSITIVO -->
 <div class="modal-backdrop" id="offlineModal">
   <div class="modal-card">
-    <h2>🗺️ Descargar Mapa Offline (v19.1.9)</h2>
+    <h2>🗺️ Descargar Mapa Offline (v19.1.10)</h2>
     <p style="font-size:12.5px;color:#cbd5e1;margin-bottom:12px;">
       Fuente fija: <strong>OpenTopoMap (Relieve)</strong> · Descarga provincias en <strong>Z10, Z12, Z14 y Z15</strong> y deja el detalle <strong>Z16</strong> para tu ruta o zona al apuntar, sumándose a <code>TrailSync/mapas/opentopo/</code>.
     </p>
@@ -2838,7 +2846,7 @@
     <h2>Ajustes de ruta y App</h2>
     <div style="background:#18141a;padding:10px 12px;border-radius:12px;margin-bottom:12px;border:1px solid #334155;display:flex;align-items:center;justify-content:space-between;gap:8px;">
       <div>
-        <div style="font-size:12px;font-weight:800;color:#f8fafc;">Versión instalada: <span id="installedVerLabel">19.1.9</span></div>
+        <div style="font-size:12px;font-weight:800;color:#f8fafc;">Versión instalada: <span id="installedVerLabel">19.1.10</span></div>
         <div style="font-size:11px;color:#94a3b8;" id="webVerStatusLabel">Comprobando actualizaciones en la web...</div>
       </div>
       <button class="solid-btn" style="flex:0 0 auto;background:#16a34a;color:#fff;padding:8px 12px;font-size:12px;" onclick="manualCheckForUpdates()">🔄 Buscar / Actualizar</button>
@@ -2964,7 +2972,7 @@
     localStorage.removeItem('trailsync_mapbox_token');
     localStorage.setItem('trailsync_offline_prefer_mapbox', '0');
   } catch (e) {}
-  const APP_VERSION = '19.1.9';
+  const APP_VERSION = '19.1.10';
   let swWaitingWorker = null;
   let remoteVersionFound = null;
 
@@ -4773,7 +4781,7 @@
   let selectedLayerKey = localStorage.getItem('trailsync_selected_layer') || 'opentopo';
 
   let map, baseTileLayer, plannedLine, recordedLine, backtrackLine, incidentLayer, sharedWaypointsLayer, userMarker, destMarker;
-  // --- GROUP REFUELING INTERVAL & ALWAYS-ON FUEL STATIONS ON MAP (v19.1.9) ---
+  // --- GROUP REFUELING INTERVAL & ALWAYS-ON FUEL STATIONS ON MAP (v19.1.10) ---
   let fuelStopsEnabled = localStorage.getItem('trailsync_fuel_stops_enabled_v1') === '1';
   let fuelIntervalKm = Number(localStorage.getItem('trailsync_fuel_interval_km_v1')) || 150;
   let fuelStationsMapLayer = null;
@@ -6167,7 +6175,7 @@ function keepOriginalRouteAndNavigate() {
       `      <trkpt lat="${p[0].toFixed(6)}" lon="${p[1].toFixed(6)}"></trkpt>`
     ).join('\n');
     const gpx = `<?xml version="1.0" encoding="UTF-8"?>
-<gpx version="1.1" creator="TrailSync v19.1.9" xmlns="http://www.topografix.com/GPX/1/1">
+<gpx version="1.1" creator="TrailSync v19.1.10" xmlns="http://www.topografix.com/GPX/1/1">
   <metadata><name>${escapeXml(title)}</name></metadata>
 ${wptsXml ? wptsXml + '\n' : ''}  <trk><name>${escapeXml(title)}</name><trkseg>\n${trkptsXml}\n  </trkseg></trk>
 </gpx>`;
@@ -9580,7 +9588,7 @@ ${wptsXml ? wptsXml + '\n' : ''}  <trk><name>${escapeXml(title)}</name><trkseg>\
       : '';
     const activeRasterFallback = getPreferredDetectedOfflineFolder();
     const lines = [
-      `=== LOG MAPA OFFLINE TRAILSYNC v19.1.9 ===`,
+      `=== LOG MAPA OFFLINE TRAILSYNC v19.1.10 ===`,
       `Fecha: ${new Date().toLocaleString('es-ES')}`,
       `Online: ${navigator.onLine ? 'SI' : 'NO'} | Capa seleccionada: ${selectedLayerKey}`,
       `Motor activo: ${activeMapEngineId} (${activeMapEngineDetail})`,
@@ -11595,7 +11603,7 @@ ${wptsXml ? wptsXml + '\n' : ''}  <trk><name>${escapeXml(title)}</name><trkseg>\
     }).join('\n');
 
     return `<?xml version="1.0" encoding="UTF-8"?>
-<gpx version="1.1" creator="TrailSync v19.1.9" xmlns="http://www.topografix.com/GPX/1/1">
+<gpx version="1.1" creator="TrailSync v19.1.10" xmlns="http://www.topografix.com/GPX/1/1">
   <metadata><name>${escapeXml(titleText)}</name>${descTag}</metadata>
   <trk><name>${escapeXml(titleText)}</name>${descTag}<trkseg>
 ${trkpts}

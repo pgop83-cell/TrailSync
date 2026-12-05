@@ -1,3 +1,15 @@
+# TrailSync v19.1.10 - Notas de version
+
+## Cambios en v19.1.10 (alineacion vertical del boton de menu con la telemetria y aviso superior pegado al borde)
+
+- **Centrado vertical del boton de 3 rayas con la barra de telemetria (`index.html`)**:
+  - Igualada la altura y posicion inferior de `.left-menu-wrapper` (`height: 44px; bottom: 2px; justify-content: center;` en apaisado y `height: 46px; bottom: 4px;` en pantalla completa) junto a `.telemetry-bar` para que queden alineados en el mismo eje.
+- **Aviso de indicaciones paso a paso pegado al borde superior (`#turnByTurnHudCard` en `index.html`)**:
+  - Ajustado `top: 0` con `border-top: none` y `padding: 5px 14px` en modo horizontal y pantalla completa para que el aviso quede pegado al maximo al borde superior y deje mas espacio de mapa visible.
+- **Versionado**: actualizada la version a `19.1.10` en `index.html`, `manifest.json`, `sw.js` (`trailsync-app-shell-v19-1-10`), `README.md` y `LÉAME.md`.
+
+---
+
 # TrailSync v19.1.9 - Notas de version
 
 ## Cambios en v19.1.9 (cobertura completa de teselas en perspectiva 3D y HUD horizontal pegado a bordes superior e inferior)
