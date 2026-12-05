@@ -1,3 +1,19 @@
+# TrailSync v19.1.6 - Notas de version
+
+## Cambios en v19.1.6 (navegacion paso a paso Turn-by-Turn sobre track activo)
+
+- **Motor de navegacion paso a paso (`buildTurnByTurnStepsFromCoords` y `updateTurnByTurnNavigation` en `index.html`)**:
+  - Analiza automaticamente la polilinea activa (`plannedCoords`) tanto en rutas calculadas con BRouter como en tracks GPX importados o rutas guardadas, filtrando micro-ruido entre vertices y clasificando las maniobras en el catalogo vectorial: **Recto / Continuar**, **Curva suave (Izquierda / Derecha)**, **Giro pronunciado (Izquierda / Derecha)**, **Cambio de sentido / Horquilla (180°)**, **Bifurcacion**, **Waypoint / Hito** y **Meta**.
+  - Proyecta de forma continua la posicion GPS sobre los segmentos del track para calcular los metros exactos hasta la siguiente maniobra, avanzar de paso automaticamente al superar cada giro y mostrar la siguiente accion encadenada.
+- **Tarjeta HUD superior de alto contraste (`#turnByTurnHudCard`)**:
+  - Muestra icono SVG vectorial del catalogo, distancia restante en metros/km, contador de paso, descripcion clara de la maniobra y vista previa del giro siguiente.
+  - Se oculta automaticamente si se activa el aviso prioritario de desvio de ruta (`> 85 m`) o en modo espectador familiar para evitar solapamientos en pantalla.
+- **Avisos por voz e interruptor en Ajustes (`#turnByTurnNavToggle`)**:
+  - Emite indicaciones de voz en espanol mediante `speakAlert` a **150 m** (preaviso) y **40 m** (ejecucion) antes de giros relevantes o meta, con control independiente en Ajustes persistido en `localStorage`.
+- **Versionado**: actualizada la version a `19.1.6` en `index.html`, `manifest.json`, `sw.js` (`trailsync-app-shell-v19-1-6`), `README.md` y `LÉAME.md`.
+
+---
+
 # TrailSync v19.1.5 - Notas de version
 
 ## Cambios en v19.1.5 (proteccion contra borrado programatico de mapas offline y paquetes .tsmap)

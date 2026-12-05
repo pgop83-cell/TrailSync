@@ -11,7 +11,7 @@
   <link rel="manifest" href="manifest.json" />
   <link rel="icon" type="image/png" sizes="192x192" href="icon-192.png" />
   <link rel="apple-touch-icon" sizes="192x192" href="icon-192.png" />
-  <title>TrailSync v19.1.5 — Capas Online/Offline limpias y carpeta local TrailSync en el dispositivo</title>
+  <title>TrailSync v19.1.6 — Capas Online/Offline limpias y carpeta local TrailSync en el dispositivo</title>
 
   <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/leaflet@1.9.4/dist/leaflet.css" integrity="sha384-sHL9NAb7lN7rfvG5lfHpm643Xkcjzp4jFvuavGOndn6pjVqS6ny56CAt3nsEVT4H" crossorigin="anonymous"
         onerror="this.onerror=null;this.href='https://unpkg.com/leaflet@1.9.4/dist/leaflet.css';" />
@@ -811,6 +811,137 @@
       50% { transform: translateX(-50%) scale(1.04); }
     }
     body.family-spectator-mode #offRouteAlertPill { display: none !important; }
+    /* [BLOCK-TBT: TURN-BY-TURN-NAVIGATION-START] */
+    #turnByTurnHudCard {
+      display: none;
+      position: fixed;
+      top: 54px;
+      left: 50%;
+      transform: translateX(-50%);
+      z-index: 958;
+      width: min(360px, calc(100vw - 124px));
+      background: rgba(11, 18, 32, 0.96);
+      border: 2px solid #38bdf8;
+      color: #f8fafc;
+      border-radius: 16px;
+      padding: 8px 12px;
+      box-shadow: 0 10px 26px rgba(2, 6, 23, 0.65);
+      align-items: center;
+      gap: 10px;
+      cursor: pointer;
+      backdrop-filter: blur(8px);
+      -webkit-backdrop-filter: blur(8px);
+      user-select: none;
+    }
+    #turnByTurnHudCard.visible {
+      display: flex;
+    }
+    #turnByTurnHudCard.imminent {
+      border-color: #f59e0b;
+      background: rgba(23, 21, 14, 0.97);
+      box-shadow: 0 10px 28px rgba(245, 158, 11, 0.38);
+    }
+    #turnByTurnHudCard.arrival {
+      border-color: #22c55e;
+      background: rgba(10, 28, 20, 0.97);
+    }
+    .tbt-icon-box {
+      width: 44px;
+      height: 44px;
+      min-width: 44px;
+      border-radius: 12px;
+      background: rgba(56, 189, 248, 0.16);
+      border: 1.5px solid rgba(56, 189, 248, 0.45);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      color: #38bdf8;
+    }
+    #turnByTurnHudCard.imminent .tbt-icon-box {
+      background: rgba(245, 158, 11, 0.2);
+      border-color: rgba(245, 158, 11, 0.65);
+      color: #fbbf24;
+    }
+    #turnByTurnHudCard.arrival .tbt-icon-box {
+      background: rgba(34, 197, 94, 0.2);
+      border-color: rgba(34, 197, 94, 0.65);
+      color: #4ade80;
+    }
+    .tbt-main-col {
+      flex: 1;
+      min-width: 0;
+      display: flex;
+      flex-direction: column;
+      gap: 2px;
+      text-align: left;
+    }
+    .tbt-dist-row {
+      display: flex;
+      align-items: baseline;
+      justify-content: space-between;
+      gap: 6px;
+    }
+    .tbt-dist-val {
+      font-size: 18px;
+      font-weight: 900;
+      color: #ffffff;
+      letter-spacing: -0.3px;
+      line-height: 1.1;
+    }
+    .tbt-step-counter {
+      font-size: 10px;
+      font-weight: 800;
+      color: #94a3b8;
+      background: rgba(30, 41, 59, 0.9);
+      padding: 2px 6px;
+      border-radius: 999px;
+      white-space: nowrap;
+    }
+    .tbt-instruction-txt {
+      font-size: 12.5px;
+      font-weight: 800;
+      color: #e2e8f0;
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+      line-height: 1.2;
+    }
+    .tbt-next-row {
+      display: flex;
+      align-items: center;
+      gap: 5px;
+      font-size: 10.5px;
+      font-weight: 700;
+      color: #94a3b8;
+      margin-top: 1px;
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }
+    .tbt-next-mini-icon {
+      width: 14px;
+      height: 14px;
+      min-width: 14px;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      color: #38bdf8;
+    }
+    body.glove-riding-mode #turnByTurnHudCard {
+      width: min(390px, calc(100vw - 116px));
+      padding: 10px 14px;
+    }
+    body.glove-riding-mode .tbt-dist-val {
+      font-size: 21px;
+    }
+    body.glove-riding-mode .tbt-instruction-txt {
+      font-size: 13.5px;
+    }
+    body.family-spectator-mode #turnByTurnHudCard {
+      display: none !important;
+    }
+    /* [BLOCK-TBT: TURN-BY-TURN-NAVIGATION-END] */
+
     .offline-sync-status-card {
       background: #161b26;
       border: 1px solid #334155;
@@ -1567,7 +1698,7 @@
       max-width: 90vw; text-align: center;
     }
   
-    /* GROUP REFUELING PLANNER CARD & ALWAYS-ON FUEL STATION MARKERS (v19.1.5) */
+    /* GROUP REFUELING PLANNER CARD & ALWAYS-ON FUEL STATION MARKERS (v19.1.6) */
     .fuel-planner-card {
       background: #18141a;
       border: 1.5px solid #3f3842;
@@ -1693,7 +1824,7 @@
 <div id="lobby-screen">
   <div>
     <div style="display:flex;align-items:center;justify-content:space-between;margin-bottom:14px;">
-      <div class="lobby-title">🧭 TrailSync <span class="free-pill">v19.1.5</span></div>
+      <div class="lobby-title">🧭 TrailSync <span class="free-pill">v19.1.6</span></div>
     </div>
 
     <div id="inviteBanner" class="invite-banner">
@@ -1751,7 +1882,7 @@
       </button>
     </div>
     <div style="text-align:center;font-size:11px;color:#64748b;margin-top:8px;">
-      Versión 19.1.5 · Capas Online/Offline + Carpeta local TrailSync en dispositivo
+      Versión 19.1.6 · Capas Online/Offline + Carpeta local TrailSync en dispositivo
     </div>
   </div>
 </div>
@@ -1946,6 +2077,28 @@
       <span>🧭</span> <span id="offRouteAlertText">Desvío de ruta: 0 m</span>
     </button>
     <!-- [BLOCK-1: RIDING-OFFLINE-ALERTS-END] -->
+    <!-- [BLOCK-TBT: TURN-BY-TURN-NAVIGATION-START] -->
+    <div id="turnByTurnHudCard" role="region" aria-label="Navegación paso a paso" onclick="recenterUser()" title="Pulsa para centrar en el siguiente giro">
+      <div class="tbt-icon-box" id="tbtPrimaryIconBox">
+        <svg width="26" height="26" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round">
+          <path d="M12 19V5M5 12l7-7 7 7"/>
+        </svg>
+      </div>
+      <div class="tbt-main-col">
+        <div class="tbt-dist-row">
+          <span class="tbt-dist-val" id="tbtDistanceText">0 m</span>
+          <span class="tbt-step-counter" id="tbtStepCounter">Paso 1/1</span>
+        </div>
+        <div class="tbt-instruction-txt" id="tbtInstructionText">Continúa recto por el track</div>
+        <div class="tbt-next-row" id="tbtNextPreviewRow">
+          <span>Después:</span>
+          <span class="tbt-next-mini-icon" id="tbtNextMiniIcon"></span>
+          <span id="tbtNextPreviewText">Fin de ruta</span>
+        </div>
+      </div>
+    </div>
+    <!-- [BLOCK-TBT: TURN-BY-TURN-NAVIGATION-END] -->
+
 
 
 
@@ -2187,7 +2340,7 @@
 <!-- MODAL: DESCARGAR MAPAS OFFLINE EN CARPETA DEL DISPOSITIVO -->
 <div class="modal-backdrop" id="offlineModal">
   <div class="modal-card">
-    <h2>🗺️ Descargar Mapa Offline (v19.1.5)</h2>
+    <h2>🗺️ Descargar Mapa Offline (v19.1.6)</h2>
     <p style="font-size:12.5px;color:#cbd5e1;margin-bottom:12px;">
       Fuente fija: <strong>OpenTopoMap (Relieve)</strong> · Descarga provincias en <strong>Z10, Z12, Z14 y Z15</strong> y deja el detalle <strong>Z16</strong> para tu ruta o zona al apuntar, sumándose a <code>TrailSync/mapas/opentopo/</code>.
     </p>
@@ -2596,7 +2749,7 @@
     <h2>Ajustes de ruta y App</h2>
     <div style="background:#18141a;padding:10px 12px;border-radius:12px;margin-bottom:12px;border:1px solid #334155;display:flex;align-items:center;justify-content:space-between;gap:8px;">
       <div>
-        <div style="font-size:12px;font-weight:800;color:#f8fafc;">Versión instalada: <span id="installedVerLabel">19.1.5</span></div>
+        <div style="font-size:12px;font-weight:800;color:#f8fafc;">Versión instalada: <span id="installedVerLabel">19.1.6</span></div>
         <div style="font-size:11px;color:#94a3b8;" id="webVerStatusLabel">Comprobando actualizaciones en la web...</div>
       </div>
       <button class="solid-btn" style="flex:0 0 auto;background:#16a34a;color:#fff;padding:8px 12px;font-size:12px;" onclick="manualCheckForUpdates()">🔄 Buscar / Actualizar</button>
@@ -2626,6 +2779,12 @@
       <input type="checkbox" id="offRouteAlertToggle" checked onchange="toggleOffRouteAlerts(this.checked)" /> 🧭 Aviso de desvío de track (&gt; 85 m fuera de ruta)
     </label>
     <!-- [BLOCK-1: RIDING-OFFLINE-ALERTS-END] -->
+    <!-- [BLOCK-TBT: TURN-BY-TURN-NAVIGATION-START] -->
+    <label style="display:flex;align-items:center;gap:8px;font-size:13.5px;margin-bottom:10px;cursor:pointer;">
+      <input type="checkbox" id="turnByTurnNavToggle" checked onchange="toggleTurnByTurnNav(this.checked)" /> ↪️ Navegación paso a paso (HUD y voz a 150 m / 40 m)
+    </label>
+    <!-- [BLOCK-TBT: TURN-BY-TURN-NAVIGATION-END] -->
+
 
     <button type="button" id="btnWakeLock" class="solid-btn" style="background:#eab308;color:#0f172a;width:100%;margin-bottom:12px;display:flex;align-items:center;justify-content:center;gap:8px;" onclick="toggleWakeLock(true)">
       ☀️ Pantalla siempre encendida: ACTIVADA (Pulsa para apagar)
@@ -2716,7 +2875,7 @@
     localStorage.removeItem('trailsync_mapbox_token');
     localStorage.setItem('trailsync_offline_prefer_mapbox', '0');
   } catch (e) {}
-  const APP_VERSION = '19.1.5';
+  const APP_VERSION = '19.1.6';
   let swWaitingWorker = null;
   let remoteVersionFound = null;
 
@@ -4525,7 +4684,7 @@
   let selectedLayerKey = localStorage.getItem('trailsync_selected_layer') || 'opentopo';
 
   let map, baseTileLayer, plannedLine, recordedLine, backtrackLine, incidentLayer, sharedWaypointsLayer, userMarker, destMarker;
-  // --- GROUP REFUELING INTERVAL & ALWAYS-ON FUEL STATIONS ON MAP (v19.1.5) ---
+  // --- GROUP REFUELING INTERVAL & ALWAYS-ON FUEL STATIONS ON MAP (v19.1.6) ---
   let fuelStopsEnabled = localStorage.getItem('trailsync_fuel_stops_enabled_v1') === '1';
   let fuelIntervalKm = Number(localStorage.getItem('trailsync_fuel_interval_km_v1')) || 150;
   let fuelStationsMapLayer = null;
@@ -4968,6 +5127,7 @@
     document.getElementById('sharedRouteStats').textContent = `${distKm.toFixed(1)} km · Activa en mapa`;
     document.getElementById('sharedRouteMenuCard').classList.add('visible');
     if (typeof syncAutoGloveModeForTrack === 'function') syncAutoGloveModeForTrack(true);
+    if (typeof buildTurnByTurnStepsFromCoords === 'function') buildTurnByTurnStepsFromCoords(plannedCoords, activeSharedRoute);
     const legalPill = document.getElementById('floatingLegalCheckPill');
     if (legalPill && !isFamilySpectator) {
       legalPill.style.display = 'flex';
@@ -5645,6 +5805,7 @@ function keepOriginalRouteAndNavigate() {
     plannedCoords = [];
     wasOffRouteState = false;
     lastOffRouteVoiceTs = 0;
+    if (typeof buildTurnByTurnStepsFromCoords === 'function') buildTurnByTurnStepsFromCoords([], null);
     if (plannedLine) plannedLine.setLatLngs([]);
     clearLegalOverlay();
     const legalPill = document.getElementById('floatingLegalCheckPill');
@@ -5916,7 +6077,7 @@ function keepOriginalRouteAndNavigate() {
       `      <trkpt lat="${p[0].toFixed(6)}" lon="${p[1].toFixed(6)}"></trkpt>`
     ).join('\n');
     const gpx = `<?xml version="1.0" encoding="UTF-8"?>
-<gpx version="1.1" creator="TrailSync v19.1.5" xmlns="http://www.topografix.com/GPX/1/1">
+<gpx version="1.1" creator="TrailSync v19.1.6" xmlns="http://www.topografix.com/GPX/1/1">
   <metadata><name>${escapeXml(title)}</name></metadata>
 ${wptsXml ? wptsXml + '\n' : ''}  <trk><name>${escapeXml(title)}</name><trkseg>\n${trkptsXml}\n  </trkseg></trk>
 </gpx>`;
@@ -6072,6 +6233,418 @@ ${wptsXml ? wptsXml + '\n' : ''}  <trk><name>${escapeXml(title)}</name><trkseg>\
     if (offChk) offChk.checked = offRouteAlertsEnabled;
   });
   // [BLOCK-1: RIDING-OFFLINE-ALERTS-END]
+  // [BLOCK-TBT: TURN-BY-TURN-NAVIGATION-START]
+  const TBT_STORAGE_KEY = 'trailsync_tbt_nav_v1';
+  let turnByTurnNavEnabled = localStorage.getItem(TBT_STORAGE_KEY) !== '0';
+  let tbtRouteSteps = [];
+  let tbtCumulativeMeters = [];
+  let tbtActiveStepIdx = 0;
+  let tbtSpokenPreAlertSteps = new Set();
+  let tbtSpokenExecAlertSteps = new Set();
+  let tbtLastRouteSignature = '';
+
+  const TBT_ICON_SVGS = {
+    straight: '<svg width="26" height="26" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"><path d="M12 19V5"/><path d="M7 10l5-5 5 5"/></svg>',
+    slight_left: '<svg width="26" height="26" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"><path d="M15 20v-6.5a4 4 0 0 0-1.17-2.83L7 4"/><path d="M12 4H7v5"/></svg>',
+    slight_right: '<svg width="26" height="26" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"><path d="M9 20v-6.5a4 4 0 0 1 1.17-2.83L17 4"/><path d="M12 4h5v5"/></svg>',
+    sharp_left: '<svg width="26" height="26" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"><path d="M16 20v-8a2 2 0 0 0-2-2H5"/><path d="M9 6l-4 4 4 4"/></svg>',
+    sharp_right: '<svg width="26" height="26" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"><path d="M8 20v-8a2 2 0 0 1 2-2h9"/><path d="M15 6l4 4-4 4"/></svg>',
+    uturn: '<svg width="26" height="26" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"><path d="M17 20V9a5 5 0 0 0-10 0v9"/><path d="M3 14l4 4 4-4"/></svg>',
+    fork: '<svg width="26" height="26" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><path d="M12 20v-7"/><path d="M12 13L6 6"/><path d="M12 13l6-7"/><path d="M6 10V6h4"/><path d="M18 10V6h-4"/></svg>',
+    waypoint: '<svg width="26" height="26" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><path d="M12 21s-6-5.33-6-10a6 6 0 1 1 12 0c0 4.67-6 10-6 10z"/><circle cx="12" cy="11" r="2.2"/></svg>',
+    finish: '<svg width="26" height="26" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><path d="M5 21V4"/><path d="M5 4h12l-2.5 4L17 12H5"/></svg>'
+  };
+
+  function getTbtMiniIconSvg(type) {
+    const base = TBT_ICON_SVGS[type] || TBT_ICON_SVGS.straight;
+    return base.replace('width="26" height="26"', 'width="14" height="14"');
+  }
+
+  function normalizeSignedAngleDeg(deg) {
+    let a = ((deg + 180) % 360 + 360) % 360 - 180;
+    return a;
+  }
+
+  function classifyTurnManeuver(signedDeltaDeg) {
+    const absDeg = Math.abs(signedDeltaDeg);
+    if (absDeg >= 142) {
+      return {
+        type: 'uturn',
+        label: signedDeltaDeg < 0 ? 'Cambio de sentido / Horquilla izq.' : 'Cambio de sentido / Horquilla der.',
+        voiceLabel: signedDeltaDeg < 0 ? 'cambio de sentido a la izquierda' : 'cambio de sentido a la derecha',
+        important: true
+      };
+    }
+    if (absDeg >= 62) {
+      return signedDeltaDeg < 0
+        ? { type: 'sharp_left', label: 'Giro pronunciado a la izquierda', voiceLabel: 'gira a la izquierda', important: true }
+        : { type: 'sharp_right', label: 'Giro pronunciado a la derecha', voiceLabel: 'gira a la derecha', important: true };
+    }
+    if (absDeg >= 28) {
+      return signedDeltaDeg < 0
+        ? { type: 'slight_left', label: 'Curva suave a la izquierda', voiceLabel: 'curva suave a la izquierda', important: true }
+        : { type: 'slight_right', label: 'Curva suave a la derecha', voiceLabel: 'curva suave a la derecha', important: true };
+    }
+    return {
+      type: 'straight',
+      label: 'Continúa recto por el track',
+      voiceLabel: 'continúa recto',
+      important: false
+    };
+  }
+
+  function formatTbtDistance(meters) {
+    const m = Math.max(0, Math.round(meters));
+    if (m >= 1000) {
+      return `${(m / 1000).toFixed(1)} km`;
+    }
+    if (m >= 100) {
+      return `${Math.round(m / 10) * 10} m`;
+    }
+    return `${m} m`;
+  }
+
+  function buildTurnByTurnStepsFromCoords(coords, routeObj = null) {
+    tbtRouteSteps = [];
+    tbtCumulativeMeters = [];
+    tbtActiveStepIdx = 0;
+    tbtSpokenPreAlertSteps.clear();
+    tbtSpokenExecAlertSteps.clear();
+
+    if (!Array.isArray(coords) || coords.length < 2) {
+      tbtLastRouteSignature = '';
+      hideTurnByTurnHud();
+      return;
+    }
+
+    const sig = `${coords.length}_${coords[0][0].toFixed(5)}_${coords[0][1].toFixed(5)}_${coords[coords.length - 1][0].toFixed(5)}_${coords[coords.length - 1][1].toFixed(5)}`;
+    tbtLastRouteSignature = sig;
+
+    // 1. Precompute cumulative distance along plannedCoords
+    tbtCumulativeMeters = new Array(coords.length).fill(0);
+    for (let i = 1; i < coords.length; i++) {
+      const segM = haversineKm(coords[i - 1][0], coords[i - 1][1], coords[i][0], coords[i][1]) * 1000;
+      tbtCumulativeMeters[i] = tbtCumulativeMeters[i - 1] + (Number.isFinite(segM) ? segM : 0);
+    }
+    const totalRouteMeters = tbtCumulativeMeters[coords.length - 1] || 0;
+
+    // 2. Collect named waypoints / refuel stops to snap onto nearest vertex
+    const namedLandmarks = [];
+    if (routeObj && Array.isArray(routeObj.refuelStops)) {
+      routeObj.refuelStops.forEach((st, idx) => {
+        if (st && Number.isFinite(Number(st.lat)) && Number.isFinite(Number(st.lon))) {
+          namedLandmarks.push({
+            lat: Number(st.lat),
+            lon: Number(st.lon),
+            label: st.name ? `Repostaje: ${st.name}` : `Punto de repostaje ${idx + 1}`,
+            type: 'waypoint'
+          });
+        }
+      });
+    }
+    if (routeObj && Array.isArray(routeObj.waypoints)) {
+      routeObj.waypoints.forEach((wp, idx) => {
+        const wLat = Array.isArray(wp) ? Number(wp[0]) : Number(wp && wp.lat);
+        const wLon = Array.isArray(wp) ? Number(wp[1]) : Number(wp && (wp.lon != null ? wp.lon : wp.lng));
+        if (Number.isFinite(wLat) && Number.isFinite(wLon)) {
+          namedLandmarks.push({
+            lat: wLat,
+            lon: wLon,
+            label: (wp && wp.name) ? `Hito: ${wp.name}` : `Waypoint ${idx + 1}`,
+            type: 'waypoint'
+          });
+        }
+      });
+    }
+
+    const snappedLandmarkMap = new Map();
+    namedLandmarks.forEach(lm => {
+      let bestIdx = -1;
+      let bestDistM = 65;
+      for (let i = 1; i < coords.length - 1; i++) {
+        const dM = haversineKm(lm.lat, lm.lon, coords[i][0], coords[i][1]) * 1000;
+        if (dM < bestDistM) {
+          bestDistM = dM;
+          bestIdx = i;
+        }
+      }
+      if (bestIdx > 0 && !snappedLandmarkMap.has(bestIdx)) {
+        snappedLandmarkMap.set(bestIdx, lm);
+      }
+    });
+
+    // 3. Geometric turn detection using look-behind & look-ahead chords (~28m) to avoid GPS/BRouter vertex jitter
+    const LOOK_WINDOW_M = 28;
+    const MIN_STEP_GAP_M = 35;
+    let lastAcceptedDistM = 0;
+
+    for (let i = 1; i < coords.length - 1; i++) {
+      const distAtI = tbtCumulativeMeters[i];
+      if ((totalRouteMeters - distAtI) < 25) break;
+
+      if (snappedLandmarkMap.has(i)) {
+        const lm = snappedLandmarkMap.get(i);
+        tbtRouteSteps.push({
+          coordIndex: i,
+          cumMeters: distAtI,
+          lat: coords[i][0],
+          lon: coords[i][1],
+          type: 'waypoint',
+          label: lm.label,
+          voiceLabel: lm.label,
+          important: true
+        });
+        lastAcceptedDistM = distAtI;
+        continue;
+      }
+
+      if ((distAtI - lastAcceptedDistM) < MIN_STEP_GAP_M) continue;
+
+      let prevIdx = i - 1;
+      while (prevIdx > 0 && (distAtI - tbtCumulativeMeters[prevIdx]) < LOOK_WINDOW_M) {
+        prevIdx--;
+      }
+      let nextIdx = i + 1;
+      while (nextIdx < coords.length - 1 && (tbtCumulativeMeters[nextIdx] - distAtI) < LOOK_WINDOW_M) {
+        nextIdx++;
+      }
+
+      const dIn = distAtI - tbtCumulativeMeters[prevIdx];
+      const dOut = tbtCumulativeMeters[nextIdx] - distAtI;
+      if (dIn < 10 || dOut < 10) continue;
+
+      const brgIn = computeBearing(coords[prevIdx][0], coords[prevIdx][1], coords[i][0], coords[i][1]);
+      const brgOut = computeBearing(coords[i][0], coords[i][1], coords[nextIdx][0], coords[nextIdx][1]);
+      const deltaDeg = normalizeSignedAngleDeg(brgOut - brgIn);
+
+      // Detect fork-like shallow split if local angle is between 22 and 34 deg after a long straight (> 180m)
+      const straightRunM = distAtI - lastAcceptedDistM;
+      if (Math.abs(deltaDeg) >= 22 && Math.abs(deltaDeg) < 28 && straightRunM >= 180) {
+        const sideTxt = deltaDeg < 0 ? 'izquierda' : 'derecha';
+        tbtRouteSteps.push({
+          coordIndex: i,
+          cumMeters: distAtI,
+          lat: coords[i][0],
+          lon: coords[i][1],
+          type: 'fork',
+          label: `Bifurcación: mantente a la ${sideTxt}`,
+          voiceLabel: `en la bifurcación mantente a la ${sideTxt}`,
+          important: true
+        });
+        lastAcceptedDistM = distAtI;
+        continue;
+      }
+
+      const classified = classifyTurnManeuver(deltaDeg);
+      if (classified.important) {
+        tbtRouteSteps.push({
+          coordIndex: i,
+          cumMeters: distAtI,
+          lat: coords[i][0],
+          lon: coords[i][1],
+          type: classified.type,
+          label: classified.label,
+          voiceLabel: classified.voiceLabel,
+          important: true
+        });
+        lastAcceptedDistM = distAtI;
+      }
+    }
+
+    // 4. Always append final destination step
+    const endIdx = coords.length - 1;
+    tbtRouteSteps.push({
+      coordIndex: endIdx,
+      cumMeters: totalRouteMeters,
+      lat: coords[endIdx][0],
+      lon: coords[endIdx][1],
+      type: 'finish',
+      label: 'Llegada a destino / Meta',
+      voiceLabel: 'llegada al destino de la ruta',
+      important: true
+    });
+
+    if (Array.isArray(userPos) && userPos.length >= 2) {
+      updateTurnByTurnNavigation(userPos[0], userPos[1]);
+    }
+  }
+
+  function projectPositionOntoPlannedRoute(lat, lon) {
+    if (!Array.isArray(plannedCoords) || plannedCoords.length < 2 || !tbtCumulativeMeters.length) {
+      return null;
+    }
+    let bestSegIdx = 0;
+    let bestT = 0;
+    let bestDistM = Infinity;
+
+    for (let i = 0; i < plannedCoords.length - 1; i++) {
+      const a = plannedCoords[i];
+      const b = plannedCoords[i + 1];
+      if (!a || !b) continue;
+      const cosLat = Math.cos(((a[0] + b[0]) * 0.5) * Math.PI / 180);
+      const x = (lon - a[1]) * cosLat;
+      const y = (lat - a[0]);
+      const dx = (b[1] - a[1]) * cosLat;
+      const dy = (b[0] - a[0]);
+      const lenSq = dx * dx + dy * dy;
+      let t = lenSq > 0 ? ((x * dx + y * dy) / lenSq) : 0;
+      t = Math.max(0, Math.min(1, t));
+      const projLat = a[0] + t * (b[0] - a[0]);
+      const projLon = a[1] + t * (b[1] - a[1]);
+      const dM = haversineKm(lat, lon, projLat, projLon) * 1000;
+      if (dM < bestDistM) {
+        bestDistM = dM;
+        bestSegIdx = i;
+        bestT = t;
+      }
+    }
+
+    const segStartM = tbtCumulativeMeters[bestSegIdx] || 0;
+    const segEndM = tbtCumulativeMeters[bestSegIdx + 1] || segStartM;
+    const alongMeters = segStartM + bestT * Math.max(0, segEndM - segStartM);
+    return {
+      segIdx: bestSegIdx,
+      t: bestT,
+      crossTrackMeters: bestDistM,
+      alongMeters
+    };
+  }
+
+  function hideTurnByTurnHud() {
+    const card = document.getElementById('turnByTurnHudCard');
+    if (card) {
+      card.classList.remove('visible', 'imminent', 'arrival');
+    }
+  }
+
+  function toggleTurnByTurnNav(enabled) {
+    turnByTurnNavEnabled = !!enabled;
+    try {
+      localStorage.setItem(TBT_STORAGE_KEY, turnByTurnNavEnabled ? '1' : '0');
+    } catch (e) {}
+    const chk = document.getElementById('turnByTurnNavToggle');
+    if (chk) chk.checked = turnByTurnNavEnabled;
+    if (!turnByTurnNavEnabled) {
+      hideTurnByTurnHud();
+      showToast('↪️ Navegación paso a paso silenciada');
+    } else {
+      showToast('↪️ Navegación paso a paso activada');
+      if (Array.isArray(plannedCoords) && plannedCoords.length >= 2) {
+        if (!tbtRouteSteps.length) buildTurnByTurnStepsFromCoords(plannedCoords, activeSharedRoute);
+        if (Array.isArray(userPos) && userPos.length >= 2) {
+          updateTurnByTurnNavigation(userPos[0], userPos[1]);
+        }
+      }
+    }
+  }
+
+  function updateTurnByTurnNavigation(lat, lon) {
+    const card = document.getElementById('turnByTurnHudCard');
+    if (!card) return;
+
+    if (!turnByTurnNavEnabled || isFamilySpectator || !Array.isArray(plannedCoords) || plannedCoords.length < 2) {
+      hideTurnByTurnHud();
+      return;
+    }
+
+    // Priority check: hide Turn-by-Turn HUD when Off-Route pill (> 85 m) is active
+    const offRoutePill = document.getElementById('offRouteAlertPill');
+    if (wasOffRouteState || (offRoutePill && offRoutePill.classList.contains('visible'))) {
+      hideTurnByTurnHud();
+      return;
+    }
+
+    const sig = `${plannedCoords.length}_${plannedCoords[0][0].toFixed(5)}_${plannedCoords[0][1].toFixed(5)}_${plannedCoords[plannedCoords.length - 1][0].toFixed(5)}_${plannedCoords[plannedCoords.length - 1][1].toFixed(5)}`;
+    if (sig !== tbtLastRouteSignature || !tbtRouteSteps.length) {
+      buildTurnByTurnStepsFromCoords(plannedCoords, activeSharedRoute);
+    }
+    if (!tbtRouteSteps.length) {
+      hideTurnByTurnHud();
+      return;
+    }
+
+    const proj = projectPositionOntoPlannedRoute(lat, lon);
+    if (!proj) {
+      hideTurnByTurnHud();
+      return;
+    }
+
+    if (proj.crossTrackMeters > 85) {
+      hideTurnByTurnHud();
+      return;
+    }
+
+    // Advance step pointer when current maneuver is passed (within 18m or > 14m past projection)
+    while (tbtActiveStepIdx < tbtRouteSteps.length - 1) {
+      const st = tbtRouteSteps[tbtActiveStepIdx];
+      const remToStepM = st.cumMeters - proj.alongMeters;
+      const directDistM = haversineKm(lat, lon, st.lat, st.lon) * 1000;
+      if (remToStepM < -14 || directDistM < 18) {
+        tbtActiveStepIdx++;
+      } else {
+        break;
+      }
+    }
+
+    const currentStep = tbtRouteSteps[tbtActiveStepIdx];
+    const nextStep = (tbtActiveStepIdx + 1 < tbtRouteSteps.length) ? tbtRouteSteps[tbtActiveStepIdx + 1] : null;
+    const distToStepM = Math.max(0, currentStep.cumMeters - proj.alongMeters);
+
+    // If next turn is far (> 350m) and not finish, show "Continúa recto" as primary action and preview the upcoming turn
+    const showStraightCruising = (currentStep.type !== 'finish' && distToStepM > 350);
+    const displayType = showStraightCruising ? 'straight' : currentStep.type;
+    const displayLabel = showStraightCruising ? 'Continúa recto por el track' : currentStep.label;
+
+    const iconBox = document.getElementById('tbtPrimaryIconBox');
+    const distEl = document.getElementById('tbtDistanceText');
+    const stepCntEl = document.getElementById('tbtStepCounter');
+    const instrEl = document.getElementById('tbtInstructionText');
+    const nextIconEl = document.getElementById('tbtNextMiniIcon');
+    const nextTxtEl = document.getElementById('tbtNextPreviewText');
+
+    if (iconBox) iconBox.innerHTML = TBT_ICON_SVGS[displayType] || TBT_ICON_SVGS.straight;
+    if (distEl) distEl.textContent = formatTbtDistance(distToStepM);
+    if (stepCntEl) stepCntEl.textContent = `Paso ${tbtActiveStepIdx + 1}/${tbtRouteSteps.length}`;
+    if (instrEl) instrEl.textContent = displayLabel;
+
+    if (showStraightCruising) {
+      if (nextIconEl) nextIconEl.innerHTML = getTbtMiniIconSvg(currentStep.type);
+      if (nextTxtEl) nextTxtEl.textContent = `En ${formatTbtDistance(distToStepM)}: ${currentStep.label}`;
+    } else if (nextStep) {
+      const gapNextM = Math.max(0, nextStep.cumMeters - currentStep.cumMeters);
+      if (nextIconEl) nextIconEl.innerHTML = getTbtMiniIconSvg(nextStep.type);
+      if (nextTxtEl) nextTxtEl.textContent = `En ${formatTbtDistance(gapNextM)}: ${nextStep.label}`;
+    } else {
+      if (nextIconEl) nextIconEl.innerHTML = getTbtMiniIconSvg('finish');
+      if (nextTxtEl) nextTxtEl.textContent = 'Tramo final del track';
+    }
+
+    card.classList.add('visible');
+    card.classList.toggle('imminent', distToStepM <= 60 && currentStep.type !== 'finish');
+    card.classList.toggle('arrival', currentStep.type === 'finish' && distToStepM <= 60);
+
+    // Voice guidance at 150 m and 40 m thresholds
+    if (currentStep.important && typeof speakAlert === 'function') {
+      if (distToStepM <= 155 && distToStepM > 65 && !tbtSpokenPreAlertSteps.has(tbtActiveStepIdx)) {
+        tbtSpokenPreAlertSteps.add(tbtActiveStepIdx);
+        speakAlert(`A ${Math.max(50, Math.round(distToStepM / 10) * 10)} metros, ${currentStep.voiceLabel}`);
+      } else if (distToStepM <= 42 && !tbtSpokenExecAlertSteps.has(tbtActiveStepIdx)) {
+        tbtSpokenExecAlertSteps.add(tbtActiveStepIdx);
+        if (currentStep.type === 'finish') {
+          speakAlert('Has llegado al destino de la ruta');
+        } else {
+          speakAlert(`Ahora, ${currentStep.voiceLabel}`);
+        }
+      }
+    }
+  }
+
+  document.addEventListener('DOMContentLoaded', () => {
+    const tbtChk = document.getElementById('turnByTurnNavToggle');
+    if (tbtChk) tbtChk.checked = turnByTurnNavEnabled;
+  });
+  // [BLOCK-TBT: TURN-BY-TURN-NAVIGATION-END]
+
 
 
   // [BLOCK-2: FAVORITE-TRACKS-TERRAIN-START]
@@ -8773,7 +9346,7 @@ ${wptsXml ? wptsXml + '\n' : ''}  <trk><name>${escapeXml(title)}</name><trkseg>\
       : '';
     const activeRasterFallback = getPreferredDetectedOfflineFolder();
     const lines = [
-      `=== LOG MAPA OFFLINE TRAILSYNC v19.1.5 ===`,
+      `=== LOG MAPA OFFLINE TRAILSYNC v19.1.6 ===`,
       `Fecha: ${new Date().toLocaleString('es-ES')}`,
       `Online: ${navigator.onLine ? 'SI' : 'NO'} | Capa seleccionada: ${selectedLayerKey}`,
       `Motor activo: ${activeMapEngineId} (${activeMapEngineDetail})`,
@@ -10788,7 +11361,7 @@ ${wptsXml ? wptsXml + '\n' : ''}  <trk><name>${escapeXml(title)}</name><trkseg>\
     }).join('\n');
 
     return `<?xml version="1.0" encoding="UTF-8"?>
-<gpx version="1.1" creator="TrailSync v19.1.5" xmlns="http://www.topografix.com/GPX/1/1">
+<gpx version="1.1" creator="TrailSync v19.1.6" xmlns="http://www.topografix.com/GPX/1/1">
   <metadata><name>${escapeXml(titleText)}</name>${descTag}</metadata>
   <trk><name>${escapeXml(titleText)}</name>${descTag}<trkseg>
 ${trkpts}
@@ -13900,6 +14473,7 @@ if (btn) {
 
       recordPoint(userPos[0], userPos[1], Math.round(pos.coords.altitude || 0));
       checkOffRouteDeviation(userPos[0], userPos[1]);
+      if (typeof updateTurnByTurnNavigation === 'function') updateTurnByTurnNavigation(userPos[0], userPos[1]);
       checkLiveZoneRestrictionAtUserPos(userPos[0], userPos[1]);
       broadcastState('POS');
     }, err => {
