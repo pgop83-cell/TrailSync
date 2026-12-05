@@ -1,3 +1,16 @@
+# TrailSync v19.1.8 - Notas de version
+
+## Cambios en v19.1.8 (mayor inclinacion 3D en sentido de marcha y HUD horizontal despejado)
+
+- **Mayor inclinacion del mapa en sentido de la marcha (`applyMapOrientation` y `#map-container` en `index.html`)**:
+  - Aumentada la inclinacion 3D en modo rumbo (`rotateX(40deg)`, `perspective: 860px` y punto de pivote adelantado hacia la parte inferior) para ampliar el horizonte visible por delante de la moto.
+- **Modo horizontal despejado estilo manillar (`@media (orientation: landscape)` en `index.html`)**:
+  - Oculta la barra superior en apaisado para maximizar el area de mapa visible sin necesidad de pulsar pantalla completa.
+  - Compacta y alinea la tarjeta superior de navegacion paso a paso (`#turnByTurnHudCard`), los controles laterales (`Rumbo`, `Normal`, `Bloq`, `+`/`-` y acciones rapidas) y la barra inferior de telemetria (`km/h`, `km`, `desnivel`, `tiempo`) junto al boton de menu.
+- **Versionado**: actualizada la version a `19.1.8` en `index.html`, `manifest.json`, `sw.js` (`trailsync-app-shell-v19-1-8`), `README.md` y `LÉAME.md`.
+
+---
+
 # TrailSync v19.1.7 - Notas de version
 
 ## Cambios en v19.1.7 (analisis automatico de ruta por perfil, ubicacion en km de curvas, cuestas y desniveles)
