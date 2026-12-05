@@ -1,3 +1,17 @@
+# TrailSync v19.1.13 - Notas de version
+
+## Cambios en v19.1.13 (boton de menu igualado al resto, ventana curva a curva siempre arriba y boton de minimizar sin quedar oculto)
+
+- **Boton de menu de 3 rayas igualado al resto (`.btn-single-menu` en `index.html`)**:
+  - Se unificaron tamano (`46px`), borde (`2px`), sombra y fondo oscuro translucido para que coincida con el resto de botones circulares del mapa.
+- **Ventana de curva a curva (`#turnByTurnHudCard`) siempre pegada al borde superior**:
+  - Se aplico `top: 0`, `border-top: none` y `border-radius: 0 0 18px 18px` en la regla base para mantenerse pegada arriba tanto en pantalla completa como fuera de ella.
+- **Boton de minimizar encima de curva a curva con icono de minimizar**:
+  - Se elevo el apilado de `.top-pills` (`z-index: 965`) por encima de `#turnByTurnHudCard` (`z-index: 945`) y se sustituyo el texto "Volver" por un icono de minimizar circular del mismo estilo que los demas botones.
+- **Versionado**: actualizada la version a `19.1.13` en `index.html`, `manifest.json`, `sw.js` (`trailsync-app-shell-v19-1-13`), `README.md` y `LÉAME.md`.
+
+---
+
 # TrailSync v19.1.12 - Notas de version
 
 ## Cambios en v19.1.12 (mayor inclinacion 3D del mapa en vista horizontal)
