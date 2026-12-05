@@ -11,7 +11,7 @@
   <link rel="manifest" href="manifest.json" />
   <link rel="icon" type="image/png" sizes="192x192" href="icon-192.png" />
   <link rel="apple-touch-icon" sizes="192x192" href="icon-192.png" />
-  <title>TrailSync v19.1.10 — Capas Online/Offline limpias y carpeta local TrailSync en el dispositivo</title>
+  <title>TrailSync v19.1.12 — Capas Online/Offline limpias y carpeta local TrailSync en el dispositivo</title>
 
   <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/leaflet@1.9.4/dist/leaflet.css" integrity="sha384-sHL9NAb7lN7rfvG5lfHpm643Xkcjzp4jFvuavGOndn6pjVqS6ny56CAt3nsEVT4H" crossorigin="anonymous"
         onerror="this.onerror=null;this.href='https://unpkg.com/leaflet@1.9.4/dist/leaflet.css';" />
@@ -235,14 +235,24 @@
       border-radius: 0 0 18px 18px;
     }
     #app.map-fullscreen .telemetry-bar {
-      bottom: 4px;
-      height: 46px;
-      min-height: 46px;
+      bottom: 2px;
+      height: 44px;
+      min-height: 44px;
+      border-radius: 22px;
     }
     #app.map-fullscreen .left-menu-wrapper {
-      bottom: 4px;
-      height: 46px;
+      bottom: 2px;
+      height: 44px;
       justify-content: center;
+      align-items: center;
+    }
+    #app.map-fullscreen .btn-single-menu {
+      width: 44px !important;
+      height: 44px !important;
+      min-width: 44px !important;
+      min-height: 44px !important;
+      border-radius: 50% !important;
+      flex: 0 0 44px !important;
     }
 
     /* ACTIVE SHARED GROUP ROUTE CARD (EMBEDDED INSIDE LEFT MENU POPOVER) */
@@ -595,7 +605,14 @@
     }
 
     /* LANDSCAPE / HORIZONTAL HANDLEBAR LAYOUT SUPPORT (MAX MAP VISIBILITY LIKE REFERENCE) */
-    @media (orientation: landscape) and (max-height: 620px) {
+    @media (orientation: landscape) {
+      #map-container {
+        perspective: 1020px;
+        perspective-origin: 50% calc(100% - 82px);
+      }
+      #map-rotator.course-up-pivot {
+        top: calc(100% - 82px);
+      }
       header {
         display: none !important;
       }
@@ -714,12 +731,17 @@
         bottom: 2px;
         height: 44px;
         justify-content: center;
+        align-items: center;
       }
       .btn-single-menu {
-        width: 44px;
-        height: 44px;
+        width: 44px !important;
+        height: 44px !important;
+        min-width: 44px !important;
+        min-height: 44px !important;
+        border-radius: 50% !important;
+        flex: 0 0 44px !important;
       }
-      .zoom-box {
+            .zoom-box {
         right: 8px;
         bottom: 54px;
       }
@@ -1795,7 +1817,7 @@
       max-width: 90vw; text-align: center;
     }
   
-    /* GROUP REFUELING PLANNER CARD & ALWAYS-ON FUEL STATION MARKERS (v19.1.10) */
+    /* GROUP REFUELING PLANNER CARD & ALWAYS-ON FUEL STATION MARKERS (v19.1.12) */
     .fuel-planner-card {
       background: #18141a;
       border: 1.5px solid #3f3842;
@@ -1921,7 +1943,7 @@
 <div id="lobby-screen">
   <div>
     <div style="display:flex;align-items:center;justify-content:space-between;margin-bottom:14px;">
-      <div class="lobby-title">🧭 TrailSync <span class="free-pill">v19.1.10</span></div>
+      <div class="lobby-title">🧭 TrailSync <span class="free-pill">v19.1.12</span></div>
     </div>
 
     <div id="inviteBanner" class="invite-banner">
@@ -1979,7 +2001,7 @@
       </button>
     </div>
     <div style="text-align:center;font-size:11px;color:#64748b;margin-top:8px;">
-      Versión 19.1.10 · Capas Online/Offline + Carpeta local TrailSync en dispositivo
+      Versión 19.1.12 · Capas Online/Offline + Carpeta local TrailSync en dispositivo
     </div>
   </div>
 </div>
@@ -2437,7 +2459,7 @@
 <!-- MODAL: DESCARGAR MAPAS OFFLINE EN CARPETA DEL DISPOSITIVO -->
 <div class="modal-backdrop" id="offlineModal">
   <div class="modal-card">
-    <h2>🗺️ Descargar Mapa Offline (v19.1.10)</h2>
+    <h2>🗺️ Descargar Mapa Offline (v19.1.12)</h2>
     <p style="font-size:12.5px;color:#cbd5e1;margin-bottom:12px;">
       Fuente fija: <strong>OpenTopoMap (Relieve)</strong> · Descarga provincias en <strong>Z10, Z12, Z14 y Z15</strong> y deja el detalle <strong>Z16</strong> para tu ruta o zona al apuntar, sumándose a <code>TrailSync/mapas/opentopo/</code>.
     </p>
@@ -2846,7 +2868,7 @@
     <h2>Ajustes de ruta y App</h2>
     <div style="background:#18141a;padding:10px 12px;border-radius:12px;margin-bottom:12px;border:1px solid #334155;display:flex;align-items:center;justify-content:space-between;gap:8px;">
       <div>
-        <div style="font-size:12px;font-weight:800;color:#f8fafc;">Versión instalada: <span id="installedVerLabel">19.1.10</span></div>
+        <div style="font-size:12px;font-weight:800;color:#f8fafc;">Versión instalada: <span id="installedVerLabel">19.1.12</span></div>
         <div style="font-size:11px;color:#94a3b8;" id="webVerStatusLabel">Comprobando actualizaciones en la web...</div>
       </div>
       <button class="solid-btn" style="flex:0 0 auto;background:#16a34a;color:#fff;padding:8px 12px;font-size:12px;" onclick="manualCheckForUpdates()">🔄 Buscar / Actualizar</button>
@@ -2972,7 +2994,7 @@
     localStorage.removeItem('trailsync_mapbox_token');
     localStorage.setItem('trailsync_offline_prefer_mapbox', '0');
   } catch (e) {}
-  const APP_VERSION = '19.1.10';
+  const APP_VERSION = '19.1.12';
   let swWaitingWorker = null;
   let remoteVersionFound = null;
 
@@ -4781,7 +4803,7 @@
   let selectedLayerKey = localStorage.getItem('trailsync_selected_layer') || 'opentopo';
 
   let map, baseTileLayer, plannedLine, recordedLine, backtrackLine, incidentLayer, sharedWaypointsLayer, userMarker, destMarker;
-  // --- GROUP REFUELING INTERVAL & ALWAYS-ON FUEL STATIONS ON MAP (v19.1.10) ---
+  // --- GROUP REFUELING INTERVAL & ALWAYS-ON FUEL STATIONS ON MAP (v19.1.12) ---
   let fuelStopsEnabled = localStorage.getItem('trailsync_fuel_stops_enabled_v1') === '1';
   let fuelIntervalKm = Number(localStorage.getItem('trailsync_fuel_interval_km_v1')) || 150;
   let fuelStationsMapLayer = null;
@@ -6175,7 +6197,7 @@ function keepOriginalRouteAndNavigate() {
       `      <trkpt lat="${p[0].toFixed(6)}" lon="${p[1].toFixed(6)}"></trkpt>`
     ).join('\n');
     const gpx = `<?xml version="1.0" encoding="UTF-8"?>
-<gpx version="1.1" creator="TrailSync v19.1.10" xmlns="http://www.topografix.com/GPX/1/1">
+<gpx version="1.1" creator="TrailSync v19.1.12" xmlns="http://www.topografix.com/GPX/1/1">
   <metadata><name>${escapeXml(title)}</name></metadata>
 ${wptsXml ? wptsXml + '\n' : ''}  <trk><name>${escapeXml(title)}</name><trkseg>\n${trkptsXml}\n  </trkseg></trk>
 </gpx>`;
@@ -7891,8 +7913,9 @@ ${wptsXml ? wptsXml + '\n' : ''}  <trk><name>${escapeXml(title)}</name><trkseg>\
     // Keep map flat and aligned with screen axes while exploring/dragging so finger movement is always 1:1
     const activeCourseUp = courseUpMode && !userExploringMap && !isUserDraggingMap;
     const shouldTilt = activeCourseUp && !isFamilySpectator;
-    const tiltDeg = shouldTilt ? 34 : 0;
-    const mapScale = shouldTilt ? 1.18 : 1;
+    const isLandscapeView = window.innerWidth > window.innerHeight;
+    const tiltDeg = shouldTilt ? (isLandscapeView ? 42 : 34) : 0;
+    const mapScale = shouldTilt ? (isLandscapeView ? 1.26 : 1.18) : 1;
     const rotZDeg = activeCourseUp ? (-continuousHeadingDeg) : 0;
 
     if (rotator) {
@@ -9588,7 +9611,7 @@ ${wptsXml ? wptsXml + '\n' : ''}  <trk><name>${escapeXml(title)}</name><trkseg>\
       : '';
     const activeRasterFallback = getPreferredDetectedOfflineFolder();
     const lines = [
-      `=== LOG MAPA OFFLINE TRAILSYNC v19.1.10 ===`,
+      `=== LOG MAPA OFFLINE TRAILSYNC v19.1.12 ===`,
       `Fecha: ${new Date().toLocaleString('es-ES')}`,
       `Online: ${navigator.onLine ? 'SI' : 'NO'} | Capa seleccionada: ${selectedLayerKey}`,
       `Motor activo: ${activeMapEngineId} (${activeMapEngineDetail})`,
@@ -11603,7 +11626,7 @@ ${wptsXml ? wptsXml + '\n' : ''}  <trk><name>${escapeXml(title)}</name><trkseg>\
     }).join('\n');
 
     return `<?xml version="1.0" encoding="UTF-8"?>
-<gpx version="1.1" creator="TrailSync v19.1.10" xmlns="http://www.topografix.com/GPX/1/1">
+<gpx version="1.1" creator="TrailSync v19.1.12" xmlns="http://www.topografix.com/GPX/1/1">
   <metadata><name>${escapeXml(titleText)}</name>${descTag}</metadata>
   <trk><name>${escapeXml(titleText)}</name>${descTag}<trkseg>
 ${trkpts}

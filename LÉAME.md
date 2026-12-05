@@ -1,3 +1,25 @@
+# TrailSync v19.1.12 - Notas de version
+
+## Cambios en v19.1.12 (mayor inclinacion 3D del mapa en vista horizontal)
+
+- **Mayor inclinacion del mapa en orientacion horizontal (`applyMapOrientation` y `@media (orientation: landscape)` en `index.html`)**:
+  - Aumentada la inclinacion 3D en vista apaisada de `34deg` a `42deg` (`scale(1.26)`, `perspective: 1020px`, pivote en `calc(100% - 82px)`), manteniendo el lienzo ampliado a `320vmax` y `keepBuffer: 14` para conservar el horizonte cargado de teselas.
+- **Versionado**: actualizada la version a `19.1.12` en `index.html`, `manifest.json`, `sw.js` (`trailsync-app-shell-v19-1-12`), `README.md` y `LÉAME.md`.
+
+---
+
+# TrailSync v19.1.11 - Notas de version
+
+## Cambios en v19.1.11 (boton de 3 rayas circular y disposicion de pantalla completa en todas las pantallas)
+
+- **Boton de menu de 3 rayas circular garantizado (`.btn-single-menu` y `.left-menu-wrapper` en `index.html`)**:
+  - Se fijaron `width: 44px`, `height: 44px`, `flex: 0 0 44px`, `align-items: center` y `border-radius: 50% !important` para mantener el boton perfectamente redondo y centrado con la telemetria.
+- **Disposicion de pantalla completa en todas las pantallas (`#app.map-fullscreen` y `@media (orientation: landscape)` en `index.html`)**:
+  - Se aplico la disposicion compacta pegada a los bordes superior e inferior tanto en modo pantalla completa (`#app.map-fullscreen`) en cualquier pantalla como en orientacion horizontal.
+- **Versionado**: actualizada la version a `19.1.11` en `index.html`, `manifest.json`, `sw.js` (`trailsync-app-shell-v19-1-11`), `README.md` y `LÉAME.md`.
+
+---
+
 # TrailSync v19.1.10 - Notas de version
 
 ## Cambios en v19.1.10 (alineacion vertical del boton de menu con la telemetria y aviso superior pegado al borde)
