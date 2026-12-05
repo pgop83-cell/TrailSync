@@ -1,3 +1,17 @@
+# TrailSync v19.1.7 - Notas de version
+
+## Cambios en v19.1.7 (analisis automatico de ruta por perfil, ubicacion en km de curvas, cuestas y desniveles)
+
+- **Apertura automatica del resumen tras calcular la ruta (`calculateBrouterRoute` y `openRouteSummaryModal` en `index.html`)**:
+  - Al generar una ruta con el perfil elegido (`Carretera` u `Off-Road`), se muestra automaticamente el modal de resumen para revisar si el trazado convence antes de iniciar la marcha.
+- **Analizador mejorado de curvas, pendientes, cuestas y ubicacion kilométrica (`analyzeRouteCurvesDetailed`, `computeElevationAndSlopeMetrics` y `buildRouteLocationReportHtml`)**:
+  - Agrupa cambios de rumbo acumulados para detectar curvas y horquillas/paellas filtrando micro-giros y localizando su punto kilométrico (`Km`).
+  - Amplia el muestreo de altitud segun la longitud de la ruta y detecta tramos de subida y bajada pronunciados con su rango kilométrico (`Km inicio-fin`), desnivel y pendiente máxima (`%`).
+  - Adapta la presentacion del resumen al perfil seleccionado (`classifyRouteTypeByProfile`), priorizando rampas, desniveles y curvas en perfiles `trail_*` y curvas, horquillas y desniveles en perfiles `road_*`.
+- **Versionado**: actualizada la version a `19.1.7` en `index.html`, `manifest.json`, `sw.js` (`trailsync-app-shell-v19-1-7`), `README.md` y `LÉAME.md`.
+
+---
+
 # TrailSync v19.1.6 - Notas de version
 
 ## Cambios en v19.1.6 (navegacion paso a paso Turn-by-Turn sobre track activo)

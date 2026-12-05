@@ -11,7 +11,7 @@
   <link rel="manifest" href="manifest.json" />
   <link rel="icon" type="image/png" sizes="192x192" href="icon-192.png" />
   <link rel="apple-touch-icon" sizes="192x192" href="icon-192.png" />
-  <title>TrailSync v19.1.6 — Capas Online/Offline limpias y carpeta local TrailSync en el dispositivo</title>
+  <title>TrailSync v19.1.7 — Capas Online/Offline limpias y carpeta local TrailSync en el dispositivo</title>
 
   <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/leaflet@1.9.4/dist/leaflet.css" integrity="sha384-sHL9NAb7lN7rfvG5lfHpm643Xkcjzp4jFvuavGOndn6pjVqS6ny56CAt3nsEVT4H" crossorigin="anonymous"
         onerror="this.onerror=null;this.href='https://unpkg.com/leaflet@1.9.4/dist/leaflet.css';" />
@@ -1698,7 +1698,7 @@
       max-width: 90vw; text-align: center;
     }
   
-    /* GROUP REFUELING PLANNER CARD & ALWAYS-ON FUEL STATION MARKERS (v19.1.6) */
+    /* GROUP REFUELING PLANNER CARD & ALWAYS-ON FUEL STATION MARKERS (v19.1.7) */
     .fuel-planner-card {
       background: #18141a;
       border: 1.5px solid #3f3842;
@@ -1824,7 +1824,7 @@
 <div id="lobby-screen">
   <div>
     <div style="display:flex;align-items:center;justify-content:space-between;margin-bottom:14px;">
-      <div class="lobby-title">🧭 TrailSync <span class="free-pill">v19.1.6</span></div>
+      <div class="lobby-title">🧭 TrailSync <span class="free-pill">v19.1.7</span></div>
     </div>
 
     <div id="inviteBanner" class="invite-banner">
@@ -1882,7 +1882,7 @@
       </button>
     </div>
     <div style="text-align:center;font-size:11px;color:#64748b;margin-top:8px;">
-      Versión 19.1.6 · Capas Online/Offline + Carpeta local TrailSync en dispositivo
+      Versión 19.1.7 · Capas Online/Offline + Carpeta local TrailSync en dispositivo
     </div>
   </div>
 </div>
@@ -2340,7 +2340,7 @@
 <!-- MODAL: DESCARGAR MAPAS OFFLINE EN CARPETA DEL DISPOSITIVO -->
 <div class="modal-backdrop" id="offlineModal">
   <div class="modal-card">
-    <h2>🗺️ Descargar Mapa Offline (v19.1.6)</h2>
+    <h2>🗺️ Descargar Mapa Offline (v19.1.7)</h2>
     <p style="font-size:12.5px;color:#cbd5e1;margin-bottom:12px;">
       Fuente fija: <strong>OpenTopoMap (Relieve)</strong> · Descarga provincias en <strong>Z10, Z12, Z14 y Z15</strong> y deja el detalle <strong>Z16</strong> para tu ruta o zona al apuntar, sumándose a <code>TrailSync/mapas/opentopo/</code>.
     </p>
@@ -2749,7 +2749,7 @@
     <h2>Ajustes de ruta y App</h2>
     <div style="background:#18141a;padding:10px 12px;border-radius:12px;margin-bottom:12px;border:1px solid #334155;display:flex;align-items:center;justify-content:space-between;gap:8px;">
       <div>
-        <div style="font-size:12px;font-weight:800;color:#f8fafc;">Versión instalada: <span id="installedVerLabel">19.1.6</span></div>
+        <div style="font-size:12px;font-weight:800;color:#f8fafc;">Versión instalada: <span id="installedVerLabel">19.1.7</span></div>
         <div style="font-size:11px;color:#94a3b8;" id="webVerStatusLabel">Comprobando actualizaciones en la web...</div>
       </div>
       <button class="solid-btn" style="flex:0 0 auto;background:#16a34a;color:#fff;padding:8px 12px;font-size:12px;" onclick="manualCheckForUpdates()">🔄 Buscar / Actualizar</button>
@@ -2875,7 +2875,7 @@
     localStorage.removeItem('trailsync_mapbox_token');
     localStorage.setItem('trailsync_offline_prefer_mapbox', '0');
   } catch (e) {}
-  const APP_VERSION = '19.1.6';
+  const APP_VERSION = '19.1.7';
   let swWaitingWorker = null;
   let remoteVersionFound = null;
 
@@ -4684,7 +4684,7 @@
   let selectedLayerKey = localStorage.getItem('trailsync_selected_layer') || 'opentopo';
 
   let map, baseTileLayer, plannedLine, recordedLine, backtrackLine, incidentLayer, sharedWaypointsLayer, userMarker, destMarker;
-  // --- GROUP REFUELING INTERVAL & ALWAYS-ON FUEL STATIONS ON MAP (v19.1.6) ---
+  // --- GROUP REFUELING INTERVAL & ALWAYS-ON FUEL STATIONS ON MAP (v19.1.7) ---
   let fuelStopsEnabled = localStorage.getItem('trailsync_fuel_stops_enabled_v1') === '1';
   let fuelIntervalKm = Number(localStorage.getItem('trailsync_fuel_interval_km_v1')) || 150;
   let fuelStationsMapLayer = null;
@@ -6064,6 +6064,7 @@ function keepOriginalRouteAndNavigate() {
     closeModal('routePlannerModal');
     showToast(`🧭 Ruta "${prof.label}" (${routeObj.distanceKm} km) compartida con todo el grupo`);
     speakAlert(`Ruta ${prof.label} calculada y compartida con el grupo`);
+    setTimeout(() => { openRouteSummaryModal(true); }, 180);
   }
 
   function exportPlannedRouteAsGPX() {
@@ -6077,7 +6078,7 @@ function keepOriginalRouteAndNavigate() {
       `      <trkpt lat="${p[0].toFixed(6)}" lon="${p[1].toFixed(6)}"></trkpt>`
     ).join('\n');
     const gpx = `<?xml version="1.0" encoding="UTF-8"?>
-<gpx version="1.1" creator="TrailSync v19.1.6" xmlns="http://www.topografix.com/GPX/1/1">
+<gpx version="1.1" creator="TrailSync v19.1.7" xmlns="http://www.topografix.com/GPX/1/1">
   <metadata><name>${escapeXml(title)}</name></metadata>
 ${wptsXml ? wptsXml + '\n' : ''}  <trk><name>${escapeXml(title)}</name><trkseg>\n${trkptsXml}\n  </trkseg></trk>
 </gpx>`;
@@ -7259,12 +7260,65 @@ ${wptsXml ? wptsXml + '\n' : ''}  <trk><name>${escapeXml(title)}</name><trkseg>\
   }
 
   // --- GPX / ROUTE SUMMARY ANALYZER (HEIGHT MAP, KM, DURATION, ROADS, CURVES, MAX SLOPES) ---
-  function countRouteCurves(coords) {
-    if (!Array.isArray(coords) || coords.length < 3) return { totalCurves: 0, sharpCurves: 0 };
+  function classifyRouteTypeByProfile(profileKey, coords, wayMix) {
+    const p = profileKey || 'trail_medium';
+    const isOffroad = p.startsWith('trail_') || (wayMix && (wayMix.unpavedM || 0) > (wayMix.secondaryM || 0));
+    const labels = {
+      road_fast: { typeName: 'Carretera Rápida', focus: 'road', desc: 'Vías rápidas y enlaces ágiles; conviene vigilar curvas cerradas puntuales y cambios de rasante.' },
+      road_fun: { typeName: 'Carretera Divertida', focus: 'road', desc: 'Carreteras secundarias y tramos revirados; ideal para evaluar ritmo de curvas, paellas y puertos.' },
+      road_curvy: { typeName: 'Carretera Con más curvas', focus: 'road', desc: 'Trazado muy sinuoso; conviene revisar la densidad de curvas cerradas y tramos de subida/bajada.' },
+      trail_easy: { typeName: 'Off-Road Trail Fácil', focus: 'offroad', desc: 'Pistas anchas y grava; revisa las rampas más inclinadas, desniveles acumulados y giros en pista.' },
+      trail_medium: { typeName: 'Off-Road Trail Medio', focus: 'offroad', desc: 'Pista rota o pedregosa con desnivel; pon atención a pendientes sostenidas, bajadas fuertes y horquillas.' },
+      trail_hard: { typeName: 'Off-Road Trail Difícil', focus: 'offroad', desc: 'Sendero o tramo técnico exigente; revisa cuestas pronunciadas, desnivel y curvas cerradas antes de salir.' }
+    };
+    const info = labels[p] || {
+      typeName: isOffroad ? 'Ruta Off-Road / Pista' : 'Ruta Carretera',
+      focus: isOffroad ? 'offroad' : 'road',
+      desc: isOffroad ? 'Trazado de pista/montaña; revisa pendientes y curvas cerradas.' : 'Trazado por carretera; revisa curvas y desniveles.'
+    };
+    return Object.assign({ profileKey: p, isOffroad }, info);
+  }
+
+  function analyzeRouteCurvesDetailed(coords) {
+    if (!Array.isArray(coords) || coords.length < 3) {
+      return { totalCurves: 0, sharpCurves: 0, mediumCurves: 0, topCurves: [] };
+    }
+    const cumKm = [0];
+    for (let i = 1; i < coords.length; i++) {
+      cumKm.push(cumKm[i - 1] + haversineKm(coords[i - 1][0], coords[i - 1][1], coords[i][0], coords[i][1]));
+    }
+
     let totalCurves = 0;
     let sharpCurves = 0;
+    let mediumCurves = 0;
     let accAngle = 0;
     let accDistM = 0;
+    let startKm = 0;
+    let peakAbsAngle = 0;
+    let peakKm = 0;
+    const rawEvents = [];
+
+    function flushCurve(endKm) {
+      const absA = Math.abs(accAngle);
+      if (absA >= 32 && accDistM <= 320 && accDistM >= 8) {
+        totalCurves++;
+        const isSharp = absA >= 75;
+        if (isSharp) sharpCurves++;
+        else mediumCurves++;
+        const dirLabel = accAngle >= 0 ? 'derecha' : 'izquierda';
+        const kindLabel = absA >= 115 ? 'Horquilla / paella' : (isSharp ? 'Curva cerrada' : 'Curva');
+        rawEvents.push({
+          km: Number((peakKm || endKm || startKm).toFixed(1)),
+          angleDeg: Math.round(absA),
+          direction: dirLabel,
+          kind: kindLabel,
+          isSharp
+        });
+      }
+      accAngle = 0;
+      accDistM = 0;
+      peakAbsAngle = 0;
+    }
 
     for (let i = 1; i < coords.length - 1; i++) {
       const p0 = coords[i - 1];
@@ -7275,29 +7329,55 @@ ${wptsXml ? wptsXml + '\n' : ''}  <trk><name>${escapeXml(title)}</name><trkseg>\
       const b1 = computeBearing(p0[0], p0[1], p1[0], p1[1]);
       const b2 = computeBearing(p1[0], p1[1], p2[0], p2[1]);
       let diff = ((b2 - b1 + 540) % 360) - 180;
-      if (Math.abs(diff) < 12) continue;
+      if (Math.abs(diff) < 10) continue;
 
-      if ((accAngle >= 0 && diff < 0) || (accAngle <= 0 && diff > 0)) {
-        accAngle = diff;
-        accDistM = segM;
-      } else {
-        accAngle += diff;
-        accDistM += segM;
+      if (accAngle === 0) {
+        startKm = cumKm[i];
+      }
+      if ((accAngle > 0 && diff < 0) || (accAngle < 0 && diff > 0)) {
+        flushCurve(cumKm[i]);
+        startKm = cumKm[i];
       }
 
-      if (Math.abs(accAngle) >= 32 && accDistM <= 260) {
-        totalCurves++;
-        if (Math.abs(accAngle) >= 75) sharpCurves++;
-        accAngle = 0;
-        accDistM = 0;
+      accAngle += diff;
+      accDistM += segM;
+      if (Math.abs(accAngle) >= peakAbsAngle) {
+        peakAbsAngle = Math.abs(accAngle);
+        peakKm = cumKm[i + 1];
+      }
+
+      if (accDistM > 320) {
+        flushCurve(cumKm[i + 1]);
+      } else if (Math.abs(accAngle) >= 75 && Math.abs(diff) < 8 && accDistM >= 25) {
+        flushCurve(cumKm[i + 1]);
       }
     }
-    return { totalCurves, sharpCurves };
+    if (Math.abs(accAngle) >= 32) {
+      flushCurve(cumKm[cumKm.length - 1]);
+    }
+
+    const sortedEvents = rawEvents.slice().sort((a, b) => b.angleDeg - a.angleDeg);
+    const deduped = [];
+    for (const ev of sortedEvents) {
+      if (!deduped.some(existing => Math.abs(existing.km - ev.km) < 0.25)) {
+        deduped.push(ev);
+      }
+      if (deduped.length >= 5) break;
+    }
+    deduped.sort((a, b) => a.km - b.km);
+
+    return { totalCurves, sharpCurves, mediumCurves, topCurves: deduped };
+  }
+
+  function countRouteCurves(coords) {
+    const res = analyzeRouteCurvesDetailed(coords);
+    return { totalCurves: res.totalCurves, sharpCurves: res.sharpCurves };
   }
 
   async function fetchElevationSamplesForCoords(coords) {
-    const maxSamples = 60;
-    const step = Math.max(1, Math.floor(coords.length / maxSamples));
+    const totalKm = computeTotalDistanceKm(coords);
+    const targetSamples = Math.min(120, Math.max(60, Math.round(totalKm * 2.5)));
+    const step = Math.max(1, Math.floor(coords.length / targetSamples));
     const sampled = [];
     let cumKm = 0;
     let prev = coords[0];
@@ -7342,6 +7422,11 @@ ${wptsXml ? wptsXml + '\n' : ''}  <trk><name>${escapeXml(title)}</name><trkseg>\
     let maxDownhillPct = 0;
     let minEle = Infinity;
     let maxEle = -Infinity;
+    const steepClimbs = [];
+    const steepDescents = [];
+
+    let activeClimb = null;
+    let activeDescent = null;
 
     for (let i = 0; i < samples.length; i++) {
       const e = samples[i].ele;
@@ -7352,16 +7437,58 @@ ${wptsXml ? wptsXml + '\n' : ''}  <trk><name>${escapeXml(title)}</name><trkseg>\
         const prev = samples[i - 1];
         const dEle = e - prev.ele;
         const distM = Math.max(15, (samples[i].cumDistKm - prev.cumDistKm) * 1000);
-        if (dEle > 0) ascentM += dEle;
-        else if (dEle < 0) descentM += Math.abs(dEle);
+        if (Math.abs(dEle) >= 3) {
+          if (dEle > 0) ascentM += dEle;
+          else descentM += Math.abs(dEle);
+        }
 
-        if (distM >= 40) {
+        if (distM >= 35) {
           const pct = (dEle / distM) * 100;
           if (pct > maxUphillPct && pct <= 45) maxUphillPct = pct;
           if (pct < maxDownhillPct && pct >= -45) maxDownhillPct = pct;
+
+          if (pct >= 7 && pct <= 45) {
+            if (!activeClimb) {
+              activeClimb = { startKm: prev.cumDistKm, endKm: samples[i].cumDistKm, gainM: Math.max(0, dEle), maxPct: pct };
+            } else {
+              activeClimb.endKm = samples[i].cumDistKm;
+              activeClimb.gainM += Math.max(0, dEle);
+              if (pct > activeClimb.maxPct) activeClimb.maxPct = pct;
+            }
+          } else if (activeClimb) {
+            if (activeClimb.gainM >= 15 || (activeClimb.endKm - activeClimb.startKm) >= 0.25) {
+              steepClimbs.push(activeClimb);
+            }
+            activeClimb = null;
+          }
+
+          if (pct <= -7 && pct >= -45) {
+            const absPct = Math.abs(pct);
+            if (!activeDescent) {
+              activeDescent = { startKm: prev.cumDistKm, endKm: samples[i].cumDistKm, dropM: Math.max(0, -dEle), maxPct: absPct };
+            } else {
+              activeDescent.endKm = samples[i].cumDistKm;
+              activeDescent.dropM += Math.max(0, -dEle);
+              if (absPct > activeDescent.maxPct) activeDescent.maxPct = absPct;
+            }
+          } else if (activeDescent) {
+            if (activeDescent.dropM >= 15 || (activeDescent.endKm - activeDescent.startKm) >= 0.25) {
+              steepDescents.push(activeDescent);
+            }
+            activeDescent = null;
+          }
         }
       }
     }
+    if (activeClimb && (activeClimb.gainM >= 15 || (activeClimb.endKm - activeClimb.startKm) >= 0.25)) {
+      steepClimbs.push(activeClimb);
+    }
+    if (activeDescent && (activeDescent.dropM >= 15 || (activeDescent.endKm - activeDescent.startKm) >= 0.25)) {
+      steepDescents.push(activeDescent);
+    }
+
+    steepClimbs.sort((a, b) => b.maxPct - a.maxPct);
+    steepDescents.sort((a, b) => b.maxPct - a.maxPct);
 
     if (!Number.isFinite(minEle)) minEle = 0;
     if (!Number.isFinite(maxEle)) maxEle = 0;
@@ -7371,7 +7498,9 @@ ${wptsXml ? wptsXml + '\n' : ''}  <trk><name>${escapeXml(title)}</name><trkseg>\
       maxUphillPct: Number(maxUphillPct.toFixed(1)),
       maxDownhillPct: Number(Math.abs(maxDownhillPct).toFixed(1)),
       minEle: Math.round(minEle),
-      maxEle: Math.round(maxEle)
+      maxEle: Math.round(maxEle),
+      topClimbs: steepClimbs.slice(0, 3),
+      topDescents: steepDescents.slice(0, 3)
     };
   }
 
@@ -7391,64 +7520,48 @@ ${wptsXml ? wptsXml + '\n' : ''}  <trk><name>${escapeXml(title)}</name><trkseg>\
     const padB = 22;
     const plotW = w - padL - padR;
     const plotH = h - padT - padB;
-    const maxDist = Math.max(0.1, samples[samples.length - 1].cumDistKm);
-    let minE = metrics.minEle;
-    let maxE = metrics.maxEle;
-    if (maxE - minE < 15) {
-      minE = Math.max(0, minE - 10);
-      maxE = maxE + 10;
-    }
-    const spanE = Math.max(1, maxE - minE);
+
+    const minV = metrics.minEle;
+    const maxV = Math.max(minV + 10, metrics.maxEle);
+    const maxDist = Math.max(0.5, samples[samples.length - 1].cumDistKm);
 
     const pts = samples.map(s => {
       const x = padL + (s.cumDistKm / maxDist) * plotW;
-      const y = padT + plotH - ((s.ele - minE) / spanE) * plotH;
-      return [Number(x.toFixed(1)), Number(y.toFixed(1))];
+      const y = padT + plotH - ((s.ele - minV) / (maxV - minV)) * plotH;
+      return `${x.toFixed(1)},${y.toFixed(1)}`;
     });
 
-    const lineStr = pts.map(p => `${p[0]},${p[1]}`).join(' ');
-    const areaStr = `${padL},${padT + plotH} ${lineStr} ${pts[pts.length - 1][0]},${padT + plotH}`;
-    const midE = Math.round((minE + maxE) / 2);
+    const areaPts = `${padL},${padT + plotH} ${pts.join(' ')} ${padL + plotW},${padT + plotH}`;
 
     box.innerHTML = `
-      <svg viewBox="0 0 ${w} ${h}" width="100%" height="100%" preserveAspectRatio="none" style="display:block;">
+      <svg viewBox="0 0 ${w} ${h}" width="100%" height="100%" style="display:block;">
         <defs>
-          <linearGradient id="rsHeightFill" x1="0" y1="0" x2="0" y2="1">
-            <stop offset="0%" stop-color="#38bdf8" stop-opacity="0.5"/>
-            <stop offset="100%" stop-color="#38bdf8" stop-opacity="0.04"/>
+          <linearGradient id="eleGrad1917" x1="0" y1="0" x2="0" y2="1">
+            <stop offset="0%" stop-color="#f97316" stop-opacity="0.45"/>
+            <stop offset="100%" stop-color="#f97316" stop-opacity="0.03"/>
           </linearGradient>
         </defs>
-        <line x1="${padL}" y1="${padT}" x2="${w - padR}" y2="${padT}" stroke="#2d2633" stroke-dasharray="3,3"/>
-        <line x1="${padL}" y1="${padT + plotH / 2}" x2="${w - padR}" y2="${padT + plotH / 2}" stroke="#2d2633" stroke-dasharray="3,3"/>
-        <line x1="${padL}" y1="${padT + plotH}" x2="${w - padR}" y2="${padT + plotH}" stroke="#475569"/>
-        <polygon points="${areaStr}" fill="url(#rsHeightFill)"/>
-        <polyline points="${lineStr}" fill="none" stroke="#38bdf8" stroke-width="2.4" stroke-linejoin="round" stroke-linecap="round"/>
-        <text x="${padL - 4}" y="${padT + 4}" text-anchor="end" fill="#94a3b8" font-size="9.5">${maxE}m</text>
-        <text x="${padL - 4}" y="${padT + plotH / 2 + 3}" text-anchor="end" fill="#64748b" font-size="9">${midE}m</text>
-        <text x="${padL - 4}" y="${padT + plotH}" text-anchor="end" fill="#94a3b8" font-size="9.5">${minE}m</text>
-        <text x="${padL}" y="${h - 5}" text-anchor="start" fill="#94a3b8" font-size="9.5">0 km</text>
-        <text x="${w - padR}" y="${h - 5}" text-anchor="end" fill="#94a3b8" font-size="9.5">${maxDist.toFixed(1)} km</text>
+        <line x1="${padL}" y1="${padT}" x2="${padL + plotW}" y2="${padT}" stroke="#334155" stroke-dasharray="3,3" stroke-width="1"/>
+        <line x1="${padL}" y1="${padT + plotH}" x2="${padL + plotW}" y2="${padT + plotH}" stroke="#475569" stroke-width="1"/>
+        <text x="${padL - 5}" y="${padT + 4}" fill="#94a3b8" font-size="9" text-anchor="end">${maxV}m</text>
+        <text x="${padL - 5}" y="${padT + plotH}" fill="#94a3b8" font-size="9" text-anchor="end">${minV}m</text>
+        <text x="${padL}" y="${h - 5}" fill="#94a3b8" font-size="9">0 km</text>
+        <text x="${padL + plotW}" y="${h - 5}" fill="#94a3b8" font-size="9" text-anchor="end">${maxDist.toFixed(1)} km</text>
+        <polygon points="${areaPts}" fill="url(#eleGrad1917)"/>
+        <polyline fill="none" stroke="#fb923c" stroke-width="2" points="${pts.join(' ')}"/>
       </svg>
     `;
   }
 
   function computeRoadTypeBreakdown(coords, profileKey, wayMix) {
-    const totalMeters = Math.max(1, computeTotalDistanceKm(coords) * 1000);
-    let motorwayM = 0;
-    let primaryM = 0;
-    let secondaryM = 0;
-    let unpavedM = 0;
+    const totalMeters = Math.max(100, computeTotalDistanceKm(coords) * 1000);
+    let unpavedM = 0, secondaryM = 0, primaryM = 0, motorwayM = 0;
 
-    if (wayMix && ((wayMix.motorwayM || 0) + (wayMix.primaryM || 0) + (wayMix.secondaryM || 0) + (wayMix.unpavedM || 0)) > 10) {
-      motorwayM = Math.max(0, wayMix.motorwayM || 0);
-      primaryM = Math.max(0, wayMix.primaryM || 0);
-      secondaryM = Math.max(0, wayMix.secondaryM || 0);
-      unpavedM = Math.max(0, wayMix.unpavedM || 0);
-      const sumM = Math.max(1, motorwayM + primaryM + secondaryM + unpavedM);
-      motorwayM = (motorwayM / sumM) * totalMeters;
-      primaryM = (primaryM / sumM) * totalMeters;
-      secondaryM = (secondaryM / sumM) * totalMeters;
-      unpavedM = (unpavedM / sumM) * totalMeters;
+    if (wayMix && (wayMix.unpavedM || wayMix.secondaryM || wayMix.primaryM || wayMix.motorwayM)) {
+      unpavedM = wayMix.unpavedM || 0;
+      secondaryM = wayMix.secondaryM || 0;
+      primaryM = wayMix.primaryM || 0;
+      motorwayM = wayMix.motorwayM || 0;
     } else if (profileKey && profileKey.startsWith('trail_')) {
       unpavedM = totalMeters * (profileKey === 'trail_hard' ? 0.78 : profileKey === 'trail_medium' ? 0.68 : 0.58);
       secondaryM = totalMeters - unpavedM;
@@ -7462,21 +7575,21 @@ ${wptsXml ? wptsXml + '\n' : ''}  <trk><name>${escapeXml(title)}</name><trkseg>\
       unpavedM = totalMeters * 0.02;
     } else {
       secondaryM = totalMeters * 0.65;
-      primaryM = totalMeters * 0.25;
-      unpavedM = totalMeters * 0.10;
+      primaryM = totalMeters * 0.20;
+      unpavedM = totalMeters * 0.15;
     }
 
-    const toPct = (m) => Math.round((m / totalMeters) * 100);
+    const sum = Math.max(1, unpavedM + secondaryM + primaryM + motorwayM);
     return [
-      { label: 'Autovía / Vía rápida', pct: toPct(motorwayM), color: '#ef4444' },
-      { label: 'Carretera principal / enlace', pct: toPct(primaryM), color: '#f59e0b' },
-      { label: 'Secundaria / Local', pct: toPct(secondaryM), color: '#22c55e' },
-      { label: 'Pista / Camino / Tierra', pct: toPct(unpavedM), color: '#a855f7' }
-    ];
+      { label: 'Pistas / caminos', pct: Math.round((unpavedM / sum) * 100), color: '#f97316' },
+      { label: 'Carretera secundaria', pct: Math.round((secondaryM / sum) * 100), color: '#22c55e' },
+      { label: 'Carretera principal', pct: Math.round((primaryM / sum) * 100), color: '#38bdf8' },
+      { label: 'Autovía / autopista', pct: Math.round((motorwayM / sum) * 100), color: '#a855f7' }
+    ].filter(x => x.pct > 0);
   }
 
   function estimateRouteDurationLabel(distKm, profileKey, ascentM) {
-    let avgSpeedKmh = 62;
+    let avgSpeedKmh = 48;
     if (profileKey === 'road_fast') avgSpeedKmh = 82;
     else if (profileKey === 'road_fun') avgSpeedKmh = 60;
     else if (profileKey === 'road_curvy') avgSpeedKmh = 52;
@@ -7492,32 +7605,61 @@ ${wptsXml ? wptsXml + '\n' : ''}  <trk><name>${escapeXml(title)}</name><trkseg>\
     return hrs > 0 ? `${hrs}h ${mins}min` : `${mins} min`;
   }
 
-  async function openRouteSummaryModal() {
+  function buildRouteLocationReportHtml(profileInfo, curveData, slopeMetrics) {
+    const curvesLine = curveData.topCurves && curveData.topCurves.length > 0
+      ? curveData.topCurves.map(c => `Km ${c.km} (${c.kind} a ${c.direction}, ~${c.angleDeg}°)`).join(' · ')
+      : 'Sin giros bruscos destacados registrados en el trazado';
+
+    const climbsLine = slopeMetrics.topClimbs && slopeMetrics.topClimbs.length > 0
+      ? slopeMetrics.topClimbs.map(s => `Km ${s.startKm.toFixed(1)}–${s.endKm.toFixed(1)} (máx +${s.maxPct.toFixed(1)}%, +${Math.round(s.gainM)} m)`).join(' · ')
+      : `Subida máx +${slopeMetrics.maxUphillPct}%`;
+
+    const descentsLine = slopeMetrics.topDescents && slopeMetrics.topDescents.length > 0
+      ? slopeMetrics.topDescents.map(s => `Km ${s.startKm.toFixed(1)}–${s.endKm.toFixed(1)} (máx -${s.maxPct.toFixed(1)}%, -${Math.round(s.dropM)} m)`).join(' · ')
+      : `Bajada máx -${slopeMetrics.maxDownhillPct}%`;
+
+    if (profileInfo.focus === 'offroad') {
+      return `
+        <div><strong>Tipo elegido:</strong> ${profileInfo.typeName} — ${profileInfo.desc}</div>
+        <div style="margin-top:5px;"><strong>⛰️ Subidas / cuestas (km):</strong> ${climbsLine}</div>
+        <div style="margin-top:4px;"><strong>📉 Descensos / pendientes (km):</strong> ${descentsLine}</div>
+        <div style="margin-top:4px;"><strong>➰ Curvas destacadas (km):</strong> ${curvesLine} (${curveData.sharpCurves} cerradas de ${curveData.totalCurves} totales).</div>
+      `;
+    }
+    return `
+      <div><strong>Tipo elegido:</strong> ${profileInfo.typeName} — ${profileInfo.desc}</div>
+      <div style="margin-top:5px;"><strong>➰ Curvas destacadas (km):</strong> ${curvesLine} (${curveData.sharpCurves} cerradas de ${curveData.totalCurves} totales).</div>
+      <div style="margin-top:4px;"><strong>⛰️ Subidas y descensos (km):</strong> Subidas: ${climbsLine} · Bajadas: ${descentsLine}.</div>
+    `;
+  }
+
+  async function openRouteSummaryModal(autoAfterGenerate = false) {
     if (!Array.isArray(plannedCoords) || plannedCoords.length < 2) {
       return showToast('No hay ruta activa para resumir');
     }
     const titleStr = (activeSharedRoute && activeSharedRoute.title) ? activeSharedRoute.title : 'Ruta GPX activa';
     const profileKey = (activeSharedRoute && activeSharedRoute.profileKey) ? activeSharedRoute.profileKey : 'road_fun';
-    const isOffroad = profileKey.startsWith('trail_') || (activeSharedRoute && activeSharedRoute.wayMix && (activeSharedRoute.wayMix.unpavedM || 0) > (activeSharedRoute.wayMix.secondaryM || 0));
+    const profileInfo = classifyRouteTypeByProfile(profileKey, plannedCoords, activeSharedRoute && activeSharedRoute.wayMix);
+    const isOffroad = profileInfo.isOffroad;
     const distKm = (activeSharedRoute && activeSharedRoute.distanceKm) ? Number(activeSharedRoute.distanceKm) : computeTotalDistanceKm(plannedCoords);
-    const curves = countRouteCurves(plannedCoords);
+    const curveData = analyzeRouteCurvesDetailed(plannedCoords);
 
     document.getElementById('routeSummaryTitle').textContent = `📊 ${titleStr}`;
-    document.getElementById('routeSummarySubtitle').textContent = `${plannedCoords.length} puntos GPX · Autor: ${(activeSharedRoute && activeSharedRoute.author) || userNick || 'Grupo'}`;
+    document.getElementById('routeSummarySubtitle').textContent = `${profileInfo.typeName} · ${plannedCoords.length} puntos GPX · Autor: ${(activeSharedRoute && activeSharedRoute.author) || userNick || 'Grupo'}`;
     document.getElementById('rsDistKm').textContent = `${distKm.toFixed(1)} km`;
     document.getElementById('rsDuration').textContent = estimateRouteDurationLabel(distKm, profileKey, 0);
     document.getElementById('rsAscDesc').textContent = 'Calculando...';
 
     if (isOffroad) {
-      document.getElementById('rsMetricLabel').textContent = '⛰️ Inclinación máxima';
+      document.getElementById('rsMetricLabel').textContent = '⛰️ Pendiente máx';
       document.getElementById('rsMetricValue').textContent = 'Calculando...';
-      document.getElementById('rsContextTitle').textContent = '⛰️ Detalle Off-Road (Monte y pendientes)';
-      document.getElementById('rsContextBody').textContent = `Calculando inclinaciones máximas de subida y bajada, además de ${curves.totalCurves} curvas detectadas en el track...`;
+      document.getElementById('rsContextTitle').textContent = `⛰️ Análisis ${profileInfo.typeName} (Cuestas, pendientes y curvas)`;
+      document.getElementById('rsContextBody').innerHTML = `Analizando subidas, bajadas, pendientes y ${curveData.totalCurves} curvas (${curveData.sharpCurves} cerradas) en el track...`;
     } else {
       document.getElementById('rsMetricLabel').textContent = '➰ Nº de curvas';
-      document.getElementById('rsMetricValue').textContent = `${curves.totalCurves} curvas`;
-      document.getElementById('rsContextTitle').textContent = '🛣️ Detalle de Carretera (Curvas y trazado)';
-      document.getElementById('rsContextBody').textContent = `Curvas detectadas: ${curves.totalCurves} (de las cuales ${curves.sharpCurves} cerradas/horquilla). Calculando perfil de altura y pendientes...`;
+      document.getElementById('rsMetricValue').textContent = `${curveData.totalCurves} curvas`;
+      document.getElementById('rsContextTitle').textContent = `🛣️ Análisis ${profileInfo.typeName} (Curvas, desniveles y pendientes)`;
+      document.getElementById('rsContextBody').innerHTML = `Curvas detectadas: ${curveData.totalCurves} (${curveData.sharpCurves} cerradas/horquilla). Calculando perfil de altura y puntos kilométricos...`;
     }
 
     const mixItems = computeRoadTypeBreakdown(plannedCoords, profileKey, activeSharedRoute && activeSharedRoute.wayMix);
@@ -7544,13 +7686,16 @@ ${wptsXml ? wptsXml + '\n' : ''}  <trk><name>${escapeXml(title)}</name><trkseg>\
 
     if (isOffroad) {
       document.getElementById('rsMetricValue').textContent = `+${metrics.maxUphillPct}% / -${metrics.maxDownhillPct}%`;
-      document.getElementById('rsContextBody').textContent = `Inclinación máxima en subida: +${metrics.maxUphillPct}% y máxima en bajada: -${metrics.maxDownhillPct}%. Altitud entre ${metrics.minEle} m y ${metrics.maxEle} m con ${curves.totalCurves} curvas en el recorrido.`;
     } else {
-      document.getElementById('rsContextBody').textContent = `Total de curvas: ${curves.totalCurves} (${curves.sharpCurves} de ángulo pronunciado). Inclinaciones máximas del trazado: +${metrics.maxUphillPct}% en subida y -${metrics.maxDownhillPct}% en bajada.`;
+      document.getElementById('rsMetricValue').textContent = `${curveData.totalCurves} (${curveData.sharpCurves} cerr.)`;
+    }
+    document.getElementById('rsContextBody').innerHTML = buildRouteLocationReportHtml(profileInfo, curveData, metrics);
+    if (autoAfterGenerate) {
+      showToast(`📊 Resumen de "${profileInfo.typeName}" listo para revisar`);
     }
   }
 
-  // --- COMPASS / HEADING ORIENTATION ---
+// --- COMPASS / HEADING ORIENTATION ---
   function computeBearing(lat1, lon1, lat2, lon2) {
     const toRad = d => d * Math.PI / 180;
     const toDeg = r => r * 180 / Math.PI;
@@ -9346,7 +9491,7 @@ ${wptsXml ? wptsXml + '\n' : ''}  <trk><name>${escapeXml(title)}</name><trkseg>\
       : '';
     const activeRasterFallback = getPreferredDetectedOfflineFolder();
     const lines = [
-      `=== LOG MAPA OFFLINE TRAILSYNC v19.1.6 ===`,
+      `=== LOG MAPA OFFLINE TRAILSYNC v19.1.7 ===`,
       `Fecha: ${new Date().toLocaleString('es-ES')}`,
       `Online: ${navigator.onLine ? 'SI' : 'NO'} | Capa seleccionada: ${selectedLayerKey}`,
       `Motor activo: ${activeMapEngineId} (${activeMapEngineDetail})`,
@@ -11361,7 +11506,7 @@ ${wptsXml ? wptsXml + '\n' : ''}  <trk><name>${escapeXml(title)}</name><trkseg>\
     }).join('\n');
 
     return `<?xml version="1.0" encoding="UTF-8"?>
-<gpx version="1.1" creator="TrailSync v19.1.6" xmlns="http://www.topografix.com/GPX/1/1">
+<gpx version="1.1" creator="TrailSync v19.1.7" xmlns="http://www.topografix.com/GPX/1/1">
   <metadata><name>${escapeXml(titleText)}</name>${descTag}</metadata>
   <trk><name>${escapeXml(titleText)}</name>${descTag}<trkseg>
 ${trkpts}
