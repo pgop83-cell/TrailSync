@@ -1,3 +1,13 @@
+# TrailSync v19.1.5 - Notas de version
+
+## Cambios en v19.1.5 (proteccion contra borrado programatico de mapas offline y paquetes .tsmap)
+
+- **Proteccion de `TrailSync/mapas` y `TrailSync/paquetes` en `clearOfflineMapCache()` (`index.html`)**: desactivado el borrado recursivo (`removeEntry('mapas', { recursive: true })` y `removeEntry('paquetes', { recursive: true })`) para que limpiar la cache en memoria o la cache de navegador nunca elimine los mapas descargados ni los paquetes `.tsmap` almacenados en disco.
+- **Desactivacion del borrado de paquetes `.tsmap` en `deleteTsmapPackage()` (`index.html`)**: evitada la eliminacion programatica (`removeEntry(pkg.filename)`) de archivos `.tsmap` en `TrailSync/paquetes`, mostrando un aviso informativo de proteccion y manteniendo los paquetes montados intactos.
+- **Versionado**: actualizada la version a `19.1.5` en `index.html`, `manifest.json`, `sw.js` (`trailsync-app-shell-v19-1-5`), `README.md` y `LÉAME.md`.
+
+---
+
 # TrailSync v19.1.4 - Notas de version
 
 ## Cambios en v19.1.4 (correccion de ReferenceError al explorar o arrastrar el mapa)
