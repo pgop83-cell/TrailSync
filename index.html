@@ -11,7 +11,7 @@
   <link rel="manifest" href="manifest.json" />
   <link rel="icon" type="image/png" sizes="192x192" href="icon-192.png" />
   <link rel="apple-touch-icon" sizes="192x192" href="icon-192.png" />
-  <title>TrailSync v19.1.22 — Capas Online/Offline limpias y carpeta local TrailSync en el dispositivo</title>
+  <title>TrailSync v19.1.23 — Capas Online/Offline limpias y carpeta local TrailSync en el dispositivo</title>
 
   <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/leaflet@1.9.4/dist/leaflet.css" integrity="sha384-sHL9NAb7lN7rfvG5lfHpm643Xkcjzp4jFvuavGOndn6pjVqS6ny56CAt3nsEVT4H" crossorigin="anonymous"
         onerror="this.onerror=null;this.href='https://unpkg.com/leaflet@1.9.4/dist/leaflet.css';" />
@@ -1701,7 +1701,7 @@
       max-width: 90vw; text-align: center;
     }
   
-    /* GROUP REFUELING PLANNER CARD & ALWAYS-ON FUEL STATION MARKERS (v19.1.22) */
+    /* GROUP REFUELING PLANNER CARD & ALWAYS-ON FUEL STATION MARKERS (v19.1.23) */
     .fuel-planner-card {
       background: #18141a;
       border: 1.5px solid #3f3842;
@@ -1821,7 +1821,7 @@
 
 
     /* =========================================================================
-       AUTHORITATIVE LANDSCAPE COCKPIT LAYOUT (v19.1.22)
+       AUTHORITATIVE LANDSCAPE COCKPIT LAYOUT (v19.1.23)
        - 8 left buttons split cleanly in percentage of viewport height (100dvh):
          4 top buttons + 4 bottom buttons, all identical size & slightly larger
          and shifted slightly right so DPI / screen density never clips or misaligns.
@@ -2262,7 +2262,7 @@
       }
     }
 
-    /* ROUTE LINE COLOR PICKER (v19.1.22) */
+    /* ROUTE LINE COLOR PICKER (v19.1.23) */
     .route-color-picker-card {
       background: rgba(15, 23, 42, 0.9);
       border: 1.5px solid rgba(100, 116, 139, 0.45);
@@ -2308,7 +2308,7 @@
       box-shadow: 0 0 0 2px rgba(15, 23, 42, 0.95), 0 0 11px rgba(255, 255, 255, 0.65);
     }
 
-    /* VOICE ANNOUNCEMENTS MUTE ICON BUTTON (v19.1.22) */
+    /* VOICE ANNOUNCEMENTS MUTE ICON BUTTON (v19.1.23) */
     .top-icon-btn.voice-muted {
       background: rgba(239, 68, 68, 0.22);
       border-color: rgba(248, 113, 113, 0.75);
@@ -2322,7 +2322,7 @@
 <div id="lobby-screen">
   <div>
     <div style="display:flex;align-items:center;justify-content:space-between;margin-bottom:14px;">
-      <div class="lobby-title">🧭 TrailSync <span class="free-pill">v19.1.22</span></div>
+      <div class="lobby-title">🧭 TrailSync <span class="free-pill">v19.1.23</span></div>
     </div>
 
     <div id="inviteBanner" class="invite-banner">
@@ -2380,7 +2380,7 @@
       </button>
     </div>
     <div style="text-align:center;font-size:11px;color:#64748b;margin-top:8px;">
-      Versión 19.1.22 · Capas Online/Offline + Carpeta local TrailSync en dispositivo
+      Versión 19.1.23 · Capas Online/Offline + Carpeta local TrailSync en dispositivo
     </div>
   </div>
 </div>
@@ -2557,7 +2557,7 @@
         </button>
         <!-- [BLOCK-2: FAVORITE-TRACKS-TERRAIN-END] -->
 
-        <!-- [BLOCK-ROUTE-COLOR: v19.1.22-START] -->
+        <!-- [BLOCK-ROUTE-COLOR: v19.1.23-START] -->
         <div class="route-color-picker-card" id="routeColorPickerMenuSection">
           <div class="route-color-picker-title">
             <span>🎨 Color línea ruta</span>
@@ -2571,7 +2571,7 @@
             <button type="button" class="route-color-btn" data-color="#ffe600" data-halo="#1f1a00" title="Amarillo Voltio" data-name="Amarillo" aria-label="Amarillo Voltio" style="background:#ffe600;" onclick="selectCustomRouteColor('#ffe600', '#1f1a00', 'Amarillo')"></button>
           </div>
         </div>
-        <!-- [BLOCK-ROUTE-COLOR: v19.1.22-END] -->
+        <!-- [BLOCK-ROUTE-COLOR: v19.1.23-END] -->
 
 
       </div>
@@ -2893,7 +2893,7 @@
 <!-- MODAL: DESCARGAR MAPAS OFFLINE EN CARPETA DEL DISPOSITIVO -->
 <div class="modal-backdrop" id="offlineModal">
   <div class="modal-card">
-    <h2>🗺️ Descargar Mapa Offline (v19.1.22)</h2>
+    <h2>🗺️ Descargar Mapa Offline (v19.1.23)</h2>
     <p style="font-size:12.5px;color:#cbd5e1;margin-bottom:10px;">
       Elige el destino de descarga: <strong>OpenTopoMap 2D</strong> (<code>TrailSync/mapas/opentopo/</code>) o <strong>Relieve 3D + Edificios</strong> (teselas base 3D, DEM y edificios 3D en <code>TrailSync/mapas/relieve3d/</code> y <code>TrailSync_Relieve3D_Offline.tsmap</code>).
     </p>
@@ -3315,7 +3315,7 @@
     <h2>Ajustes de ruta y App</h2>
     <div style="background:#18141a;padding:10px 12px;border-radius:12px;margin-bottom:12px;border:1px solid #334155;display:flex;align-items:center;justify-content:space-between;gap:8px;">
       <div>
-        <div style="font-size:12px;font-weight:800;color:#f8fafc;">Versión instalada: <span id="installedVerLabel">19.1.22</span></div>
+        <div style="font-size:12px;font-weight:800;color:#f8fafc;">Versión instalada: <span id="installedVerLabel">19.1.23</span></div>
         <div style="font-size:11px;color:#94a3b8;" id="webVerStatusLabel">Comprobando actualizaciones en la web...</div>
       </div>
       <button class="solid-btn" style="flex:0 0 auto;background:#16a34a;color:#fff;padding:8px 12px;font-size:12px;" onclick="manualCheckForUpdates()">🔄 Buscar / Actualizar</button>
@@ -3455,7 +3455,7 @@
     localStorage.removeItem('trailsync_mapbox_token');
     localStorage.setItem('trailsync_offline_prefer_mapbox', '0');
   } catch (e) {}
-  const APP_VERSION = '19.1.22';
+  const APP_VERSION = '19.1.23';
   let swWaitingWorker = null;
   let remoteVersionFound = null;
 
@@ -4839,6 +4839,18 @@
     return null;
   }
 
+  function isRouteOr3dViewActive() {
+    const is3dLayer = selectedLayerKey === 'relieve_3d_dem' || selectedLayerKey === 'offline_relieve_3d';
+    const hasPlannedRoute = Array.isArray(plannedCoords) && plannedCoords.length > 1;
+    const isNavigatingRoute = Boolean(courseUpMode || isTracking || hasPlannedRoute);
+    if (is3dLayer) {
+      // En capas 3D solo se aplana cuando el usuario fija expresamente Norte arriba fuera de ruta
+      return Boolean(isNavigatingRoute || !manualNorthLockByUser);
+    }
+    // En capas 2D estándar: activo en modo rumbo/ruta, nunca en Norte arriba sin ruta
+    return Boolean(courseUpMode || hasPlannedRoute || isTracking);
+  }
+
   function buildOnline3dDemStyle() {
     return {
       version: 8,
@@ -4898,7 +4910,7 @@
           id: 'ts-3d-buildings-extrusion',
           type: 'fill-extrusion',
           source: 'ts-3d-buildings-src',
-          minzoom: 14.5,
+          minzoom: 14,
           paint: {
             'fill-extrusion-color': [
               'interpolate',
@@ -4910,11 +4922,39 @@
             ],
             'fill-extrusion-height': ['coalesce', ['get', 'height'], 10],
             'fill-extrusion-base': ['coalesce', ['get', 'min_height'], 0],
-            'fill-extrusion-opacity': 0.86
+            'fill-extrusion-opacity': 0.88
           }
         }
       ]
     };
+  }
+
+  function compactBuildingsListToGeoJSON(buildingsList) {
+    const features = [];
+    if (!Array.isArray(buildingsList)) return { type: 'FeatureCollection', features };
+    for (const bld of buildingsList) {
+      if (!bld || !Array.isArray(bld.c) || bld.c.length < 3) continue;
+      const ring = bld.c.map(([lat, lon]) => [lon, lat]);
+      const first = ring[0];
+      const last = ring[ring.length - 1];
+      if (first[0] !== last[0] || first[1] !== last[1]) {
+        ring.push([first[0], first[1]]);
+      }
+      if (ring.length < 4) continue;
+      features.push({
+        type: 'Feature',
+        properties: {
+          id: bld.id || 0,
+          height: Math.min(220, Math.max(3, Number(bld.h) || 9.5)),
+          min_height: 0
+        },
+        geometry: {
+          type: 'Polygon',
+          coordinates: [ring]
+        }
+      });
+    }
+    return { type: 'FeatureCollection', features };
   }
 
   function parseOverpassBuildingsToGeoJSON(elements) {
@@ -4956,50 +4996,106 @@
     return { type: 'FeatureCollection', features };
   }
 
+  const OVERPASS_3D_ENDPOINTS = [
+    'https://overpass-api.de/api/interpreter',
+    'https://overpass.kumi.systems/api/interpreter',
+    'https://maps.mail.ru/osm/tools/overpass/api/interpreter'
+  ];
+
+  async function fetchOverpassBuildingsWithFallback(queryText) {
+    for (const endpoint of OVERPASS_3D_ENDPOINTS) {
+      try {
+        const ctrl = typeof AbortController !== 'undefined' ? new AbortController() : null;
+        const timer = ctrl ? setTimeout(() => ctrl.abort(), 9500) : null;
+        const resp = await fetch(endpoint, {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/x-www-form-urlencoded;charset=UTF-8' },
+          body: 'data=' + encodeURIComponent(queryText),
+          signal: ctrl ? ctrl.signal : undefined
+        });
+        if (timer) clearTimeout(timer);
+        if (resp && resp.ok) {
+          const json = await resp.json();
+          if (json && Array.isArray(json.elements)) {
+            return json.elements;
+          }
+        }
+      } catch (eEp) {}
+    }
+    return null;
+  }
+
+  function applyGeojsonTo3dDemSource(glMap, geojson) {
+    if (!glMap || !geojson) return false;
+    try {
+      const src = glMap.getSource && glMap.getSource('ts-3d-buildings-src');
+      if (src && typeof src.setData === 'function') {
+        src.setData(geojson);
+        return true;
+      }
+    } catch (eSrc) {}
+    return false;
+  }
+
   async function refreshOnline3dDemBuildingsNow() {
     const glMap = getActive3dDemGlMap();
-    if (!glMap || !map || selectedLayerKey !== 'relieve_3d_dem') return;
+    if (!glMap || !map || (selectedLayerKey !== 'relieve_3d_dem' && selectedLayerKey !== 'offline_relieve_3d')) return;
+    if (!isRouteOr3dViewActive()) {
+      applyGeojsonTo3dDemSource(glMap, { type: 'FeatureCollection', features: [] });
+      return;
+    }
     const z = map.getZoom();
-    if (z < 14.5 || !navigator.onLine) return;
+    if (z < 14) return;
     const b = map.getBounds();
     if (!b) return;
-    const south = Number(b.getSouth().toFixed(3));
-    const west = Number(b.getWest().toFixed(3));
-    const north = Number(b.getNorth().toFixed(3));
-    const east = Number(b.getEast().toFixed(3));
-    const bboxKey = `${south},${west},${north},${east}`;
-    if (bboxKey === active3dDemBuildingBboxKey && active3dDemBuildingCache.has(bboxKey)) {
-      const cached = active3dDemBuildingCache.get(bboxKey);
-      const src = glMap.getSource && glMap.getSource('ts-3d-buildings-src');
-      if (src && cached) src.setData(cached);
+    const s = Math.floor(b.getSouth() * 100) / 100;
+    const w = Math.floor(b.getWest() * 100) / 100;
+    const n = Math.ceil(b.getNorth() * 100) / 100;
+    const e = Math.ceil(b.getEast() * 100) / 100;
+    const cellKey = `b3d_${s.toFixed(2)}_${w.toFixed(2)}_${n.toFixed(2)}_${e.toFixed(2)}`;
+    active3dDemBuildingBboxKey = cellKey;
+
+    if (active3dDemBuildingCache.has(cellKey)) {
+      applyGeojsonTo3dDemSource(glMap, active3dDemBuildingCache.get(cellKey));
       return;
     }
-    active3dDemBuildingBboxKey = bboxKey;
-    if (active3dDemBuildingCache.has(bboxKey)) {
-      const cached = active3dDemBuildingCache.get(bboxKey);
-      const src = glMap.getSource && glMap.getSource('ts-3d-buildings-src');
-      if (src && cached) src.setData(cached);
+
+    if (universal3dBuildingsMemoryCache.has(cellKey)) {
+      const gjMem = compactBuildingsListToGeoJSON(universal3dBuildingsMemoryCache.get(cellKey));
+      active3dDemBuildingCache.set(cellKey, gjMem);
+      applyGeojsonTo3dDemSource(glMap, gjMem);
       return;
     }
+
+    const diskCached = await readUniversal3dBuildingsFromDeviceFolder(cellKey);
+    if (Array.isArray(diskCached) && diskCached.length > 0) {
+      universal3dBuildingsMemoryCache.set(cellKey, diskCached);
+      const gjDisk = compactBuildingsListToGeoJSON(diskCached);
+      active3dDemBuildingCache.set(cellKey, gjDisk);
+      const liveGlDisk = getActive3dDemGlMap();
+      if (liveGlDisk) applyGeojsonTo3dDemSource(liveGlDisk, gjDisk);
+      return;
+    }
+
+    if (!navigator.onLine) return;
     try {
-      const query = `[out:json][timeout:12];way["building"](${south},${west},${north},${east});out geom 650;`;
-      const resp = await fetch('https://overpass-api.de/api/interpreter', {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/x-www-form-urlencoded;charset=UTF-8' },
-        body: 'data=' + encodeURIComponent(query)
-      });
-      if (!resp || !resp.ok) return;
-      const json = await resp.json();
-      const geojson = parseOverpassBuildingsToGeoJSON(json && json.elements);
-      if (active3dDemBuildingCache.size > 36) {
+      const query = `[out:json][timeout:12];way["building"](${s},${w},${n},${e});out geom 900;`;
+      const elements = await fetchOverpassBuildingsWithFallback(query);
+      if (!elements) return;
+      const geojson = parseOverpassBuildingsToGeoJSON(elements);
+      const compactList = parseOverpassBuildingsForUniversalOverlay(elements);
+      if (active3dDemBuildingCache.size > 48) {
         const oldestKey = active3dDemBuildingCache.keys().next().value;
         active3dDemBuildingCache.delete(oldestKey);
       }
-      active3dDemBuildingCache.set(bboxKey, geojson);
+      active3dDemBuildingCache.set(cellKey, geojson);
+      if (compactList.length > 0) {
+        universal3dBuildingsMemoryCache.set(cellKey, compactList);
+        writeUniversal3dBuildingsToDeviceFolder(cellKey, compactList).catch(() => {});
+      }
       const liveGl = getActive3dDemGlMap();
-      if (liveGl && selectedLayerKey === 'relieve_3d_dem') {
-        const src = liveGl.getSource && liveGl.getSource('ts-3d-buildings-src');
-        if (src) src.setData(geojson);
+      if (liveGl && (selectedLayerKey === 'relieve_3d_dem' || selectedLayerKey === 'offline_relieve_3d')) {
+        applyGeojsonTo3dDemSource(liveGl, geojson);
       }
     } catch (eBld) {}
   }
@@ -5009,14 +5105,14 @@
       clearTimeout(active3dDemBuildingTimer);
       active3dDemBuildingTimer = null;
     }
-    if (selectedLayerKey !== 'relieve_3d_dem') return;
+    if (selectedLayerKey !== 'relieve_3d_dem' && selectedLayerKey !== 'offline_relieve_3d') return;
     if (immediate) {
       refreshOnline3dDemBuildingsNow();
     } else {
       active3dDemBuildingTimer = setTimeout(() => {
         active3dDemBuildingTimer = null;
         refreshOnline3dDemBuildingsNow();
-      }, 450);
+      }, 360);
     }
   }
 
@@ -5042,37 +5138,39 @@
       pane: 'tilePane'
     });
     active3dDemMapLibreLayer = glLayer;
-    setTimeout(() => {
+    let initAttempts = 0;
+    const waitAndInitGl = () => {
+      initAttempts++;
       const glMap = getActive3dDemGlMap();
-      if (glMap) {
-        const applyTerrain = () => {
-          try {
-            if (glMap.getSource && glMap.getSource('ts-terrarium-dem') && typeof glMap.setTerrain === 'function') {
-              glMap.setTerrain({ source: 'ts-terrarium-dem', exaggeration: 1.35 });
-            }
-          } catch (eT) {}
-          const activeCourseUp = courseUpMode && !userExploringMap && !isUserDraggingMap;
-          const shouldTilt = activeCourseUp && !isFamilySpectator;
-          const isLandscapeView = window.innerWidth > window.innerHeight;
-          const tiltDeg = shouldTilt ? (isLandscapeView ? 58 : 38) : 28;
-          sync3dDemCameraOrientation(tiltDeg, activeCourseUp ? continuousHeadingDeg : 0);
-          scheduleOnline3dDemBuildingsRefresh(true);
-        };
-        if (typeof glMap.isStyleLoaded === 'function' && glMap.isStyleLoaded()) {
-          applyTerrain();
-        } else if (typeof glMap.once === 'function') {
-          glMap.once('load', applyTerrain);
-        } else {
-          applyTerrain();
-        }
+      if (!glMap) {
+        if (initAttempts < 20) setTimeout(waitAndInitGl, 90);
+        return;
       }
-    }, 120);
+      const applyTerrainAndBuildings = () => {
+        try {
+          if (glMap.getSource && glMap.getSource('ts-terrarium-dem') && typeof glMap.setTerrain === 'function') {
+            glMap.setTerrain({ source: 'ts-terrarium-dem', exaggeration: 1.35 });
+          }
+        } catch (eT) {}
+        applyMapOrientation();
+        scheduleOnline3dDemBuildingsRefresh(true);
+      };
+      if (typeof glMap.isStyleLoaded === 'function' && glMap.isStyleLoaded()) {
+        applyTerrainAndBuildings();
+      } else if (typeof glMap.once === 'function') {
+        glMap.once('load', applyTerrainAndBuildings);
+        glMap.once('styledata', applyTerrainAndBuildings);
+      } else {
+        applyTerrainAndBuildings();
+      }
+    };
+    setTimeout(waitAndInitGl, 80);
     return glLayer;
   }
 
-  // --- UNIVERSAL 3D BUILDINGS OVERLAY ENGINE (ZOOM >= 15 + MEMORY & OPFS TrailSync/mapas/edificios_3d/ CACHE) ---
+  // --- UNIVERSAL 3D BUILDINGS OVERLAY ENGINE (ZOOM >= 14.5 + MEMORY & OPFS TrailSync/mapas/edificios_3d/ CACHE) ---
   const UNIVERSAL_3D_BUILDINGS_STORAGE_KEY = 'trailsync_universal_3d_buildings_v1';
-  let universal3dBuildingsEnabled = localStorage.getItem(UNIVERSAL_3D_BUILDINGS_STORAGE_KEY) === '1';
+  let universal3dBuildingsEnabled = localStorage.getItem(UNIVERSAL_3D_BUILDINGS_STORAGE_KEY) !== '0';
   let universal3dBuildingsPane = null;
   let universal3dBuildingsSvgLayer = null;
   let universal3dBuildingsTimer = null;
@@ -5089,11 +5187,13 @@
     if (chk) chk.checked = universal3dBuildingsEnabled;
     if (hint) {
       if (universal3dBuildingsEnabled && isFull3dBaseLayerActive()) {
-        hint.innerHTML = '<span style="color:#fbbf24;">En pausa automática (la capa completa 3D ya incluye edificios 3D)</span>';
+        hint.innerHTML = '<span style="color:#4ade80;">Activo en modo 3D nativo (MapLibre DEM + extrusión 3D)</span>';
+      } else if (universal3dBuildingsEnabled && !isRouteOr3dViewActive()) {
+        hint.innerHTML = '<span style="color:#94a3b8;">En espera (se muestra automáticamente en modo ruta o 3D, oculto en Norte arriba)</span>';
       } else if (universal3dBuildingsEnabled) {
-        hint.innerHTML = '<span style="color:#4ade80;">Activo desde Z15 · Guardado en TrailSync/mapas/edificios_3d/</span>';
+        hint.innerHTML = '<span style="color:#4ade80;">Activo en modo ruta/3D desde Z14.5 · Caché TrailSync/mapas/edificios_3d/</span>';
       } else {
-        hint.textContent = 'Desde Z15 · Caché local en TrailSync/mapas/edificios_3d/';
+        hint.textContent = 'Desde Z14.5 en modo ruta/3D · Caché local en TrailSync/mapas/edificios_3d/';
       }
     }
   }
@@ -5177,25 +5277,31 @@
     }
     universal3dBuildingsSvgLayer.clearLayers();
     if (!Array.isArray(buildingsList) || !buildingsList.length) return;
+    if (!isRouteOr3dViewActive()) return;
 
     const z = map.getZoom();
-    if (z < 15) return;
+    if (z < 14.5) return;
 
     const zoomFactor = Math.pow(2, z - 16);
     const headingRad = ((Number(continuousHeadingDeg) || 0) * Math.PI) / 180;
     const isCourseUp = courseUpMode && !userExploringMap && !isUserDraggingMap;
-    // Project roof offset upwards in screen space according to current map rotation
+    // Project roof offset upwards in screen space according to current map rotation & tilt
     const screenAngle = isCourseUp ? headingRad : 0;
     const dirX = Math.sin(screenAngle);
     const dirY = -Math.cos(screenAngle);
 
     const centerLatRad = ((map.getCenter().lat || 40) * Math.PI) / 180;
     const metersPerPixel = (156543.03392 * Math.cos(centerLatRad)) / Math.pow(2, z);
+    const viewBounds = map.getBounds ? map.getBounds().pad(0.18) : null;
 
+    let renderedCount = 0;
     for (const b of buildingsList) {
       if (!b || !Array.isArray(b.c) || b.c.length < 3) continue;
+      if (viewBounds && !viewBounds.contains(b.c[0])) continue;
+      if (++renderedCount > 450) break;
+
       const hMeters = Number(b.h) || 9.5;
-      const extrudePx = Math.min(44, Math.max(3, (hMeters / Math.max(0.25, metersPerPixel)) * 0.55 * Math.min(1.5, zoomFactor)));
+      const extrudePx = Math.min(54, Math.max(4, (hMeters / Math.max(0.25, metersPerPixel)) * 0.68 * Math.min(1.6, zoomFactor)));
 
       const baseLatLngs = b.c;
       const roofLatLngs = baseLatLngs.map(([lat, lon]) => {
@@ -5209,9 +5315,9 @@
         pane: 'universal3dBuildingsPane',
         color: '#334155',
         weight: 1,
-        opacity: 0.55,
+        opacity: 0.6,
         fillColor: '#1e293b',
-        fillOpacity: 0.34,
+        fillOpacity: 0.38,
         interactive: false
       }).addTo(universal3dBuildingsSvgLayer);
 
@@ -5226,10 +5332,10 @@
         L.polygon([p1, p2, r2, r1], {
           pane: 'universal3dBuildingsPane',
           color: '#475569',
-          weight: 0.7,
-          opacity: 0.65,
+          weight: 0.75,
+          opacity: 0.72,
           fillColor: hMeters > 18 ? '#64748b' : '#94a3b8',
-          fillOpacity: 0.52,
+          fillOpacity: 0.58,
           interactive: false
         }).addTo(universal3dBuildingsSvgLayer);
       }
@@ -5238,10 +5344,10 @@
       L.polygon(roofLatLngs, {
         pane: 'universal3dBuildingsPane',
         color: '#f8fafc',
-        weight: 1,
-        opacity: 0.78,
+        weight: 1.1,
+        opacity: 0.85,
         fillColor: hMeters > 18 ? '#cbd5e1' : '#e2e8f0',
-        fillOpacity: 0.76,
+        fillOpacity: 0.82,
         interactive: false
       }).addTo(universal3dBuildingsSvgLayer);
     }
@@ -5249,18 +5355,26 @@
 
   async function refreshUniversal3dBuildingsOverlayNow() {
     syncUniversal3dBuildingsUI();
-    if (!map || !universal3dBuildingsEnabled || isFull3dBaseLayerActive()) {
+    if (!map || !universal3dBuildingsEnabled || !isRouteOr3dViewActive()) {
       clearUniversal3dBuildingsOverlay();
       return;
     }
+    const glMap = isFull3dBaseLayerActive() ? getActive3dDemGlMap() : null;
+    if (isFull3dBaseLayerActive()) {
+      // Si MapLibre está cargado, él renderiza fill-extrusion nativo; si aún no cargó, fallback SVG en Leaflet
+      scheduleOnline3dDemBuildingsRefresh(true);
+      if (glMap && typeof glMap.isStyleLoaded === 'function' && glMap.isStyleLoaded()) {
+        clearUniversal3dBuildingsOverlay();
+        return;
+      }
+    }
     const z = map.getZoom();
-    if (z < 15) {
+    if (z < 14.5) {
       clearUniversal3dBuildingsOverlay();
       return;
     }
     const b = map.getBounds();
     if (!b) return;
-    // Quantize bbox to ~1.1 km grid cells (0.01 deg) for clean persistent file caching
     const s = Math.floor(b.getSouth() * 100) / 100;
     const w = Math.floor(b.getWest() * 100) / 100;
     const n = Math.ceil(b.getNorth() * 100) / 100;
@@ -5268,13 +5382,11 @@
     const cellKey = `b3d_${s.toFixed(2)}_${w.toFixed(2)}_${n.toFixed(2)}_${e.toFixed(2)}`;
     universal3dBuildingsActiveBboxKey = cellKey;
 
-    // 1. In-memory cache hit
     if (universal3dBuildingsMemoryCache.has(cellKey)) {
       renderExtruded3dBuildingsOnLeaflet(universal3dBuildingsMemoryCache.get(cellKey));
       return;
     }
 
-    // 2. Persistent OPFS / TrailSync/mapas/edificios_3d/ cache hit
     const diskCached = await readUniversal3dBuildingsFromDeviceFolder(cellKey);
     if (diskCached) {
       if (universal3dBuildingsMemoryCache.size > 48) {
@@ -5282,31 +5394,25 @@
         universal3dBuildingsMemoryCache.delete(oldest);
       }
       universal3dBuildingsMemoryCache.set(cellKey, diskCached);
-      if (universal3dBuildingsEnabled && !isFull3dBaseLayerActive() && map.getZoom() >= 15) {
+      if (universal3dBuildingsEnabled && isRouteOr3dViewActive() && map.getZoom() >= 14.5) {
         renderExtruded3dBuildingsOnLeaflet(diskCached);
       }
       return;
     }
 
-    // 3. Query Overpass API when online and persist to TrailSync/mapas/edificios_3d/
     if (!navigator.onLine) return;
     try {
-      const query = `[out:json][timeout:12];way["building"](${s},${w},${n},${e});out geom 600;`;
-      const resp = await fetch('https://overpass-api.de/api/interpreter', {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/x-www-form-urlencoded;charset=UTF-8' },
-        body: 'data=' + encodeURIComponent(query)
-      });
-      if (!resp || !resp.ok) return;
-      const json = await resp.json();
-      const parsedBuildings = parseOverpassBuildingsForUniversalOverlay(json && json.elements);
+      const query = `[out:json][timeout:12];way["building"](${s},${w},${n},${e});out geom 900;`;
+      const elements = await fetchOverpassBuildingsWithFallback(query);
+      if (!elements) return;
+      const parsedBuildings = parseOverpassBuildingsForUniversalOverlay(elements);
       if (universal3dBuildingsMemoryCache.size > 48) {
         const oldest = universal3dBuildingsMemoryCache.keys().next().value;
         universal3dBuildingsMemoryCache.delete(oldest);
       }
       universal3dBuildingsMemoryCache.set(cellKey, parsedBuildings);
       await writeUniversal3dBuildingsToDeviceFolder(cellKey, parsedBuildings);
-      if (universal3dBuildingsEnabled && !isFull3dBaseLayerActive() && map.getZoom() >= 15) {
+      if (universal3dBuildingsEnabled && isRouteOr3dViewActive() && map.getZoom() >= 14.5) {
         renderExtruded3dBuildingsOnLeaflet(parsedBuildings);
       }
     } catch (eOverpassBld) {}
@@ -5317,7 +5423,7 @@
       clearTimeout(universal3dBuildingsTimer);
       universal3dBuildingsTimer = null;
     }
-    if (!universal3dBuildingsEnabled || isFull3dBaseLayerActive()) {
+    if (!universal3dBuildingsEnabled || !isRouteOr3dViewActive()) {
       clearUniversal3dBuildingsOverlay();
       return;
     }
@@ -5327,7 +5433,7 @@
       universal3dBuildingsTimer = setTimeout(() => {
         universal3dBuildingsTimer = null;
         refreshUniversal3dBuildingsOverlayNow();
-      }, 420);
+      }, 360);
     }
   }
 
@@ -5342,22 +5448,22 @@
       if (typeof showToast === 'function') showToast('🏢 Capa superpuesta Edificios 3D desactivada');
       return;
     }
-    if (isFull3dBaseLayerActive()) {
+    if (!isRouteOr3dViewActive()) {
       clearUniversal3dBuildingsOverlay();
       if (typeof showToast === 'function') {
-        showToast('ℹ️ Edificios 3D en pausa automática (la capa completa 3D ya los muestra)');
+        showToast('🏢 Edificios 3D activados (se mostrarán al entrar en modo ruta o 3D; ocultos en Norte arriba)');
       }
       return;
     }
     scheduleUniversal3dBuildingsRefresh(true);
     if (typeof showToast === 'function') {
-      showToast(map && map.getZoom() < 15
-        ? '🏢 Edificios 3D activados (acerca el mapa a Z15+ para verlos)'
+      showToast(map && map.getZoom() < 14.5
+        ? '🏢 Edificios 3D activados (acerca el mapa a Z14.5+ para verlos)'
         : '🏢 Edificios 3D activados sobre el mapa');
     }
   }
 
-  // --- OFFLINE 3D + BUILDINGS LAYER & COMBINED BUNDLE DOWNLOADER (v19.1.22) ---
+  // --- OFFLINE 3D + BUILDINGS LAYER & COMBINED BUNDLE DOWNLOADER (v19.1.23) ---
   let relieve3dOfflineDetected = false;
   let offlineDownloadTargetMode = localStorage.getItem('trailsync_offline_dl_target_v1') || 'opentopo_2d';
 
@@ -5542,50 +5648,33 @@
       pane: 'tilePane'
     });
     active3dDemMapLibreLayer = glLayer;
-    setTimeout(() => {
+    let initAttempts = 0;
+    const waitAndInitOfflineGl = () => {
+      initAttempts++;
       const glMap = getActive3dDemGlMap();
-      if (glMap) {
+      if (!glMap) {
+        if (initAttempts < 20) setTimeout(waitAndInitOfflineGl, 90);
+        return;
+      }
+      const applyOfflineTerrainAndBuildings = () => {
         try {
           if (glMap.getSource && glMap.getSource('ts-terrarium-dem') && typeof glMap.setTerrain === 'function') {
             glMap.setTerrain({ source: 'ts-terrarium-dem', exaggeration: 1.35 });
           }
         } catch (eT3) {}
-        const activeCourseUp = courseUpMode && !userExploringMap && !isUserDraggingMap;
-        const shouldTilt = activeCourseUp && !isFamilySpectator;
-        const isLandscapeView = window.innerWidth > window.innerHeight;
-        const tiltDeg = shouldTilt ? (isLandscapeView ? 58 : 38) : 28;
-        sync3dDemCameraOrientation(tiltDeg, activeCourseUp ? continuousHeadingDeg : 0);
-        if (map && map.getBounds) {
-          const b = map.getBounds();
-          const s = Math.floor(b.getSouth() * 100) / 100;
-          const w = Math.floor(b.getWest() * 100) / 100;
-          const n = Math.ceil(b.getNorth() * 100) / 100;
-          const e = Math.ceil(b.getEast() * 100) / 100;
-          const cellKey = `b3d_${s.toFixed(2)}_${w.toFixed(2)}_${n.toFixed(2)}_${e.toFixed(2)}`;
-          readUniversal3dBuildingsFromDeviceFolder(cellKey).then(cachedBld => {
-            const liveGl = getActive3dDemGlMap();
-            if (liveGl && selectedLayerKey === 'offline_relieve_3d' && Array.isArray(cachedBld)) {
-              const features = cachedBld.map(bld => {
-                const ring = (bld.c || []).map(([lat, lon]) => [lon, lat]);
-                if (ring.length >= 3) {
-                  if (ring[0][0] !== ring[ring.length - 1][0] || ring[0][1] !== ring[ring.length - 1][1]) {
-                    ring.push([ring[0][0], ring[0][1]]);
-                  }
-                  return {
-                    type: 'Feature',
-                    properties: { id: bld.id, height: bld.h || 9.5, min_height: 0 },
-                    geometry: { type: 'Polygon', coordinates: [ring] }
-                  };
-                }
-                return null;
-              }).filter(Boolean);
-              const src = liveGl.getSource && liveGl.getSource('ts-3d-buildings-src');
-              if (src) src.setData({ type: 'FeatureCollection', features });
-            }
-          }).catch(() => {});
-        }
+        applyMapOrientation();
+        scheduleOnline3dDemBuildingsRefresh(true);
+      };
+      if (typeof glMap.isStyleLoaded === 'function' && glMap.isStyleLoaded()) {
+        applyOfflineTerrainAndBuildings();
+      } else if (typeof glMap.once === 'function') {
+        glMap.once('load', applyOfflineTerrainAndBuildings);
+        glMap.once('styledata', applyOfflineTerrainAndBuildings);
+      } else {
+        applyOfflineTerrainAndBuildings();
       }
-    }, 120);
+    };
+    setTimeout(waitAndInitOfflineGl, 80);
     return glLayer;
   }
 
@@ -6147,7 +6236,7 @@
     localStorage.setItem(TRAILSYNC_ROUTE_NAME_KEY, name || 'Color');
     applyPreferredRouteColorNow(false);
   }
-  // --- GROUP REFUELING INTERVAL & ALWAYS-ON FUEL STATIONS ON MAP (v19.1.22) ---
+  // --- GROUP REFUELING INTERVAL & ALWAYS-ON FUEL STATIONS ON MAP (v19.1.23) ---
   let fuelStopsEnabled = localStorage.getItem('trailsync_fuel_stops_enabled_v1') === '1';
   let fuelIntervalKm = Number(localStorage.getItem('trailsync_fuel_interval_km_v1')) || 150;
   let fuelStationsMapLayer = null;
@@ -7560,7 +7649,7 @@ function keepOriginalRouteAndNavigate() {
       `      <trkpt lat="${p[0].toFixed(6)}" lon="${p[1].toFixed(6)}"></trkpt>`
     ).join('\n');
     const gpx = `<?xml version="1.0" encoding="UTF-8"?>
-<gpx version="1.1" creator="TrailSync v19.1.22" xmlns="http://www.topografix.com/GPX/1/1">
+<gpx version="1.1" creator="TrailSync v19.1.23" xmlns="http://www.topografix.com/GPX/1/1">
   <metadata><name>${escapeXml(title)}</name></metadata>
 ${wptsXml ? wptsXml + '\n' : ''}  <trk><name>${escapeXml(title)}</name><trkseg>\n${trkptsXml}\n  </trkseg></trk>
 </gpx>`;
@@ -9271,38 +9360,58 @@ ${wptsXml ? wptsXml + '\n' : ''}  <trk><name>${escapeXml(title)}</name><trkseg>\
     const btn = document.getElementById('gmapsCompassBtn');
     const badge = document.getElementById('compassModeBadge');
 
-    // Keep map flat and aligned with screen axes while exploring/dragging so finger movement is always 1:1
-    const activeCourseUp = courseUpMode && !userExploringMap && !isUserDraggingMap;
-    const shouldTilt = activeCourseUp && !isFamilySpectator;
+    const isFull3dLayer = (selectedLayerKey === 'relieve_3d_dem' || selectedLayerKey === 'offline_relieve_3d');
+    const hasPlannedRoute = Array.isArray(plannedCoords) && plannedCoords.length > 1;
+    // En modo ruta o capa 3D mantenemos inclinación 3D activa (incluso al explorar), excepto en Norte arriba sin ruta
+    const activeCourseUp = courseUpMode && !isUserDraggingMap;
+    const routeOr3dPerspective = !isFamilySpectator && (
+      activeCourseUp ||
+      (isFull3dLayer && !manualNorthLockByUser) ||
+      ((hasPlannedRoute || isTracking) && !manualNorthLockByUser)
+    );
+    const shouldTilt = routeOr3dPerspective;
     const isLandscapeView = window.innerWidth > window.innerHeight;
-    const tiltDeg = shouldTilt ? (isLandscapeView ? 58 : 34) : 0;
-    const mapScale = shouldTilt ? (isLandscapeView ? 1.44 : 1.18) : 1;
-    const rotZDeg = activeCourseUp ? (-continuousHeadingDeg) : 0;
+    // Para capas nativas MapLibre GL (isFull3dLayer), la inclinación y rumbo los renderiza la cámara WebGL (setPitch/setBearing)
+    // evitando doble inclinación CSS sobre el canvas WebGL
+    const cssTiltDeg = (!isFull3dLayer && shouldTilt) ? (isLandscapeView ? 58 : 38) : 0;
+    const mapScale = (!isFull3dLayer && shouldTilt) ? (isLandscapeView ? 1.44 : 1.22) : 1;
+    const rotZDeg = (!isFull3dLayer && activeCourseUp) ? (-continuousHeadingDeg) : 0;
 
     if (rotator) {
-      rotator.classList.toggle('course-up-pivot', activeCourseUp);
+      rotator.classList.toggle('course-up-pivot', activeCourseUp && !isFull3dLayer);
       rotator.classList.toggle('aa-landscape-offset', isLandscapeView);
-      const tiltChanged = lastAppliedTilt !== tiltDeg;
-      lastAppliedTilt = tiltDeg;
+      const tiltChanged = lastAppliedTilt !== cssTiltDeg;
+      lastAppliedTilt = cssTiltDeg;
       lastAppliedRotZ = rotZDeg;
       rotator.style.transition = isUserDraggingMap
         ? 'none'
         : (tiltChanged
             ? 'transform 0.32s cubic-bezier(0.22, 1, 0.36, 1), top 0.32s cubic-bezier(0.22, 1, 0.36, 1), left 0.32s cubic-bezier(0.22, 1, 0.36, 1)'
             : 'transform 0.14s linear');
-      rotator.style.transform = `translate3d(-50%, -50%, 0) rotateX(${tiltDeg}deg) rotateZ(${rotZDeg}deg) scale(${mapScale})`;
+      rotator.style.transform = `translate3d(-50%, -50%, 0) rotateX(${cssTiltDeg}deg) rotateZ(${rotZDeg}deg) scale(${mapScale})`;
     }
 
-    const invRot = activeCourseUp ? `${continuousHeadingDeg}deg` : '0deg';
-    const invTilt = shouldTilt ? `${-tiltDeg * 0.65}deg` : '0deg';
-    const invScale = shouldTilt ? '1.12' : '1';
+    const invRot = (!isFull3dLayer && activeCourseUp) ? `${continuousHeadingDeg}deg` : '0deg';
+    const invTilt = (!isFull3dLayer && shouldTilt) ? `${-cssTiltDeg * 0.65}deg` : '0deg';
+    const invScale = (!isFull3dLayer && shouldTilt) ? '1.12' : '1';
     document.documentElement.style.setProperty('--inv-map-rot', invRot);
     document.documentElement.style.setProperty('--inv-map-tilt', invTilt);
     document.documentElement.style.setProperty('--inv-map-scale', invScale);
 
-    if (selectedLayerKey === 'relieve_3d_dem') {
-      const demPitch = shouldTilt ? tiltDeg : (userExploringMap ? 20 : 28);
-      sync3dDemCameraOrientation(demPitch, activeCourseUp ? continuousHeadingDeg : 0);
+    if (isFull3dLayer) {
+      const demPitch = shouldTilt ? (isLandscapeView ? 58 : 48) : 0;
+      const demBearing = activeCourseUp ? continuousHeadingDeg : 0;
+      sync3dDemCameraOrientation(demPitch, demBearing);
+    }
+
+    if (typeof syncUniversal3dBuildingsUI === 'function') {
+      syncUniversal3dBuildingsUI();
+    }
+    if (typeof scheduleUniversal3dBuildingsRefresh === 'function') {
+      scheduleUniversal3dBuildingsRefresh(false);
+    }
+    if (isFull3dLayer && typeof scheduleOnline3dDemBuildingsRefresh === 'function') {
+      scheduleOnline3dDemBuildingsRefresh(false);
     }
 
     if (courseUpMode) {
@@ -9312,7 +9421,7 @@ ${wptsXml ? wptsXml + '\n' : ''}  <trk><name>${escapeXml(title)}</name><trkseg>\
     } else {
       if (needle) needle.style.transform = 'rotate(0deg)';
       if (btn) btn.classList.remove('course-up-active');
-      if (badge) badge.textContent = 'NORTE';
+      if (badge) badge.textContent = shouldTilt ? '3D' : 'NORTE';
     }
     if (!isFamilySpectator && userMarker) {
       const rotEl = userMarker.getElement()?.querySelector('.rider-puck-rotator');
@@ -11138,7 +11247,7 @@ ${wptsXml ? wptsXml + '\n' : ''}  <trk><name>${escapeXml(title)}</name><trkseg>\
       : '';
     const activeRasterFallback = getPreferredDetectedOfflineFolder();
     const lines = [
-      `=== LOG MAPA OFFLINE TRAILSYNC v19.1.22 ===`,
+      `=== LOG MAPA OFFLINE TRAILSYNC v19.1.23 ===`,
       `Fecha: ${new Date().toLocaleString('es-ES')}`,
       `Online: ${navigator.onLine ? 'SI' : 'NO'} | Capa seleccionada: ${selectedLayerKey}`,
       `Motor activo: ${activeMapEngineId} (${activeMapEngineDetail})`,
@@ -11764,7 +11873,7 @@ ${wptsXml ? wptsXml + '\n' : ''}  <trk><name>${escapeXml(title)}</name><trkseg>\
       scheduleOffroadRoadsRefresh(false);
       scheduleFuelStationsRefresh(false);
       enqueueViewportDiscreteZoomTiles();
-      if (selectedLayerKey === 'relieve_3d_dem') {
+      if (selectedLayerKey === 'relieve_3d_dem' || selectedLayerKey === 'offline_relieve_3d') {
         scheduleOnline3dDemBuildingsRefresh(false);
       }
       if (typeof scheduleUniversal3dBuildingsRefresh === 'function') {
@@ -11785,6 +11894,9 @@ ${wptsXml ? wptsXml + '\n' : ''}  <trk><name>${escapeXml(title)}</name><trkseg>\
     if (startMode && startMode.is3dDemLayer) {
       const start3d = mountOnline3dDemLayer();
       baseTileLayer = start3d ? start3d.addTo(map) : buildOfflineTileLayer(startMode).addTo(map);
+    } else if (startMode && startMode.is3dOfflineLayer) {
+      const start3dOff = mountOffline3dLayer();
+      baseTileLayer = start3dOff ? start3dOff.addTo(map) : buildOfflineTileLayer(startMode).addTo(map);
     } else {
       baseTileLayer = buildOfflineTileLayer(startMode).addTo(map);
     }
@@ -13213,7 +13325,7 @@ ${wptsXml ? wptsXml + '\n' : ''}  <trk><name>${escapeXml(title)}</name><trkseg>\
     }).join('\n');
 
     return `<?xml version="1.0" encoding="UTF-8"?>
-<gpx version="1.1" creator="TrailSync v19.1.22" xmlns="http://www.topografix.com/GPX/1/1">
+<gpx version="1.1" creator="TrailSync v19.1.23" xmlns="http://www.topografix.com/GPX/1/1">
   <metadata><name>${escapeXml(titleText)}</name>${descTag}</metadata>
   <trk><name>${escapeXml(titleText)}</name>${descTag}<trkseg>
 ${trkpts}

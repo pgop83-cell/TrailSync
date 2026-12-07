@@ -1,3 +1,12 @@
+# TrailSync v19.1.23 - Notas de version
+
+## Cambios en v19.1.23 (Vista 3D en ruta/navegacion y soporte de edificios en mapa 3D offline)
+- **Control de camara y vista 3D**: anadida la comprobacion `isRouteOr3dViewActive()` para mantener la vista 3D activa en ruta, seguimiento o modo rumbo y aplanar solo cuando el usuario fija expresamente Norte arriba fuera de ruta.
+- **Edificios 3D y soporte offline**: ampliada la carga de edificios extruidos (`fill-extrusion`) a partir de zoom 14 con `compactBuildingsListToGeoJSON()`, consulta Overpass con respaldo en multiples servidores (`fetchOverpassBuildingsWithFallback()`) y actualizacion de edificios tambien en capas 3D offline (`offline_relieve_3d`).
+- **Versionado y documentacion**: version actualizada a 19.1.23 en `index.html`, `manifest.json`, `sw.js` (`trailsync-app-shell-v19-1-23`) y `LÉAME.md`, manteniendo intactos los iconos y demas recursos.
+
+---
+
 # TrailSync v19.1.22 - Notas de version
 
 ## Cambios en v19.1.22 (Relieve 3D + Edificios 3D DEM, capa superpuesta Edificios 3D y mapa offline 3D)
