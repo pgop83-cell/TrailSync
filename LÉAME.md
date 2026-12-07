@@ -1,3 +1,19 @@
+# TrailSync v19.1.16 - Notas de version
+
+## Cambios en v19.1.16 (ancho igualado entre paso a paso y telemetria con iconos, botones derechos integrados a la izquierda y zoom abajo a la derecha)
+
+- **Ancho exacto igualado entre paso a paso y telemetria (`#turnByTurnHudCard` y `.telemetry-bar` en `index.html`)**:
+  - Ambas tarjetas comparten ahora exactamente el mismo ancho compacto (`clamp(220px, 31vw, 276px)`, `left: 108px`, `box-sizing: border-box`) para dejar la maxima superficie de mapa libre a la derecha.
+- **Telemetria compacta con iconos y 100% contenida en su caja (`index.html`)**:
+  - Sustituidas las etiquetas de texto (`km/h`, `km`, `desnivel`, `tiempo`) en vista horizontal por los iconos de montana, reloj, velocimetro y pin de ubicacion en cuadricula 2x2 sin desbordes.
+- **Botones superiores derechos (`3D/Rumbo`, `NORMAL/Capas`, `BLOQ`) integrados en el marco izquierdo (`@media (orientation: landscape)`)**:
+  - Movidos al raíl vertical izquierdo (`102px` en dos columnas ordenadas junto a pantalla completa, legalidad, centrar, STOP y menu) dejando la esquina superior derecha del mapa completamente limpia.
+- **Botones de zoom (`+` / `-`) en la esquina inferior derecha (`right: 10px; bottom: 10px`)**:
+  - Fijados abajo a la derecha con facil alcance pulgar.
+- **Versionado**: actualizada la version a `19.1.16` en `index.html`, `manifest.json`, `sw.js` (`trailsync-app-shell-v19-1-16`), `README.md` y `LÉAME.md`.
+
+---
+
 # TrailSync v19.1.15 - Notas de version
 
 ## Cambios en v19.1.15 (rejilla de telemetria 2x2 en panel izquierdo, mayor inclinacion 58deg y estilo visual refinado en horizontal)

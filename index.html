@@ -11,7 +11,7 @@
   <link rel="manifest" href="manifest.json" />
   <link rel="icon" type="image/png" sizes="192x192" href="icon-192.png" />
   <link rel="apple-touch-icon" sizes="192x192" href="icon-192.png" />
-  <title>TrailSync v19.1.15 — Capas Online/Offline limpias y carpeta local TrailSync en el dispositivo</title>
+  <title>TrailSync v19.1.16 — Capas Online/Offline limpias y carpeta local TrailSync en el dispositivo</title>
 
   <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/leaflet@1.9.4/dist/leaflet.css" integrity="sha384-sHL9NAb7lN7rfvG5lfHpm643Xkcjzp4jFvuavGOndn6pjVqS6ny56CAt3nsEVT4H" crossorigin="anonymous"
         onerror="this.onerror=null;this.href='https://unpkg.com/leaflet@1.9.4/dist/leaflet.css';" />
@@ -411,6 +411,8 @@
       backdrop-filter: blur(4px);
     }
     .telem-cell { flex: 1; display: flex; flex-direction: column; align-items: center; justify-content: center; min-width: 0; }
+    .telem-ico { display: none; width: 20px; height: 20px; flex-shrink: 0; }
+    .telem-text-wrap { display: flex; flex-direction: column; align-items: center; justify-content: center; min-width: 0; }
     .telem-val { font-size: 16px; font-weight: 900; color: #f8fafc; line-height: 1.05; letter-spacing: -0.2px; }
     .telem-lbl { font-size: 8.5px; font-weight: 800; color: #94a3b8; text-transform: uppercase; letter-spacing: 0.3px; margin-top: 1px; }
     .telem-sep { width: 1px; height: 24px; background: rgba(148,163,184,0.3); flex-shrink: 0; }
@@ -617,14 +619,14 @@
       }
     }
 
-    /* LANDSCAPE / ANDROID AUTO COCKPIT LAYOUT (LEFT SIDEBAR + LEFT HUD CARDS + OPEN RIGHT 3D MAP) */
+    /* LANDSCAPE / ANDROID AUTO COCKPIT LAYOUT (COMPACT LEFT DOCK + MATCHED WIDTH TBT & ICON TELEMETRY + CLEAN RIGHT MAP) */
     @media (orientation: landscape) {
       #map-container {
         perspective: 760px;
-        perspective-origin: 68% 80%;
+        perspective-origin: 67% 80%;
       }
       #map-rotator.aa-landscape-offset {
-        left: 68%;
+        left: 67%;
       }
       #map-rotator.course-up-pivot {
         top: 80%;
@@ -633,25 +635,25 @@
         display: none !important;
       }
 
-      /* Android Auto Left Vertical Dock Rail (54px) */
+      /* Left Vertical Control Rail (102px wide, 2 columns of compact circular buttons) */
       #map-container::before {
         content: '';
         position: absolute;
         top: 0;
         left: 0;
         bottom: 0;
-        width: 54px;
-        background: rgba(10, 14, 22, 0.94);
-        border-right: 1px solid rgba(51, 65, 85, 0.7);
+        width: 102px;
+        background: rgba(10, 14, 22, 0.95);
+        border-right: 1px solid rgba(51, 65, 85, 0.75);
         z-index: 940;
         pointer-events: none;
       }
 
-      /* Top-left inside left dock rail: Fullscreen / Minimize button */
+      /* Top-left inside rail: Fullscreen / Minimize button */
       .top-pills {
-        top: 6px;
-        left: 5px;
-        width: 44px;
+        top: 8px;
+        left: 6px;
+        width: 42px;
         align-items: center;
         gap: 6px;
         z-index: 965;
@@ -659,14 +661,14 @@
       .top-pills-row {
         flex-direction: column;
         align-items: center;
-        max-width: 44px;
+        max-width: 42px;
         gap: 6px;
       }
       .fullscreen-pill-btn {
-        width: 42px;
-        height: 42px;
-        min-width: 42px;
-        min-height: 42px;
+        width: 40px;
+        height: 40px;
+        min-width: 40px;
+        min-height: 40px;
         padding: 0;
         border-radius: 50%;
         justify-content: center;
@@ -678,99 +680,168 @@
         display: none !important;
       }
       .fullscreen-pill-btn svg {
-        width: 19px;
-        height: 19px;
+        width: 18px;
+        height: 18px;
       }
       .legal-top-progress-pill {
         position: fixed;
         top: 8px;
-        left: 62px;
+        left: 108px;
         z-index: 966;
       }
 
-      /* Left dock rail middle vertical action stack (Legal, Center, Stop) */
-      .bottom-actions {
-        left: 5px;
-        top: 56px;
-        bottom: 56px;
-        width: 44px;
+      /* Integrated Top-Right buttons (3D/Rumbo, Normal/Capas, Bloq) moved into the Left Control Rail so Top-Right map is 100% clean */
+      .top-right-stack,
+      .top-right-stack.shifted {
+        position: fixed;
+        top: 8px;
+        left: 54px;
+        right: auto;
+        width: 42px;
+        display: flex;
+        flex-direction: column;
+        align-items: center;
+        gap: 8px;
+        z-index: 964;
+      }
+      .scale-box {
+        display: none !important;
+      }
+      .gmaps-compass-btn {
+        width: 40px;
+        height: 40px;
+        border-radius: 50%;
+      }
+      .compass-mode-badge {
+        font-size: 7px;
+        bottom: -4px;
+      }
+      .display-mode-wrap {
+        position: relative;
+        display: flex;
+        justify-content: center;
+      }
+      .display-mode-btn {
+        width: 40px;
+        height: 40px;
+        min-width: 40px;
+        min-height: 40px;
+        border-radius: 50%;
+        padding: 0;
         display: flex;
         flex-direction: column;
         align-items: center;
         justify-content: center;
-        gap: 10px;
+        gap: 1px;
+        font-size: 7px;
+        line-height: 1;
+      }
+      .display-mode-btn #displayModeIcon {
+        font-size: 13px;
+        line-height: 1;
+      }
+      .display-mode-btn svg {
+        width: 14px;
+        height: 14px;
+      }
+      /* Display style popover opens to the right of the left rail */
+      .display-style-popover {
+        left: 48px;
+        right: auto;
+        top: 0;
+        z-index: 1300;
+      }
+
+      /* Left dock rail column 1 middle buttons (Center, Legal, STOP) */
+      .bottom-actions {
+        position: fixed;
+        left: 6px;
+        top: 56px;
+        bottom: 56px;
+        width: 42px;
+        display: flex;
+        flex-direction: column;
+        align-items: center;
+        justify-content: flex-start;
+        gap: 8px;
         z-index: 960;
       }
       .bottom-cluster {
         flex-direction: column-reverse;
         align-items: center;
-        gap: 10px;
+        gap: 8px;
       }
       .circle-action {
+        width: 40px;
+        height: 40px;
+        min-width: 40px;
+        min-height: 40px;
+      }
+      .circle-action.act-sos { font-size: 9.5px; }
+      .circle-action svg { width: 19px; height: 19px; }
+
+      /* Bottom-left inside rail: 3-line menu button */
+      .left-menu-wrapper {
+        position: fixed;
+        left: 6px;
+        bottom: 8px;
         width: 42px;
         height: 42px;
-        min-width: 42px;
-        min-height: 42px;
-      }
-      .circle-action.act-sos { font-size: 10px; }
-      .circle-action svg { width: 20px; height: 20px; }
-
-      /* Bottom-left inside left dock rail: 3-line menu button */
-      .left-menu-wrapper {
-        left: 5px;
-        bottom: 6px;
-        width: 44px;
-        height: 44px;
         justify-content: center;
         align-items: center;
         z-index: 965;
       }
       .btn-single-menu {
-        width: 42px !important;
-        height: 42px !important;
-        min-width: 42px !important;
-        min-height: 42px !important;
-        max-width: 42px !important;
-        max-height: 42px !important;
+        width: 40px !important;
+        height: 40px !important;
+        min-width: 40px !important;
+        min-height: 40px !important;
+        max-width: 40px !important;
+        max-height: 40px !important;
         border-radius: 50% !important;
-        flex: 0 0 42px !important;
+        flex: 0 0 40px !important;
       }
       .menu-popover-card {
-        left: 56px;
+        left: 102px;
         bottom: 0;
-        max-height: 78vh;
+        max-height: 80vh;
         overflow-y: auto;
       }
 
-      /* Android Auto Left-Pane Turn-by-Turn Card (top-left beside dock rail) */
+      /* Turn-by-Turn Card: EXACT SAME narrow width as bottom telemetry box, flush top-left beside rail */
       #turnByTurnHudCard {
         position: fixed;
         top: 8px;
-        left: 62px;
+        left: 108px;
         right: auto;
-        width: clamp(260px, 39vw, 376px);
-        max-width: calc(100vw - 128px);
+        width: clamp(220px, 31vw, 276px);
+        max-width: calc(100vw - 172px);
         transform: none;
-        padding: 10px 13px;
-        border-radius: 18px;
+        padding: 8px 10px;
+        border-radius: 16px;
         border: 1.5px solid rgba(52, 211, 153, 0.55);
         background: rgba(11, 24, 20, 0.96);
-        box-shadow: 0 10px 28px rgba(0, 0, 0, 0.58);
-        gap: 11px;
+        box-shadow: 0 10px 26px rgba(0, 0, 0, 0.58);
+        gap: 8px;
         z-index: 955;
+        box-sizing: border-box;
       }
       #turnByTurnHudCard.imminent {
         border-color: #f59e0b;
         background: rgba(24, 21, 12, 0.97);
       }
       #turnByTurnHudCard .tbt-icon-box {
-        width: 48px;
-        height: 48px;
-        min-width: 48px;
-        border-radius: 12px;
+        width: 40px;
+        height: 40px;
+        min-width: 40px;
+        border-radius: 10px;
+      }
+      #turnByTurnHudCard .tbt-icon-box svg {
+        width: 22px;
+        height: 22px;
       }
       #turnByTurnHudCard .tbt-dist-val {
-        font-size: 22px;
+        font-size: 19px;
         font-weight: 900;
         letter-spacing: -0.4px;
       }
@@ -778,72 +849,95 @@
         background: rgba(249, 115, 22, 0.22);
         border: 1px solid rgba(249, 115, 22, 0.65);
         color: #fdba74;
+        font-size: 10px;
+        padding: 1px 6px;
         font-weight: 800;
       }
       #turnByTurnHudCard .tbt-instruction-txt {
-        font-size: 13.5px;
+        font-size: 12px;
         font-weight: 700;
+        line-height: 1.2;
       }
       #turnByTurnHudCard .tbt-next-row {
-        font-size: 11px;
-        margin-top: 3px;
-        padding-top: 3px;
+        font-size: 10px;
+        margin-top: 2px;
+        padding-top: 2px;
         border-top: 1px solid rgba(255, 255, 255, 0.14);
       }
 
-      /* Android Auto Left-Pane 2x2 Telemetry Grid Card (aligned directly below TBT card) */
+      /* Bottom Telemetry Card: EXACT SAME width as TBT card, icons instead of text labels, 100% contained inside rounded box */
       .telemetry-bar {
         position: fixed;
         bottom: 8px;
-        left: 62px;
+        left: 108px;
         right: auto;
-        width: clamp(260px, 39vw, 376px);
-        max-width: calc(100vw - 128px);
+        width: clamp(220px, 31vw, 276px);
+        max-width: calc(100vw - 172px);
         height: auto;
-        min-height: 76px;
+        min-height: 0;
         display: grid;
         grid-template-columns: 1fr 1fr;
         grid-template-rows: auto auto;
-        border-radius: 18px;
+        border-radius: 16px;
         background: rgba(13, 18, 26, 0.96);
-        border: 1.5px solid rgba(71, 85, 105, 0.75);
-        padding: 7px 11px;
-        gap: 5px 10px;
+        border: 1.5px solid rgba(71, 85, 105, 0.8);
+        padding: 6px 8px;
+        gap: 5px 6px;
         box-shadow: 0 8px 24px rgba(0, 0, 0, 0.55);
         z-index: 955;
+        box-sizing: border-box;
+        overflow: hidden;
       }
       .telemetry-bar .telem-sep {
-        display: none;
+        display: none !important;
       }
       .telemetry-bar .telem-cell {
         min-width: 0;
+        width: 100%;
         flex-direction: row;
         align-items: center;
-        justify-content: space-between;
+        justify-content: flex-start;
         gap: 6px;
-        background: rgba(255, 255, 255, 0.03);
-        border: 1px solid rgba(148, 163, 184, 0.14);
+        background: rgba(255, 255, 255, 0.04);
+        border: 1px solid rgba(148, 163, 184, 0.16);
         border-radius: 10px;
-        padding: 4px 8px;
+        padding: 4px 7px;
+        box-sizing: border-box;
+        overflow: hidden;
+      }
+      .telemetry-bar .telem-ico {
+        display: block;
+        width: 18px;
+        height: 18px;
+        flex-shrink: 0;
+      }
+      .telemetry-bar .telem-text-wrap {
+        flex: 1;
+        min-width: 0;
+        flex-direction: row;
+        align-items: center;
+        justify-content: flex-end;
+      }
+      .telemetry-bar .telem-lbl {
+        display: none !important;
       }
       .telemetry-bar .telem-val {
         font-size: 14px;
-        font-weight: 800;
+        font-weight: 900;
+        line-height: 1.1;
+        white-space: nowrap;
+        overflow: hidden;
+        text-overflow: ellipsis;
       }
-      .telemetry-bar .telem-lbl {
-        font-size: 8px;
-        letter-spacing: 0.4px;
-        opacity: 0.85;
-      }
-      .telemetry-bar .telem-cell:nth-of-type(1) .telem-val { color: #4ade80; }
-      .telemetry-bar .telem-cell:nth-of-type(2) .telem-val { color: #38bdf8; }
-      .telemetry-bar .telem-cell:nth-of-type(3) .telem-val { color: #34d399; }
-      .telemetry-bar .telem-cell:nth-of-type(4) .telem-val { color: #fb923c; }
+      .telemetry-bar .telem-ascent .telem-val { color: #4ade80; }
+      .telemetry-bar .telem-time .telem-val { color: #fb923c; }
+      .telemetry-bar .telem-speed .telem-val { color: #4ade80; }
+      .telemetry-bar .telem-dist .telem-val { color: #38bdf8; }
 
       /* Off-route alert pill in left HUD column */
       #offRouteAlertPill {
-        left: 62px;
-        top: 108px;
+        left: 108px;
+        top: 102px;
         transform: none;
       }
       @keyframes offRoutePulse {
@@ -854,41 +948,21 @@
       /* Group member bubbles shifted to right driving pane top-center */
       .top-center-members {
         top: 8px;
-        left: 66%;
+        left: 67%;
         transform: translateX(-50%);
-        max-width: calc(52vw - 64px);
+        max-width: calc(56vw - 32px);
       }
 
-      /* Compact right-edge driving controls leaving maximum open map */
-      .top-right-stack {
-        top: 8px;
-        right: 8px;
-        gap: 6px;
-      }
-      .top-right-stack.shifted {
-        top: 8px;
-      }
-      .scale-box {
-        display: none !important;
-      }
-      .gmaps-compass-btn {
-        width: 42px;
-        height: 42px;
-        border-radius: 13px;
-      }
-      .display-mode-btn {
-        width: 42px;
-        min-width: 42px;
-        padding: 4px 2px;
-        font-size: 8px;
-      }
+      /* Zoom +/- cleanly anchored at bottom-right of the map */
       .zoom-box {
-        right: 8px;
-        bottom: 8px;
+        position: fixed;
+        right: 10px;
+        bottom: 10px;
+        z-index: 955;
       }
       .zoom-btn {
-        width: 38px;
-        height: 36px;
+        width: 40px;
+        height: 38px;
       }
     }
 
@@ -1964,7 +2038,7 @@
       max-width: 90vw; text-align: center;
     }
   
-    /* GROUP REFUELING PLANNER CARD & ALWAYS-ON FUEL STATION MARKERS (v19.1.15) */
+    /* GROUP REFUELING PLANNER CARD & ALWAYS-ON FUEL STATION MARKERS (v19.1.16) */
     .fuel-planner-card {
       background: #18141a;
       border: 1.5px solid #3f3842;
@@ -2090,7 +2164,7 @@
 <div id="lobby-screen">
   <div>
     <div style="display:flex;align-items:center;justify-content:space-between;margin-bottom:14px;">
-      <div class="lobby-title">🧭 TrailSync <span class="free-pill">v19.1.15</span></div>
+      <div class="lobby-title">🧭 TrailSync <span class="free-pill">v19.1.16</span></div>
     </div>
 
     <div id="inviteBanner" class="invite-banner">
@@ -2148,7 +2222,7 @@
       </button>
     </div>
     <div style="text-align:center;font-size:11px;color:#64748b;margin-top:8px;">
-      Versión 19.1.15 · Capas Online/Offline + Carpeta local TrailSync en dispositivo
+      Versión 19.1.16 · Capas Online/Offline + Carpeta local TrailSync en dispositivo
     </div>
   </div>
 </div>
@@ -2370,24 +2444,48 @@
 
     <!-- LIVE TELEMETRY BAR -->
     <div class="telemetry-bar" onclick="openTelemetryModal()" title="Ver telemetría completa y perfil de altitud">
-      <div class="telem-cell">
-        <span class="telem-val" id="telemSpeed">0</span>
-        <span class="telem-lbl">km/h</span>
+      <div class="telem-cell telem-ascent" title="Desnivel acumulado">
+        <svg class="telem-ico" viewBox="0 0 24 24" fill="none" stroke="#4ade80" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+          <path d="M3 19l6-11 4 7 3-5 5 9H3z"/>
+        </svg>
+        <div class="telem-text-wrap">
+          <span class="telem-val" id="telemAscent">+0m</span>
+          <span class="telem-lbl">desnivel</span>
+        </div>
       </div>
       <div class="telem-sep"></div>
-      <div class="telem-cell">
-        <span class="telem-val" id="telemDist">0.0</span>
-        <span class="telem-lbl">km</span>
+      <div class="telem-cell telem-time" title="Tiempo en ruta">
+        <svg class="telem-ico" viewBox="0 0 24 24" fill="none" stroke="#fb923c" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+          <circle cx="12" cy="12" r="9"/>
+          <path d="M12 7v5l3 2"/>
+        </svg>
+        <div class="telem-text-wrap">
+          <span class="telem-val" id="telemTime">00:00</span>
+          <span class="telem-lbl">tiempo</span>
+        </div>
       </div>
       <div class="telem-sep"></div>
-      <div class="telem-cell">
-        <span class="telem-val" id="telemAscent">+0m</span>
-        <span class="telem-lbl">desnivel</span>
+      <div class="telem-cell telem-speed" title="Velocidad actual">
+        <svg class="telem-ico" viewBox="0 0 24 24" fill="none" stroke="#4ade80" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+          <path d="M4.5 16.5a8.5 8.5 0 1115 0"/>
+          <path d="M12 13l4-4"/>
+          <circle cx="12" cy="14" r="1.4" fill="#4ade80"/>
+        </svg>
+        <div class="telem-text-wrap">
+          <span class="telem-val" id="telemSpeed">0</span>
+          <span class="telem-lbl">km/h</span>
+        </div>
       </div>
       <div class="telem-sep"></div>
-      <div class="telem-cell">
-        <span class="telem-val" id="telemTime">00:00</span>
-        <span class="telem-lbl">tiempo</span>
+      <div class="telem-cell telem-dist" title="Distancia recorrida">
+        <svg class="telem-ico" viewBox="0 0 24 24" fill="none" stroke="#38bdf8" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+          <path d="M12 21s-6-5.4-6-10a6 6 0 1112 0c0 4.6-6 10-6 10z"/>
+          <circle cx="12" cy="11" r="2.2" fill="#38bdf8"/>
+        </svg>
+        <div class="telem-text-wrap">
+          <span class="telem-val" id="telemDist">0.0</span>
+          <span class="telem-lbl">km</span>
+        </div>
       </div>
     </div>
 
@@ -2606,7 +2704,7 @@
 <!-- MODAL: DESCARGAR MAPAS OFFLINE EN CARPETA DEL DISPOSITIVO -->
 <div class="modal-backdrop" id="offlineModal">
   <div class="modal-card">
-    <h2>🗺️ Descargar Mapa Offline (v19.1.15)</h2>
+    <h2>🗺️ Descargar Mapa Offline (v19.1.16)</h2>
     <p style="font-size:12.5px;color:#cbd5e1;margin-bottom:12px;">
       Fuente fija: <strong>OpenTopoMap (Relieve)</strong> · Descarga provincias en <strong>Z10, Z12, Z14 y Z15</strong> y deja el detalle <strong>Z16</strong> para tu ruta o zona al apuntar, sumándose a <code>TrailSync/mapas/opentopo/</code>.
     </p>
@@ -3015,7 +3113,7 @@
     <h2>Ajustes de ruta y App</h2>
     <div style="background:#18141a;padding:10px 12px;border-radius:12px;margin-bottom:12px;border:1px solid #334155;display:flex;align-items:center;justify-content:space-between;gap:8px;">
       <div>
-        <div style="font-size:12px;font-weight:800;color:#f8fafc;">Versión instalada: <span id="installedVerLabel">19.1.15</span></div>
+        <div style="font-size:12px;font-weight:800;color:#f8fafc;">Versión instalada: <span id="installedVerLabel">19.1.16</span></div>
         <div style="font-size:11px;color:#94a3b8;" id="webVerStatusLabel">Comprobando actualizaciones en la web...</div>
       </div>
       <button class="solid-btn" style="flex:0 0 auto;background:#16a34a;color:#fff;padding:8px 12px;font-size:12px;" onclick="manualCheckForUpdates()">🔄 Buscar / Actualizar</button>
@@ -3141,7 +3239,7 @@
     localStorage.removeItem('trailsync_mapbox_token');
     localStorage.setItem('trailsync_offline_prefer_mapbox', '0');
   } catch (e) {}
-  const APP_VERSION = '19.1.15';
+  const APP_VERSION = '19.1.16';
   let swWaitingWorker = null;
   let remoteVersionFound = null;
 
@@ -4950,7 +5048,7 @@
   let selectedLayerKey = localStorage.getItem('trailsync_selected_layer') || 'opentopo';
 
   let map, baseTileLayer, plannedLine, recordedLine, backtrackLine, incidentLayer, sharedWaypointsLayer, userMarker, destMarker;
-  // --- GROUP REFUELING INTERVAL & ALWAYS-ON FUEL STATIONS ON MAP (v19.1.15) ---
+  // --- GROUP REFUELING INTERVAL & ALWAYS-ON FUEL STATIONS ON MAP (v19.1.16) ---
   let fuelStopsEnabled = localStorage.getItem('trailsync_fuel_stops_enabled_v1') === '1';
   let fuelIntervalKm = Number(localStorage.getItem('trailsync_fuel_interval_km_v1')) || 150;
   let fuelStationsMapLayer = null;
@@ -6348,7 +6446,7 @@ function keepOriginalRouteAndNavigate() {
       `      <trkpt lat="${p[0].toFixed(6)}" lon="${p[1].toFixed(6)}"></trkpt>`
     ).join('\n');
     const gpx = `<?xml version="1.0" encoding="UTF-8"?>
-<gpx version="1.1" creator="TrailSync v19.1.15" xmlns="http://www.topografix.com/GPX/1/1">
+<gpx version="1.1" creator="TrailSync v19.1.16" xmlns="http://www.topografix.com/GPX/1/1">
   <metadata><name>${escapeXml(title)}</name></metadata>
 ${wptsXml ? wptsXml + '\n' : ''}  <trk><name>${escapeXml(title)}</name><trkseg>\n${trkptsXml}\n  </trkseg></trk>
 </gpx>`;
@@ -9763,7 +9861,7 @@ ${wptsXml ? wptsXml + '\n' : ''}  <trk><name>${escapeXml(title)}</name><trkseg>\
       : '';
     const activeRasterFallback = getPreferredDetectedOfflineFolder();
     const lines = [
-      `=== LOG MAPA OFFLINE TRAILSYNC v19.1.15 ===`,
+      `=== LOG MAPA OFFLINE TRAILSYNC v19.1.16 ===`,
       `Fecha: ${new Date().toLocaleString('es-ES')}`,
       `Online: ${navigator.onLine ? 'SI' : 'NO'} | Capa seleccionada: ${selectedLayerKey}`,
       `Motor activo: ${activeMapEngineId} (${activeMapEngineDetail})`,
@@ -11778,7 +11876,7 @@ ${wptsXml ? wptsXml + '\n' : ''}  <trk><name>${escapeXml(title)}</name><trkseg>\
     }).join('\n');
 
     return `<?xml version="1.0" encoding="UTF-8"?>
-<gpx version="1.1" creator="TrailSync v19.1.15" xmlns="http://www.topografix.com/GPX/1/1">
+<gpx version="1.1" creator="TrailSync v19.1.16" xmlns="http://www.topografix.com/GPX/1/1">
   <metadata><name>${escapeXml(titleText)}</name>${descTag}</metadata>
   <trk><name>${escapeXml(titleText)}</name>${descTag}<trkseg>
 ${trkpts}
