@@ -1,3 +1,15 @@
+# TrailSync v19.1.15 - Notas de version
+
+## Cambios en v19.1.15 (rejilla de telemetria 2x2 en panel izquierdo, mayor inclinacion 58deg y estilo visual refinado en horizontal)
+
+- **Telemetria 2x2 en el panel izquierdo (`@media (orientation: landscape)` en `index.html`)**:
+  - Organizada la barra de telemetria en una cuadricula compacta de dos filas (velocidad, distancia, desnivel y tiempo) bajo la tarjeta giro a giro con acentos de color diferenciados para lectura rapida en ruta.
+- **Mayor inclinacion 3D en horizontal (58deg, scale 1.44, perspective 760px)**:
+  - Ajustada la perspectiva y ampliado el lienzo rotatorio a 400vmax con keepBuffer 18 para ofrecer mayor profundidad hacia el horizonte sin cortes de teselas.
+- **Versionado**: actualizada la version a 19.1.15 en `index.html`, `manifest.json`, `sw.js` (trailsync-app-shell-v19-1-15), `README.md` y `LÉAME.md`.
+
+---
+
 # TrailSync v19.1.14 - Notas de version
 
 ## Cambios en v19.1.14 (diseno tipo Android Auto en horizontal con columna izquierda de controles y mapa 3D mas inclinado a la derecha)
