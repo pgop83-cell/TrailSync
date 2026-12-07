@@ -1,3 +1,17 @@
+# TrailSync v19.1.14 - Notas de version
+
+## Cambios en v19.1.14 (diseno tipo Android Auto en horizontal con columna izquierda de controles y mapa 3D mas inclinado a la derecha)
+
+- **Barra lateral izquierda tipo Android Auto (`@media (orientation: landscape)` en `index.html`)**:
+  - Agrupados en una columna lateral izquierda (`54px`) el boton superior de pantalla completa/minimizar, los botones verticales de accion (`Legal`, `Centrar`, `STOP`) y el boton inferior circular de menu de 3 rayas.
+- **Tarjetas de navegacion y telemetria en el panel izquierdo (`#turnByTurnHudCard` y `.telemetry-bar` en `index.html`)**:
+  - Desplazadas a la izquierda junto a la barra de accesos (`left: 62px`, ancho adaptable `clamp(255px, 39vw, 370px)`), liberando por completo la mitad derecha de la pantalla para la visualizacion del mapa.
+- **Perspectiva 3D tipo Android Auto mas inclinada y desplazada a la zona derecha (`applyMapOrientation`, `#map-container` y `#map-rotator` en `index.html`)**:
+  - Aumentada la inclinacion en modo horizontal a `52deg` (`scale(1.38)`, `perspective: 840px`) con punto de mira desplazado al `66%` horizontal y `78%` vertical, ampliando `#map-rotator` a `360vmax` y `keepBuffer: 16` para mantener el horizonte cargado de teselas.
+- **Versionado**: actualizada la version a `19.1.14` en `index.html`, `manifest.json`, `sw.js` (`trailsync-app-shell-v19-1-14`), `README.md` y `LÉAME.md`.
+
+---
+
 # TrailSync v19.1.13 - Notas de version
 
 ## Cambios en v19.1.13 (boton de menu igualado al resto, ventana curva a curva siempre arriba y boton de minimizar sin quedar oculto)
