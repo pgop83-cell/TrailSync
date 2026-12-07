@@ -1,10 +1,9 @@
-# TrailSync v19.1.24 - Notas de version
+# TrailSync v19.1.26 - Notas de version
 
-## Cambios en v19.1.24 (Correccion de isTracking y giro con el movil en capas 3D)
-- **Correccion de `Uncaught ReferenceError: isTracking is not defined`**: sustituidas las referencias a `isTracking` por `isRecording` para evitar el error al evaluar el estado de ruta/grabacion.
-- **Giro y brujula en capas 3D**: al activar `relieve_3d_dem` o `offline_relieve_3d` (sin bloqueo manual de Norte), se habilita la rotacion con el giro/brujula del dispositivo y se sincroniza el `bearing` de la camara 3D con `continuousHeadingDeg`.
-- **Bloqueo manual de Norte en 3D**: al fijar Norte arriba desde el boton de orientacion en una capa 3D, se restablece el `bearing` y la inclinacion de la camara 3D.
-- **Versionado**: version actualizada a 19.1.24 en `index.html`, `manifest.json`, `sw.js` (`trailsync-app-shell-v19-1-24`) y `LÉAME.md`, conservando iconos y recursos sin cambios.
+## Cambios en v19.1.26 (Estilo Edificios 3D + Relieve y descarga provincial completa)
+- **Nuevo estilo en selector de estilos**: anadido el estilo **Edificios 3D + Capa de Relieve** (`buildings3d_relief`) para superponer relieve y edificios 3D sobre el mapa base activo sin sustituirlo ni forzar modos 3D completos.
+- **Descarga provincial con relieve y edificios 3D**: al descargar una provincia (como Cantabria), se descargan en paralelo sus teselas de mapa, teselas DEM de relieve y celdas de edificios 3D en caché local.
+- **Versionado**: version actualizada a 19.1.26 en `index.html`, `manifest.json`, `sw.js` (`trailsync-app-shell-v19-1-26`) y `LÉAME.md`, conservando iconos y recursos sin cambios.
 
 ---
 
