@@ -1,12 +1,33 @@
-# TrailSync v19.1.21 - Notas de version
+# TrailSync v19.1.22 - Notas de version
 
-## Cambios en v19.1.21 (icono rapido para silenciar voz de avisos manteniendo activa la alerta sonora de parada)
+## Cambios en v19.1.22 (Relieve 3D + Edificios 3D DEM, capa superpuesta Edificios 3D y mapa offline 3D)
+- **Nueva capa online completa Relieve 3D + Edificios (3D DEM)**: anadida en Capas del mapa -> Mapas Online combinando cartografia base con terreno 3D DEM (Terrarium RGB, exageracion 1.35x), edificios extruidos (fill-extrusion) desde zoom 14.5 y sincronizacion de inclinacion y rumbo con la camara de navegacion.
+- **Capa superpuesta universal Edificios 3D sobre el mapa**: anadida como interruptor independiente debajo de Mostrar leyenda, proyectando edificios extruidos desde zoom 15 sobre cualquier mapa activo con Overpass API, cache en memoria y almacenamiento persistente en TrailSync/mapas/edificios_3d/, pausandose automaticamente cuando la capa completa 3D ya esta activa.
+- **Segundo mapa offline Relieve 3D + Edificios Offline (3D OFFLINE)**: anadido en Capas del mapa -> Mapas Offline junto a OpenTopoMap Offline (Incremental), con deteccion automatica y marca verde cuando existen datos en TrailSync/mapas/relieve3d/ o TrailSync_Relieve3D_Offline.tsmap, e integrado en el selector de destino del modal Descargar Mapa Offline (ruta, alrededor de mi y provincia).
+- **Versionado y documentacion**: version actualizada a 19.1.22 en index.html, manifest.json, sw.js (trailsync-app-shell-v19-1-22), LEAME.md y README.md, manteniendo intactos todos los iconos y recursos existentes.
+
+---
+
+# TrailSync v19.1.22 (Paso 1/3) - Notas de avance
+
+## Cambios aplicados en el Paso 1 (Relieve 3D + Edificios 3D DEM)
+- **Nueva capa online completa `Relieve 3D + Edificios (3D DEM)`**:
+  - Añadida en **Capas del mapa -> Mapas Online** con insignia `3D DEM`.
+  - Combina cartografía base con terreno 3D mediante teselas de elevación DEM (Terrarium RGB, exageración `1.35x`).
+  - Incorpora extrusión de edificios en 3D (`fill-extrusion`) a partir de `zoom 14.5` y sincronización en tiempo real de inclinación (`pitch`) y rumbo (`bearing`) con la cámara de navegación.
+- **Iconos y recursos**: mantenidos intactos.
+
+---
+
+# TrailSync v19.1.22 - Notas de version
+
+## Cambios en v19.1.22 (icono rapido para silenciar voz de avisos manteniendo activa la alerta sonora de parada)
 
 - **Icono de silenciar voz de avisos en la barra superior (`🔊` / `🔇`)**:
   - Permite silenciar o activar con un toque los locutores/avisos hablados (conexiones o desconexiones del grupo, giros pendientes, desvíos, rutas compartidas y avisos generales) y queda sincronizado con el ajuste de avisos de voz.
 - **Sonido de alerta de parada del grupo no silenciable**:
   - Cuando alguien del grupo (o tú mismo) solicita parada, se dispara siempre el sonido de alerta acústico (`playMandatoryStopAlertSound()`) aunque tengas silenciadas las locuciones de voz.
-- **Versionado**: actualizada la version a `19.1.21` en `index.html`, `manifest.json`, `sw.js` (`trailsync-app-shell-v19-1-21`), `README.md` y `LÉAME.md`.
+- **Versionado**: actualizada la version a `19.1.22` en `index.html`, `manifest.json`, `sw.js` (`trailsync-app-shell-v19-1-21`), `README.md` y `LÉAME.md`.
 
 ---
 
