@@ -1,3 +1,20 @@
+# TrailSync v19.1.20 - Notas de version
+
+## Cambios en v19.1.20 (selector instantaneo de 5 colores de alto contraste para la linea de ruta en el menu de herramientas y ajustes)
+
+- **Selector rapido de color de ruta en el menu de herramientas y en Ajustes**:
+  - Incorpora 5 botones circulares de alto contraste disenados para maxima visibilidad bajo luz solar directa y sobre cualquier capa cartografica:
+    - **Verde Neon (`#22c55e`)**
+    - **Magenta Intenso (`#ff007f`)**
+    - **Cian Electrico (`#00e5ff`)**
+    - **Naranja Fuego (`#ff5500`)**
+    - **Amarillo Voltio (`#ffe600`)**
+- **Cambio instantaneo y doble trazo (halo oscuro de contraste)**:
+  - Al pulsar cualquiera de los 5 colores, la linea principal de navegacion (`plannedLine`) y su contorno oscuro (`plannedHaloLine`) cambian al instante sin recargar el mapa ni perder la ruta activa, guardando la eleccion en `localStorage`.
+- **Versionado**: actualizada la version a `19.1.20` en `index.html`, `manifest.json`, `sw.js` (`trailsync-app-shell-v19-1-20`), `README.md` y `LÉAME.md`.
+
+---
+
 # TrailSync v19.1.19 - Notas de version
 
 ## Cambios en v19.1.19 (proporciones porcentuales `dvh`/`vw` para cualquier densidad de pantalla, 8 botones circulares iguales un poco mas grandes y desplazados a la derecha, y botones `+` / `-` fijos sin parpadeo abajo a la derecha)

@@ -11,7 +11,7 @@
   <link rel="manifest" href="manifest.json" />
   <link rel="icon" type="image/png" sizes="192x192" href="icon-192.png" />
   <link rel="apple-touch-icon" sizes="192x192" href="icon-192.png" />
-  <title>TrailSync v19.1.19 — Capas Online/Offline limpias y carpeta local TrailSync en el dispositivo</title>
+  <title>TrailSync v19.1.20 — Capas Online/Offline limpias y carpeta local TrailSync en el dispositivo</title>
 
   <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/leaflet@1.9.4/dist/leaflet.css" integrity="sha384-sHL9NAb7lN7rfvG5lfHpm643Xkcjzp4jFvuavGOndn6pjVqS6ny56CAt3nsEVT4H" crossorigin="anonymous"
         onerror="this.onerror=null;this.href='https://unpkg.com/leaflet@1.9.4/dist/leaflet.css';" />
@@ -1701,7 +1701,7 @@
       max-width: 90vw; text-align: center;
     }
   
-    /* GROUP REFUELING PLANNER CARD & ALWAYS-ON FUEL STATION MARKERS (v19.1.19) */
+    /* GROUP REFUELING PLANNER CARD & ALWAYS-ON FUEL STATION MARKERS (v19.1.20) */
     .fuel-planner-card {
       background: #18141a;
       border: 1.5px solid #3f3842;
@@ -1821,7 +1821,7 @@
 
 
     /* =========================================================================
-       AUTHORITATIVE LANDSCAPE COCKPIT LAYOUT (v19.1.19)
+       AUTHORITATIVE LANDSCAPE COCKPIT LAYOUT (v19.1.20)
        - 8 left buttons split cleanly in percentage of viewport height (100dvh):
          4 top buttons + 4 bottom buttons, all identical size & slightly larger
          and shifted slightly right so DPI / screen density never clips or misaligns.
@@ -2261,6 +2261,52 @@
         border-right: none !important;
       }
     }
+
+    /* ROUTE LINE COLOR PICKER (v19.1.20) */
+    .route-color-picker-card {
+      background: rgba(15, 23, 42, 0.9);
+      border: 1.5px solid rgba(100, 116, 139, 0.45);
+      border-radius: 12px;
+      padding: 9px 10px;
+      display: flex;
+      flex-direction: column;
+      gap: 7px;
+    }
+    .route-color-picker-title {
+      font-size: 11px;
+      font-weight: 800;
+      color: #cbd5e1;
+      text-transform: uppercase;
+      letter-spacing: 0.4px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+    }
+    .route-color-swatches {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 6px;
+    }
+    .route-color-btn {
+      width: 34px;
+      height: 34px;
+      border-radius: 50%;
+      border: 2px solid rgba(255, 255, 255, 0.35);
+      cursor: pointer;
+      padding: 0;
+      transition: transform 0.12s ease, box-shadow 0.12s ease, border-color 0.12s ease;
+      box-shadow: 0 2px 6px rgba(0, 0, 0, 0.5);
+      flex-shrink: 0;
+    }
+    .route-color-btn:active {
+      transform: scale(0.92);
+    }
+    .route-color-btn.active {
+      border: 3px solid #ffffff;
+      transform: scale(1.13);
+      box-shadow: 0 0 0 2px rgba(15, 23, 42, 0.95), 0 0 11px rgba(255, 255, 255, 0.65);
+    }
   </style>
 </head>
 <body>
@@ -2269,7 +2315,7 @@
 <div id="lobby-screen">
   <div>
     <div style="display:flex;align-items:center;justify-content:space-between;margin-bottom:14px;">
-      <div class="lobby-title">🧭 TrailSync <span class="free-pill">v19.1.19</span></div>
+      <div class="lobby-title">🧭 TrailSync <span class="free-pill">v19.1.20</span></div>
     </div>
 
     <div id="inviteBanner" class="invite-banner">
@@ -2327,7 +2373,7 @@
       </button>
     </div>
     <div style="text-align:center;font-size:11px;color:#64748b;margin-top:8px;">
-      Versión 19.1.19 · Capas Online/Offline + Carpeta local TrailSync en dispositivo
+      Versión 19.1.20 · Capas Online/Offline + Carpeta local TrailSync en dispositivo
     </div>
   </div>
 </div>
@@ -2499,6 +2545,22 @@
           <span>⭐</span> <span>Tracks guardados y terreno</span>
         </button>
         <!-- [BLOCK-2: FAVORITE-TRACKS-TERRAIN-END] -->
+
+        <!-- [BLOCK-ROUTE-COLOR: v19.1.20-START] -->
+        <div class="route-color-picker-card" id="routeColorPickerMenuSection">
+          <div class="route-color-picker-title">
+            <span>🎨 Color línea ruta</span>
+            <span id="routeColorActiveName" style="color:#22c55e;font-size:10.5px;">Verde</span>
+          </div>
+          <div class="route-color-swatches">
+            <button type="button" class="route-color-btn" data-color="#22c55e" data-halo="#052e16" data-name="Verde" title="Verde Neón" aria-label="Verde Neón" style="background:#22c55e;" onclick="selectCustomRouteColor('#22c55e', '#052e16', 'Verde')"></button>
+            <button type="button" class="route-color-btn" data-color="#ff007f" data-halo="#3b001d" data-name="Magenta" title="Magenta Intenso" aria-label="Magenta Intenso" style="background:#ff007f;" onclick="selectCustomRouteColor('#ff007f', '#3b001d', 'Magenta')"></button>
+            <button type="button" class="route-color-btn" data-color="#00e5ff" data-halo="#002b36" title="Cian Eléctrico" data-name="Cian" aria-label="Cian Eléctrico" style="background:#00e5ff;" onclick="selectCustomRouteColor('#00e5ff', '#002b36', 'Cian')"></button>
+            <button type="button" class="route-color-btn" data-color="#ff5500" data-halo="#2d0f00" title="Naranja Fuego" data-name="Naranja" aria-label="Naranja Fuego" style="background:#ff5500;" onclick="selectCustomRouteColor('#ff5500', '#2d0f00', 'Naranja')"></button>
+            <button type="button" class="route-color-btn" data-color="#ffe600" data-halo="#1f1a00" title="Amarillo Voltio" data-name="Amarillo" aria-label="Amarillo Voltio" style="background:#ffe600;" onclick="selectCustomRouteColor('#ffe600', '#1f1a00', 'Amarillo')"></button>
+          </div>
+        </div>
+        <!-- [BLOCK-ROUTE-COLOR: v19.1.20-END] -->
 
 
       </div>
@@ -2809,7 +2871,7 @@
 <!-- MODAL: DESCARGAR MAPAS OFFLINE EN CARPETA DEL DISPOSITIVO -->
 <div class="modal-backdrop" id="offlineModal">
   <div class="modal-card">
-    <h2>🗺️ Descargar Mapa Offline (v19.1.19)</h2>
+    <h2>🗺️ Descargar Mapa Offline (v19.1.20)</h2>
     <p style="font-size:12.5px;color:#cbd5e1;margin-bottom:12px;">
       Fuente fija: <strong>OpenTopoMap (Relieve)</strong> · Descarga provincias en <strong>Z10, Z12, Z14 y Z15</strong> y deja el detalle <strong>Z16</strong> para tu ruta o zona al apuntar, sumándose a <code>TrailSync/mapas/opentopo/</code>.
     </p>
@@ -3218,7 +3280,7 @@
     <h2>Ajustes de ruta y App</h2>
     <div style="background:#18141a;padding:10px 12px;border-radius:12px;margin-bottom:12px;border:1px solid #334155;display:flex;align-items:center;justify-content:space-between;gap:8px;">
       <div>
-        <div style="font-size:12px;font-weight:800;color:#f8fafc;">Versión instalada: <span id="installedVerLabel">19.1.19</span></div>
+        <div style="font-size:12px;font-weight:800;color:#f8fafc;">Versión instalada: <span id="installedVerLabel">19.1.20</span></div>
         <div style="font-size:11px;color:#94a3b8;" id="webVerStatusLabel">Comprobando actualizaciones en la web...</div>
       </div>
       <button class="solid-btn" style="flex:0 0 auto;background:#16a34a;color:#fff;padding:8px 12px;font-size:12px;" onclick="manualCheckForUpdates()">🔄 Buscar / Actualizar</button>
@@ -3254,6 +3316,20 @@
     </label>
     <!-- [BLOCK-TBT: TURN-BY-TURN-NAVIGATION-END] -->
 
+
+    <div class="route-color-picker-card" style="margin-bottom:12px;">
+      <div class="route-color-picker-title">
+        <span>🎨 Color de línea de ruta (sol directo)</span>
+        <span id="routeColorActiveNameSettings" style="color:#22c55e;font-size:10.5px;">Verde</span>
+      </div>
+      <div class="route-color-swatches" style="justify-content:space-around;">
+        <button type="button" class="route-color-btn" data-color="#22c55e" data-halo="#052e16" data-name="Verde" title="Verde Neón" aria-label="Verde Neón" style="background:#22c55e;" onclick="selectCustomRouteColor('#22c55e', '#052e16', 'Verde')"></button>
+        <button type="button" class="route-color-btn" data-color="#ff007f" data-halo="#3b001d" data-name="Magenta" title="Magenta Intenso" aria-label="Magenta Intenso" style="background:#ff007f;" onclick="selectCustomRouteColor('#ff007f', '#3b001d', 'Magenta')"></button>
+        <button type="button" class="route-color-btn" data-color="#00e5ff" data-halo="#002b36" data-name="Cian" title="Cian Eléctrico" aria-label="Cian Eléctrico" style="background:#00e5ff;" onclick="selectCustomRouteColor('#00e5ff', '#002b36', 'Cian')"></button>
+        <button type="button" class="route-color-btn" data-color="#ff5500" data-halo="#2d0f00" data-name="Naranja" title="Naranja Fuego" aria-label="Naranja Fuego" style="background:#ff5500;" onclick="selectCustomRouteColor('#ff5500', '#2d0f00', 'Naranja')"></button>
+        <button type="button" class="route-color-btn" data-color="#ffe600" data-halo="#1f1a00" data-name="Amarillo" title="Amarillo Voltio" aria-label="Amarillo Voltio" style="background:#ffe600;" onclick="selectCustomRouteColor('#ffe600', '#1f1a00', 'Amarillo')"></button>
+      </div>
+    </div>
 
     <button type="button" id="btnWakeLock" class="solid-btn" style="background:#eab308;color:#0f172a;width:100%;margin-bottom:12px;display:flex;align-items:center;justify-content:center;gap:8px;" onclick="toggleWakeLock(true)">
       ☀️ Pantalla siempre encendida: ACTIVADA (Pulsa para apagar)
@@ -3344,7 +3420,7 @@
     localStorage.removeItem('trailsync_mapbox_token');
     localStorage.setItem('trailsync_offline_prefer_mapbox', '0');
   } catch (e) {}
-  const APP_VERSION = '19.1.19';
+  const APP_VERSION = '19.1.20';
   let swWaitingWorker = null;
   let remoteVersionFound = null;
 
@@ -3775,6 +3851,7 @@
     pavedFill.forEach(l => offroadRoadsLayer.addLayer(l));
     trackBase.forEach(l => offroadRoadsLayer.addLayer(l));
     trackDash.forEach(l => offroadRoadsLayer.addLayer(l));
+    if (typeof plannedHaloLine !== 'undefined' && plannedHaloLine) plannedHaloLine.bringToFront();
     if (typeof plannedLine !== 'undefined' && plannedLine) plannedLine.bringToFront();
     if (typeof recordedLine !== 'undefined' && recordedLine) recordedLine.bringToFront();
   }
@@ -3957,6 +4034,10 @@
     }
     if (typeof syncWaymarkedTrailsOverlay === 'function') {
       syncWaymarkedTrailsOverlay(Boolean(m.waymarkedOverlay));
+    }
+    if (typeof plannedHaloLine !== 'undefined' && plannedHaloLine) {
+      plannedHaloLine.setStyle({ weight: m.routeWeight + 4 });
+      plannedHaloLine.bringToFront();
     }
     if (typeof plannedLine !== 'undefined' && plannedLine) {
       plannedLine.setStyle({ weight: m.routeWeight });
@@ -5152,8 +5233,75 @@
 
   let selectedLayerKey = localStorage.getItem('trailsync_selected_layer') || 'opentopo';
 
-  let map, baseTileLayer, plannedLine, recordedLine, backtrackLine, incidentLayer, sharedWaypointsLayer, userMarker, destMarker;
-  // --- GROUP REFUELING INTERVAL & ALWAYS-ON FUEL STATIONS ON MAP (v19.1.19) ---
+  let map, baseTileLayer, plannedHaloLine, plannedLine, recordedLine, backtrackLine, incidentLayer, sharedWaypointsLayer, userMarker, destMarker;
+  const TRAILSYNC_ROUTE_COLOR_KEY = 'trailsync_route_color_v1';
+  const TRAILSYNC_ROUTE_HALO_KEY  = 'trailsync_route_halo_v1';
+  const TRAILSYNC_ROUTE_NAME_KEY  = 'trailsync_route_name_v1';
+  const ROUTE_COLOR_PRESETS = [
+    { color: '#22c55e', halo: '#052e16', name: 'Verde' },
+    { color: '#ff007f', halo: '#3b001d', name: 'Magenta' },
+    { color: '#00e5ff', halo: '#002b36', name: 'Cian' },
+    { color: '#ff5500', halo: '#2d0f00', name: 'Naranja' },
+    { color: '#ffe600', halo: '#1f1a00', name: 'Amarillo' }
+  ];
+  function getPreferredRouteColorObj() {
+    const savedColor = localStorage.getItem(TRAILSYNC_ROUTE_COLOR_KEY);
+    if (savedColor) {
+      const found = ROUTE_COLOR_PRESETS.find(p => p.color.toLowerCase() === savedColor.toLowerCase());
+      if (found) return found;
+      return {
+        color: savedColor,
+        halo: localStorage.getItem(TRAILSYNC_ROUTE_HALO_KEY) || '#0f172a',
+        name: localStorage.getItem(TRAILSYNC_ROUTE_NAME_KEY) || 'Personalizado'
+      };
+    }
+    return ROUTE_COLOR_PRESETS[0];
+  }
+  function syncRouteColorPickerUI() {
+    const pref = getPreferredRouteColorObj();
+    document.querySelectorAll('.route-color-btn').forEach(btn => {
+      const isAct = (btn.dataset.color || '').toLowerCase() === pref.color.toLowerCase();
+      btn.classList.toggle('active', isAct);
+    });
+    const lbl1 = document.getElementById('routeColorActiveName');
+    if (lbl1) { lbl1.textContent = pref.name; lbl1.style.color = pref.color; }
+    const lbl2 = document.getElementById('routeColorActiveNameSettings');
+    if (lbl2) { lbl2.textContent = pref.name; lbl2.style.color = pref.color; }
+  }
+  function applyPreferredRouteColorNow(silent = false) {
+    const pref = getPreferredRouteColorObj();
+    syncRouteColorPickerUI();
+    const isPista = (typeof getActiveLayerObj === 'function' && getActiveLayerObj()) ? Boolean(getActiveLayerObj().pistaStyle) : false;
+    const baseW = (typeof plannedLine !== 'undefined' && plannedLine && plannedLine.options && plannedLine.options.weight)
+      ? plannedLine.options.weight
+      : (isPista ? 8 : 6);
+    if (typeof plannedHaloLine !== 'undefined' && plannedHaloLine) {
+      plannedHaloLine.setStyle({
+        color: pref.halo,
+        weight: baseW + 4,
+        opacity: 0.92
+      });
+    }
+    if (typeof plannedLine !== 'undefined' && plannedLine) {
+      plannedLine.setStyle({
+        color: pref.color,
+        weight: baseW,
+        opacity: 0.98
+      });
+      if (typeof plannedHaloLine !== 'undefined' && plannedHaloLine) plannedHaloLine.bringToFront();
+      plannedLine.bringToFront();
+    }
+    if (!silent && typeof showToast === 'function') {
+      showToast(`🎨 Color de ruta: ${pref.name}`);
+    }
+  }
+  function selectCustomRouteColor(color, halo, name) {
+    localStorage.setItem(TRAILSYNC_ROUTE_COLOR_KEY, color);
+    localStorage.setItem(TRAILSYNC_ROUTE_HALO_KEY, halo || '#0f172a');
+    localStorage.setItem(TRAILSYNC_ROUTE_NAME_KEY, name || 'Color');
+    applyPreferredRouteColorNow(false);
+  }
+  // --- GROUP REFUELING INTERVAL & ALWAYS-ON FUEL STATIONS ON MAP (v19.1.20) ---
   let fuelStopsEnabled = localStorage.getItem('trailsync_fuel_stops_enabled_v1') === '1';
   let fuelIntervalKm = Number(localStorage.getItem('trailsync_fuel_interval_km_v1')) || 150;
   let fuelStationsMapLayer = null;
@@ -5577,14 +5725,28 @@
     lastSeenRouteId = routeObj.id;
     plannedCoords = routeObj.coords;
 
-    const lineColor = routeObj.color || '#ea580c';
+    const prefRouteColor = getPreferredRouteColorObj();
+    const lineColor = prefRouteColor.color || routeObj.color || '#22c55e';
     const isPista = getActiveLayerObj().pistaStyle;
+    const targetWeight = isPista ? 8 : 6;
+    if (plannedHaloLine) {
+      plannedHaloLine.setLatLngs(plannedCoords);
+      plannedHaloLine.setStyle({
+        color: prefRouteColor.halo,
+        weight: targetWeight + 4,
+        opacity: 0.92,
+        dashArray: null
+      });
+    }
     if (plannedLine) plannedLine.setLatLngs(plannedCoords);
     plannedLine.setStyle({
-      color: isPista ? '#dc2626' : lineColor,
-      weight: isPista ? 8 : 6,
+      color: lineColor,
+      weight: targetWeight,
+      opacity: 0.98,
       dashArray: null
     });
+    if (plannedHaloLine) plannedHaloLine.bringToFront();
+    if (plannedLine) plannedLine.bringToFront();
 
     const endPt = plannedCoords[plannedCoords.length - 1];
     placeDestinationPin(endPt[0], endPt[1], false);
@@ -6275,6 +6437,7 @@ function keepOriginalRouteAndNavigate() {
     wasOffRouteState = false;
     lastOffRouteVoiceTs = 0;
     if (typeof buildTurnByTurnStepsFromCoords === 'function') buildTurnByTurnStepsFromCoords([], null);
+    if (plannedHaloLine) plannedHaloLine.setLatLngs([]);
     if (plannedLine) plannedLine.setLatLngs([]);
     clearLegalOverlay();
     const legalPill = document.getElementById('floatingLegalCheckPill');
@@ -6551,7 +6714,7 @@ function keepOriginalRouteAndNavigate() {
       `      <trkpt lat="${p[0].toFixed(6)}" lon="${p[1].toFixed(6)}"></trkpt>`
     ).join('\n');
     const gpx = `<?xml version="1.0" encoding="UTF-8"?>
-<gpx version="1.1" creator="TrailSync v19.1.19" xmlns="http://www.topografix.com/GPX/1/1">
+<gpx version="1.1" creator="TrailSync v19.1.20" xmlns="http://www.topografix.com/GPX/1/1">
   <metadata><name>${escapeXml(title)}</name></metadata>
 ${wptsXml ? wptsXml + '\n' : ''}  <trk><name>${escapeXml(title)}</name><trkseg>\n${trkptsXml}\n  </trkseg></trk>
 </gpx>`;
@@ -8613,12 +8776,15 @@ ${wptsXml ? wptsXml + '\n' : ''}  <trk><name>${escapeXml(title)}</name><trkseg>\
 
     const mapEl = document.getElementById('map');
     mapEl.classList.remove('offline-pista-mode');
-    const baseRouteColor = activeSharedRoute?.color || '#ea580c';
+    const prefRouteColor = getPreferredRouteColorObj();
+    const baseRouteColor = prefRouteColor.color || activeSharedRoute?.color || '#22c55e';
 
     if (mode.pistaStyle) {
       mapEl.classList.add('offline-pista-mode');
-      if (plannedLine) plannedLine.setStyle({ weight: 8, color: '#dc2626' });
+      if (plannedHaloLine) plannedHaloLine.setStyle({ weight: 12, color: prefRouteColor.halo });
+      if (plannedLine) plannedLine.setStyle({ weight: 8, color: baseRouteColor });
     } else {
+      if (plannedHaloLine) plannedHaloLine.setStyle({ weight: 10, color: prefRouteColor.halo });
       if (plannedLine) plannedLine.setStyle({ weight: 6, color: baseRouteColor });
     }
 
@@ -9964,7 +10130,7 @@ ${wptsXml ? wptsXml + '\n' : ''}  <trk><name>${escapeXml(title)}</name><trkseg>\
       : '';
     const activeRasterFallback = getPreferredDetectedOfflineFolder();
     const lines = [
-      `=== LOG MAPA OFFLINE TRAILSYNC v19.1.19 ===`,
+      `=== LOG MAPA OFFLINE TRAILSYNC v19.1.20 ===`,
       `Fecha: ${new Date().toLocaleString('es-ES')}`,
       `Online: ${navigator.onLine ? 'SI' : 'NO'} | Capa seleccionada: ${selectedLayerKey}`,
       `Motor activo: ${activeMapEngineId} (${activeMapEngineDetail})`,
@@ -10610,7 +10776,10 @@ ${wptsXml ? wptsXml + '\n' : ''}  <trk><name>${escapeXml(title)}</name><trkseg>\
     const lp2 = document.getElementById('layerNamePill'); if (lp2) lp2.textContent = `🗺️ Capa: ${startMode.title} ▾`;
     if (startMode.pistaStyle) document.getElementById('map').classList.add('offline-pista-mode');
 
-    plannedLine = L.polyline([], { color: '#ea580c', weight: 6 }).addTo(map);
+    const initRoutePref = getPreferredRouteColorObj();
+    plannedHaloLine = L.polyline([], { color: initRoutePref.halo, weight: 10, opacity: 0.92, lineCap: 'round', lineJoin: 'round', interactive: false }).addTo(map);
+    plannedLine = L.polyline([], { color: initRoutePref.color, weight: 6, opacity: 0.98, lineCap: 'round', lineJoin: 'round' }).addTo(map);
+    syncRouteColorPickerUI();
     legalOverlayLayer = L.layerGroup().addTo(map);
     recordedLine = L.polyline([], { color: '#16a34a', weight: 6 }).addTo(map);
     selectDisplayStyle(activeDisplayStyleKey, true);
@@ -11979,7 +12148,7 @@ ${wptsXml ? wptsXml + '\n' : ''}  <trk><name>${escapeXml(title)}</name><trkseg>\
     }).join('\n');
 
     return `<?xml version="1.0" encoding="UTF-8"?>
-<gpx version="1.1" creator="TrailSync v19.1.19" xmlns="http://www.topografix.com/GPX/1/1">
+<gpx version="1.1" creator="TrailSync v19.1.20" xmlns="http://www.topografix.com/GPX/1/1">
   <metadata><name>${escapeXml(titleText)}</name>${descTag}</metadata>
   <trk><name>${escapeXml(titleText)}</name>${descTag}<trkseg>
 ${trkpts}
