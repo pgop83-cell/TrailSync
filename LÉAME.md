@@ -1,3 +1,19 @@
+# TrailSync v19.1.17 - Notas de version
+
+## Cambios en v19.1.17 (columna unica izquierda con botones uniformes, doble recuadro paso a paso sin contador, telemetria mas alta con iconos y zoom horizontal abajo a la derecha)
+
+- **Columna unica izquierda pegada al borde (`48px`, `index.html`)**:
+  - Reunidos los 8 botones circulares del mismo diametro (`36px`, igualado al boton de las 3 rayas) en una sola columna vertical pegada al margen izquierdo (`left: 6px`): pantalla completa, brujula/3D, estilo/capas, bloqueo (`BLOQ`), legalidad, centrar, `STOP` y menu de 3 rayas, dejando limpia toda la esquina superior derecha del mapa.
+- **Doble recuadro giro a giro apilado sin contador (`#turnByTurnHudCard`)**:
+  - Eliminado el indicador `Paso X/Y` y dividido el aviso en dos recuadros independientes del mismo ancho estrecho que la telemetria (`clamp(205px, 29vw, 252px)`): arriba la siguiente maniobra y debajo la curva actual en curso, avanzando secuencialmente.
+- **Caja de telemetria mas alta y sin desbordes (`.telemetry-bar`, `min-height: 92px`)**:
+  - Aumentada la altura y el espaciado interno de las 4 celdas con iconos (desnivel, tiempo, velocidad y distancia) para que todos los valores queden holgados dentro del recuadro sin solaparse con ningun otro elemento.
+- **Botones de zoom (`+` / `-`) en horizontal abajo a la derecha (`.zoom-box`)**:
+  - Colocados uno al lado del otro (`+` a la izquierda y `-` a la derecha) pegados a la esquina inferior derecha (`right: 6px; bottom: 6px`).
+- **Versionado**: actualizada la version a `19.1.17` en `index.html`, `manifest.json`, `sw.js` (`trailsync-app-shell-v19-1-17`), `README.md` y `LÉAME.md`.
+
+---
+
 # TrailSync v19.1.16 - Notas de version
 
 ## Cambios en v19.1.16 (ancho igualado entre paso a paso y telemetria con iconos, botones derechos integrados a la izquierda y zoom abajo a la derecha)

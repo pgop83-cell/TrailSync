@@ -11,7 +11,7 @@
   <link rel="manifest" href="manifest.json" />
   <link rel="icon" type="image/png" sizes="192x192" href="icon-192.png" />
   <link rel="apple-touch-icon" sizes="192x192" href="icon-192.png" />
-  <title>TrailSync v19.1.16 — Capas Online/Offline limpias y carpeta local TrailSync en el dispositivo</title>
+  <title>TrailSync v19.1.17 — Capas Online/Offline limpias y carpeta local TrailSync en el dispositivo</title>
 
   <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/leaflet@1.9.4/dist/leaflet.css" integrity="sha384-sHL9NAb7lN7rfvG5lfHpm643Xkcjzp4jFvuavGOndn6pjVqS6ny56CAt3nsEVT4H" crossorigin="anonymous"
         onerror="this.onerror=null;this.href='https://unpkg.com/leaflet@1.9.4/dist/leaflet.css';" />
@@ -230,9 +230,7 @@
       z-index: 3000;
     }
     #app.map-fullscreen #turnByTurnHudCard {
-      top: 0;
-      border-top: none;
-      border-radius: 0 0 18px 18px;
+      top: 4px;
     }
     #app.map-fullscreen .telemetry-bar {
       bottom: 2px;
@@ -619,14 +617,14 @@
       }
     }
 
-    /* LANDSCAPE / ANDROID AUTO COCKPIT LAYOUT (COMPACT LEFT DOCK + MATCHED WIDTH TBT & ICON TELEMETRY + CLEAN RIGHT MAP) */
+    /* LANDSCAPE / ANDROID AUTO COCKPIT LAYOUT (SINGLE LEFT BUTTON COLUMN + STACKED NARROW TBT + TALL ICON TELEMETRY + HORIZONTAL BOTTOM-RIGHT ZOOM) */
     @media (orientation: landscape) {
       #map-container {
         perspective: 760px;
-        perspective-origin: 67% 80%;
+        perspective-origin: 65% 80%;
       }
       #map-rotator.aa-landscape-offset {
-        left: 67%;
+        left: 65%;
       }
       #map-rotator.course-up-pivot {
         top: 80%;
@@ -635,40 +633,42 @@
         display: none !important;
       }
 
-      /* Left Vertical Control Rail (102px wide, 2 columns of compact circular buttons) */
+      /* Single-Column Left Vertical Control Rail (48px wide, flush against left edge) */
       #map-container::before {
         content: '';
         position: absolute;
         top: 0;
         left: 0;
         bottom: 0;
-        width: 102px;
+        width: 48px;
         background: rgba(10, 14, 22, 0.95);
         border-right: 1px solid rgba(51, 65, 85, 0.75);
         z-index: 940;
         pointer-events: none;
       }
 
-      /* Top-left inside rail: Fullscreen / Minimize button */
+      /* Uniform circular button diameter matching the 3-line menu button across all 8 buttons */
+      /* 1. Top: Fullscreen / Minimize button */
       .top-pills {
-        top: 8px;
+        position: fixed;
+        top: 4px;
         left: 6px;
-        width: 42px;
+        width: 36px;
         align-items: center;
-        gap: 6px;
+        gap: 0;
         z-index: 965;
       }
       .top-pills-row {
         flex-direction: column;
         align-items: center;
-        max-width: 42px;
-        gap: 6px;
+        max-width: 36px;
+        gap: 0;
       }
       .fullscreen-pill-btn {
-        width: 40px;
-        height: 40px;
-        min-width: 40px;
-        min-height: 40px;
+        width: 36px;
+        height: 36px;
+        min-width: 36px;
+        min-height: 36px;
         padding: 0;
         border-radius: 50%;
         justify-content: center;
@@ -680,52 +680,61 @@
         display: none !important;
       }
       .fullscreen-pill-btn svg {
-        width: 18px;
-        height: 18px;
+        width: 17px;
+        height: 17px;
       }
       .legal-top-progress-pill {
         position: fixed;
-        top: 8px;
-        left: 108px;
+        top: 6px;
+        left: 54px;
         z-index: 966;
       }
 
-      /* Integrated Top-Right buttons (3D/Rumbo, Normal/Capas, Bloq) moved into the Left Control Rail so Top-Right map is 100% clean */
+      /* 2-3-4: Former Top-Right buttons (3D/Compass, Map Style/Layers, BLOQ Lock) stacked in the single left column */
       .top-right-stack,
       .top-right-stack.shifted {
         position: fixed;
-        top: 8px;
-        left: 54px;
+        top: calc(4px + 36px + clamp(3px, 1.4vh, 8px));
+        left: 6px;
         right: auto;
-        width: 42px;
+        width: 36px;
         display: flex;
         flex-direction: column;
         align-items: center;
-        gap: 8px;
+        gap: clamp(3px, 1.4vh, 8px);
         z-index: 964;
       }
       .scale-box {
         display: none !important;
       }
       .gmaps-compass-btn {
-        width: 40px;
-        height: 40px;
+        width: 36px;
+        height: 36px;
+        min-width: 36px;
+        min-height: 36px;
         border-radius: 50%;
+        padding: 0;
+      }
+      .gmaps-compass-btn svg {
+        width: 15px;
+        height: 15px;
       }
       .compass-mode-badge {
-        font-size: 7px;
-        bottom: -4px;
+        font-size: 6px;
+        bottom: -3px;
+        padding: 0 2px;
       }
       .display-mode-wrap {
         position: relative;
         display: flex;
         justify-content: center;
+        width: 36px;
       }
       .display-mode-btn {
-        width: 40px;
-        height: 40px;
-        min-width: 40px;
-        min-height: 40px;
+        width: 36px;
+        height: 36px;
+        min-width: 36px;
+        min-height: 36px;
         border-radius: 50%;
         padding: 0;
         display: flex;
@@ -733,107 +742,129 @@
         align-items: center;
         justify-content: center;
         gap: 1px;
-        font-size: 7px;
+        font-size: 6.2px;
         line-height: 1;
       }
       .display-mode-btn #displayModeIcon {
-        font-size: 13px;
+        font-size: 12px;
         line-height: 1;
       }
       .display-mode-btn svg {
-        width: 14px;
-        height: 14px;
+        width: 13px;
+        height: 13px;
       }
-      /* Display style popover opens to the right of the left rail */
       .display-style-popover {
-        left: 48px;
+        left: 44px;
         right: auto;
         top: 0;
         z-index: 1300;
       }
 
-      /* Left dock rail column 1 middle buttons (Center, Legal, STOP) */
+      /* 5-6-7: Legal, Center, STOP stacked below Lock in the exact same single left column */
       .bottom-actions {
         position: fixed;
         left: 6px;
-        top: 56px;
-        bottom: 56px;
-        width: 42px;
+        top: auto;
+        bottom: calc(4px + 36px + clamp(3px, 1.4vh, 8px));
+        width: 36px;
         display: flex;
         flex-direction: column;
         align-items: center;
-        justify-content: flex-start;
-        gap: 8px;
+        justify-content: flex-end;
+        gap: clamp(3px, 1.4vh, 8px);
         z-index: 960;
       }
       .bottom-cluster {
         flex-direction: column-reverse;
         align-items: center;
-        gap: 8px;
+        gap: clamp(3px, 1.4vh, 8px);
       }
       .circle-action {
-        width: 40px;
-        height: 40px;
-        min-width: 40px;
-        min-height: 40px;
+        width: 36px;
+        height: 36px;
+        min-width: 36px;
+        min-height: 36px;
+        border-radius: 50%;
       }
-      .circle-action.act-sos { font-size: 9.5px; }
-      .circle-action svg { width: 19px; height: 19px; }
+      .circle-action.act-sos { font-size: 9px; }
+      .circle-action svg { width: 17px; height: 17px; }
 
-      /* Bottom-left inside rail: 3-line menu button */
-      .left-menu-wrapper {
+      /* 8. Bottom: 3-line menu button matching exact 36px circular size */
+      .left-menu-wrapper,
+      #app.map-fullscreen .left-menu-wrapper {
         position: fixed;
         left: 6px;
-        bottom: 8px;
-        width: 42px;
-        height: 42px;
+        bottom: 4px;
+        width: 36px;
+        height: 36px;
         justify-content: center;
         align-items: center;
         z-index: 965;
       }
-      .btn-single-menu {
-        width: 40px !important;
-        height: 40px !important;
-        min-width: 40px !important;
-        min-height: 40px !important;
-        max-width: 40px !important;
-        max-height: 40px !important;
+      .btn-single-menu,
+      #app.map-fullscreen .btn-single-menu {
+        width: 36px !important;
+        height: 36px !important;
+        min-width: 36px !important;
+        min-height: 36px !important;
+        max-width: 36px !important;
+        max-height: 36px !important;
         border-radius: 50% !important;
-        flex: 0 0 40px !important;
+        flex: 0 0 36px !important;
+      }
+      .btn-single-menu svg {
+        width: 17px;
+        height: 17px;
       }
       .menu-popover-card {
-        left: 102px;
+        left: 48px;
         bottom: 0;
-        max-height: 80vh;
+        max-height: 82vh;
         overflow-y: auto;
       }
 
-      /* Turn-by-Turn Card: EXACT SAME narrow width as bottom telemetry box, flush top-left beside rail */
+      /* Stacked 2-Card Turn-by-Turn HUD: EXACT SAME narrow width as bottom telemetry box */
       #turnByTurnHudCard {
         position: fixed;
-        top: 8px;
-        left: 108px;
+        top: 6px;
+        left: 54px;
         right: auto;
-        width: clamp(220px, 31vw, 276px);
-        max-width: calc(100vw - 172px);
+        width: clamp(205px, 29vw, 252px);
+        max-width: calc(100vw - 140px);
         transform: none;
-        padding: 8px 10px;
-        border-radius: 16px;
-        border: 1.5px solid rgba(52, 211, 153, 0.55);
-        background: rgba(11, 24, 20, 0.96);
-        box-shadow: 0 10px 26px rgba(0, 0, 0, 0.58);
-        gap: 8px;
+        padding: 0;
+        background: transparent;
+        border: none;
+        box-shadow: none;
+        flex-direction: column;
+        align-items: stretch;
+        gap: 4px;
         z-index: 955;
         box-sizing: border-box;
       }
-      #turnByTurnHudCard.imminent {
+      #turnByTurnHudCard .tbt-next-box {
+        padding: 5px 8px;
+        border-radius: 12px;
+        background: rgba(15, 22, 34, 0.96);
+        border: 1.5px solid rgba(100, 116, 139, 0.7);
+        font-size: 10.5px;
+        gap: 6px;
+      }
+      #turnByTurnHudCard .tbt-primary-box {
+        padding: 7px 9px;
+        border-radius: 14px;
+        background: rgba(11, 20, 30, 0.97);
+        border: 1.5px solid rgba(56, 189, 248, 0.65);
+        gap: 8px;
+      }
+      #turnByTurnHudCard.imminent .tbt-primary-box {
         border-color: #f59e0b;
         background: rgba(24, 21, 12, 0.97);
       }
       #turnByTurnHudCard .tbt-icon-box {
-        width: 40px;
-        height: 40px;
-        min-width: 40px;
+        width: 38px;
+        height: 38px;
+        min-width: 38px;
         border-radius: 10px;
       }
       #turnByTurnHudCard .tbt-icon-box svg {
@@ -841,49 +872,36 @@
         height: 22px;
       }
       #turnByTurnHudCard .tbt-dist-val {
-        font-size: 19px;
+        font-size: 20px;
         font-weight: 900;
         letter-spacing: -0.4px;
       }
-      #turnByTurnHudCard .tbt-step-counter {
-        background: rgba(249, 115, 22, 0.22);
-        border: 1px solid rgba(249, 115, 22, 0.65);
-        color: #fdba74;
-        font-size: 10px;
-        padding: 1px 6px;
-        font-weight: 800;
-      }
       #turnByTurnHudCard .tbt-instruction-txt {
-        font-size: 12px;
+        font-size: 11.5px;
         font-weight: 700;
         line-height: 1.2;
       }
-      #turnByTurnHudCard .tbt-next-row {
-        font-size: 10px;
-        margin-top: 2px;
-        padding-top: 2px;
-        border-top: 1px solid rgba(255, 255, 255, 0.14);
-      }
 
-      /* Bottom Telemetry Card: EXACT SAME width as TBT card, icons instead of text labels, 100% contained inside rounded box */
-      .telemetry-bar {
+      /* Taller Bottom Telemetry Box: EXACT SAME width as TBT cards, icons only, plenty of vertical room */
+      .telemetry-bar,
+      #app.map-fullscreen .telemetry-bar {
         position: fixed;
-        bottom: 8px;
-        left: 108px;
+        bottom: 6px;
+        left: 54px;
         right: auto;
-        width: clamp(220px, 31vw, 276px);
-        max-width: calc(100vw - 172px);
+        width: clamp(205px, 29vw, 252px);
+        max-width: calc(100vw - 140px);
         height: auto;
-        min-height: 0;
+        min-height: 92px;
         display: grid;
         grid-template-columns: 1fr 1fr;
-        grid-template-rows: auto auto;
+        grid-template-rows: 1fr 1fr;
         border-radius: 16px;
         background: rgba(13, 18, 26, 0.96);
-        border: 1.5px solid rgba(71, 85, 105, 0.8);
-        padding: 6px 8px;
-        gap: 5px 6px;
-        box-shadow: 0 8px 24px rgba(0, 0, 0, 0.55);
+        border: 1.5px solid rgba(71, 85, 105, 0.85);
+        padding: 8px 9px;
+        gap: 7px 8px;
+        box-shadow: 0 8px 24px rgba(0, 0, 0, 0.58);
         z-index: 955;
         box-sizing: border-box;
         overflow: hidden;
@@ -894,21 +912,22 @@
       .telemetry-bar .telem-cell {
         min-width: 0;
         width: 100%;
+        height: 100%;
         flex-direction: row;
         align-items: center;
-        justify-content: flex-start;
+        justify-content: space-between;
         gap: 6px;
-        background: rgba(255, 255, 255, 0.04);
-        border: 1px solid rgba(148, 163, 184, 0.16);
+        background: rgba(255, 255, 255, 0.045);
+        border: 1px solid rgba(148, 163, 184, 0.18);
         border-radius: 10px;
-        padding: 4px 7px;
+        padding: 5px 8px;
         box-sizing: border-box;
         overflow: hidden;
       }
       .telemetry-bar .telem-ico {
         display: block;
-        width: 18px;
-        height: 18px;
+        width: 20px;
+        height: 20px;
         flex-shrink: 0;
       }
       .telemetry-bar .telem-text-wrap {
@@ -922,7 +941,7 @@
         display: none !important;
       }
       .telemetry-bar .telem-val {
-        font-size: 14px;
+        font-size: 15px;
         font-weight: 900;
         line-height: 1.1;
         white-space: nowrap;
@@ -934,10 +953,10 @@
       .telemetry-bar .telem-speed .telem-val { color: #4ade80; }
       .telemetry-bar .telem-dist .telem-val { color: #38bdf8; }
 
-      /* Off-route alert pill in left HUD column */
+      /* Off-route alert pill in left HUD column below TBT stack */
       #offRouteAlertPill {
-        left: 108px;
-        top: 102px;
+        left: 54px;
+        top: 112px;
         transform: none;
       }
       @keyframes offRoutePulse {
@@ -947,22 +966,30 @@
 
       /* Group member bubbles shifted to right driving pane top-center */
       .top-center-members {
-        top: 8px;
-        left: 67%;
+        top: 6px;
+        left: 65%;
         transform: translateX(-50%);
-        max-width: calc(56vw - 32px);
+        max-width: calc(58vw - 24px);
       }
 
-      /* Zoom +/- cleanly anchored at bottom-right of the map */
+      /* Horizontal Zoom + / - side-by-side flush in the bottom-right corner */
       .zoom-box {
         position: fixed;
-        right: 10px;
-        bottom: 10px;
+        right: 6px;
+        bottom: 6px;
+        display: flex;
+        flex-direction: row;
+        align-items: center;
         z-index: 955;
       }
       .zoom-btn {
         width: 40px;
         height: 38px;
+        border-bottom: none;
+        border-right: 1px solid rgba(148, 163, 184, 0.25);
+      }
+      .zoom-btn:last-child {
+        border-right: none;
       }
     }
 
@@ -1152,44 +1179,76 @@
     #turnByTurnHudCard {
       display: none;
       position: fixed;
-      top: 0;
+      top: 4px;
       left: 60px;
       right: 60px;
       transform: none;
       z-index: 945;
       width: auto;
       max-width: calc(100vw - 120px);
-      background: rgba(11, 18, 32, 0.96);
-      border: 2px solid #38bdf8;
-      border-top: none;
+      background: transparent;
+      border: none;
       color: #f8fafc;
-      border-radius: 0 0 18px 18px;
-      padding: 6px 12px;
-      box-shadow: 0 10px 26px rgba(2, 6, 23, 0.65);
-      align-items: center;
-      gap: 10px;
+      padding: 0;
+      flex-direction: column;
+      align-items: stretch;
+      gap: 4px;
       cursor: pointer;
-      backdrop-filter: blur(8px);
-      -webkit-backdrop-filter: blur(8px);
       user-select: none;
     }
     #turnByTurnHudCard.visible {
       display: flex;
     }
-    #turnByTurnHudCard.imminent {
+    .tbt-next-box {
+      display: flex;
+      align-items: center;
+      gap: 7px;
+      background: rgba(15, 22, 34, 0.95);
+      border: 1.5px solid rgba(100, 116, 139, 0.65);
+      border-radius: 12px;
+      padding: 5px 9px;
+      font-size: 11px;
+      font-weight: 700;
+      color: #cbd5e1;
+      box-shadow: 0 4px 14px rgba(2, 6, 23, 0.5);
+      backdrop-filter: blur(8px);
+      -webkit-backdrop-filter: blur(8px);
+      min-width: 0;
+    }
+    .tbt-next-txt {
+      flex: 1;
+      min-width: 0;
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }
+    .tbt-primary-box {
+      display: flex;
+      align-items: center;
+      gap: 9px;
+      background: rgba(11, 18, 32, 0.96);
+      border: 2px solid #38bdf8;
+      border-radius: 14px;
+      padding: 6px 10px;
+      box-shadow: 0 8px 22px rgba(2, 6, 23, 0.62);
+      backdrop-filter: blur(8px);
+      -webkit-backdrop-filter: blur(8px);
+      min-width: 0;
+    }
+    #turnByTurnHudCard.imminent .tbt-primary-box {
       border-color: #f59e0b;
       background: rgba(23, 21, 14, 0.97);
-      box-shadow: 0 10px 28px rgba(245, 158, 11, 0.38);
+      box-shadow: 0 8px 24px rgba(245, 158, 11, 0.36);
     }
-    #turnByTurnHudCard.arrival {
+    #turnByTurnHudCard.arrival .tbt-primary-box {
       border-color: #22c55e;
       background: rgba(10, 28, 20, 0.97);
     }
     .tbt-icon-box {
-      width: 44px;
-      height: 44px;
-      min-width: 44px;
-      border-radius: 12px;
+      width: 42px;
+      height: 42px;
+      min-width: 42px;
+      border-radius: 11px;
       background: rgba(56, 189, 248, 0.16);
       border: 1.5px solid rgba(56, 189, 248, 0.45);
       display: flex;
@@ -1198,9 +1257,9 @@
       color: #38bdf8;
     }
     #turnByTurnHudCard.imminent .tbt-icon-box {
-      background: rgba(245, 158, 11, 0.2);
-      border-color: rgba(245, 158, 11, 0.65);
-      color: #fbbf24;
+      background: rgba(245, 158, 11, 0.22);
+      border-color: rgba(245, 158, 11, 0.7);
+      color: #fb923c;
     }
     #turnByTurnHudCard.arrival .tbt-icon-box {
       background: rgba(34, 197, 94, 0.2);
@@ -1218,27 +1277,18 @@
     .tbt-dist-row {
       display: flex;
       align-items: baseline;
-      justify-content: space-between;
+      justify-content: flex-start;
       gap: 6px;
     }
     .tbt-dist-val {
-      font-size: 18px;
+      font-size: 19px;
       font-weight: 900;
       color: #ffffff;
       letter-spacing: -0.3px;
-      line-height: 1.1;
-    }
-    .tbt-step-counter {
-      font-size: 10px;
-      font-weight: 800;
-      color: #94a3b8;
-      background: rgba(30, 41, 59, 0.9);
-      padding: 2px 6px;
-      border-radius: 999px;
-      white-space: nowrap;
+      line-height: 1.05;
     }
     .tbt-instruction-txt {
-      font-size: 12.5px;
+      font-size: 12px;
       font-weight: 800;
       color: #e2e8f0;
       white-space: nowrap;
@@ -1246,26 +1296,15 @@
       text-overflow: ellipsis;
       line-height: 1.2;
     }
-    .tbt-next-row {
-      display: flex;
-      align-items: center;
-      gap: 5px;
-      font-size: 10.5px;
-      font-weight: 700;
-      color: #94a3b8;
-      margin-top: 1px;
-      white-space: nowrap;
-      overflow: hidden;
-      text-overflow: ellipsis;
-    }
     .tbt-next-mini-icon {
-      width: 14px;
-      height: 14px;
-      min-width: 14px;
+      width: 18px;
+      height: 18px;
+      min-width: 18px;
       display: inline-flex;
       align-items: center;
       justify-content: center;
       color: #38bdf8;
+      flex-shrink: 0;
     }
     body.glove-riding-mode #turnByTurnHudCard {
       width: min(390px, calc(100vw - 116px));
@@ -2038,7 +2077,7 @@
       max-width: 90vw; text-align: center;
     }
   
-    /* GROUP REFUELING PLANNER CARD & ALWAYS-ON FUEL STATION MARKERS (v19.1.16) */
+    /* GROUP REFUELING PLANNER CARD & ALWAYS-ON FUEL STATION MARKERS (v19.1.17) */
     .fuel-planner-card {
       background: #18141a;
       border: 1.5px solid #3f3842;
@@ -2164,7 +2203,7 @@
 <div id="lobby-screen">
   <div>
     <div style="display:flex;align-items:center;justify-content:space-between;margin-bottom:14px;">
-      <div class="lobby-title">🧭 TrailSync <span class="free-pill">v19.1.16</span></div>
+      <div class="lobby-title">🧭 TrailSync <span class="free-pill">v19.1.17</span></div>
     </div>
 
     <div id="inviteBanner" class="invite-banner">
@@ -2222,7 +2261,7 @@
       </button>
     </div>
     <div style="text-align:center;font-size:11px;color:#64748b;margin-top:8px;">
-      Versión 19.1.16 · Capas Online/Offline + Carpeta local TrailSync en dispositivo
+      Versión 19.1.17 · Capas Online/Offline + Carpeta local TrailSync en dispositivo
     </div>
   </div>
 </div>
@@ -2419,21 +2458,21 @@
     <!-- [BLOCK-1: RIDING-OFFLINE-ALERTS-END] -->
     <!-- [BLOCK-TBT: TURN-BY-TURN-NAVIGATION-START] -->
     <div id="turnByTurnHudCard" role="region" aria-label="Navegación paso a paso" onclick="recenterUser()" title="Pulsa para centrar en el siguiente giro">
-      <div class="tbt-icon-box" id="tbtPrimaryIconBox">
-        <svg width="26" height="26" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round">
-          <path d="M12 19V5M5 12l7-7 7 7"/>
-        </svg>
+      <div class="tbt-next-box" id="tbtNextPreviewRow">
+        <span class="tbt-next-mini-icon" id="tbtNextMiniIcon"></span>
+        <span class="tbt-next-txt" id="tbtNextPreviewText">Fin de ruta</span>
       </div>
-      <div class="tbt-main-col">
-        <div class="tbt-dist-row">
-          <span class="tbt-dist-val" id="tbtDistanceText">0 m</span>
-          <span class="tbt-step-counter" id="tbtStepCounter">Paso 1/1</span>
+      <div class="tbt-primary-box" id="tbtPrimaryCard">
+        <div class="tbt-icon-box" id="tbtPrimaryIconBox">
+          <svg width="26" height="26" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round">
+            <path d="M12 19V5M5 12l7-7 7 7"/>
+          </svg>
         </div>
-        <div class="tbt-instruction-txt" id="tbtInstructionText">Continúa recto por el track</div>
-        <div class="tbt-next-row" id="tbtNextPreviewRow">
-          <span>Después:</span>
-          <span class="tbt-next-mini-icon" id="tbtNextMiniIcon"></span>
-          <span id="tbtNextPreviewText">Fin de ruta</span>
+        <div class="tbt-main-col">
+          <div class="tbt-dist-row">
+            <span class="tbt-dist-val" id="tbtDistanceText">0 m</span>
+          </div>
+          <div class="tbt-instruction-txt" id="tbtInstructionText">Continúa recto por el track</div>
         </div>
       </div>
     </div>
@@ -2704,7 +2743,7 @@
 <!-- MODAL: DESCARGAR MAPAS OFFLINE EN CARPETA DEL DISPOSITIVO -->
 <div class="modal-backdrop" id="offlineModal">
   <div class="modal-card">
-    <h2>🗺️ Descargar Mapa Offline (v19.1.16)</h2>
+    <h2>🗺️ Descargar Mapa Offline (v19.1.17)</h2>
     <p style="font-size:12.5px;color:#cbd5e1;margin-bottom:12px;">
       Fuente fija: <strong>OpenTopoMap (Relieve)</strong> · Descarga provincias en <strong>Z10, Z12, Z14 y Z15</strong> y deja el detalle <strong>Z16</strong> para tu ruta o zona al apuntar, sumándose a <code>TrailSync/mapas/opentopo/</code>.
     </p>
@@ -3113,7 +3152,7 @@
     <h2>Ajustes de ruta y App</h2>
     <div style="background:#18141a;padding:10px 12px;border-radius:12px;margin-bottom:12px;border:1px solid #334155;display:flex;align-items:center;justify-content:space-between;gap:8px;">
       <div>
-        <div style="font-size:12px;font-weight:800;color:#f8fafc;">Versión instalada: <span id="installedVerLabel">19.1.16</span></div>
+        <div style="font-size:12px;font-weight:800;color:#f8fafc;">Versión instalada: <span id="installedVerLabel">19.1.17</span></div>
         <div style="font-size:11px;color:#94a3b8;" id="webVerStatusLabel">Comprobando actualizaciones en la web...</div>
       </div>
       <button class="solid-btn" style="flex:0 0 auto;background:#16a34a;color:#fff;padding:8px 12px;font-size:12px;" onclick="manualCheckForUpdates()">🔄 Buscar / Actualizar</button>
@@ -3239,7 +3278,7 @@
     localStorage.removeItem('trailsync_mapbox_token');
     localStorage.setItem('trailsync_offline_prefer_mapbox', '0');
   } catch (e) {}
-  const APP_VERSION = '19.1.16';
+  const APP_VERSION = '19.1.17';
   let swWaitingWorker = null;
   let remoteVersionFound = null;
 
@@ -5048,7 +5087,7 @@
   let selectedLayerKey = localStorage.getItem('trailsync_selected_layer') || 'opentopo';
 
   let map, baseTileLayer, plannedLine, recordedLine, backtrackLine, incidentLayer, sharedWaypointsLayer, userMarker, destMarker;
-  // --- GROUP REFUELING INTERVAL & ALWAYS-ON FUEL STATIONS ON MAP (v19.1.16) ---
+  // --- GROUP REFUELING INTERVAL & ALWAYS-ON FUEL STATIONS ON MAP (v19.1.17) ---
   let fuelStopsEnabled = localStorage.getItem('trailsync_fuel_stops_enabled_v1') === '1';
   let fuelIntervalKm = Number(localStorage.getItem('trailsync_fuel_interval_km_v1')) || 150;
   let fuelStationsMapLayer = null;
@@ -6446,7 +6485,7 @@ function keepOriginalRouteAndNavigate() {
       `      <trkpt lat="${p[0].toFixed(6)}" lon="${p[1].toFixed(6)}"></trkpt>`
     ).join('\n');
     const gpx = `<?xml version="1.0" encoding="UTF-8"?>
-<gpx version="1.1" creator="TrailSync v19.1.16" xmlns="http://www.topografix.com/GPX/1/1">
+<gpx version="1.1" creator="TrailSync v19.1.17" xmlns="http://www.topografix.com/GPX/1/1">
   <metadata><name>${escapeXml(title)}</name></metadata>
 ${wptsXml ? wptsXml + '\n' : ''}  <trk><name>${escapeXml(title)}</name><trkseg>\n${trkptsXml}\n  </trkseg></trk>
 </gpx>`;
@@ -6966,14 +7005,12 @@ ${wptsXml ? wptsXml + '\n' : ''}  <trk><name>${escapeXml(title)}</name><trkseg>\
 
     const iconBox = document.getElementById('tbtPrimaryIconBox');
     const distEl = document.getElementById('tbtDistanceText');
-    const stepCntEl = document.getElementById('tbtStepCounter');
     const instrEl = document.getElementById('tbtInstructionText');
     const nextIconEl = document.getElementById('tbtNextMiniIcon');
     const nextTxtEl = document.getElementById('tbtNextPreviewText');
 
     if (iconBox) iconBox.innerHTML = TBT_ICON_SVGS[displayType] || TBT_ICON_SVGS.straight;
     if (distEl) distEl.textContent = formatTbtDistance(distToStepM);
-    if (stepCntEl) stepCntEl.textContent = `Paso ${tbtActiveStepIdx + 1}/${tbtRouteSteps.length}`;
     if (instrEl) instrEl.textContent = displayLabel;
 
     if (showStraightCruising) {
@@ -9861,7 +9898,7 @@ ${wptsXml ? wptsXml + '\n' : ''}  <trk><name>${escapeXml(title)}</name><trkseg>\
       : '';
     const activeRasterFallback = getPreferredDetectedOfflineFolder();
     const lines = [
-      `=== LOG MAPA OFFLINE TRAILSYNC v19.1.16 ===`,
+      `=== LOG MAPA OFFLINE TRAILSYNC v19.1.17 ===`,
       `Fecha: ${new Date().toLocaleString('es-ES')}`,
       `Online: ${navigator.onLine ? 'SI' : 'NO'} | Capa seleccionada: ${selectedLayerKey}`,
       `Motor activo: ${activeMapEngineId} (${activeMapEngineDetail})`,
@@ -11876,7 +11913,7 @@ ${wptsXml ? wptsXml + '\n' : ''}  <trk><name>${escapeXml(title)}</name><trkseg>\
     }).join('\n');
 
     return `<?xml version="1.0" encoding="UTF-8"?>
-<gpx version="1.1" creator="TrailSync v19.1.16" xmlns="http://www.topografix.com/GPX/1/1">
+<gpx version="1.1" creator="TrailSync v19.1.17" xmlns="http://www.topografix.com/GPX/1/1">
   <metadata><name>${escapeXml(titleText)}</name>${descTag}</metadata>
   <trk><name>${escapeXml(titleText)}</name>${descTag}<trkseg>
 ${trkpts}
