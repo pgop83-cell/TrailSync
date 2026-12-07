@@ -1,3 +1,19 @@
+# TrailSync v19.1.18 - Notas de version
+
+## Cambios en v19.1.18 (correccion de cascada CSS en horizontal: columna unica izquierda uniforme, tarjetas paso a paso estrechas del mismo ancho que la telemetria, telemetria 2x2 mas alta y zoom horizontal abajo a la derecha)
+
+- **Prioridad final de reglas horizontales (`@media (orientation: landscape)` al cierre de `<style>` en `index.html`)**:
+  - Eliminado el bloque horizontal temprano que quedaba sobrescrito por las reglas posteriores de `.zoom-box`, `.bottom-actions`, `.circle-action`, `.display-mode-btn`, `.gmaps-compass-btn`, `#turnByTurnHudCard` y `.telemetry-bar`.
+- **Columna unica izquierda uniforme (`48px`, botones circulares de `36px`)**:
+  - Todos los botones laterales (pantalla completa, brujula/3D, estilo de mapa, `BLOQ`, balanza legal, centrar, `STOP` y menu de 3 rayas) quedan igualados a exactamente `36px` de diametro y alineados en una sola columna vertical pegada al borde izquierdo (`left: 6px`).
+- **Tarjetas giro a giro apiladas con exactamente el mismo ancho estrecho que la telemetria (`clamp(205px, 28vw, 240px)`)**:
+  - Tanto el recuadro superior de la siguiente maniobra como el recuadro inferior de la curva actual mantienen el mismo ancho compacto que el bloque inferior de telemetria (`left: 54px`), sin invadir el centro del mapa.
+- **Caja de telemetria 2x2 mas alta (`min-height: 92px`) y zoom `+` / `-` en horizontal abajo a la derecha**:
+  - Los 4 datos con iconos quedan holgados dentro del recuadro inferior izquierdo y los botones `+` y `-` se muestran en fila horizontal (`+` a la izquierda, `-` a la derecha) pegados a la esquina inferior derecha (`right: 6px; bottom: 6px`).
+- **Versionado**: actualizada la version a `19.1.18` en `index.html`, `manifest.json`, `sw.js` (`trailsync-app-shell-v19-1-18`), `README.md` y `LÉAME.md`.
+
+---
+
 # TrailSync v19.1.17 - Notas de version
 
 ## Cambios en v19.1.17 (columna unica izquierda con botones uniformes, doble recuadro paso a paso sin contador, telemetria mas alta con iconos y zoom horizontal abajo a la derecha)
