@@ -1,9 +1,9 @@
-# TrailSync v19.1.26 - Notas de version
+# TrailSync v19.1.27 - Notas de version
 
-## Cambios en v19.1.26 (Estilo Edificios 3D + Relieve y descarga provincial completa)
-- **Nuevo estilo en selector de estilos**: anadido el estilo **Edificios 3D + Capa de Relieve** (`buildings3d_relief`) para superponer relieve y edificios 3D sobre el mapa base activo sin sustituirlo ni forzar modos 3D completos.
-- **Descarga provincial con relieve y edificios 3D**: al descargar una provincia (como Cantabria), se descargan en paralelo sus teselas de mapa, teselas DEM de relieve y celdas de edificios 3D en caché local.
-- **Versionado**: version actualizada a 19.1.26 en `index.html`, `manifest.json`, `sw.js` (`trailsync-app-shell-v19-1-26`) y `LÉAME.md`, conservando iconos y recursos sin cambios.
+## Cambios en v19.1.27 (Correccion de maquetacion del modal offline y paquete provincial 3D)
+- **Correccion visual del modal offline**: eliminadas las etiquetas/controles HTML residuales de seleccion de destino 3D y ajustado `.modal-card` (`overflow-x: hidden`, `min-width: 0`, `box-sizing: border-box`) para evitar desbordes o columnas desplazadas en pantalla estrecha.
+- **Estilo Edificios 3D + Relieve y descarga provincial**: mantiene el estilo `buildings3d_relief` sobre el mapa base y la descarga conjunta de relieve DEM y celdas de edificios 3D al descargar provincias.
+- **Versionado**: version actualizada a 19.1.27 en `index.html`, `manifest.json`, `sw.js` (`trailsync-app-shell-v19-1-27`) y `LÉAME.md`, conservando iconos y recursos sin cambios.
 
 ---
 
