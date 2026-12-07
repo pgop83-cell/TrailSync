@@ -9400,7 +9400,7 @@ ${wptsXml ? wptsXml + '\n' : ''}  <trk><name>${escapeXml(title)}</name><trkseg>\
 
     if (isFull3dLayer) {
       const demPitch = shouldTilt ? (isLandscapeView ? 58 : 48) : 0;
-      const demBearing = activeCourseUp ? continuousHeadingDeg : 0;
+      const demBearing = (!manualNorthLockByUser && !isUserDraggingMap) ? continuousHeadingDeg : 0;
       sync3dDemCameraOrientation(demPitch, demBearing);
     }
 
@@ -9451,6 +9451,9 @@ ${wptsXml ? wptsXml + '\n' : ''}  <trk><name>${escapeXml(title)}</name><trkseg>\
       showToast('🧭 Navegación Google Maps: Rumbo arriba y vista adelantada');
       speakAlert('Mapa orientado en el sentido de la marcha');
     } else {
+      if (selectedLayerKey === 'relieve_3d_dem' || selectedLayerKey === 'offline_relieve_3d') {
+        sync3dDemCameraOrientation(0, 0);
+      }
       map.setView(userPos, map.getZoom(), { animate: true, duration: 0.45 });
       showToast('⬆️ Orientación: Norte arriba fijado');
       speakAlert('Mapa orientado al norte');
@@ -9465,7 +9468,9 @@ ${wptsXml ? wptsXml + '\n' : ''}  <trk><name>${escapeXml(title)}</name><trkseg>\
   function handleDeviceCompass(e) {
     // When riding (>= 6 km/h), GPS movement vector controls heading.
     // When stopped or turning slowly (< 6 km/h), phone magnetometer rotates the map cleanly around the rider arrow.
-    if (!courseUpMode || userExploringMap || isUserDraggingMap) return;
+    const onFull3dLayer = (typeof selectedLayerKey !== 'undefined') && (selectedLayerKey === 'relieve_3d_dem' || selectedLayerKey === 'offline_relieve_3d');
+    const canRotateWithCompass = courseUpMode || (onFull3dLayer && !manualNorthLockByUser);
+    if (!canRotateWithCompass || userExploringMap || isUserDraggingMap) return;
     if ((currentSpeedKmh || 0) >= 6) return;
 
     const now = Date.now();
@@ -9738,6 +9743,9 @@ ${wptsXml ? wptsXml + '\n' : ''}  <trk><name>${escapeXml(title)}</name><trkseg>\
     const { isAutoOfflineSwitch = false, silent = false } = options;
     if (key === 'mapbox' || (key && key.startsWith('mapbox_'))) key = 'opentopo';
     selectedLayerKey = key;
+    if ((key === 'relieve_3d_dem' || key === 'offline_relieve_3d') && !manualNorthLockByUser && !isFamilySpectator) {
+      courseUpMode = true;
+    }
     if (!isAutoOfflineSwitch) {
       localStorage.setItem('trailsync_selected_layer', key);
       localStorage.setItem('trailsync_user_preferred_online_layer', key);

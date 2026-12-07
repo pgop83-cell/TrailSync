@@ -1,9 +1,9 @@
 # TrailSync v19.1.23 - Notas de version
 
-## Cambios en v19.1.23 (Vista 3D en ruta/navegacion y soporte de edificios en mapa 3D offline)
-- **Control de camara y vista 3D**: anadida la comprobacion `isRouteOr3dViewActive()` para mantener la vista 3D activa en ruta, seguimiento o modo rumbo y aplanar solo cuando el usuario fija expresamente Norte arriba fuera de ruta.
-- **Edificios 3D y soporte offline**: ampliada la carga de edificios extruidos (`fill-extrusion`) a partir de zoom 14 con `compactBuildingsListToGeoJSON()`, consulta Overpass con respaldo en multiples servidores (`fetchOverpassBuildingsWithFallback()`) y actualizacion de edificios tambien en capas 3D offline (`offline_relieve_3d`).
-- **Versionado y documentacion**: version actualizada a 19.1.23 en `index.html`, `manifest.json`, `sw.js` (`trailsync-app-shell-v19-1-23`) y `LÉAME.md`, manteniendo intactos los iconos y demas recursos.
+## Cambios en v19.1.23 (Giro con el movil y camara 3D en capas Relieve 3D / 3D Offline)
+- **Giro y brujula en capas 3D**: al activar `relieve_3d_dem` o `offline_relieve_3d` (sin bloqueo manual de Norte), se habilita la rotacion con el giro/brujula del dispositivo y se sincroniza el `bearing` de la camara 3D con `continuousHeadingDeg`.
+- **Bloqueo manual de Norte en 3D**: al fijar Norte arriba desde el boton de orientacion en una capa 3D, se restablece el `bearing` y la inclinacion de la camara 3D.
+- **Versionado**: version actualizada a 19.1.23 en `index.html`, `manifest.json`, `sw.js` (`trailsync-app-shell-v19-1-23`) y `LÉAME.md`, conservando iconos y recursos sin cambios.
 
 ---
 
