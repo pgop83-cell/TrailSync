@@ -1,3 +1,17 @@
+# TrailSync v19.1.19 - Notas de version
+
+## Cambios en v19.1.19 (proporciones porcentuales `dvh`/`vw` para cualquier densidad de pantalla, 8 botones circulares iguales un poco mas grandes y desplazados a la derecha, y botones `+` / `-` fijos sin parpadeo abajo a la derecha)
+
+- **Escalado por porcentaje de pantalla (`dvh` / `vw`) en lugar de píxeles fijos**:
+  - Los 8 botones de la columna izquierda (4 arriba y 4 abajo) usan exactamente el mismo tamaño circular (`clamp(38px, 9.8dvh, 50px)`), un poco más grandes y desplazados ligeramente a la derecha (`left: 1.4vw`) para adaptarse a cualquier densidad de píxeles (DPI) del móvil.
+- **Doble tarjeta giro a giro y telemetría `2x2` proporcionadas en porcentaje**:
+  - Mantienen el mismo ancho estrecho alineado a la izquierda y una altura holgada en `dvh` en cualquier resolución.
+- **Botones de zoom `+` y `-` fijos en horizontal abajo a la derecha sin parpadeo**:
+  - Fijados en `z-index: 1200` con capa compositada (`transform: translateZ(0)`, `backface-visibility: hidden`, `transition: none`) en la esquina inferior derecha (`+` a la izquierda, `-` a la derecha).
+- **Versionado**: actualizada la versión a `19.1.19` en `index.html`, `manifest.json`, `sw.js` (`trailsync-app-shell-v19-1-19`), `README.md` y `LÉAME.md`.
+
+---
+
 # TrailSync v19.1.18 - Notas de version
 
 ## Cambios en v19.1.18 (correccion de cascada CSS en horizontal: columna unica izquierda uniforme, tarjetas paso a paso estrechas del mismo ancho que la telemetria, telemetria 2x2 mas alta y zoom horizontal abajo a la derecha)

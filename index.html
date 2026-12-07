@@ -11,7 +11,7 @@
   <link rel="manifest" href="manifest.json" />
   <link rel="icon" type="image/png" sizes="192x192" href="icon-192.png" />
   <link rel="apple-touch-icon" sizes="192x192" href="icon-192.png" />
-  <title>TrailSync v19.1.18 — Capas Online/Offline limpias y carpeta local TrailSync en el dispositivo</title>
+  <title>TrailSync v19.1.19 — Capas Online/Offline limpias y carpeta local TrailSync en el dispositivo</title>
 
   <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/leaflet@1.9.4/dist/leaflet.css" integrity="sha384-sHL9NAb7lN7rfvG5lfHpm643Xkcjzp4jFvuavGOndn6pjVqS6ny56CAt3nsEVT4H" crossorigin="anonymous"
         onerror="this.onerror=null;this.href='https://unpkg.com/leaflet@1.9.4/dist/leaflet.css';" />
@@ -1701,7 +1701,7 @@
       max-width: 90vw; text-align: center;
     }
   
-    /* GROUP REFUELING PLANNER CARD & ALWAYS-ON FUEL STATION MARKERS (v19.1.18) */
+    /* GROUP REFUELING PLANNER CARD & ALWAYS-ON FUEL STATION MARKERS (v19.1.19) */
     .fuel-planner-card {
       background: #18141a;
       border: 1.5px solid #3f3842;
@@ -1821,12 +1821,13 @@
 
 
     /* =========================================================================
-       AUTHORITATIVE LANDSCAPE COCKPIT LAYOUT (v19.1.18)
-       Placed at the end of <style> so NO base rule can override it:
-       - Single left rail (48px) with all circular buttons matched to 36px
-       - Narrow stacked 2-box Turn-by-Turn HUD matched to telemetry width (228px)
-       - Taller 2x2 icon-only telemetry card (92px high, 228px wide)
-       - Horizontal side-by-side + / - zoom buttons flush at bottom-right
+       AUTHORITATIVE LANDSCAPE COCKPIT LAYOUT (v19.1.19)
+       - 8 left buttons split cleanly in percentage of viewport height (100dvh):
+         4 top buttons + 4 bottom buttons, all identical size & slightly larger
+         and shifted slightly right so DPI / screen density never clips or misaligns.
+       - Turn-by-turn 2-card stack & 2x2 telemetry box matched in width & vh sizing.
+       - Zoom + / - fixed side-by-side at bottom-right (+ left, - right) with
+         zero flicker/disappearance (composited layer, no parent clipping/flicker).
        ========================================================================= */
     @media (orientation: landscape) {
       #map-container {
@@ -1843,26 +1844,27 @@
         display: none !important;
       }
 
-      /* Left vertical rail background flush against the left screen edge */
+      /* Percentage-based left rail (shifted slightly right so round buttons sit cleanly) */
       #map-container::before {
         content: '';
         position: fixed;
         top: 0;
         left: 0;
         bottom: 0;
-        width: 48px;
+        width: clamp(54px, 7.6vw, 68px);
         background: rgba(10, 14, 22, 0.96);
         border-right: 1px solid rgba(51, 65, 85, 0.78);
         z-index: 940;
         pointer-events: none;
       }
 
-      /* 1. TOP-LEFT BUTTON #1: Fullscreen / Minimize (36px circle, identical to 3-line menu button) */
+      /* Shared percentage-driven button size for ALL 8 left buttons (identical circle) */
+      /* 1. TOP BUTTON #1: Fullscreen / Minimize (top 1.5dvh) */
       .top-pills {
         position: fixed !important;
-        top: 4px !important;
-        left: 6px !important;
-        width: 36px !important;
+        top: 1.5dvh !important;
+        left: 1.4vw !important;
+        width: clamp(38px, 9.8dvh, 50px) !important;
         align-items: center !important;
         gap: 0 !important;
         z-index: 965 !important;
@@ -1870,16 +1872,17 @@
       .top-pills-row {
         flex-direction: column !important;
         align-items: center !important;
-        max-width: 36px !important;
+        width: clamp(38px, 9.8dvh, 50px) !important;
+        max-width: clamp(38px, 9.8dvh, 50px) !important;
         gap: 0 !important;
       }
       .fullscreen-pill-btn {
-        width: 36px !important;
-        height: 36px !important;
-        min-width: 36px !important;
-        min-height: 36px !important;
-        max-width: 36px !important;
-        max-height: 36px !important;
+        width: clamp(38px, 9.8dvh, 50px) !important;
+        height: clamp(38px, 9.8dvh, 50px) !important;
+        min-width: clamp(38px, 9.8dvh, 50px) !important;
+        min-height: clamp(38px, 9.8dvh, 50px) !important;
+        max-width: clamp(38px, 9.8dvh, 50px) !important;
+        max-height: clamp(38px, 9.8dvh, 50px) !important;
         padding: 0 !important;
         border-radius: 50% !important;
         justify-content: center !important;
@@ -1892,65 +1895,65 @@
         display: none !important;
       }
       .fullscreen-pill-btn svg {
-        width: 17px !important;
-        height: 17px !important;
+        width: 46% !important;
+        height: 46% !important;
       }
       .legal-top-progress-pill {
         position: fixed !important;
-        top: 6px !important;
-        left: 54px !important;
+        top: 1.8dvh !important;
+        left: calc(1.4vw + clamp(38px, 9.8dvh, 50px) + 8px) !important;
         z-index: 966 !important;
       }
 
-      /* 2, 3, 4. BUTTONS #2-#4 IN SAME SINGLE COLUMN: 3D/Compass, Map Style, BLOQ Lock (all 36px circles) */
+      /* 2, 3, 4. TOP BUTTONS #2-#4 spaced evenly in upper percentage band (13.5dvh, 25.5dvh, 37.5dvh) */
       .top-right-stack,
       .top-right-stack.shifted {
         position: fixed !important;
-        top: calc(4px + 36px + clamp(3px, 1.4vh, 8px)) !important;
-        left: 6px !important;
+        top: 13.5dvh !important;
+        left: 1.4vw !important;
         right: auto !important;
-        width: 36px !important;
+        width: clamp(38px, 9.8dvh, 50px) !important;
         display: flex !important;
         flex-direction: column !important;
         align-items: center !important;
-        gap: clamp(3px, 1.4vh, 8px) !important;
+        gap: 2.2dvh !important;
         z-index: 964 !important;
       }
       .scale-box {
         display: none !important;
       }
       .gmaps-compass-btn {
-        width: 36px !important;
-        height: 36px !important;
-        min-width: 36px !important;
-        min-height: 36px !important;
-        max-width: 36px !important;
-        max-height: 36px !important;
+        width: clamp(38px, 9.8dvh, 50px) !important;
+        height: clamp(38px, 9.8dvh, 50px) !important;
+        min-width: clamp(38px, 9.8dvh, 50px) !important;
+        min-height: clamp(38px, 9.8dvh, 50px) !important;
+        max-width: clamp(38px, 9.8dvh, 50px) !important;
+        max-height: clamp(38px, 9.8dvh, 50px) !important;
         border-radius: 50% !important;
         padding: 0 !important;
       }
       .gmaps-compass-btn svg {
-        width: 15px !important;
-        height: 15px !important;
+        width: 44% !important;
+        height: 44% !important;
       }
       .compass-mode-badge {
-        font-size: 6px !important;
-        bottom: -3px !important;
-        padding: 0 2px !important;
+        font-size: clamp(6px, 1.5dvh, 8px) !important;
+        bottom: -2px !important;
+        padding: 0 3px !important;
       }
       .display-mode-wrap {
         position: relative !important;
         display: flex !important;
         justify-content: center !important;
-        width: 36px !important;
+        width: clamp(38px, 9.8dvh, 50px) !important;
       }
       .display-mode-btn {
-        width: 36px !important;
-        height: 36px !important;
-        min-width: 36px !important;
-        min-height: 36px !important;
-        max-width: 36px !important;
-        max-height: 36px !important;
+        width: clamp(38px, 9.8dvh, 50px) !important;
+        height: clamp(38px, 9.8dvh, 50px) !important;
+        min-width: clamp(38px, 9.8dvh, 50px) !important;
+        min-height: clamp(38px, 9.8dvh, 50px) !important;
+        max-width: clamp(38px, 9.8dvh, 50px) !important;
+        max-height: clamp(38px, 9.8dvh, 50px) !important;
         border-radius: 50% !important;
         padding: 0 !important;
         display: flex !important;
@@ -1961,79 +1964,79 @@
         line-height: 1 !important;
       }
       .display-mode-btn span {
-        font-size: 6px !important;
+        font-size: clamp(5.5px, 1.45dvh, 7.5px) !important;
         line-height: 1 !important;
         letter-spacing: -0.2px !important;
-        max-width: 32px !important;
+        max-width: 86% !important;
         overflow: hidden !important;
         text-overflow: ellipsis !important;
         white-space: nowrap !important;
       }
       .display-mode-btn #displayModeIcon {
-        font-size: 11.5px !important;
+        font-size: clamp(11px, 3dvh, 15px) !important;
         line-height: 1 !important;
       }
       .display-mode-btn svg {
-        width: 13px !important;
-        height: 13px !important;
+        width: 38% !important;
+        height: 38% !important;
       }
       .display-style-popover {
-        left: 44px !important;
+        left: calc(clamp(38px, 9.8dvh, 50px) + 10px) !important;
         right: auto !important;
         top: 0 !important;
         z-index: 1300 !important;
       }
 
-      /* 5, 6, 7. BUTTONS #5-#7 IN SAME SINGLE COLUMN: Legal Scale, Center Target, STOP (all 36px circles) */
+      /* 5, 6, 7. BOTTOM BUTTONS #5-#7 stacked evenly above bottom button #8 (identical 9.8dvh size) */
       .bottom-actions,
       body:has(#rain-lock-shield.open) .bottom-actions,
       body.rain-lock-active .bottom-actions {
         position: fixed !important;
-        left: 6px !important;
+        left: 1.4vw !important;
         top: auto !important;
-        bottom: calc(4px + 36px + clamp(3px, 1.4vh, 8px)) !important;
-        width: 36px !important;
+        bottom: calc(1.5dvh + clamp(38px, 9.8dvh, 50px) + 2.2dvh) !important;
+        width: clamp(38px, 9.8dvh, 50px) !important;
         display: flex !important;
         flex-direction: column !important;
         align-items: center !important;
         justify-content: flex-end !important;
-        gap: clamp(3px, 1.4vh, 8px) !important;
+        gap: 2.2dvh !important;
         z-index: 960 !important;
       }
       .bottom-cluster {
         display: flex !important;
         flex-direction: column-reverse !important;
         align-items: center !important;
-        gap: clamp(3px, 1.4vh, 8px) !important;
+        gap: 2.2dvh !important;
       }
       .circle-action,
       body.glove-riding-mode .circle-action {
-        width: 36px !important;
-        height: 36px !important;
-        min-width: 36px !important;
-        min-height: 36px !important;
-        max-width: 36px !important;
-        max-height: 36px !important;
+        width: clamp(38px, 9.8dvh, 50px) !important;
+        height: clamp(38px, 9.8dvh, 50px) !important;
+        min-width: clamp(38px, 9.8dvh, 50px) !important;
+        min-height: clamp(38px, 9.8dvh, 50px) !important;
+        max-width: clamp(38px, 9.8dvh, 50px) !important;
+        max-height: clamp(38px, 9.8dvh, 50px) !important;
         border-radius: 50% !important;
         padding: 0 !important;
       }
       .circle-action.act-sos {
-        font-size: 9px !important;
+        font-size: clamp(8px, 2dvh, 10px) !important;
       }
       .circle-action svg,
       body.glove-riding-mode .circle-action svg {
-        width: 17px !important;
-        height: 17px !important;
+        width: 48% !important;
+        height: 48% !important;
       }
 
-      /* 8. BOTTOM-LEFT BUTTON #8: 3-line Menu Button (exact 36px circle matching all 7 buttons above) */
+      /* 8. BOTTOM BUTTON #8: 3-line Menu Button (exact same 9.8dvh circle at bottom 1.5dvh) */
       .left-menu-wrapper,
       #app.map-fullscreen .left-menu-wrapper {
         position: fixed !important;
-        left: 6px !important;
-        bottom: 4px !important;
-        width: 36px !important;
-        height: 36px !important;
+        left: 1.4vw !important;
+        bottom: 1.5dvh !important;
+        width: clamp(38px, 9.8dvh, 50px) !important;
+        height: clamp(38px, 9.8dvh, 50px) !important;
         justify-content: center !important;
         align-items: center !important;
         z-index: 965 !important;
@@ -2041,37 +2044,37 @@
       .btn-single-menu,
       #app.map-fullscreen .btn-single-menu,
       body.glove-riding-mode .btn-single-menu {
-        width: 36px !important;
-        height: 36px !important;
-        min-width: 36px !important;
-        min-height: 36px !important;
-        max-width: 36px !important;
-        max-height: 36px !important;
+        width: clamp(38px, 9.8dvh, 50px) !important;
+        height: clamp(38px, 9.8dvh, 50px) !important;
+        min-width: clamp(38px, 9.8dvh, 50px) !important;
+        min-height: clamp(38px, 9.8dvh, 50px) !important;
+        max-width: clamp(38px, 9.8dvh, 50px) !important;
+        max-height: clamp(38px, 9.8dvh, 50px) !important;
         border-radius: 50% !important;
-        flex: 0 0 36px !important;
+        flex: 0 0 clamp(38px, 9.8dvh, 50px) !important;
         padding: 0 !important;
       }
       .btn-single-menu svg {
-        width: 17px !important;
-        height: 17px !important;
+        width: 48% !important;
+        height: 48% !important;
       }
       .menu-popover-card {
-        left: 48px !important;
+        left: calc(clamp(38px, 9.8dvh, 50px) + 12px) !important;
         bottom: 0 !important;
-        max-height: 82vh !important;
+        max-height: 82dvh !important;
         overflow-y: auto !important;
       }
 
-      /* NARROW STACKED 2-CARD TURN-BY-TURN HUD: EXACT SAME WIDTH AS TELEMETRY BOX (228px) */
+      /* NARROW STACKED 2-CARD TURN-BY-TURN HUD: EXACT SAME WIDTH AS TELEMETRY BOX */
       #turnByTurnHudCard,
       #app.map-fullscreen #turnByTurnHudCard,
       body.glove-riding-mode #turnByTurnHudCard {
         position: fixed !important;
-        top: 6px !important;
-        left: 54px !important;
+        top: 1.5dvh !important;
+        left: calc(1.4vw + clamp(38px, 9.8dvh, 50px) + 8px) !important;
         right: auto !important;
-        width: clamp(205px, 28vw, 240px) !important;
-        max-width: clamp(205px, 28vw, 240px) !important;
+        width: clamp(198px, 27vw, 245px) !important;
+        max-width: clamp(198px, 27vw, 245px) !important;
         transform: none !important;
         padding: 0 !important;
         background: transparent !important;
@@ -2079,22 +2082,22 @@
         box-shadow: none !important;
         flex-direction: column !important;
         align-items: stretch !important;
-        gap: 4px !important;
+        gap: 0.8dvh !important;
         z-index: 955 !important;
         box-sizing: border-box !important;
       }
       #turnByTurnHudCard .tbt-next-box {
-        padding: 5px 8px !important;
+        padding: 1.2dvh 2.2vw !important;
         border-radius: 12px !important;
         background: rgba(15, 22, 34, 0.96) !important;
         border: 1.5px solid rgba(100, 116, 139, 0.72) !important;
-        font-size: 10.5px !important;
+        font-size: clamp(9.5px, 2.5dvh, 11.5px) !important;
         gap: 6px !important;
         width: 100% !important;
         box-sizing: border-box !important;
       }
       #turnByTurnHudCard .tbt-primary-box {
-        padding: 7px 9px !important;
+        padding: 1.6dvh 2.4vw !important;
         border-radius: 14px !important;
         background: rgba(11, 20, 30, 0.97) !important;
         border: 1.5px solid rgba(56, 189, 248, 0.65) !important;
@@ -2107,48 +2110,48 @@
         background: rgba(24, 21, 12, 0.97) !important;
       }
       #turnByTurnHudCard .tbt-icon-box {
-        width: 38px !important;
-        height: 38px !important;
-        min-width: 38px !important;
+        width: clamp(32px, 8.8dvh, 42px) !important;
+        height: clamp(32px, 8.8dvh, 42px) !important;
+        min-width: clamp(32px, 8.8dvh, 42px) !important;
         border-radius: 10px !important;
       }
       #turnByTurnHudCard .tbt-icon-box svg {
-        width: 22px !important;
-        height: 22px !important;
+        width: 58% !important;
+        height: 58% !important;
       }
       #turnByTurnHudCard .tbt-dist-val,
       body.glove-riding-mode .tbt-dist-val {
-        font-size: 20px !important;
+        font-size: clamp(16px, 4.8dvh, 22px) !important;
         font-weight: 900 !important;
         letter-spacing: -0.4px !important;
       }
       #turnByTurnHudCard .tbt-instruction-txt,
       body.glove-riding-mode .tbt-instruction-txt {
-        font-size: 11.5px !important;
+        font-size: clamp(10px, 2.8dvh, 12.5px) !important;
         font-weight: 700 !important;
         line-height: 1.2 !important;
       }
 
-      /* TALLER 2x2 ICON TELEMETRY BOX: EXACT SAME WIDTH AS TBT CARDS (clamp(205px, 28vw, 240px)), 92px HIGH */
+      /* TALLER 2x2 ICON TELEMETRY BOX: EXACT SAME WIDTH AS TBT CARDS, ~24dvh TALL */
       .telemetry-bar,
       #app.map-fullscreen .telemetry-bar,
       body.glove-riding-mode .telemetry-bar {
         position: fixed !important;
-        bottom: 6px !important;
-        left: 54px !important;
+        bottom: 1.5dvh !important;
+        left: calc(1.4vw + clamp(38px, 9.8dvh, 50px) + 8px) !important;
         right: auto !important;
-        width: clamp(205px, 28vw, 240px) !important;
-        max-width: clamp(205px, 28vw, 240px) !important;
+        width: clamp(198px, 27vw, 245px) !important;
+        max-width: clamp(198px, 27vw, 245px) !important;
         height: auto !important;
-        min-height: 92px !important;
+        min-height: clamp(82px, 23dvh, 108px) !important;
         display: grid !important;
         grid-template-columns: 1fr 1fr !important;
         grid-template-rows: 1fr 1fr !important;
         border-radius: 16px !important;
         background: rgba(13, 18, 26, 0.96) !important;
         border: 1.5px solid rgba(71, 85, 105, 0.85) !important;
-        padding: 8px 9px !important;
-        gap: 7px 8px !important;
+        padding: 1.8dvh 2vw !important;
+        gap: 1.5dvh 1.8vw !important;
         box-shadow: 0 8px 24px rgba(0, 0, 0, 0.58) !important;
         z-index: 955 !important;
         box-sizing: border-box !important;
@@ -2168,14 +2171,14 @@
         background: rgba(255, 255, 255, 0.045) !important;
         border: 1px solid rgba(148, 163, 184, 0.18) !important;
         border-radius: 10px !important;
-        padding: 5px 8px !important;
+        padding: 1dvh 1.6vw !important;
         box-sizing: border-box !important;
         overflow: hidden !important;
       }
       .telemetry-bar .telem-ico {
         display: block !important;
-        width: 20px !important;
-        height: 20px !important;
+        width: clamp(16px, 4.4dvh, 22px) !important;
+        height: clamp(16px, 4.4dvh, 22px) !important;
         flex-shrink: 0 !important;
       }
       .telemetry-bar .telem-text-wrap {
@@ -2190,7 +2193,7 @@
       }
       .telemetry-bar .telem-val,
       body.glove-riding-mode .telem-val {
-        font-size: 15px !important;
+        font-size: clamp(12.5px, 3.6dvh, 16.5px) !important;
         font-weight: 900 !important;
         line-height: 1.1 !important;
         white-space: nowrap !important;
@@ -2204,8 +2207,8 @@
 
       /* Off-route alert pill below TBT stack */
       #offRouteAlertPill {
-        left: 54px !important;
-        top: 112px !important;
+        left: calc(1.4vw + clamp(38px, 9.8dvh, 50px) + 8px) !important;
+        top: 26dvh !important;
         transform: none !important;
       }
       @keyframes offRoutePulse {
@@ -2215,31 +2218,43 @@
 
       /* Group member bubbles shifted to right driving pane top-center */
       .top-center-members {
-        top: 6px !important;
+        top: 1.5dvh !important;
         left: 65% !important;
         transform: translateX(-50%) !important;
         max-width: calc(58vw - 24px) !important;
       }
 
-      /* HORIZONTAL ZOOM + / - SIDE-BY-SIDE FLUSH IN BOTTOM-RIGHT CORNER (+ left, - right) */
-      .zoom-box {
+      /* HORIZONTAL ZOOM + / - SIDE-BY-SIDE FLUSH IN BOTTOM-RIGHT CORNER (+ left, - right)
+         Promoted to own composited layer with zero flicker/disappearance */
+      .zoom-box,
+      #app.map-fullscreen .zoom-box,
+      body.glove-riding-mode .zoom-box {
         position: fixed !important;
-        right: 6px !important;
-        bottom: 6px !important;
+        right: 1.4vw !important;
+        bottom: 1.5dvh !important;
         top: auto !important;
         left: auto !important;
         display: flex !important;
         flex-direction: row !important;
         align-items: center !important;
+        background: rgba(15, 23, 42, 0.94) !important;
+        border: 1.5px solid rgba(148, 163, 184, 0.35) !important;
         border-radius: 14px !important;
-        z-index: 955 !important;
+        box-shadow: 0 6px 18px rgba(0, 0, 0, 0.55) !important;
+        z-index: 1200 !important;
+        transform: translateZ(0) !important;
+        will-change: transform !important;
+        backface-visibility: hidden !important;
+        transition: none !important;
       }
       .zoom-btn,
       body.glove-riding-mode .zoom-btn {
-        width: 42px !important;
-        height: 40px !important;
+        width: clamp(38px, 5.2vw, 48px) !important;
+        height: clamp(34px, 9.2dvh, 42px) !important;
         border-bottom: none !important;
         border-right: 1px solid rgba(148, 163, 184, 0.25) !important;
+        font-size: clamp(18px, 4.8dvh, 24px) !important;
+        transition: none !important;
       }
       .zoom-btn:last-child,
       body.glove-riding-mode .zoom-btn:last-child {
@@ -2254,7 +2269,7 @@
 <div id="lobby-screen">
   <div>
     <div style="display:flex;align-items:center;justify-content:space-between;margin-bottom:14px;">
-      <div class="lobby-title">🧭 TrailSync <span class="free-pill">v19.1.18</span></div>
+      <div class="lobby-title">🧭 TrailSync <span class="free-pill">v19.1.19</span></div>
     </div>
 
     <div id="inviteBanner" class="invite-banner">
@@ -2312,7 +2327,7 @@
       </button>
     </div>
     <div style="text-align:center;font-size:11px;color:#64748b;margin-top:8px;">
-      Versión 19.1.18 · Capas Online/Offline + Carpeta local TrailSync en dispositivo
+      Versión 19.1.19 · Capas Online/Offline + Carpeta local TrailSync en dispositivo
     </div>
   </div>
 </div>
@@ -2794,7 +2809,7 @@
 <!-- MODAL: DESCARGAR MAPAS OFFLINE EN CARPETA DEL DISPOSITIVO -->
 <div class="modal-backdrop" id="offlineModal">
   <div class="modal-card">
-    <h2>🗺️ Descargar Mapa Offline (v19.1.18)</h2>
+    <h2>🗺️ Descargar Mapa Offline (v19.1.19)</h2>
     <p style="font-size:12.5px;color:#cbd5e1;margin-bottom:12px;">
       Fuente fija: <strong>OpenTopoMap (Relieve)</strong> · Descarga provincias en <strong>Z10, Z12, Z14 y Z15</strong> y deja el detalle <strong>Z16</strong> para tu ruta o zona al apuntar, sumándose a <code>TrailSync/mapas/opentopo/</code>.
     </p>
@@ -3203,7 +3218,7 @@
     <h2>Ajustes de ruta y App</h2>
     <div style="background:#18141a;padding:10px 12px;border-radius:12px;margin-bottom:12px;border:1px solid #334155;display:flex;align-items:center;justify-content:space-between;gap:8px;">
       <div>
-        <div style="font-size:12px;font-weight:800;color:#f8fafc;">Versión instalada: <span id="installedVerLabel">19.1.18</span></div>
+        <div style="font-size:12px;font-weight:800;color:#f8fafc;">Versión instalada: <span id="installedVerLabel">19.1.19</span></div>
         <div style="font-size:11px;color:#94a3b8;" id="webVerStatusLabel">Comprobando actualizaciones en la web...</div>
       </div>
       <button class="solid-btn" style="flex:0 0 auto;background:#16a34a;color:#fff;padding:8px 12px;font-size:12px;" onclick="manualCheckForUpdates()">🔄 Buscar / Actualizar</button>
@@ -3329,7 +3344,7 @@
     localStorage.removeItem('trailsync_mapbox_token');
     localStorage.setItem('trailsync_offline_prefer_mapbox', '0');
   } catch (e) {}
-  const APP_VERSION = '19.1.18';
+  const APP_VERSION = '19.1.19';
   let swWaitingWorker = null;
   let remoteVersionFound = null;
 
@@ -5138,7 +5153,7 @@
   let selectedLayerKey = localStorage.getItem('trailsync_selected_layer') || 'opentopo';
 
   let map, baseTileLayer, plannedLine, recordedLine, backtrackLine, incidentLayer, sharedWaypointsLayer, userMarker, destMarker;
-  // --- GROUP REFUELING INTERVAL & ALWAYS-ON FUEL STATIONS ON MAP (v19.1.18) ---
+  // --- GROUP REFUELING INTERVAL & ALWAYS-ON FUEL STATIONS ON MAP (v19.1.19) ---
   let fuelStopsEnabled = localStorage.getItem('trailsync_fuel_stops_enabled_v1') === '1';
   let fuelIntervalKm = Number(localStorage.getItem('trailsync_fuel_interval_km_v1')) || 150;
   let fuelStationsMapLayer = null;
@@ -6536,7 +6551,7 @@ function keepOriginalRouteAndNavigate() {
       `      <trkpt lat="${p[0].toFixed(6)}" lon="${p[1].toFixed(6)}"></trkpt>`
     ).join('\n');
     const gpx = `<?xml version="1.0" encoding="UTF-8"?>
-<gpx version="1.1" creator="TrailSync v19.1.18" xmlns="http://www.topografix.com/GPX/1/1">
+<gpx version="1.1" creator="TrailSync v19.1.19" xmlns="http://www.topografix.com/GPX/1/1">
   <metadata><name>${escapeXml(title)}</name></metadata>
 ${wptsXml ? wptsXml + '\n' : ''}  <trk><name>${escapeXml(title)}</name><trkseg>\n${trkptsXml}\n  </trkseg></trk>
 </gpx>`;
@@ -9949,7 +9964,7 @@ ${wptsXml ? wptsXml + '\n' : ''}  <trk><name>${escapeXml(title)}</name><trkseg>\
       : '';
     const activeRasterFallback = getPreferredDetectedOfflineFolder();
     const lines = [
-      `=== LOG MAPA OFFLINE TRAILSYNC v19.1.18 ===`,
+      `=== LOG MAPA OFFLINE TRAILSYNC v19.1.19 ===`,
       `Fecha: ${new Date().toLocaleString('es-ES')}`,
       `Online: ${navigator.onLine ? 'SI' : 'NO'} | Capa seleccionada: ${selectedLayerKey}`,
       `Motor activo: ${activeMapEngineId} (${activeMapEngineDetail})`,
@@ -11964,7 +11979,7 @@ ${wptsXml ? wptsXml + '\n' : ''}  <trk><name>${escapeXml(title)}</name><trkseg>\
     }).join('\n');
 
     return `<?xml version="1.0" encoding="UTF-8"?>
-<gpx version="1.1" creator="TrailSync v19.1.18" xmlns="http://www.topografix.com/GPX/1/1">
+<gpx version="1.1" creator="TrailSync v19.1.19" xmlns="http://www.topografix.com/GPX/1/1">
   <metadata><name>${escapeXml(titleText)}</name>${descTag}</metadata>
   <trk><name>${escapeXml(titleText)}</name>${descTag}<trkseg>
 ${trkpts}
