@@ -1,9 +1,10 @@
-# TrailSync v19.1.23 - Notas de version
+# TrailSync v19.1.24 - Notas de version
 
-## Cambios en v19.1.23 (Giro con el movil y camara 3D en capas Relieve 3D / 3D Offline)
+## Cambios en v19.1.24 (Correccion de isTracking y giro con el movil en capas 3D)
+- **Correccion de `Uncaught ReferenceError: isTracking is not defined`**: sustituidas las referencias a `isTracking` por `isRecording` para evitar el error al evaluar el estado de ruta/grabacion.
 - **Giro y brujula en capas 3D**: al activar `relieve_3d_dem` o `offline_relieve_3d` (sin bloqueo manual de Norte), se habilita la rotacion con el giro/brujula del dispositivo y se sincroniza el `bearing` de la camara 3D con `continuousHeadingDeg`.
 - **Bloqueo manual de Norte en 3D**: al fijar Norte arriba desde el boton de orientacion en una capa 3D, se restablece el `bearing` y la inclinacion de la camara 3D.
-- **Versionado**: version actualizada a 19.1.23 en `index.html`, `manifest.json`, `sw.js` (`trailsync-app-shell-v19-1-23`) y `LÉAME.md`, conservando iconos y recursos sin cambios.
+- **Versionado**: version actualizada a 19.1.24 en `index.html`, `manifest.json`, `sw.js` (`trailsync-app-shell-v19-1-24`) y `LÉAME.md`, conservando iconos y recursos sin cambios.
 
 ---
 
