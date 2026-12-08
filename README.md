@@ -1,15 +1,3 @@
-# TrailSync v19.1.22 - Notas de version
-
-## Cambios en v19.1.22 (icono rapido para silenciar voz de avisos manteniendo activa la alerta sonora de parada)
-
-- **Icono de silenciar voz de avisos en la barra superior (`🔊` / `🔇`)**:
-  - Permite silenciar o activar con un toque los locutores/avisos hablados (conexiones o desconexiones del grupo, giros pendientes, desvíos, rutas compartidas y avisos generales) y queda sincronizado con el ajuste de avisos de voz.
-- **Sonido de alerta de parada del grupo no silenciable**:
-  - Cuando alguien del grupo (o tú mismo) solicita parada, se dispara siempre el sonido de alerta acústico (`playMandatoryStopAlertSound()`) aunque tengas silenciadas las locuciones de voz.
-- **Versionado**: actualizada la version a `19.1.22` en `index.html`, `manifest.json`, `sw.js` (`trailsync-app-shell-v19-1-21`), `README.md` y `LÉAME.md`.
-
----
-
 # TrailSync v19.1.20 - Notas de version
 
 ## Cambios en v19.1.20 (selector instantaneo de 5 colores de alto contraste para la linea de ruta en el menu de herramientas y ajustes)
