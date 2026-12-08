@@ -1,12 +1,24 @@
-# TrailSync v19.1.21 - Notas de version
+# TrailSync v19.1.22 - Notas de version
 
-## Cambios en v19.1.21 (icono rapido para silenciar voz de avisos manteniendo activa la alerta sonora de parada)
+## Cambios en v19.1.22 (Estilo Relieve y Edificios 3D + descarga automatica de relieve/3D por provincia)
+
+- **Nuevo estilo de mapa Relieve y Edificios 3D (`RELIEVE 3D`)**:
+  - Anadido el estilo `Relieve y Edificios 3D` en el selector de estilos del mapa.
+  - Activa la capa de relieve sombreado (IGN Relieve), activa la extrusion de edificios en 3D y ajusta la inclinacion de camara manteniendo los controles de navegacion y orientacion del dispositivo.
+- **Descarga conjunta de relieve y datos 3D al descargar una provincia offline**:
+  - Al descargar una provincia completa (por ejemplo, Cantabria), se descargan tambien las teselas de relieve sombreado y elevacion DEM (`terrarium`) en `TrailSync/mapas/relieve3d/` y `TrailSync/mapas/relieve3d/dem/` junto con el paquete de mapas offline.
+
+---
+
+# TrailSync v19.1.22 - Notas de version
+
+## Cambios en v19.1.22 (icono rapido para silenciar voz de avisos manteniendo activa la alerta sonora de parada)
 
 - **Icono de silenciar voz de avisos en la barra superior (`🔊` / `🔇`)**:
   - Permite silenciar o activar con un toque los locutores/avisos hablados (conexiones o desconexiones del grupo, giros pendientes, desvíos, rutas compartidas y avisos generales) y queda sincronizado con el ajuste de avisos de voz.
 - **Sonido de alerta de parada del grupo no silenciable**:
   - Cuando alguien del grupo (o tú mismo) solicita parada, se dispara siempre el sonido de alerta acústico (`playMandatoryStopAlertSound()`) aunque tengas silenciadas las locuciones de voz.
-- **Versionado**: actualizada la version a `19.1.21` en `index.html`, `manifest.json`, `sw.js` (`trailsync-app-shell-v19-1-21`), `README.md` y `LÉAME.md`.
+- **Versionado**: actualizada la version a `19.1.22` en `index.html`, `manifest.json`, `sw.js` (`trailsync-app-shell-v19-1-21`), `README.md` y `LÉAME.md`.
 
 ---
 

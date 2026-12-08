@@ -11,7 +11,7 @@
   <link rel="manifest" href="manifest.json" />
   <link rel="icon" type="image/png" sizes="192x192" href="icon-192.png" />
   <link rel="apple-touch-icon" sizes="192x192" href="icon-192.png" />
-  <title>TrailSync v19.1.21 — Capas Online/Offline limpias y carpeta local TrailSync en el dispositivo</title>
+  <title>TrailSync v19.1.22 — Capas Online/Offline limpias y carpeta local TrailSync en el dispositivo</title>
 
   <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/leaflet@1.9.4/dist/leaflet.css" integrity="sha384-sHL9NAb7lN7rfvG5lfHpm643Xkcjzp4jFvuavGOndn6pjVqS6ny56CAt3nsEVT4H" crossorigin="anonymous"
         onerror="this.onerror=null;this.href='https://unpkg.com/leaflet@1.9.4/dist/leaflet.css';" />
@@ -1701,7 +1701,7 @@
       max-width: 90vw; text-align: center;
     }
   
-    /* GROUP REFUELING PLANNER CARD & ALWAYS-ON FUEL STATION MARKERS (v19.1.21) */
+    /* GROUP REFUELING PLANNER CARD & ALWAYS-ON FUEL STATION MARKERS (v19.1.22) */
     .fuel-planner-card {
       background: #18141a;
       border: 1.5px solid #3f3842;
@@ -1821,7 +1821,7 @@
 
 
     /* =========================================================================
-       AUTHORITATIVE LANDSCAPE COCKPIT LAYOUT (v19.1.21)
+       AUTHORITATIVE LANDSCAPE COCKPIT LAYOUT (v19.1.22)
        - 8 left buttons split cleanly in percentage of viewport height (100dvh):
          4 top buttons + 4 bottom buttons, all identical size & slightly larger
          and shifted slightly right so DPI / screen density never clips or misaligns.
@@ -2262,7 +2262,7 @@
       }
     }
 
-    /* ROUTE LINE COLOR PICKER (v19.1.21) */
+    /* ROUTE LINE COLOR PICKER (v19.1.22) */
     .route-color-picker-card {
       background: rgba(15, 23, 42, 0.9);
       border: 1.5px solid rgba(100, 116, 139, 0.45);
@@ -2308,12 +2308,22 @@
       box-shadow: 0 0 0 2px rgba(15, 23, 42, 0.95), 0 0 11px rgba(255, 255, 255, 0.65);
     }
 
-    /* VOICE ANNOUNCEMENTS MUTE ICON BUTTON (v19.1.21) */
+    /* VOICE ANNOUNCEMENTS MUTE ICON BUTTON (v19.1.22) */
     .top-icon-btn.voice-muted {
       background: rgba(239, 68, 68, 0.22);
       border-color: rgba(248, 113, 113, 0.75);
       color: #fca5a5;
     }
+  
+    .relieve-3d-mode .leaflet-tile-pane {
+      filter: contrast(1.08) saturate(1.12);
+      transform-origin: center center;
+      transition: transform 0.25s ease, filter 0.25s ease;
+    }
+    .relieve-3d-mode .relieve-3d-badge-indicator {
+      box-shadow: 0 0 0 2px rgba(56, 189, 248, 0.45);
+    }
+
   </style>
 </head>
 <body>
@@ -2322,7 +2332,7 @@
 <div id="lobby-screen">
   <div>
     <div style="display:flex;align-items:center;justify-content:space-between;margin-bottom:14px;">
-      <div class="lobby-title">🧭 TrailSync <span class="free-pill">v19.1.21</span></div>
+      <div class="lobby-title">🧭 TrailSync <span class="free-pill">v19.1.22</span></div>
     </div>
 
     <div id="inviteBanner" class="invite-banner">
@@ -2380,7 +2390,7 @@
       </button>
     </div>
     <div style="text-align:center;font-size:11px;color:#64748b;margin-top:8px;">
-      Versión 19.1.21 · Capas Online/Offline + Carpeta local TrailSync en dispositivo
+      Versión 19.1.22 · Capas Online/Offline + Carpeta local TrailSync en dispositivo
     </div>
   </div>
 </div>
@@ -2557,7 +2567,7 @@
         </button>
         <!-- [BLOCK-2: FAVORITE-TRACKS-TERRAIN-END] -->
 
-        <!-- [BLOCK-ROUTE-COLOR: v19.1.21-START] -->
+        <!-- [BLOCK-ROUTE-COLOR: v19.1.22-START] -->
         <div class="route-color-picker-card" id="routeColorPickerMenuSection">
           <div class="route-color-picker-title">
             <span>🎨 Color línea ruta</span>
@@ -2571,7 +2581,7 @@
             <button type="button" class="route-color-btn" data-color="#ffe600" data-halo="#1f1a00" title="Amarillo Voltio" data-name="Amarillo" aria-label="Amarillo Voltio" style="background:#ffe600;" onclick="selectCustomRouteColor('#ffe600', '#1f1a00', 'Amarillo')"></button>
           </div>
         </div>
-        <!-- [BLOCK-ROUTE-COLOR: v19.1.21-END] -->
+        <!-- [BLOCK-ROUTE-COLOR: v19.1.22-END] -->
 
 
       </div>
@@ -2882,7 +2892,7 @@
 <!-- MODAL: DESCARGAR MAPAS OFFLINE EN CARPETA DEL DISPOSITIVO -->
 <div class="modal-backdrop" id="offlineModal">
   <div class="modal-card">
-    <h2>🗺️ Descargar Mapa Offline (v19.1.21)</h2>
+    <h2>🗺️ Descargar Mapa Offline (v19.1.22)</h2>
     <p style="font-size:12.5px;color:#cbd5e1;margin-bottom:12px;">
       Fuente fija: <strong>OpenTopoMap (Relieve)</strong> · Descarga provincias en <strong>Z10, Z12, Z14 y Z15</strong> y deja el detalle <strong>Z16</strong> para tu ruta o zona al apuntar, sumándose a <code>TrailSync/mapas/opentopo/</code>.
     </p>
@@ -3291,7 +3301,7 @@
     <h2>Ajustes de ruta y App</h2>
     <div style="background:#18141a;padding:10px 12px;border-radius:12px;margin-bottom:12px;border:1px solid #334155;display:flex;align-items:center;justify-content:space-between;gap:8px;">
       <div>
-        <div style="font-size:12px;font-weight:800;color:#f8fafc;">Versión instalada: <span id="installedVerLabel">19.1.21</span></div>
+        <div style="font-size:12px;font-weight:800;color:#f8fafc;">Versión instalada: <span id="installedVerLabel">19.1.22</span></div>
         <div style="font-size:11px;color:#94a3b8;" id="webVerStatusLabel">Comprobando actualizaciones en la web...</div>
       </div>
       <button class="solid-btn" style="flex:0 0 auto;background:#16a34a;color:#fff;padding:8px 12px;font-size:12px;" onclick="manualCheckForUpdates()">🔄 Buscar / Actualizar</button>
@@ -3431,7 +3441,7 @@
     localStorage.removeItem('trailsync_mapbox_token');
     localStorage.setItem('trailsync_offline_prefer_mapbox', '0');
   } catch (e) {}
-  const APP_VERSION = '19.1.21';
+  const APP_VERSION = '19.1.22';
   let swWaitingWorker = null;
   let remoteVersionFound = null;
 
@@ -3718,6 +3728,7 @@
     { key: 'off_day',  icon: '🌤️', label: 'OFF DÍA',   name: 'Off Día (Alto Contraste)', sub: 'Fondo claro diurno con carreteras amarillas/naranjas y pistas marrones', cls: 'off-day-mode',        routeWeight: 8, trackWeight: 7, waymarkedOverlay: false },
     { key: 'contrast', icon: '🌓', label: 'OFF NOCHE', name: 'Off Noche (Alto Contraste)', sub: 'Fondo oscuro con pistas y caminos resaltados', cls: 'trail-contrast-mode', routeWeight: 8, trackWeight: 7, waymarkedOverlay: false },
     { key: 'topo',     icon: '⛰️', label: 'TOPO',      name: 'Topo / Curvas Marcadas',  sub: 'Realce de curvas de nivel, relieve y senderos', cls: 'topo-relief-style',   routeWeight: 7, trackWeight: 7, waymarkedOverlay: false },
+    { key: 'relieve_3d', icon: '🏔️', label: 'RELIEVE 3D', name: 'Relieve y Edificios 3D', sub: 'Sombreado de relieve, elevación DEM y edificios extruidos en 3D', cls: 'relieve-3d-mode', routeWeight: 8, trackWeight: 7, waymarkedOverlay: false, relieve3d: true },
     { key: 'waymarked',icon: '🥾', label: 'WAYMARKED', name: 'Waymarked Trails',        sub: 'Superpone rutas y caminos señalizados (Senderismo + MTB)', cls: 'waymarked-overlay-mode', routeWeight: 8, trackWeight: 7, waymarkedOverlay: true },
     { key: 'sun',      icon: '🔆', label: 'SOL',       name: 'Sol Directo',             sub: 'Máximo brillo y contraste bajo luz intensa', cls: 'sunlight-boost-mode', routeWeight: 8, trackWeight: 7, waymarkedOverlay: false },
     { key: 'night',    icon: '🌙', label: 'NOCHE',     name: 'Noche / Baja Luz',        sub: 'Tonos oscuros para conducción nocturna', cls: 'night-ride-mode',     routeWeight: 7, trackWeight: 6, waymarkedOverlay: false }
@@ -4040,11 +4051,14 @@
     localStorage.setItem('trailsync_display_style', m.key);
     const mapEl = document.getElementById('map');
     if (mapEl) {
-      mapEl.classList.remove('off-day-mode', 'trail-contrast-mode', 'topo-relief-style', 'waymarked-overlay-mode', 'sunlight-boost-mode', 'night-ride-mode');
+      mapEl.classList.remove('off-day-mode', 'trail-contrast-mode', 'topo-relief-style', 'relieve-3d-mode', 'waymarked-overlay-mode', 'sunlight-boost-mode', 'night-ride-mode');
       if (m.cls) mapEl.classList.add(m.cls);
     }
     if (typeof syncWaymarkedTrailsOverlay === 'function') {
       syncWaymarkedTrailsOverlay(Boolean(m.waymarkedOverlay));
+    }
+    if (typeof syncRelieve3dOverlay === 'function') {
+      syncRelieve3dOverlay(Boolean(m.relieve3d));
     }
     if (typeof plannedHaloLine !== 'undefined' && plannedHaloLine) {
       plannedHaloLine.setStyle({ weight: m.routeWeight + 4 });
@@ -4067,6 +4081,112 @@
     scheduleOffroadRoadsRefresh(true);
     if (!silent) showToast(`👁️ Estilo de mapa: ${m.name}`);
   }
+
+  // --- RELIEVE Y EDIFICIOS 3D OVERLAY + DEM/HILLSHADE OFFLINE SUPPORT (v19.1.22) ---
+  const IGN_RELIEVE_TILE_URL = 'https://tms-relieve.idee.es/1.0.0/relieve/{z}/{x}/{-y}.jpeg';
+  const AWS_TERRARIUM_TILE_URL = 'https://s3.amazonaws.com/elevation-tiles-prod/terrarium/{z}/{x}/{y}.png';
+  let relieve3dLayerGroup = null;
+  let relieve3dHillshadeLayer = null;
+
+  function ensureRelieve3dLayerGroup() {
+    if (relieve3dLayerGroup || typeof map === 'undefined' || !map) return relieve3dLayerGroup;
+    const paneName = 'relieve3dOverlayPane';
+    if (!map.getPane(paneName)) {
+      map.createPane(paneName);
+      map.getPane(paneName).style.zIndex = 435;
+      map.getPane(paneName).style.pointerEvents = 'none';
+    }
+    relieve3dLayerGroup = L.layerGroup([], { pane: paneName });
+    relieve3dHillshadeLayer = L.tileLayer(IGN_RELIEVE_TILE_URL, {
+      pane: paneName,
+      opacity: 0.45,
+      maxNativeZoom: 15,
+      maxZoom: 19,
+      tms: true,
+      crossOrigin: true
+    });
+    relieve3dLayerGroup.addLayer(relieve3dHillshadeLayer);
+    return relieve3dLayerGroup;
+  }
+
+  function syncRelieve3dOverlay(enabled) {
+    if (typeof map === 'undefined' || !map) return;
+    const grp = ensureRelieve3dLayerGroup();
+    if (!grp) return;
+    if (enabled) {
+      if (!map.hasLayer(grp)) grp.addTo(map);
+      if (typeof setMapPitch === 'function') {
+        try { setMapPitch(35); } catch (ePitch) {}
+      }
+      if (typeof toggle3dBuildings === 'function') {
+        try { toggle3dBuildings(true); } catch (eBld) {}
+      }
+    } else {
+      if (map.hasLayer(grp)) map.removeLayer(grp);
+    }
+  }
+
+  async function downloadProvinceRelieveAnd3dAssets(prov, rootDir, onProgress) {
+    const summary = { relieveDownloaded: 0, demDownloaded: 0, skipped: 0 };
+    if (!prov || !rootDir) return summary;
+    const mapasDir = await rootDir.getDirectoryHandle('mapas', { create: true });
+    const relieveDir = await mapasDir.getDirectoryHandle('relieve3d', { create: true });
+    const demDir = await relieveDir.getDirectoryHandle('dem', { create: true });
+
+    const baseCoords = (typeof computeProvinceBoundsTiles === 'function')
+      ? computeProvinceBoundsTiles(prov)
+      : [];
+    const sampleCoords = baseCoords.slice(0, Math.min(baseCoords.length, 160));
+    let idx = 0;
+
+    const worker = async () => {
+      while (true) {
+        const i = idx++;
+        if (i >= sampleCoords.length) break;
+        const { z, x, y } = sampleCoords[i];
+        const tmsY = (Math.pow(2, z) - 1) - y;
+        const relieveUrl = `https://tms-relieve.idee.es/1.0.0/relieve/${z}/${x}/${tmsY}.jpeg`;
+        const demUrl = `https://s3.amazonaws.com/elevation-tiles-prod/terrarium/${z}/${x}/${y}.png`;
+        try {
+          const rResp = await fetch(relieveUrl, { cache: 'force-cache' });
+          if (rResp && rResp.ok) {
+            const rBlob = await rResp.blob();
+            if (rBlob && rBlob.size > 100) {
+              const zDir = await relieveDir.getDirectoryHandle(String(z), { create: true });
+              const xDir = await zDir.getDirectoryHandle(String(x), { create: true });
+              const fh = await xDir.getFileHandle(`${y}.jpg`, { create: true });
+              const w = await fh.createWritable();
+              await w.write(rBlob);
+              await w.close();
+              summary.relieveDownloaded++;
+            }
+          }
+        } catch (eR) {}
+        try {
+          const dResp = await fetch(demUrl, { cache: 'force-cache' });
+          if (dResp && dResp.ok) {
+            const dBlob = await dResp.blob();
+            if (dBlob && dBlob.size > 100) {
+              const dzDir = await demDir.getDirectoryHandle(String(z), { create: true });
+              const dxDir = await dzDir.getDirectoryHandle(String(x), { create: true });
+              const dfh = await dxDir.getFileHandle(`${y}.png`, { create: true });
+              const dw = await dfh.createWritable();
+              await dw.write(dBlob);
+              await dw.close();
+              summary.demDownloaded++;
+            }
+          }
+        } catch (eD) {}
+        if (typeof onProgress === 'function' && (i % 10 === 0 || i === sampleCoords.length - 1)) {
+          onProgress(i + 1, sampleCoords.length, summary);
+        }
+      }
+    };
+
+    await Promise.all(Array.from({ length: 4 }, () => worker()));
+    return summary;
+  }
+
 
 
   // --- WAYMARKED TRAILS TRANSPARENT OVERLAY STYLE ---
@@ -5313,7 +5433,7 @@
     localStorage.setItem(TRAILSYNC_ROUTE_NAME_KEY, name || 'Color');
     applyPreferredRouteColorNow(false);
   }
-  // --- GROUP REFUELING INTERVAL & ALWAYS-ON FUEL STATIONS ON MAP (v19.1.21) ---
+  // --- GROUP REFUELING INTERVAL & ALWAYS-ON FUEL STATIONS ON MAP (v19.1.22) ---
   let fuelStopsEnabled = localStorage.getItem('trailsync_fuel_stops_enabled_v1') === '1';
   let fuelIntervalKm = Number(localStorage.getItem('trailsync_fuel_interval_km_v1')) || 150;
   let fuelStationsMapLayer = null;
@@ -6726,7 +6846,7 @@ function keepOriginalRouteAndNavigate() {
       `      <trkpt lat="${p[0].toFixed(6)}" lon="${p[1].toFixed(6)}"></trkpt>`
     ).join('\n');
     const gpx = `<?xml version="1.0" encoding="UTF-8"?>
-<gpx version="1.1" creator="TrailSync v19.1.21" xmlns="http://www.topografix.com/GPX/1/1">
+<gpx version="1.1" creator="TrailSync v19.1.22" xmlns="http://www.topografix.com/GPX/1/1">
   <metadata><name>${escapeXml(title)}</name></metadata>
 ${wptsXml ? wptsXml + '\n' : ''}  <trk><name>${escapeXml(title)}</name><trkseg>\n${trkptsXml}\n  </trkseg></trk>
 </gpx>`;
@@ -10231,7 +10351,7 @@ ${wptsXml ? wptsXml + '\n' : ''}  <trk><name>${escapeXml(title)}</name><trkseg>\
       : '';
     const activeRasterFallback = getPreferredDetectedOfflineFolder();
     const lines = [
-      `=== LOG MAPA OFFLINE TRAILSYNC v19.1.21 ===`,
+      `=== LOG MAPA OFFLINE TRAILSYNC v19.1.22 ===`,
       `Fecha: ${new Date().toLocaleString('es-ES')}`,
       `Online: ${navigator.onLine ? 'SI' : 'NO'} | Capa seleccionada: ${selectedLayerKey}`,
       `Motor activo: ${activeMapEngineId} (${activeMapEngineDetail})`,
@@ -12249,7 +12369,7 @@ ${wptsXml ? wptsXml + '\n' : ''}  <trk><name>${escapeXml(title)}</name><trkseg>\
     }).join('\n');
 
     return `<?xml version="1.0" encoding="UTF-8"?>
-<gpx version="1.1" creator="TrailSync v19.1.21" xmlns="http://www.topografix.com/GPX/1/1">
+<gpx version="1.1" creator="TrailSync v19.1.22" xmlns="http://www.topografix.com/GPX/1/1">
   <metadata><name>${escapeXml(titleText)}</name>${descTag}</metadata>
   <trk><name>${escapeXml(titleText)}</name>${descTag}<trkseg>
 ${trkpts}
@@ -12442,6 +12562,15 @@ ${trkpts}
 
       await Promise.all(Array.from({ length: 5 }, () => worker()));
 
+      if (progText) progText.textContent = `Descargando relieve y datos 3D de ${prov.name}...`;
+      let relieve3dSummary = { relieveDownloaded: 0, demDownloaded: 0 };
+      try {
+        relieve3dSummary = await downloadProvinceRelieveAnd3dAssets(prov, root, (done3d, tot3d) => {
+          if (progText) {
+            progText.textContent = `Relieve y 3D ${prov.name}: ${done3d}/${tot3d} teselas`;
+          }
+        });
+      } catch (e3d) {}
       if (progText) progText.textContent = `Añadiendo ${prov.name} a ${targetFilename}...`;
       const box = {
         south: prov.south,
@@ -12477,7 +12606,8 @@ ${trkpts}
       }
 
       if (statusEl) {
-        statusEl.innerHTML = `✅ Provincia <b>${prov.name}</b> lista (${mergeSummaryMsg}).`;
+        const relCount = (relieve3dSummary.relieveDownloaded || 0) + (relieve3dSummary.demDownloaded || 0);
+        statusEl.innerHTML = `✅ Provincia <b>${prov.name}</b> lista (${mergeSummaryMsg} · Relieve/3D: ${relCount} teselas en <code>TrailSync/mapas/relieve3d/</code>).`;
       }
       if (typeof showToast === 'function') {
         showToast(`✅ ${prov.name}: +${downloadedItems.length} nuevas (${skippedExisting} ya guardadas)`);
