@@ -11,7 +11,7 @@
   <link rel="manifest" href="manifest.json" />
   <link rel="icon" type="image/png" sizes="192x192" href="icon-192.png" />
   <link rel="apple-touch-icon" sizes="192x192" href="icon-192.png" />
-  <title>TrailSync v19.1.23 — Capas Online/Offline limpias y carpeta local TrailSync en el dispositivo</title>
+  <title>TrailSync v19.1.25 — Capas Online/Offline limpias y carpeta local TrailSync en el dispositivo</title>
 
   <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/leaflet@1.9.4/dist/leaflet.css" integrity="sha384-sHL9NAb7lN7rfvG5lfHpm643Xkcjzp4jFvuavGOndn6pjVqS6ny56CAt3nsEVT4H" crossorigin="anonymous"
         onerror="this.onerror=null;this.href='https://unpkg.com/leaflet@1.9.4/dist/leaflet.css';" />
@@ -394,26 +394,27 @@
       cursor: pointer;
     }
 
-    /* LIVE TELEMETRY STRIP: FULL WIDTH TO THE RIGHT OF BOTTOM-LEFT MENU BUTTON, MATCHING ITS 46PX HEIGHT */
+    /* COMPACT ANDROID AUTO BOTTOM HUD BAR (SPEED · ALTITUDE · NEXT FUEL · REMAINING DIST/TIME) */
     .telemetry-bar {
       position: absolute; bottom: 12px; left: 68px; right: 10px;
       z-index: 940;
-      height: 46px; min-height: 46px;
-      background: rgba(15, 23, 42, 0.92);
-      border: 1.5px solid rgba(148, 163, 184, 0.42);
-      border-radius: 23px;
-      padding: 0 14px;
-      display: flex; align-items: center; justify-content: space-around; gap: 6px;
-      box-shadow: 0 4px 14px rgba(0,0,0,0.45);
+      height: 48px; min-height: 48px;
+      background: rgba(11, 17, 28, 0.94);
+      border: 1.5px solid rgba(71, 85, 105, 0.72);
+      border-radius: 24px;
+      padding: 0 12px;
+      display: flex; align-items: center; justify-content: space-between; gap: 4px;
+      box-shadow: 0 6px 20px rgba(0,0,0,0.52);
       pointer-events: auto;
-      backdrop-filter: blur(4px);
+      backdrop-filter: blur(6px);
+      cursor: pointer;
     }
-    .telem-cell { flex: 1; display: flex; flex-direction: column; align-items: center; justify-content: center; min-width: 0; }
-    .telem-ico { display: none; width: 20px; height: 20px; flex-shrink: 0; }
-    .telem-text-wrap { display: flex; flex-direction: column; align-items: center; justify-content: center; min-width: 0; }
-    .telem-val { font-size: 16px; font-weight: 900; color: #f8fafc; line-height: 1.05; letter-spacing: -0.2px; }
-    .telem-lbl { font-size: 8.5px; font-weight: 800; color: #94a3b8; text-transform: uppercase; letter-spacing: 0.3px; margin-top: 1px; }
-    .telem-sep { width: 1px; height: 24px; background: rgba(148,163,184,0.3); flex-shrink: 0; }
+    .telem-cell { flex: 1; display: flex; flex-direction: row; align-items: center; justify-content: center; gap: 5px; min-width: 0; }
+    .telem-ico { display: block; width: 16px; height: 16px; flex-shrink: 0; opacity: 0.92; }
+    .telem-text-wrap { display: flex; flex-direction: column; align-items: flex-start; justify-content: center; min-width: 0; }
+    .telem-val { font-size: 14px; font-weight: 900; color: #f8fafc; line-height: 1.05; letter-spacing: -0.2px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; max-width: 100%; }
+    .telem-lbl { font-size: 8px; font-weight: 800; color: #94a3b8; text-transform: uppercase; letter-spacing: 0.25px; margin-top: 1px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; max-width: 100%; }
+    .telem-sep { width: 1px; height: 24px; background: rgba(148,163,184,0.26); flex-shrink: 0; }
 
     /* TOP-RIGHT SCALE + GOOGLE MAPS STYLE COMPASS BUTTON */
     .top-right-stack {
@@ -1681,6 +1682,72 @@
     .rider-tag.stale-peer {
       background: #7f1d1d; border-color: #ef4444; color: #fecaca;
     }
+    /* NATIVE 3D PROJECTED OVERLAY (ROUTE PEERS & RIDER AVATAR IN PERSPECTIVE SPACE) */
+    #ts3dOverlayLayer {
+      position: absolute;
+      inset: 0;
+      pointer-events: none;
+      z-index: 4;
+      overflow: hidden;
+      display: none;
+    }
+    #ts3dOverlayLayer.active {
+      display: block;
+    }
+    .ts3d-peer-anchor {
+      position: absolute;
+      left: 0;
+      top: 0;
+      transform: translate3d(-50%, -100%, 0);
+      will-change: transform;
+      display: inline-flex;
+      flex-direction: column;
+      align-items: center;
+      pointer-events: auto;
+      cursor: pointer;
+    }
+    .ts3d-peer-pill {
+      background: rgba(15, 23, 42, 0.92);
+      color: #f8fafc;
+      font-size: 11px;
+      font-weight: 800;
+      letter-spacing: 0.03em;
+      padding: 4px 10px;
+      border-radius: 999px;
+      border: 1.5px solid rgba(255, 255, 255, 0.25);
+      box-shadow: 0 4px 12px rgba(0, 0, 0, 0.55);
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      white-space: nowrap;
+      backdrop-filter: blur(4px);
+    }
+    .ts3d-peer-pill.stale {
+      background: rgba(127, 29, 29, 0.94);
+      border-color: #ef4444;
+      color: #fecaca;
+    }
+    .ts3d-peer-dot {
+      width: 9px;
+      height: 9px;
+      border-radius: 50%;
+      flex-shrink: 0;
+      box-shadow: 0 0 6px currentColor;
+    }
+    .ts3d-peer-stem {
+      width: 2px;
+      height: 10px;
+      background: linear-gradient(to bottom, rgba(255,255,255,0.85), rgba(255,255,255,0.1));
+    }
+    .ts3d-rider-anchor {
+      position: absolute;
+      left: 0;
+      top: 0;
+      transform: translate3d(-50%, -78%, 0);
+      will-change: transform;
+      pointer-events: none;
+      filter: drop-shadow(0 6px 10px rgba(0, 0, 0, 0.65));
+    }
     .dest-pin-badge {
       background: #dc2626; color: #fff; border: 2.5px solid #fff;
       border-radius: 50%; width: 32px; height: 32px;
@@ -1701,7 +1768,7 @@
       max-width: 90vw; text-align: center;
     }
   
-    /* GROUP REFUELING PLANNER CARD & ALWAYS-ON FUEL STATION MARKERS (v19.1.23) */
+    /* GROUP REFUELING PLANNER CARD & ALWAYS-ON FUEL STATION MARKERS (v19.1.25) */
     .fuel-planner-card {
       background: #18141a;
       border: 1.5px solid #3f3842;
@@ -1821,7 +1888,7 @@
 
 
     /* =========================================================================
-       AUTHORITATIVE LANDSCAPE COCKPIT LAYOUT (v19.1.23)
+       AUTHORITATIVE LANDSCAPE COCKPIT LAYOUT (v19.1.25)
        - 8 left buttons split cleanly in percentage of viewport height (100dvh):
          4 top buttons + 4 bottom buttons, all identical size & slightly larger
          and shifted slightly right so DPI / screen density never clips or misaligns.
@@ -2132,78 +2199,90 @@
         line-height: 1.2 !important;
       }
 
-      /* TALLER 2x2 ICON TELEMETRY BOX: EXACT SAME WIDTH AS TBT CARDS, ~24dvh TALL */
+      /* COMPACT SINGLE-ROW ANDROID AUTO BOTTOM HUD BAR (FREES 3D TERRAIN VIEWPORT) */
       .telemetry-bar,
       #app.map-fullscreen .telemetry-bar,
       body.glove-riding-mode .telemetry-bar {
         position: fixed !important;
         bottom: 1.5dvh !important;
-        left: calc(1.4vw + clamp(38px, 9.8dvh, 50px) + 8px) !important;
-        right: auto !important;
-        width: clamp(198px, 27vw, 245px) !important;
-        max-width: clamp(198px, 27vw, 245px) !important;
-        height: auto !important;
-        min-height: clamp(82px, 23dvh, 108px) !important;
-        display: grid !important;
-        grid-template-columns: 1fr 1fr !important;
-        grid-template-rows: 1fr 1fr !important;
-        border-radius: 16px !important;
-        background: rgba(13, 18, 26, 0.96) !important;
-        border: 1.5px solid rgba(71, 85, 105, 0.85) !important;
-        padding: 1.8dvh 2vw !important;
-        gap: 1.5dvh 1.8vw !important;
+        left: calc(1.4vw + clamp(38px, 9.8dvh, 50px) + 10px) !important;
+        right: calc(1.4vw + clamp(76px, 10.4vw, 96px) + 10px) !important;
+        width: auto !important;
+        max-width: none !important;
+        height: clamp(42px, 11dvh, 50px) !important;
+        min-height: clamp(42px, 11dvh, 50px) !important;
+        display: flex !important;
+        flex-direction: row !important;
+        align-items: center !important;
+        justify-content: space-between !important;
+        border-radius: 25px !important;
+        background: rgba(11, 17, 28, 0.94) !important;
+        border: 1.5px solid rgba(71, 85, 105, 0.82) !important;
+        padding: 0 14px !important;
+        gap: 6px !important;
         box-shadow: 0 8px 24px rgba(0, 0, 0, 0.58) !important;
         z-index: 955 !important;
         box-sizing: border-box !important;
         overflow: hidden !important;
       }
       .telemetry-bar .telem-sep {
-        display: none !important;
+        display: block !important;
+        width: 1px !important;
+        height: 56% !important;
+        background: rgba(148, 163, 184, 0.24) !important;
+        flex-shrink: 0 !important;
       }
       .telemetry-bar .telem-cell {
+        flex: 1 1 0 !important;
         min-width: 0 !important;
-        width: 100% !important;
+        width: auto !important;
         height: 100% !important;
         flex-direction: row !important;
         align-items: center !important;
-        justify-content: space-between !important;
+        justify-content: center !important;
         gap: 6px !important;
-        background: rgba(255, 255, 255, 0.045) !important;
-        border: 1px solid rgba(148, 163, 184, 0.18) !important;
-        border-radius: 10px !important;
-        padding: 1dvh 1.6vw !important;
+        background: transparent !important;
+        border: none !important;
+        border-radius: 0 !important;
+        padding: 0 4px !important;
         box-sizing: border-box !important;
         overflow: hidden !important;
       }
       .telemetry-bar .telem-ico {
         display: block !important;
-        width: clamp(16px, 4.4dvh, 22px) !important;
-        height: clamp(16px, 4.4dvh, 22px) !important;
+        width: clamp(15px, 4dvh, 19px) !important;
+        height: clamp(15px, 4dvh, 19px) !important;
         flex-shrink: 0 !important;
       }
       .telemetry-bar .telem-text-wrap {
-        flex: 1 !important;
+        flex: 0 1 auto !important;
         min-width: 0 !important;
-        flex-direction: row !important;
-        align-items: center !important;
-        justify-content: flex-end !important;
+        flex-direction: column !important;
+        align-items: flex-start !important;
+        justify-content: center !important;
       }
       .telemetry-bar .telem-lbl {
-        display: none !important;
+        display: block !important;
+        font-size: clamp(7.5px, 2dvh, 9px) !important;
+        font-weight: 800 !important;
+        color: #94a3b8 !important;
+        line-height: 1 !important;
+        margin-top: 1px !important;
+        white-space: nowrap !important;
       }
       .telemetry-bar .telem-val,
       body.glove-riding-mode .telem-val {
-        font-size: clamp(12.5px, 3.6dvh, 16.5px) !important;
+        font-size: clamp(12.5px, 3.5dvh, 16px) !important;
         font-weight: 900 !important;
-        line-height: 1.1 !important;
+        line-height: 1.05 !important;
         white-space: nowrap !important;
         overflow: hidden !important;
         text-overflow: ellipsis !important;
       }
-      .telemetry-bar .telem-ascent .telem-val { color: #4ade80 !important; }
-      .telemetry-bar .telem-time .telem-val { color: #fb923c !important; }
       .telemetry-bar .telem-speed .telem-val { color: #4ade80 !important; }
-      .telemetry-bar .telem-dist .telem-val { color: #38bdf8 !important; }
+      .telemetry-bar .telem-alt .telem-val { color: #38bdf8 !important; }
+      .telemetry-bar .telem-fuel .telem-val { color: #fb923c !important; }
+      .telemetry-bar .telem-dist .telem-val { color: #c084fc !important; }
 
       /* Off-route alert pill below TBT stack */
       #offRouteAlertPill {
@@ -2262,7 +2341,7 @@
       }
     }
 
-    /* ROUTE LINE COLOR PICKER (v19.1.23) */
+    /* ROUTE LINE COLOR PICKER (v19.1.25) */
     .route-color-picker-card {
       background: rgba(15, 23, 42, 0.9);
       border: 1.5px solid rgba(100, 116, 139, 0.45);
@@ -2308,7 +2387,7 @@
       box-shadow: 0 0 0 2px rgba(15, 23, 42, 0.95), 0 0 11px rgba(255, 255, 255, 0.65);
     }
 
-    /* VOICE ANNOUNCEMENTS MUTE ICON BUTTON (v19.1.23) */
+    /* VOICE ANNOUNCEMENTS MUTE ICON BUTTON (v19.1.25) */
     .top-icon-btn.voice-muted {
       background: rgba(239, 68, 68, 0.22);
       border-color: rgba(248, 113, 113, 0.75);
@@ -2322,7 +2401,7 @@
 <div id="lobby-screen">
   <div>
     <div style="display:flex;align-items:center;justify-content:space-between;margin-bottom:14px;">
-      <div class="lobby-title">🧭 TrailSync <span class="free-pill">v19.1.23</span></div>
+      <div class="lobby-title">🧭 TrailSync <span class="free-pill">v19.1.25</span></div>
     </div>
 
     <div id="inviteBanner" class="invite-banner">
@@ -2380,7 +2459,7 @@
       </button>
     </div>
     <div style="text-align:center;font-size:11px;color:#64748b;margin-top:8px;">
-      Versión 19.1.23 · Capas Online/Offline + Carpeta local TrailSync en dispositivo
+      Versión 19.1.25 · Capas Online/Offline + Carpeta local TrailSync en dispositivo
     </div>
   </div>
 </div>
@@ -2440,6 +2519,7 @@
     <div id="map-rotator">
       <div id="map"></div>
     </div>
+    <div id="ts3dOverlayLayer"></div>
     <div id="toast" class="toast"></div>
 
     <!-- TOP-LEFT: FULLSCREEN BUTTON + AUDIO LOG BUTTON + LEGAL PROGRESS PILL + APP UPDATE -->
@@ -2557,7 +2637,7 @@
         </button>
         <!-- [BLOCK-2: FAVORITE-TRACKS-TERRAIN-END] -->
 
-        <!-- [BLOCK-ROUTE-COLOR: v19.1.23-START] -->
+        <!-- [BLOCK-ROUTE-COLOR: v19.1.25-START] -->
         <div class="route-color-picker-card" id="routeColorPickerMenuSection">
           <div class="route-color-picker-title">
             <span>🎨 Color línea ruta</span>
@@ -2571,7 +2651,7 @@
             <button type="button" class="route-color-btn" data-color="#ffe600" data-halo="#1f1a00" title="Amarillo Voltio" data-name="Amarillo" aria-label="Amarillo Voltio" style="background:#ffe600;" onclick="selectCustomRouteColor('#ffe600', '#1f1a00', 'Amarillo')"></button>
           </div>
         </div>
-        <!-- [BLOCK-ROUTE-COLOR: v19.1.23-END] -->
+        <!-- [BLOCK-ROUTE-COLOR: v19.1.25-END] -->
 
 
       </div>
@@ -2620,29 +2700,8 @@
 
 
 
-    <!-- LIVE TELEMETRY BAR -->
+    <!-- COMPACT ANDROID AUTO BOTTOM HUD BAR -->
     <div class="telemetry-bar" onclick="openTelemetryModal()" title="Ver telemetría completa y perfil de altitud">
-      <div class="telem-cell telem-ascent" title="Desnivel acumulado">
-        <svg class="telem-ico" viewBox="0 0 24 24" fill="none" stroke="#4ade80" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
-          <path d="M3 19l6-11 4 7 3-5 5 9H3z"/>
-        </svg>
-        <div class="telem-text-wrap">
-          <span class="telem-val" id="telemAscent">+0m</span>
-          <span class="telem-lbl">desnivel</span>
-        </div>
-      </div>
-      <div class="telem-sep"></div>
-      <div class="telem-cell telem-time" title="Tiempo en ruta">
-        <svg class="telem-ico" viewBox="0 0 24 24" fill="none" stroke="#fb923c" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
-          <circle cx="12" cy="12" r="9"/>
-          <path d="M12 7v5l3 2"/>
-        </svg>
-        <div class="telem-text-wrap">
-          <span class="telem-val" id="telemTime">00:00</span>
-          <span class="telem-lbl">tiempo</span>
-        </div>
-      </div>
-      <div class="telem-sep"></div>
       <div class="telem-cell telem-speed" title="Velocidad actual">
         <svg class="telem-ico" viewBox="0 0 24 24" fill="none" stroke="#4ade80" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
           <path d="M4.5 16.5a8.5 8.5 0 1115 0"/>
@@ -2655,14 +2714,37 @@
         </div>
       </div>
       <div class="telem-sep"></div>
-      <div class="telem-cell telem-dist" title="Distancia recorrida">
+      <div class="telem-cell telem-alt" title="Altitud actual y desnivel">
         <svg class="telem-ico" viewBox="0 0 24 24" fill="none" stroke="#38bdf8" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
-          <path d="M12 21s-6-5.4-6-10a6 6 0 1112 0c0 4.6-6 10-6 10z"/>
-          <circle cx="12" cy="11" r="2.2" fill="#38bdf8"/>
+          <path d="M3 19l6-11 4 7 3-5 5 9H3z"/>
         </svg>
         <div class="telem-text-wrap">
-          <span class="telem-val" id="telemDist">0.0</span>
-          <span class="telem-lbl">km</span>
+          <span class="telem-val" id="telemAlt">--m</span>
+          <span class="telem-lbl" id="telemAscent">+0m</span>
+        </div>
+      </div>
+      <div class="telem-sep"></div>
+      <div class="telem-cell telem-fuel" title="Próxima parada o gasolinera">
+        <svg class="telem-ico" viewBox="0 0 24 24" fill="none" stroke="#fb923c" stroke-width="2.3" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+          <path d="M4 20V6a2 2 0 012-2h7a2 2 0 012 2v14"/>
+          <path d="M2 20h15"/>
+          <path d="M15 8h2a2 2 0 012 2v5a1.5 1.5 0 003 0V9l-3-3"/>
+          <rect x="7" y="7" width="5" height="4" rx="0.8"/>
+        </svg>
+        <div class="telem-text-wrap">
+          <span class="telem-val" id="telemFuel">-- km</span>
+          <span class="telem-lbl" id="telemFuelLbl">gasolinera</span>
+        </div>
+      </div>
+      <div class="telem-sep"></div>
+      <div class="telem-cell telem-dist" title="Distancia y tiempo restante en ruta">
+        <svg class="telem-ico" viewBox="0 0 24 24" fill="none" stroke="#c084fc" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+          <path d="M12 21s-6-5.4-6-10a6 6 0 1112 0c0 4.6-6 10-6 10z"/>
+          <circle cx="12" cy="11" r="2.2" fill="#c084fc"/>
+        </svg>
+        <div class="telem-text-wrap">
+          <span class="telem-val" id="telemDist">0.0 km</span>
+          <span class="telem-lbl" id="telemTime">00:00</span>
         </div>
       </div>
     </div>
@@ -2882,7 +2964,7 @@
 <!-- MODAL: DESCARGAR MAPAS OFFLINE EN CARPETA DEL DISPOSITIVO -->
 <div class="modal-backdrop" id="offlineModal">
   <div class="modal-card">
-    <h2>🗺️ Descargar Mapa Offline (v19.1.23)</h2>
+    <h2>🗺️ Descargar Mapa Offline (v19.1.25)</h2>
     <p style="font-size:12.5px;color:#cbd5e1;margin-bottom:12px;">
       Fuente fija: <strong>OpenTopoMap (Relieve)</strong> · Descarga provincias en <strong>Z10, Z12, Z14 y Z15</strong> y deja el detalle <strong>Z16</strong> para tu ruta o zona al apuntar, sumándose a <code>TrailSync/mapas/opentopo/</code>.
     </p>
@@ -3291,7 +3373,7 @@
     <h2>Ajustes de ruta y App</h2>
     <div style="background:#18141a;padding:10px 12px;border-radius:12px;margin-bottom:12px;border:1px solid #334155;display:flex;align-items:center;justify-content:space-between;gap:8px;">
       <div>
-        <div style="font-size:12px;font-weight:800;color:#f8fafc;">Versión instalada: <span id="installedVerLabel">19.1.23</span></div>
+        <div style="font-size:12px;font-weight:800;color:#f8fafc;">Versión instalada: <span id="installedVerLabel">19.1.25</span></div>
         <div style="font-size:11px;color:#94a3b8;" id="webVerStatusLabel">Comprobando actualizaciones en la web...</div>
       </div>
       <button class="solid-btn" style="flex:0 0 auto;background:#16a34a;color:#fff;padding:8px 12px;font-size:12px;" onclick="manualCheckForUpdates()">🔄 Buscar / Actualizar</button>
@@ -3431,7 +3513,7 @@
     localStorage.removeItem('trailsync_mapbox_token');
     localStorage.setItem('trailsync_offline_prefer_mapbox', '0');
   } catch (e) {}
-  const APP_VERSION = '19.1.23';
+  const APP_VERSION = '19.1.25';
   let swWaitingWorker = null;
   let remoteVersionFound = null;
 
@@ -4977,9 +5059,172 @@
     return true;
   }
 
+  function build3dRouteGeoJson() {
+    const coords = (typeof plannedCoords !== 'undefined' && Array.isArray(plannedCoords)) ? plannedCoords : [];
+    const lineCoords = [];
+    for (let i = 0; i < coords.length; i++) {
+      const pt = coords[i];
+      if (Array.isArray(pt) && pt.length >= 2 && Number.isFinite(pt[0]) && Number.isFinite(pt[1])) {
+        lineCoords.push([pt[1], pt[0]]);
+      }
+    }
+    if (lineCoords.length < 2) {
+      return { type: 'FeatureCollection', features: [] };
+    }
+    return {
+      type: 'FeatureCollection',
+      features: [
+        {
+          type: 'Feature',
+          properties: {},
+          geometry: {
+            type: 'LineString',
+            coordinates: lineCoords
+          }
+        }
+      ]
+    };
+  }
+
+  function build3dPerspectiveRiderSvg(suitColor) {
+    const col = String(suitColor || '#f59e0b').trim();
+    return `<svg width="54" height="62" viewBox="0 0 64 74" fill="none" xmlns="http://www.w3.org/2000/svg" aria-hidden="true">
+      <ellipse cx="32" cy="66" rx="14" ry="5" fill="rgba(0,0,0,0.45)"/>
+      <rect x="27" y="45" width="10" height="20" rx="5" fill="#1e293b" stroke="#0f172a" stroke-width="2"/>
+      <path d="M22 33 C22 26, 42 26, 42 33 L44 47 L20 47 Z" fill="${col}" stroke="#ffffff" stroke-width="2.2" stroke-linejoin="round"/>
+      <path d="M16 35 L23 32 L24 41 L17 43 Z" fill="#334155"/>
+      <path d="M48 35 L41 32 L40 41 L47 43 Z" fill="#334155"/>
+      <circle cx="32" cy="19" r="9.5" fill="#0f172a" stroke="#ffffff" stroke-width="2.2"/>
+      <path d="M25 17 C28 13, 36 13, 39 17 L38 21 C34 19, 30 19, 26 21 Z" fill="#38bdf8" opacity="0.88"/>
+    </svg>`;
+  }
+
+  function sync3dRouteAndMarkersOverlay() {
+    const overlayEl = document.getElementById('ts3dOverlayLayer');
+    const activeLayerObj = typeof getActiveLayerObj === 'function' ? getActiveLayerObj() : null;
+    const isNative3d = Boolean(activeLayerObj && activeLayerObj.is3dLayer && active3dMapLibreLayer && typeof active3dMapLibreLayer.getMaplibreMap === 'function');
+
+    if (!isNative3d) {
+      if (overlayEl) {
+        overlayEl.classList.remove('active');
+        overlayEl.innerHTML = '';
+      }
+      if (typeof plannedHaloLine !== 'undefined' && plannedHaloLine && plannedHaloLine._path) {
+        plannedHaloLine._path.style.display = '';
+      }
+      if (typeof plannedLine !== 'undefined' && plannedLine && plannedLine._path) {
+        plannedLine._path.style.display = '';
+      }
+      if (typeof userMarker !== 'undefined' && userMarker && userMarker._icon) {
+        userMarker._icon.style.display = '';
+      }
+      if (typeof peerMarkers !== 'undefined' && peerMarkers) {
+        Object.values(peerMarkers).forEach(m => { if (m && m._icon) m._icon.style.display = ''; });
+      }
+      return;
+    }
+
+    const glMap = active3dMapLibreLayer.getMaplibreMap();
+    if (!glMap) return;
+
+    const prefRouteColor = (typeof getPreferredRouteColorObj === 'function')
+      ? getPreferredRouteColorObj()
+      : { color: '#22c55e', halo: '#0f172a' };
+    const routeColor = prefRouteColor.color || (typeof activeSharedRoute !== 'undefined' && activeSharedRoute?.color) || '#22c55e';
+    const routeHalo = prefRouteColor.halo || '#0f172a';
+
+    try {
+      const routeSrc = glMap.getSource && glMap.getSource('ts_route');
+      if (routeSrc && typeof routeSrc.setData === 'function') {
+        routeSrc.setData(build3dRouteGeoJson());
+      }
+      if (glMap.getLayer && glMap.getLayer('ts-route-line-3d')) {
+        glMap.setPaintProperty('ts-route-line-3d', 'line-color', routeColor);
+      }
+      if (glMap.getLayer && glMap.getLayer('ts-route-casing-3d')) {
+        glMap.setPaintProperty('ts-route-casing-3d', 'line-color', routeHalo);
+      }
+    } catch (eRoute3d) {}
+
+    if (typeof plannedHaloLine !== 'undefined' && plannedHaloLine && plannedHaloLine._path) {
+      plannedHaloLine._path.style.display = 'none';
+    }
+    if (typeof plannedLine !== 'undefined' && plannedLine && plannedLine._path) {
+      plannedLine._path.style.display = 'none';
+    }
+    if (typeof userMarker !== 'undefined' && userMarker && userMarker._icon) {
+      userMarker._icon.style.display = 'none';
+    }
+    if (typeof peerMarkers !== 'undefined' && peerMarkers) {
+      Object.values(peerMarkers).forEach(m => { if (m && m._icon) m._icon.style.display = 'none'; });
+    }
+
+    if (!overlayEl || typeof glMap.project !== 'function') return;
+    overlayEl.classList.add('active');
+
+    const mapContainer = document.getElementById('map-container');
+    const cW = mapContainer ? mapContainer.clientWidth : window.innerWidth;
+    const cH = mapContainer ? mapContainer.clientHeight : window.innerHeight;
+    const glCanvas = typeof glMap.getCanvas === 'function' ? glMap.getCanvas() : null;
+    const glW = (glCanvas && glCanvas.clientWidth) ? glCanvas.clientWidth : cW;
+    const glH = (glCanvas && glCanvas.clientHeight) ? glCanvas.clientHeight : cH;
+    const offX = (cW - glW) / 2;
+    const offY = (cH - glH) / 2;
+
+    const htmlParts = [];
+
+    if (typeof peers !== 'undefined' && peers) {
+      let idxPeer = 0;
+      Object.entries(peers).forEach(([id, p]) => {
+        if (!p || !Number.isFinite(p.lat) || !Number.isFinite(p.lon)) return;
+        const staleSec = Math.round((Date.now() - (p.lastSeen || Date.now())) / 1000);
+        const isStale = staleSec > 120;
+        const peerColor = isStale ? '#ef4444' : (typeof getPeerDistinctColor === 'function' ? getPeerDistinctColor(id, idxPeer++) : '#22c55e');
+        const pt = glMap.project([p.lon, p.lat]);
+        const sx = pt.x + offX;
+        const sy = pt.y + offY;
+        if (sx < -80 || sx > cW + 80 || sy < -40 || sy > cH + 60) return;
+        const rawNick = String(p.nick || 'Piloto').trim().toUpperCase();
+        const safeNick = typeof escapeXml === 'function' ? escapeXml(rawNick) : rawNick;
+        const distBadge = (!isFamilySpectator && typeof calcDistanceLabel === 'function' && Array.isArray(userPos))
+          ? ` · ${calcDistanceLabel(userPos[0], userPos[1], p.lat, p.lon)}`
+          : '';
+        const textLabel = isStale ? `⚠️ ${safeNick} (${Math.floor(staleSec / 60)}m)` : `${safeNick}${distBadge}`;
+        htmlParts.push(
+          `<div class="ts3d-peer-anchor" style="transform:translate3d(${sx.toFixed(1)}px, ${sy.toFixed(1)}px, 0);border-color:${peerColor};" onclick="focusGroupMemberFromBubble('${escapeXml(id)}', ${p.lat}, ${p.lon}, '${safeNick}')">` +
+            `<div class="ts3d-peer-pill ${isStale ? 'stale' : ''}" style="border-color:${peerColor};">` +
+              `<span class="ts3d-peer-dot" style="background:${peerColor};color:${peerColor};"></span>` +
+              `<span>${textLabel}</span>` +
+            `</div>` +
+            `<div class="ts3d-peer-stem"></div>` +
+          `</div>`
+        );
+      });
+    }
+
+    if (!isFamilySpectator && Array.isArray(userPos) && Number.isFinite(userPos[0]) && Number.isFinite(userPos[1])) {
+      const uPt = glMap.project([userPos[1], userPos[0]]);
+      const ux = uPt.x + offX;
+      const uy = uPt.y + offY;
+      if (ux >= -80 && ux <= cW + 80 && uy >= -40 && uy <= cH + 80) {
+        const riderSvg = build3dPerspectiveRiderSvg('#f59e0b');
+        htmlParts.push(
+          `<div class="ts3d-rider-anchor" style="transform:translate3d(${ux.toFixed(1)}px, ${uy.toFixed(1)}px, 0);">${riderSvg}</div>`
+        );
+      }
+    }
+
+    overlayEl.innerHTML = htmlParts.join('');
+  }
+
   function build3dReliefMapLibreLayer(isOfflineMode = false) {
     if (typeof window.maplibregl === 'undefined' || typeof L.maplibreGL !== 'function') return null;
     ensure3dProtocolsReady();
+    const prefRouteColor = (typeof getPreferredRouteColorObj === 'function')
+      ? getPreferredRouteColorObj()
+      : { color: '#22c55e', halo: '#0f172a' };
+    const initRouteColor = prefRouteColor.color || '#22c55e';
+    const initRouteHalo = prefRouteColor.halo || '#0f172a';
     const styleObj = {
       version: 8,
       sources: {
@@ -4999,6 +5244,10 @@
         ts_buildings: {
           type: 'geojson',
           data: { type: 'FeatureCollection', features: [] }
+        },
+        ts_route: {
+          type: 'geojson',
+          data: build3dRouteGeoJson()
         }
       },
       terrain: { source: 'ts_dem', exaggeration: 1.45 },
@@ -5042,6 +5291,44 @@
             'fill-extrusion-base': 0,
             'fill-extrusion-opacity': 0.82
           }
+        },
+        {
+          id: 'ts-route-casing-3d',
+          type: 'line',
+          source: 'ts_route',
+          layout: {
+            'line-join': 'round',
+            'line-cap': 'round'
+          },
+          paint: {
+            'line-color': initRouteHalo,
+            'line-width': [
+              'interpolate', ['linear'], ['zoom'],
+              10, 7,
+              14, 11,
+              17, 15
+            ],
+            'line-opacity': 0.92
+          }
+        },
+        {
+          id: 'ts-route-line-3d',
+          type: 'line',
+          source: 'ts_route',
+          layout: {
+            'line-join': 'round',
+            'line-cap': 'round'
+          },
+          paint: {
+            'line-color': initRouteColor,
+            'line-width': [
+              'interpolate', ['linear'], ['zoom'],
+              10, 4.5,
+              14, 7.5,
+              17, 10.5
+            ],
+            'line-opacity': 0.98
+          }
         }
       ]
     };
@@ -5051,6 +5338,19 @@
       pane: 'tilePane'
     });
     active3dMapLibreLayer = glLayer;
+    setTimeout(() => {
+      try {
+        const glMap = glLayer.getMaplibreMap && glLayer.getMaplibreMap();
+        if (glMap && typeof glMap.on === 'function') {
+          glMap.on('render', () => {
+            if (typeof sync3dRouteAndMarkersOverlay === 'function') sync3dRouteAndMarkersOverlay();
+          });
+          glMap.on('load', () => {
+            if (typeof sync3dRouteAndMarkersOverlay === 'function') sync3dRouteAndMarkersOverlay();
+          });
+        }
+      } catch (eBind3d) {}
+    }, 60);
     return glLayer;
   }
 
@@ -5614,6 +5914,7 @@
       if (typeof plannedHaloLine !== 'undefined' && plannedHaloLine) plannedHaloLine.bringToFront();
       plannedLine.bringToFront();
     }
+    if (typeof sync3dRouteAndMarkersOverlay === 'function') sync3dRouteAndMarkersOverlay();
     if (!silent && typeof showToast === 'function') {
       showToast(`🎨 Color de ruta: ${pref.name}`);
     }
@@ -5624,7 +5925,7 @@
     localStorage.setItem(TRAILSYNC_ROUTE_NAME_KEY, name || 'Color');
     applyPreferredRouteColorNow(false);
   }
-  // --- GROUP REFUELING INTERVAL & ALWAYS-ON FUEL STATIONS ON MAP (v19.1.23) ---
+  // --- GROUP REFUELING INTERVAL & ALWAYS-ON FUEL STATIONS ON MAP (v19.1.25) ---
   let fuelStopsEnabled = localStorage.getItem('trailsync_fuel_stops_enabled_v1') === '1';
   let fuelIntervalKm = Number(localStorage.getItem('trailsync_fuel_interval_km_v1')) || 150;
   let fuelStationsMapLayer = null;
@@ -5669,9 +5970,12 @@
     syncFuelPlannerUI();
   }
 
+  let cachedFuelStationPoints = [];
+
   function renderFuelStationsOnMap(elements) {
     if (!fuelStationsMapLayer || !map) return;
     fuelStationsMapLayer.clearLayers();
+    cachedFuelStationPoints = [];
     if (!Array.isArray(elements) || !elements.length) return;
     const seen = new Set();
     const fuelIcon = L.divIcon({
@@ -5690,6 +5994,7 @@
       const tags = el.tags || {};
       const name = tags.name || tags.brand || tags.operator || 'Gasolinera';
       const brand = tags.brand && tags.brand !== name ? ` (${tags.brand})` : '';
+      cachedFuelStationPoints.push({ lat, lon, name });
       L.marker([lat, lon], { icon: fuelIcon })
         .addTo(fuelStationsMapLayer)
         .bindPopup(`<strong>⛽ ${escapeXml(name)}${escapeXml(brand)}</strong><br><span style="font-size:11px;color:#94a3b8;">${lat.toFixed(5)}, ${lon.toFixed(5)}</span>`);
@@ -5957,26 +6262,119 @@
     return hh > 0 ? `${hh}:${mm}` : `${mm}:${ss}`;
   }
 
+  function computeRouteRemainingHudInfo() {
+    if (!Array.isArray(plannedCoords) || plannedCoords.length < 2 || !Array.isArray(userPos) || userPos.length < 2) {
+      return null;
+    }
+    let bestIdx = 0;
+    let bestDist = Infinity;
+    for (let i = 0; i < plannedCoords.length; i++) {
+      const c = plannedCoords[i];
+      if (!Array.isArray(c) || c.length < 2) continue;
+      const d = haversineKm(userPos[0], userPos[1], c[0], c[1]);
+      if (d < bestDist) {
+        bestDist = d;
+        bestIdx = i;
+      }
+    }
+    let remKm = bestDist;
+    for (let i = bestIdx + 1; i < plannedCoords.length; i++) {
+      const prev = plannedCoords[i - 1];
+      const curr = plannedCoords[i];
+      if (Array.isArray(prev) && Array.isArray(curr)) {
+        remKm += haversineKm(prev[0], prev[1], curr[0], curr[1]);
+      }
+    }
+    const effectiveSpeedKmh = (typeof currentSpeedKmh === 'number' && currentSpeedKmh > 12) ? currentSpeedKmh : 42;
+    const remMinutes = Math.max(1, Math.round((remKm / effectiveSpeedKmh) * 60));
+    const etaLabel = remMinutes >= 60
+      ? `~${Math.floor(remMinutes / 60)}h ${String(remMinutes % 60).padStart(2, '0')}m`
+      : `~${remMinutes} min`;
+    const nearestEle = (Array.isArray(plannedCoords[bestIdx]) && typeof plannedCoords[bestIdx][2] === 'number' && !isNaN(plannedCoords[bestIdx][2]))
+      ? plannedCoords[bestIdx][2]
+      : null;
+    return {
+      distLabel: remKm < 1 ? `${Math.round(remKm * 1000)} m` : `${remKm.toFixed(1)} km`,
+      etaLabel,
+      nearestEle
+    };
+  }
+
+  function computeNextFuelHudInfo() {
+    if (!Array.isArray(userPos) || userPos.length < 2) {
+      return { val: '-- km', lbl: 'gasolinera' };
+    }
+    if (typeof activeSharedRoute !== 'undefined' && activeSharedRoute && Array.isArray(activeSharedRoute.refuelStops) && activeSharedRoute.refuelStops.length > 0) {
+      let bestStopDist = Infinity;
+      let bestStopIdx = -1;
+      for (let i = 0; i < activeSharedRoute.refuelStops.length; i++) {
+        const st = activeSharedRoute.refuelStops[i];
+        if (!st || typeof st.lat !== 'number' || typeof st.lon !== 'number') continue;
+        const d = haversineKm(userPos[0], userPos[1], st.lat, st.lon);
+        if (d > 0.15 && d < bestStopDist) {
+          bestStopDist = d;
+          bestStopIdx = i;
+        }
+      }
+      if (bestStopIdx !== -1 && isFinite(bestStopDist)) {
+        return {
+          val: bestStopDist < 1 ? `${Math.round(bestStopDist * 1000)} m` : `${bestStopDist.toFixed(1)} km`,
+          lbl: `parada #${bestStopIdx + 1}`
+        };
+      }
+    }
+    if (Array.isArray(cachedFuelStationPoints) && cachedFuelStationPoints.length > 0) {
+      let minFuelKm = Infinity;
+      for (let i = 0; i < cachedFuelStationPoints.length; i++) {
+        const fp = cachedFuelStationPoints[i];
+        const d = haversineKm(userPos[0], userPos[1], fp.lat, fp.lon);
+        if (d < minFuelKm) minFuelKm = d;
+      }
+      if (isFinite(minFuelKm) && minFuelKm < 250) {
+        return {
+          val: minFuelKm < 1 ? `${Math.round(minFuelKm * 1000)} m` : `${minFuelKm.toFixed(1)} km`,
+          lbl: 'gasolinera'
+        };
+      }
+    }
+    return { val: '-- km', lbl: 'gasolinera' };
+  }
+
   function updateTelemetryUI() {
     const speedEl = document.getElementById('telemSpeed');
-    const distEl = document.getElementById('telemDist');
+    const altEl = document.getElementById('telemAlt');
     const ascEl = document.getElementById('telemAscent');
+    const fuelEl = document.getElementById('telemFuel');
+    const fuelLblEl = document.getElementById('telemFuelLbl');
+    const distEl = document.getElementById('telemDist');
     const timeEl = document.getElementById('telemTime');
+
     if (speedEl) speedEl.textContent = Math.round(currentSpeedKmh);
-    if (distEl) distEl.textContent = totalDistanceKm.toFixed(1);
+
+    const routeRem = computeRouteRemainingHudInfo();
+    const altMeters = (typeof lastAltitudeM === 'number' && !isNaN(lastAltitudeM) && lastAltitudeM > -100)
+      ? Math.round(lastAltitudeM)
+      : (routeRem && routeRem.nearestEle !== null ? Math.round(routeRem.nearestEle) : null);
+
+    if (altEl) altEl.textContent = altMeters !== null ? `${altMeters}m` : '--m';
     if (ascEl) ascEl.textContent = `+${Math.round(totalAscentM)}m`;
-    if (timeEl) {
-      timeEl.textContent = formatElapsedTelemetryTime(rideStartTime);
+
+    const fuelInfo = computeNextFuelHudInfo();
+    if (fuelEl) fuelEl.textContent = fuelInfo.val;
+    if (fuelLblEl) fuelLblEl.textContent = fuelInfo.lbl;
+
+    if (routeRem) {
+      if (distEl) distEl.textContent = routeRem.distLabel;
+      if (timeEl) timeEl.textContent = routeRem.etaLabel;
+    } else {
+      if (distEl) distEl.textContent = `${totalDistanceKm.toFixed(1)} km`;
+      if (timeEl) timeEl.textContent = formatElapsedTelemetryTime(rideStartTime);
     }
     syncLockedTelemetryValues();
   }
 
   setInterval(() => {
-    const timeEl = document.getElementById('telemTime');
-    if (timeEl) {
-      timeEl.textContent = formatElapsedTelemetryTime(rideStartTime);
-    }
-    syncLockedTelemetryValues();
+    updateTelemetryUI();
   }, 1000);
 
   // Perpendicular distance (degrees) for Douglas-Peucker geometry simplification
@@ -6070,6 +6468,7 @@
     });
     if (plannedHaloLine) plannedHaloLine.bringToFront();
     if (plannedLine) plannedLine.bringToFront();
+    if (typeof sync3dRouteAndMarkersOverlay === 'function') sync3dRouteAndMarkersOverlay();
 
     const endPt = plannedCoords[plannedCoords.length - 1];
     placeDestinationPin(endPt[0], endPt[1], false);
@@ -6762,6 +7161,7 @@ function keepOriginalRouteAndNavigate() {
     if (typeof buildTurnByTurnStepsFromCoords === 'function') buildTurnByTurnStepsFromCoords([], null);
     if (plannedHaloLine) plannedHaloLine.setLatLngs([]);
     if (plannedLine) plannedLine.setLatLngs([]);
+    if (typeof sync3dRouteAndMarkersOverlay === 'function') sync3dRouteAndMarkersOverlay();
     clearLegalOverlay();
     const legalPill = document.getElementById('floatingLegalCheckPill');
     if (legalPill) legalPill.style.display = 'none';
@@ -7037,7 +7437,7 @@ function keepOriginalRouteAndNavigate() {
       `      <trkpt lat="${p[0].toFixed(6)}" lon="${p[1].toFixed(6)}"></trkpt>`
     ).join('\n');
     const gpx = `<?xml version="1.0" encoding="UTF-8"?>
-<gpx version="1.1" creator="TrailSync v19.1.23" xmlns="http://www.topografix.com/GPX/1/1">
+<gpx version="1.1" creator="TrailSync v19.1.25" xmlns="http://www.topografix.com/GPX/1/1">
   <metadata><name>${escapeXml(title)}</name></metadata>
 ${wptsXml ? wptsXml + '\n' : ''}  <trk><name>${escapeXml(title)}</name><trkseg>\n${trkptsXml}\n  </trkseg></trk>
 </gpx>`;
@@ -8799,6 +9199,7 @@ ${wptsXml ? wptsXml + '\n' : ''}  <trk><name>${escapeXml(title)}</name><trkseg>\
       } catch (e3dOrient) {}
       sync3dBuildingsSourceForCurrentView(Boolean(activeLayerObj && activeLayerObj.cacheOnly)).catch(() => {});
     }
+    if (typeof sync3dRouteAndMarkersOverlay === 'function') sync3dRouteAndMarkersOverlay();
 
     const invRot = activeCourseUp ? `${continuousHeadingDeg}deg` : '0deg';
     const invTilt = shouldTilt ? `${-tiltDeg * 0.65}deg` : '0deg';
@@ -10122,6 +10523,7 @@ ${wptsXml ? wptsXml + '\n' : ''}  <trk><name>${escapeXml(title)}</name><trkseg>\
         peerMarkers[id].setIcon(icon);
       }
     });
+    if (typeof sync3dRouteAndMarkersOverlay === 'function') sync3dRouteAndMarkersOverlay();
   }
 
   function refreshPeerMarkers() {
@@ -10595,7 +10997,7 @@ ${wptsXml ? wptsXml + '\n' : ''}  <trk><name>${escapeXml(title)}</name><trkseg>\
       : '';
     const activeRasterFallback = getPreferredDetectedOfflineFolder();
     const lines = [
-      `=== LOG MAPA OFFLINE TRAILSYNC v19.1.23 ===`,
+      `=== LOG MAPA OFFLINE TRAILSYNC v19.1.25 ===`,
       `Fecha: ${new Date().toLocaleString('es-ES')}`,
       `Online: ${navigator.onLine ? 'SI' : 'NO'} | Capa seleccionada: ${selectedLayerKey}`,
       `Motor activo: ${activeMapEngineId} (${activeMapEngineDetail})`,
@@ -12683,7 +13085,7 @@ ${wptsXml ? wptsXml + '\n' : ''}  <trk><name>${escapeXml(title)}</name><trkseg>\
     }).join('\n');
 
     return `<?xml version="1.0" encoding="UTF-8"?>
-<gpx version="1.1" creator="TrailSync v19.1.23" xmlns="http://www.topografix.com/GPX/1/1">
+<gpx version="1.1" creator="TrailSync v19.1.25" xmlns="http://www.topografix.com/GPX/1/1">
   <metadata><name>${escapeXml(titleText)}</name>${descTag}</metadata>
   <trk><name>${escapeXml(titleText)}</name>${descTag}<trkseg>
 ${trkpts}

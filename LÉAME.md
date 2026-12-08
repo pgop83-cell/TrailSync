@@ -1,3 +1,32 @@
+# TrailSync v19.1.25 - Notas de version
+
+## Cambios en v19.1.25 (Fase 3 HUD inferior compacto estilo Android Auto)
+
+- **Barra inferior HUD compacta de una sola fila (`.telemetry-bar`)**:
+  - Rediseno del panel inferior tanto en horizontal (Android Auto) como en vertical a una franja compacta de una sola linea situada entre el rail izquierdo y los botones de zoom inferiores, liberando la zona inferior izquierda para ampliar la vision del relieve 3D.
+- **Cuatro metricas clave en tiempo real**:
+  - **Velocidad (`km/h`)**: velocidad GPS instantanea en verde de alto contraste.
+  - **Altitud (`m`) y desnivel**: cota actual sobre el nivel del mar (o elevacion del track mas cercano) junto con el desnivel positivo acumulado.
+  - **Proxima parada / gasolinera (`#telemFuel`)**: distancia en vivo hasta la siguiente parada de repostaje planificada de la ruta o la gasolinera mas cercana cargada en el mapa.
+  - **Distancia y tiempo restante (`#telemDist` / `#telemTime`)**: calculo continuo de distancia pendiente hasta el final del track y tiempo estimado de llegada (`ETA`), conmutando automaticamente a distancia y tiempo recorrido cuando se circula sin ruta activa.
+- **Versionado**: actualizada la version a `19.1.25` en `index.html`, `manifest.json`, `sw.js` (`trailsync-app-shell-v19-1-25`) y `LÉAME.md`.
+
+---
+
+# TrailSync v19.1.24 - Notas de version
+
+## Cambios en v19.1.24 (Fase 2 Vista 3D realista: linea de ruta 3D adaptada al relieve y etiquetas flotantes de grupo/motorista proyectadas en 3D)
+
+- **Linea de ruta 3D drapeada sobre el terreno (`ts_route`)**:
+  - Nueva fuente GeoJSON `ts_route` y capas nativas `ts-route-casing-3d` y `ts-route-line-3d` dentro del estilo 3D de MapLibre GL para que el trazado verde (o el color elegido por el usuario) siga fielmente las subidas, bajadas y curvas de las montanas sin flotar.
+  - Sincronizacion automatica al cargar ruta GPX/BRouter, limpiar ruta o cambiar el color preferido de linea.
+- **Etiquetas flotantes de grupo y avatar del motorista en perspectiva 3D (`#ts3dOverlayLayer`)**:
+  - Proyeccion en tiempo real mediante `glMap.project([lng, lat])` teniendo en cuenta la cota DEM de cada punto para situar sobre el terreno 3D las etiquetas oscuras de los companeros (nombre en mayusculas, punto de estado y distancia) y el icono en perspectiva del motorista.
+  - Ocultacion limpia de las polilineas y marcadores planos 2D de Leaflet mientras esta activo el modo 3D nativo para evitar duplicidades.
+- **Versionado**: actualizada la version a `19.1.24` en `index.html`, `manifest.json`, `sw.js` (`trailsync-app-shell-v19-1-24`) y `LÉAME.md`.
+
+---
+
 # TrailSync v19.1.23 - Notas de version
 
 ## Cambios en v19.1.23 (Fase 1 Vista 3D realista: textura Satelite drapeada sobre terreno DEM, cielo atmosferico y camara perspectiva nativa)
