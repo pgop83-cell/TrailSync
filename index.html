@@ -11,7 +11,7 @@
   <link rel="manifest" href="manifest.json" />
   <link rel="icon" type="image/png" sizes="192x192" href="icon-192.png" />
   <link rel="apple-touch-icon" sizes="192x192" href="icon-192.png" />
-  <title>TrailSync v19.1.22 — Capas Online/Offline limpias y carpeta local TrailSync en el dispositivo</title>
+  <title>TrailSync v19.1.23 — Capas Online/Offline limpias y carpeta local TrailSync en el dispositivo</title>
 
   <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/leaflet@1.9.4/dist/leaflet.css" integrity="sha384-sHL9NAb7lN7rfvG5lfHpm643Xkcjzp4jFvuavGOndn6pjVqS6ny56CAt3nsEVT4H" crossorigin="anonymous"
         onerror="this.onerror=null;this.href='https://unpkg.com/leaflet@1.9.4/dist/leaflet.css';" />
@@ -1701,7 +1701,7 @@
       max-width: 90vw; text-align: center;
     }
   
-    /* GROUP REFUELING PLANNER CARD & ALWAYS-ON FUEL STATION MARKERS (v19.1.22) */
+    /* GROUP REFUELING PLANNER CARD & ALWAYS-ON FUEL STATION MARKERS (v19.1.23) */
     .fuel-planner-card {
       background: #18141a;
       border: 1.5px solid #3f3842;
@@ -1821,7 +1821,7 @@
 
 
     /* =========================================================================
-       AUTHORITATIVE LANDSCAPE COCKPIT LAYOUT (v19.1.22)
+       AUTHORITATIVE LANDSCAPE COCKPIT LAYOUT (v19.1.23)
        - 8 left buttons split cleanly in percentage of viewport height (100dvh):
          4 top buttons + 4 bottom buttons, all identical size & slightly larger
          and shifted slightly right so DPI / screen density never clips or misaligns.
@@ -2262,7 +2262,7 @@
       }
     }
 
-    /* ROUTE LINE COLOR PICKER (v19.1.22) */
+    /* ROUTE LINE COLOR PICKER (v19.1.23) */
     .route-color-picker-card {
       background: rgba(15, 23, 42, 0.9);
       border: 1.5px solid rgba(100, 116, 139, 0.45);
@@ -2308,7 +2308,7 @@
       box-shadow: 0 0 0 2px rgba(15, 23, 42, 0.95), 0 0 11px rgba(255, 255, 255, 0.65);
     }
 
-    /* VOICE ANNOUNCEMENTS MUTE ICON BUTTON (v19.1.22) */
+    /* VOICE ANNOUNCEMENTS MUTE ICON BUTTON (v19.1.23) */
     .top-icon-btn.voice-muted {
       background: rgba(239, 68, 68, 0.22);
       border-color: rgba(248, 113, 113, 0.75);
@@ -2322,7 +2322,7 @@
 <div id="lobby-screen">
   <div>
     <div style="display:flex;align-items:center;justify-content:space-between;margin-bottom:14px;">
-      <div class="lobby-title">🧭 TrailSync <span class="free-pill">v19.1.22</span></div>
+      <div class="lobby-title">🧭 TrailSync <span class="free-pill">v19.1.23</span></div>
     </div>
 
     <div id="inviteBanner" class="invite-banner">
@@ -2380,7 +2380,7 @@
       </button>
     </div>
     <div style="text-align:center;font-size:11px;color:#64748b;margin-top:8px;">
-      Versión 19.1.22 · Capas Online/Offline + Carpeta local TrailSync en dispositivo
+      Versión 19.1.23 · Capas Online/Offline + Carpeta local TrailSync en dispositivo
     </div>
   </div>
 </div>
@@ -2557,7 +2557,7 @@
         </button>
         <!-- [BLOCK-2: FAVORITE-TRACKS-TERRAIN-END] -->
 
-        <!-- [BLOCK-ROUTE-COLOR: v19.1.22-START] -->
+        <!-- [BLOCK-ROUTE-COLOR: v19.1.23-START] -->
         <div class="route-color-picker-card" id="routeColorPickerMenuSection">
           <div class="route-color-picker-title">
             <span>🎨 Color línea ruta</span>
@@ -2571,7 +2571,7 @@
             <button type="button" class="route-color-btn" data-color="#ffe600" data-halo="#1f1a00" title="Amarillo Voltio" data-name="Amarillo" aria-label="Amarillo Voltio" style="background:#ffe600;" onclick="selectCustomRouteColor('#ffe600', '#1f1a00', 'Amarillo')"></button>
           </div>
         </div>
-        <!-- [BLOCK-ROUTE-COLOR: v19.1.22-END] -->
+        <!-- [BLOCK-ROUTE-COLOR: v19.1.23-END] -->
 
 
       </div>
@@ -2882,7 +2882,7 @@
 <!-- MODAL: DESCARGAR MAPAS OFFLINE EN CARPETA DEL DISPOSITIVO -->
 <div class="modal-backdrop" id="offlineModal">
   <div class="modal-card">
-    <h2>🗺️ Descargar Mapa Offline (v19.1.22)</h2>
+    <h2>🗺️ Descargar Mapa Offline (v19.1.23)</h2>
     <p style="font-size:12.5px;color:#cbd5e1;margin-bottom:12px;">
       Fuente fija: <strong>OpenTopoMap (Relieve)</strong> · Descarga provincias en <strong>Z10, Z12, Z14 y Z15</strong> y deja el detalle <strong>Z16</strong> para tu ruta o zona al apuntar, sumándose a <code>TrailSync/mapas/opentopo/</code>.
     </p>
@@ -3291,7 +3291,7 @@
     <h2>Ajustes de ruta y App</h2>
     <div style="background:#18141a;padding:10px 12px;border-radius:12px;margin-bottom:12px;border:1px solid #334155;display:flex;align-items:center;justify-content:space-between;gap:8px;">
       <div>
-        <div style="font-size:12px;font-weight:800;color:#f8fafc;">Versión instalada: <span id="installedVerLabel">19.1.22</span></div>
+        <div style="font-size:12px;font-weight:800;color:#f8fafc;">Versión instalada: <span id="installedVerLabel">19.1.23</span></div>
         <div style="font-size:11px;color:#94a3b8;" id="webVerStatusLabel">Comprobando actualizaciones en la web...</div>
       </div>
       <button class="solid-btn" style="flex:0 0 auto;background:#16a34a;color:#fff;padding:8px 12px;font-size:12px;" onclick="manualCheckForUpdates()">🔄 Buscar / Actualizar</button>
@@ -3431,7 +3431,7 @@
     localStorage.removeItem('trailsync_mapbox_token');
     localStorage.setItem('trailsync_offline_prefer_mapbox', '0');
   } catch (e) {}
-  const APP_VERSION = '19.1.22';
+  const APP_VERSION = '19.1.23';
   let swWaitingWorker = null;
   let remoteVersionFound = null;
 
@@ -4916,6 +4916,45 @@
       writeTileBlobToDeviceFolder('terrain_dem', z, x, y, new Blob([buf], { type: 'image/png' })).catch(() => {});
       return { data: buf };
     });
+    window.maplibregl.addProtocol('tssat', async (params) => {
+      const m = params.url.match(/tssat:\/\/(\d+)\/(\d+)\/(\d+)/);
+      if (!m) throw new Error('Bad tssat URL');
+      const [, z, x, y] = m;
+      const localSat = await readSingleLayerTileFromDeviceFolder('satelite', z, x, y);
+      if (localSat && localSat.size > 0) {
+        return { data: await localSat.arrayBuffer() };
+      }
+      if (!navigator.onLine) {
+        const localTopo = await readSingleLayerTileFromDeviceFolder('opentopo', z, x, y);
+        if (localTopo && localTopo.size > 0) {
+          return { data: await localTopo.arrayBuffer() };
+        }
+        throw new Error('Offline Sat miss');
+      }
+      const ignUrl = SAT_IGN_TILE_URL
+        .replace('{z}', z)
+        .replace('{y}', y)
+        .replace('{x}', x);
+      const esriUrl = SAT_ESRI_TILE_URL
+        .replace('{z}', z)
+        .replace('{y}', y)
+        .replace('{x}', x);
+      let resp = null;
+      try {
+        resp = await fetch(ignUrl);
+      } catch (eIgn) {
+        resp = null;
+      }
+      if (!resp || !resp.ok) {
+        resp = await fetch(esriUrl);
+      }
+      if (!resp || !resp.ok) throw new Error('Sat fetch error');
+      const buf = await resp.arrayBuffer();
+      if (buf && buf.byteLength > 120) {
+        writeTileBlobToDeviceFolder('satelite', z, x, y, new Blob([buf], { type: 'image/jpeg' })).catch(() => {});
+      }
+      return { data: buf };
+    });
     window.maplibregl.addProtocol('tsbld', async (params) => {
       const m = params.url.match(/tsbld:\/\/([^/]+)\/(\d+)\/(\d+)\/(\d+)/);
       if (!m) throw new Error('Bad tsbld URL');
@@ -4944,6 +4983,12 @@
     const styleObj = {
       version: 8,
       sources: {
+        ts_sat: {
+          type: 'raster',
+          tiles: ['tssat://{z}/{x}/{y}'],
+          tileSize: 256,
+          maxzoom: 19
+        },
         ts_dem: {
           type: 'raster-dem',
           tiles: ['tsdem://{z}/{x}/{y}'],
@@ -4956,14 +5001,32 @@
           data: { type: 'FeatureCollection', features: [] }
         }
       },
-      terrain: { source: 'ts_dem', exaggeration: 1.35 },
+      terrain: { source: 'ts_dem', exaggeration: 1.45 },
+      sky: {
+        'sky-color': '#60a5fa',
+        'sky-horizon-blend': 0.65,
+        'horizon-color': '#cbd5e1',
+        'horizon-fog-blend': 0.85,
+        'fog-color': '#94a3b8',
+        'fog-ground-blend': 0.45
+      },
       layers: [
+        {
+          id: 'ts-sat-base-3d',
+          type: 'raster',
+          source: 'ts_sat',
+          paint: {
+            'raster-opacity': 1,
+            'raster-contrast': 0.08,
+            'raster-saturation': 0.12
+          }
+        },
         {
           id: 'ts-hillshade-3d',
           type: 'hillshade',
           source: 'ts_dem',
           paint: {
-            'hillshade-exaggeration': 0.58,
+            'hillshade-exaggeration': 0.38,
             'hillshade-shadow-color': '#0f172a',
             'hillshade-highlight-color': '#fef3c7'
           }
@@ -5561,7 +5624,7 @@
     localStorage.setItem(TRAILSYNC_ROUTE_NAME_KEY, name || 'Color');
     applyPreferredRouteColorNow(false);
   }
-  // --- GROUP REFUELING INTERVAL & ALWAYS-ON FUEL STATIONS ON MAP (v19.1.22) ---
+  // --- GROUP REFUELING INTERVAL & ALWAYS-ON FUEL STATIONS ON MAP (v19.1.23) ---
   let fuelStopsEnabled = localStorage.getItem('trailsync_fuel_stops_enabled_v1') === '1';
   let fuelIntervalKm = Number(localStorage.getItem('trailsync_fuel_interval_km_v1')) || 150;
   let fuelStationsMapLayer = null;
@@ -6974,7 +7037,7 @@ function keepOriginalRouteAndNavigate() {
       `      <trkpt lat="${p[0].toFixed(6)}" lon="${p[1].toFixed(6)}"></trkpt>`
     ).join('\n');
     const gpx = `<?xml version="1.0" encoding="UTF-8"?>
-<gpx version="1.1" creator="TrailSync v19.1.22" xmlns="http://www.topografix.com/GPX/1/1">
+<gpx version="1.1" creator="TrailSync v19.1.23" xmlns="http://www.topografix.com/GPX/1/1">
   <metadata><name>${escapeXml(title)}</name></metadata>
 ${wptsXml ? wptsXml + '\n' : ''}  <trk><name>${escapeXml(title)}</name><trkseg>\n${trkptsXml}\n  </trkseg></trk>
 </gpx>`;
@@ -8686,6 +8749,8 @@ ${wptsXml ? wptsXml + '\n' : ''}  <trk><name>${escapeXml(title)}</name><trkseg>\
     const badge = document.getElementById('compassModeBadge');
 
     // Keep map flat and aligned with screen axes while exploring/dragging so finger movement is always 1:1
+    const activeLayerObj = typeof getActiveLayerObj === 'function' ? getActiveLayerObj() : null;
+    const isNative3dActive = Boolean(activeLayerObj && activeLayerObj.is3dLayer && active3dMapLibreLayer);
     const activeCourseUp = courseUpMode && !userExploringMap && !isUserDraggingMap;
     const shouldTilt = activeCourseUp && !isFamilySpectator;
     const isLandscapeView = window.innerWidth > window.innerHeight;
@@ -8693,32 +8758,46 @@ ${wptsXml ? wptsXml + '\n' : ''}  <trk><name>${escapeXml(title)}</name><trkseg>\
     const mapScale = shouldTilt ? (isLandscapeView ? 1.44 : 1.18) : 1;
     const rotZDeg = activeCourseUp ? (-continuousHeadingDeg) : 0;
 
+    const cssTiltDeg = isNative3dActive ? 0 : tiltDeg;
+    const cssScale = isNative3dActive ? 1 : mapScale;
+    const cssRotZDeg = isNative3dActive ? 0 : rotZDeg;
+
     if (rotator) {
-      rotator.classList.toggle('course-up-pivot', activeCourseUp);
+      rotator.classList.toggle('course-up-pivot', activeCourseUp && !isNative3dActive);
       rotator.classList.toggle('aa-landscape-offset', isLandscapeView);
-      const tiltChanged = lastAppliedTilt !== tiltDeg;
-      lastAppliedTilt = tiltDeg;
-      lastAppliedRotZ = rotZDeg;
+      const tiltChanged = lastAppliedTilt !== cssTiltDeg;
+      lastAppliedTilt = cssTiltDeg;
+      lastAppliedRotZ = cssRotZDeg;
       rotator.style.transition = isUserDraggingMap
         ? 'none'
         : (tiltChanged
             ? 'transform 0.32s cubic-bezier(0.22, 1, 0.36, 1), top 0.32s cubic-bezier(0.22, 1, 0.36, 1), left 0.32s cubic-bezier(0.22, 1, 0.36, 1)'
             : 'transform 0.14s linear');
-      rotator.style.transform = `translate3d(-50%, -50%, 0) rotateX(${tiltDeg}deg) rotateZ(${rotZDeg}deg) scale(${mapScale})`;
+      rotator.style.transform = `translate3d(-50%, -50%, 0) rotateX(${cssTiltDeg}deg) rotateZ(${cssRotZDeg}deg) scale(${cssScale})`;
     }
 
     if (active3dMapLibreLayer && typeof active3dMapLibreLayer.getMaplibreMap === 'function') {
       try {
         const glMap = active3dMapLibreLayer.getMaplibreMap();
         if (glMap && typeof glMap.setPitch === 'function' && typeof glMap.setBearing === 'function') {
-          const activeLayerObj = typeof getActiveLayerObj === 'function' ? getActiveLayerObj() : null;
           if (activeLayerObj && activeLayerObj.is3dLayer) {
-            glMap.setPitch(shouldTilt ? Math.min(60, tiltDeg) : 0);
-            glMap.setBearing(activeCourseUp ? continuousHeadingDeg : 0);
+            const nativePitch = shouldTilt ? (isLandscapeView ? 64 : 44) : 0;
+            const nativeBearing = activeCourseUp ? continuousHeadingDeg : 0;
+            glMap.setPitch(nativePitch);
+            glMap.setBearing(nativeBearing);
+            if (typeof map !== 'undefined' && map && typeof glMap.jumpTo === 'function') {
+              const c = map.getCenter();
+              glMap.jumpTo({
+                center: [c.lng, c.lat],
+                zoom: map.getZoom(),
+                pitch: nativePitch,
+                bearing: nativeBearing
+              });
+            }
           }
         }
       } catch (e3dOrient) {}
-      sync3dBuildingsSourceForCurrentView(Boolean(typeof getActiveLayerObj === 'function' && getActiveLayerObj()?.cacheOnly)).catch(() => {});
+      sync3dBuildingsSourceForCurrentView(Boolean(activeLayerObj && activeLayerObj.cacheOnly)).catch(() => {});
     }
 
     const invRot = activeCourseUp ? `${continuousHeadingDeg}deg` : '0deg';
@@ -9049,12 +9128,17 @@ ${wptsXml ? wptsXml + '\n' : ''}  <trk><name>${escapeXml(title)}</name><trkseg>\
     if (engineLabel) detectedLabel = engineLabel;
 
     if (mode.is3dLayer && typeof map !== 'undefined' && map) {
+      if (baseTileLayer && typeof baseTileLayer.setOpacity === 'function') {
+        try { baseTileLayer.setOpacity(0); } catch (eOp) {}
+      }
       const layer3d = build3dReliefMapLibreLayer(Boolean(mode.cacheOnly));
       if (layer3d) {
         layer3d.addTo(map);
         sync3dBuildingsSourceForCurrentView(Boolean(mode.cacheOnly)).catch(() => {});
         if (typeof applyMapOrientation === 'function') applyMapOrientation();
       }
+    } else if (baseTileLayer && typeof baseTileLayer.setOpacity === 'function') {
+      try { baseTileLayer.setOpacity(1); } catch (eOp) {}
     }
 
     const mapEl = document.getElementById('map');
@@ -10511,7 +10595,7 @@ ${wptsXml ? wptsXml + '\n' : ''}  <trk><name>${escapeXml(title)}</name><trkseg>\
       : '';
     const activeRasterFallback = getPreferredDetectedOfflineFolder();
     const lines = [
-      `=== LOG MAPA OFFLINE TRAILSYNC v19.1.22 ===`,
+      `=== LOG MAPA OFFLINE TRAILSYNC v19.1.23 ===`,
       `Fecha: ${new Date().toLocaleString('es-ES')}`,
       `Online: ${navigator.onLine ? 'SI' : 'NO'} | Capa seleccionada: ${selectedLayerKey}`,
       `Motor activo: ${activeMapEngineId} (${activeMapEngineDetail})`,
@@ -12073,12 +12157,18 @@ ${wptsXml ? wptsXml + '\n' : ''}  <trk><name>${escapeXml(title)}</name><trkseg>\
   async function saveTerrainDemTilesForCoords(coordsList) {
     if (!Array.isArray(coordsList) || !coordsList.length || !navigator.onLine) return;
     const demSet = new Map();
+    const satSet = new Map();
     for (const item of coordsList) {
-      const dz = Math.min(14, Number(item.z));
-      if (!Number.isFinite(dz) || dz < 1) continue;
-      if (dz === Number(item.z)) {
+      const zNum = Number(item.z);
+      if (!Number.isFinite(zNum) || zNum < 1) continue;
+      const dz = Math.min(14, zNum);
+      if (dz === zNum) {
         const k = `${dz}/${item.x}/${item.y}`;
         if (!demSet.has(k)) demSet.set(k, { z: dz, x: item.x, y: item.y });
+      }
+      if (zNum <= 16) {
+        const sk = `${zNum}/${item.x}/${item.y}`;
+        if (!satSet.has(sk)) satSet.set(sk, { z: zNum, x: item.x, y: item.y });
       }
     }
     const demList = Array.from(demSet.values());
@@ -12102,7 +12192,34 @@ ${wptsXml ? wptsXml + '\n' : ''}  <trk><name>${escapeXml(title)}</name><trkseg>\
         } catch (eDem) {}
       }
     };
-    await Promise.all(Array.from({ length: 4 }, () => demWorker()));
+    const satList = Array.from(satSet.values());
+    let sIdx = 0;
+    const satWorker = async () => {
+      while (true) {
+        const i = sIdx++;
+        if (i >= satList.length) break;
+        const { z, x, y } = satList[i];
+        try {
+          const existingSat = await readSingleLayerTileFromDeviceFolder('satelite', z, x, y);
+          if (existingSat && existingSat.size > 0) continue;
+          const ignUrl = SAT_IGN_TILE_URL.replace('{z}', z).replace('{y}', y).replace('{x}', x);
+          const esriUrl = SAT_ESRI_TILE_URL.replace('{z}', z).replace('{y}', y).replace('{x}', x);
+          let resp = null;
+          try { resp = await fetch(ignUrl, { cache: 'force-cache' }); } catch (e1) { resp = null; }
+          if (!resp || !resp.ok) resp = await fetch(esriUrl, { cache: 'force-cache' });
+          if (resp && resp.ok) {
+            const blob = await resp.blob();
+            if (blob && blob.size > 120) {
+              await writeTileBlobToDeviceFolder('satelite', z, x, y, blob);
+            }
+          }
+        } catch (eSat) {}
+      }
+    };
+    await Promise.all([
+      ...Array.from({ length: 4 }, () => demWorker()),
+      ...Array.from({ length: 4 }, () => satWorker())
+    ]);
   }
 
   async function downloadAndAppendRouteCorridorOffline() {
@@ -12566,7 +12683,7 @@ ${wptsXml ? wptsXml + '\n' : ''}  <trk><name>${escapeXml(title)}</name><trkseg>\
     }).join('\n');
 
     return `<?xml version="1.0" encoding="UTF-8"?>
-<gpx version="1.1" creator="TrailSync v19.1.22" xmlns="http://www.topografix.com/GPX/1/1">
+<gpx version="1.1" creator="TrailSync v19.1.23" xmlns="http://www.topografix.com/GPX/1/1">
   <metadata><name>${escapeXml(titleText)}</name>${descTag}</metadata>
   <trk><name>${escapeXml(titleText)}</name>${descTag}<trkseg>
 ${trkpts}

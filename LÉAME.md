@@ -1,3 +1,21 @@
+# TrailSync v19.1.23 - Notas de version
+
+## Cambios en v19.1.23 (Fase 1 Vista 3D realista: textura Satelite drapeada sobre terreno DEM, cielo atmosferico y camara perspectiva nativa)
+
+- **Textura Satelite drapeada sobre relieve 3D real (`tssat://`)**:
+  - Protocolo `tssat://{z}/{x}/{y}` en MapLibre GL 3D que carga primero desde `TrailSync/mapas/satelite/` y descarga ortofoto IGN PNOA con respaldo en Esri World Imagery, guardandola en disco para uso offline.
+  - Sombreado topografico (`ts-hillshade-3d`) ajustado sobre la ortofoto para resaltar valles y crestas de montana.
+  - Ocultacion limpia de las teselas 2D de Leaflet (`opacity: 0`) cuando esta activa una capa 3D para evitar solapamientos.
+- **Cielo atmosferico y horizonte (`sky`)**:
+  - Configuracion de cielo y niebla en el horizonte dentro del estilo 3D de MapLibre GL para mantener continuidad visual al inclinar la camara.
+- **Camara perspectiva WebGL nativa sin deformacion CSS**:
+  - En modo `is3dLayer`, `applyMapOrientation()` mantiene plano el contenedor CSS (`rotateX(0deg)`) y delega el `pitch` (64 grados en apaisado, 44 grados en vertical) y `bearing` directamente a la camara 3D de MapLibre GL.
+- **Descarga offline conjunta de Satelite + DEM**:
+  - `saveTerrainDemTilesForCoords()` descarga tambien teselas de `satelite` (`z <= 16`) junto con `terrain_dem` (`z <= 14`) para disponer de relieve 3D completo sin cobertura.
+- **Versionado**: actualizada la version a `19.1.23` en `index.html`, `manifest.json`, `sw.js` (`trailsync-app-shell-v19-1-23`) y `LÉAME.md`.
+
+---
+
 # TrailSync v19.1.22 - Notas de version
 
 ## Cambios en v19.1.22 (capa Relieve 3D + Edificios 3D Online/Offline, motor MapLibre GL Terrarium DEM y descarga offline DEM)
