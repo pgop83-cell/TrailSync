@@ -2314,16 +2314,6 @@
       border-color: rgba(248, 113, 113, 0.75);
       color: #fca5a5;
     }
-  
-    .relieve-3d-mode .leaflet-tile-pane {
-      filter: contrast(1.08) saturate(1.12);
-      transform-origin: center center;
-      transition: transform 0.25s ease, filter 0.25s ease;
-    }
-    .relieve-3d-mode .relieve-3d-badge-indicator {
-      box-shadow: 0 0 0 2px rgba(56, 189, 248, 0.45);
-    }
-
   </style>
 </head>
 <body>
@@ -3728,7 +3718,6 @@
     { key: 'off_day',  icon: '🌤️', label: 'OFF DÍA',   name: 'Off Día (Alto Contraste)', sub: 'Fondo claro diurno con carreteras amarillas/naranjas y pistas marrones', cls: 'off-day-mode',        routeWeight: 8, trackWeight: 7, waymarkedOverlay: false },
     { key: 'contrast', icon: '🌓', label: 'OFF NOCHE', name: 'Off Noche (Alto Contraste)', sub: 'Fondo oscuro con pistas y caminos resaltados', cls: 'trail-contrast-mode', routeWeight: 8, trackWeight: 7, waymarkedOverlay: false },
     { key: 'topo',     icon: '⛰️', label: 'TOPO',      name: 'Topo / Curvas Marcadas',  sub: 'Realce de curvas de nivel, relieve y senderos', cls: 'topo-relief-style',   routeWeight: 7, trackWeight: 7, waymarkedOverlay: false },
-    { key: 'relieve_3d', icon: '🏔️', label: 'RELIEVE 3D', name: 'Relieve y Edificios 3D', sub: 'Sombreado de relieve, elevación DEM y edificios extruidos en 3D', cls: 'relieve-3d-mode', routeWeight: 8, trackWeight: 7, waymarkedOverlay: false, relieve3d: true },
     { key: 'waymarked',icon: '🥾', label: 'WAYMARKED', name: 'Waymarked Trails',        sub: 'Superpone rutas y caminos señalizados (Senderismo + MTB)', cls: 'waymarked-overlay-mode', routeWeight: 8, trackWeight: 7, waymarkedOverlay: true },
     { key: 'sun',      icon: '🔆', label: 'SOL',       name: 'Sol Directo',             sub: 'Máximo brillo y contraste bajo luz intensa', cls: 'sunlight-boost-mode', routeWeight: 8, trackWeight: 7, waymarkedOverlay: false },
     { key: 'night',    icon: '🌙', label: 'NOCHE',     name: 'Noche / Baja Luz',        sub: 'Tonos oscuros para conducción nocturna', cls: 'night-ride-mode',     routeWeight: 7, trackWeight: 6, waymarkedOverlay: false }
@@ -4051,14 +4040,11 @@
     localStorage.setItem('trailsync_display_style', m.key);
     const mapEl = document.getElementById('map');
     if (mapEl) {
-      mapEl.classList.remove('off-day-mode', 'trail-contrast-mode', 'topo-relief-style', 'relieve-3d-mode', 'waymarked-overlay-mode', 'sunlight-boost-mode', 'night-ride-mode');
+      mapEl.classList.remove('off-day-mode', 'trail-contrast-mode', 'topo-relief-style', 'waymarked-overlay-mode', 'sunlight-boost-mode', 'night-ride-mode');
       if (m.cls) mapEl.classList.add(m.cls);
     }
     if (typeof syncWaymarkedTrailsOverlay === 'function') {
       syncWaymarkedTrailsOverlay(Boolean(m.waymarkedOverlay));
-    }
-    if (typeof syncRelieve3dOverlay === 'function') {
-      syncRelieve3dOverlay(Boolean(m.relieve3d));
     }
     if (typeof plannedHaloLine !== 'undefined' && plannedHaloLine) {
       plannedHaloLine.setStyle({ weight: m.routeWeight + 4 });
@@ -4081,112 +4067,6 @@
     scheduleOffroadRoadsRefresh(true);
     if (!silent) showToast(`👁️ Estilo de mapa: ${m.name}`);
   }
-
-  // --- RELIEVE Y EDIFICIOS 3D OVERLAY + DEM/HILLSHADE OFFLINE SUPPORT (v19.1.22) ---
-  const IGN_RELIEVE_TILE_URL = 'https://tms-relieve.idee.es/1.0.0/relieve/{z}/{x}/{-y}.jpeg';
-  const AWS_TERRARIUM_TILE_URL = 'https://s3.amazonaws.com/elevation-tiles-prod/terrarium/{z}/{x}/{y}.png';
-  let relieve3dLayerGroup = null;
-  let relieve3dHillshadeLayer = null;
-
-  function ensureRelieve3dLayerGroup() {
-    if (relieve3dLayerGroup || typeof map === 'undefined' || !map) return relieve3dLayerGroup;
-    const paneName = 'relieve3dOverlayPane';
-    if (!map.getPane(paneName)) {
-      map.createPane(paneName);
-      map.getPane(paneName).style.zIndex = 435;
-      map.getPane(paneName).style.pointerEvents = 'none';
-    }
-    relieve3dLayerGroup = L.layerGroup([], { pane: paneName });
-    relieve3dHillshadeLayer = L.tileLayer(IGN_RELIEVE_TILE_URL, {
-      pane: paneName,
-      opacity: 0.45,
-      maxNativeZoom: 15,
-      maxZoom: 19,
-      tms: true,
-      crossOrigin: true
-    });
-    relieve3dLayerGroup.addLayer(relieve3dHillshadeLayer);
-    return relieve3dLayerGroup;
-  }
-
-  function syncRelieve3dOverlay(enabled) {
-    if (typeof map === 'undefined' || !map) return;
-    const grp = ensureRelieve3dLayerGroup();
-    if (!grp) return;
-    if (enabled) {
-      if (!map.hasLayer(grp)) grp.addTo(map);
-      if (typeof setMapPitch === 'function') {
-        try { setMapPitch(35); } catch (ePitch) {}
-      }
-      if (typeof toggle3dBuildings === 'function') {
-        try { toggle3dBuildings(true); } catch (eBld) {}
-      }
-    } else {
-      if (map.hasLayer(grp)) map.removeLayer(grp);
-    }
-  }
-
-  async function downloadProvinceRelieveAnd3dAssets(prov, rootDir, onProgress) {
-    const summary = { relieveDownloaded: 0, demDownloaded: 0, skipped: 0 };
-    if (!prov || !rootDir) return summary;
-    const mapasDir = await rootDir.getDirectoryHandle('mapas', { create: true });
-    const relieveDir = await mapasDir.getDirectoryHandle('relieve3d', { create: true });
-    const demDir = await relieveDir.getDirectoryHandle('dem', { create: true });
-
-    const baseCoords = (typeof computeProvinceBoundsTiles === 'function')
-      ? computeProvinceBoundsTiles(prov)
-      : [];
-    const sampleCoords = baseCoords.slice(0, Math.min(baseCoords.length, 160));
-    let idx = 0;
-
-    const worker = async () => {
-      while (true) {
-        const i = idx++;
-        if (i >= sampleCoords.length) break;
-        const { z, x, y } = sampleCoords[i];
-        const tmsY = (Math.pow(2, z) - 1) - y;
-        const relieveUrl = `https://tms-relieve.idee.es/1.0.0/relieve/${z}/${x}/${tmsY}.jpeg`;
-        const demUrl = `https://s3.amazonaws.com/elevation-tiles-prod/terrarium/${z}/${x}/${y}.png`;
-        try {
-          const rResp = await fetch(relieveUrl, { cache: 'force-cache' });
-          if (rResp && rResp.ok) {
-            const rBlob = await rResp.blob();
-            if (rBlob && rBlob.size > 100) {
-              const zDir = await relieveDir.getDirectoryHandle(String(z), { create: true });
-              const xDir = await zDir.getDirectoryHandle(String(x), { create: true });
-              const fh = await xDir.getFileHandle(`${y}.jpg`, { create: true });
-              const w = await fh.createWritable();
-              await w.write(rBlob);
-              await w.close();
-              summary.relieveDownloaded++;
-            }
-          }
-        } catch (eR) {}
-        try {
-          const dResp = await fetch(demUrl, { cache: 'force-cache' });
-          if (dResp && dResp.ok) {
-            const dBlob = await dResp.blob();
-            if (dBlob && dBlob.size > 100) {
-              const dzDir = await demDir.getDirectoryHandle(String(z), { create: true });
-              const dxDir = await dzDir.getDirectoryHandle(String(x), { create: true });
-              const dfh = await dxDir.getFileHandle(`${y}.png`, { create: true });
-              const dw = await dfh.createWritable();
-              await dw.write(dBlob);
-              await dw.close();
-              summary.demDownloaded++;
-            }
-          }
-        } catch (eD) {}
-        if (typeof onProgress === 'function' && (i % 10 === 0 || i === sampleCoords.length - 1)) {
-          onProgress(i + 1, sampleCoords.length, summary);
-        }
-      }
-    };
-
-    await Promise.all(Array.from({ length: 4 }, () => worker()));
-    return summary;
-  }
-
 
 
   // --- WAYMARKED TRAILS TRANSPARENT OVERLAY STYLE ---
@@ -4898,11 +4778,229 @@
     return true;
   }
 
+  let active3dMapLibreLayer = null;
+  let ts3dProtocolsRegistered = false;
+  let lastBuildingsFetchKey = '';
+
+  function parseOsmBuildingHeight(tags = {}) {
+    if (!tags || typeof tags !== 'object') return 9;
+    const rawH = tags.height || tags['building:height'];
+    if (rawH) {
+      const num = parseFloat(String(rawH).replace(/[^0-9.]/g, ''));
+      if (Number.isFinite(num) && num > 0 && num < 400) return num;
+    }
+    const levels = parseFloat(tags['building:levels']);
+    if (Number.isFinite(levels) && levels > 0 && levels < 120) {
+      return Math.max(4, levels * 3.2);
+    }
+    return 9;
+  }
+
+  function osmWaysToGeoJson(osmData) {
+    const features = [];
+    if (!osmData || !Array.isArray(osmData.elements)) {
+      return { type: 'FeatureCollection', features };
+    }
+    for (const el of osmData.elements) {
+      if (el.type !== 'way' || !Array.isArray(el.geometry) || el.geometry.length < 4) continue;
+      const ring = el.geometry.map(pt => [Number(pt.lon), Number(pt.lat)]).filter(c => Number.isFinite(c[0]) && Number.isFinite(c[1]));
+      if (ring.length < 4) continue;
+      const first = ring[0];
+      const last = ring[ring.length - 1];
+      if (first[0] !== last[0] || first[1] !== last[1]) ring.push([first[0], first[1]]);
+      if (ring.length < 4) continue;
+      features.push({
+        type: 'Feature',
+        id: el.id,
+        properties: {
+          id: el.id,
+          height: parseOsmBuildingHeight(el.tags || {})
+        },
+        geometry: {
+          type: 'Polygon',
+          coordinates: [ring]
+        }
+      });
+    }
+    return { type: 'FeatureCollection', features };
+  }
+
+  async function load3dBuildingsGeoJsonForBounds(bounds, isOfflineMode = false) {
+    const emptyFc = { type: 'FeatureCollection', features: [] };
+    if (!bounds) return emptyFc;
+    const south = Number(bounds.getSouth()).toFixed(4);
+    const west = Number(bounds.getWest()).toFixed(4);
+    const north = Number(bounds.getNorth()).toFixed(4);
+    const east = Number(bounds.getEast()).toFixed(4);
+    const cellKey = `${Math.round(Number(south)*200)}_${Math.round(Number(west)*200)}_${Math.round(Number(north)*200)}_${Math.round(Number(east)*200)}`;
+    try {
+      const root = await ensureTrailSyncFolderReady(false);
+      if (root) {
+        const mapasDir = await root.getDirectoryHandle('mapas', { create: false }).catch(() => null);
+        const bldDir = mapasDir ? await mapasDir.getDirectoryHandle('buildings_3d', { create: false }).catch(() => null) : null;
+        if (bldDir) {
+          const fh = await bldDir.getFileHandle(`${cellKey}.json`, { create: false }).catch(() => null);
+          if (fh) {
+            const txt = await (await fh.getFile()).text();
+            const parsed = JSON.parse(txt);
+            if (parsed && parsed.type === 'FeatureCollection') return parsed;
+          }
+        }
+      }
+    } catch (eDisk) {}
+
+    if (isOfflineMode || !navigator.onLine) return emptyFc;
+    const query = `[out:json][timeout:12];way["building"](${south},${west},${north},${east});out geom;`;
+    try {
+      const resp = await fetch('https://overpass-api.de/api/interpreter', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/x-www-form-urlencoded;charset=UTF-8' },
+        body: 'data=' + encodeURIComponent(query)
+      });
+      if (!resp || !resp.ok) return emptyFc;
+      const jsonData = await resp.json();
+      const fc = osmWaysToGeoJson(jsonData);
+      try {
+        const root = await ensureTrailSyncFolderReady(false);
+        if (root) {
+          const mapasDir = await root.getDirectoryHandle('mapas', { create: true });
+          const bldDir = await mapasDir.getDirectoryHandle('buildings_3d', { create: true });
+          const fh = await bldDir.getFileHandle(`${cellKey}.json`, { create: true });
+          const w = await fh.createWritable();
+          await w.write(JSON.stringify(fc));
+          await w.close();
+        }
+      } catch (eSave) {}
+      return fc;
+    } catch (eNet) {
+      return emptyFc;
+    }
+  }
+
+  async function sync3dBuildingsSourceForCurrentView(isOfflineMode = false) {
+    if (!active3dMapLibreLayer || typeof map === 'undefined' || !map) return;
+    const z = typeof map.getZoom === 'function' ? map.getZoom() : 0;
+    const glMap = typeof active3dMapLibreLayer.getMaplibreMap === 'function' ? active3dMapLibreLayer.getMaplibreMap() : null;
+    const emptyFc = { type: 'FeatureCollection', features: [] };
+    if (!glMap || !glMap.getSource || !glMap.getSource('ts_buildings')) return;
+    if (z < 14) {
+      glMap.getSource('ts_buildings').setData(emptyFc);
+      return;
+    }
+    const b = map.getBounds();
+    const key = `${z.toFixed(0)}_${b.getSouth().toFixed(3)}_${b.getWest().toFixed(3)}_${isOfflineMode ? 'off' : 'on'}`;
+    if (key === lastBuildingsFetchKey) return;
+    lastBuildingsFetchKey = key;
+    const fc = await load3dBuildingsGeoJsonForBounds(b, isOfflineMode);
+    try {
+      const src = glMap.getSource('ts_buildings');
+      if (src && typeof src.setData === 'function') src.setData(fc);
+    } catch (e) {}
+  }
+
+  function ensure3dProtocolsReady() {
+    if (ts3dProtocolsRegistered || typeof window.maplibregl === 'undefined') return ts3dProtocolsRegistered;
+    window.maplibregl.addProtocol('tsdem', async (params) => {
+      const m = params.url.match(/tsdem:\/\/(\d+)\/(\d+)\/(\d+)/);
+      if (!m) throw new Error('Bad tsdem URL');
+      const [, z, x, y] = m;
+      const localFile = await readSingleLayerTileFromDeviceFolder('terrain_dem', z, x, y);
+      if (localFile && localFile.size > 0) {
+        return { data: await localFile.arrayBuffer() };
+      }
+      if (!navigator.onLine) throw new Error('Offline DEM miss');
+      const remoteUrl = `https://s3.amazonaws.com/elevation-tiles-prod/terrarium/${z}/${x}/${y}.png`;
+      const resp = await fetch(remoteUrl);
+      if (!resp.ok) throw new Error('DEM fetch error');
+      const buf = await resp.arrayBuffer();
+      writeTileBlobToDeviceFolder('terrain_dem', z, x, y, new Blob([buf], { type: 'image/png' })).catch(() => {});
+      return { data: buf };
+    });
+    window.maplibregl.addProtocol('tsbld', async (params) => {
+      const m = params.url.match(/tsbld:\/\/([^/]+)\/(\d+)\/(\d+)\/(\d+)/);
+      if (!m) throw new Error('Bad tsbld URL');
+      const [, modeTag, zStr, xStr, yStr] = m;
+      const z = Number(zStr), x = Number(xStr), y = Number(yStr);
+      const nwLat = Math.atan(Math.sinh(Math.PI * (1 - (2 * y) / Math.pow(2, z)))) * (180 / Math.PI);
+      const seLat = Math.atan(Math.sinh(Math.PI * (1 - (2 * (y + 1)) / Math.pow(2, z)))) * (180 / Math.PI);
+      const west = (x / Math.pow(2, z)) * 360 - 180;
+      const east = ((x + 1) / Math.pow(2, z)) * 360 - 180;
+      const syntheticBounds = {
+        getSouth: () => Math.min(nwLat, seLat),
+        getNorth: () => Math.max(nwLat, seLat),
+        getWest: () => west,
+        getEast: () => east
+      };
+      const fc = await load3dBuildingsGeoJsonForBounds(syntheticBounds, modeTag === 'offline');
+      return { data: new TextEncoder().encode(JSON.stringify(fc)) };
+    });
+    ts3dProtocolsRegistered = true;
+    return true;
+  }
+
+  function build3dReliefMapLibreLayer(isOfflineMode = false) {
+    if (typeof window.maplibregl === 'undefined' || typeof L.maplibreGL !== 'function') return null;
+    ensure3dProtocolsReady();
+    const styleObj = {
+      version: 8,
+      sources: {
+        ts_dem: {
+          type: 'raster-dem',
+          tiles: ['tsdem://{z}/{x}/{y}'],
+          tileSize: 256,
+          encoding: 'terrarium',
+          maxzoom: 15
+        },
+        ts_buildings: {
+          type: 'geojson',
+          data: { type: 'FeatureCollection', features: [] }
+        }
+      },
+      terrain: { source: 'ts_dem', exaggeration: 1.35 },
+      layers: [
+        {
+          id: 'ts-hillshade-3d',
+          type: 'hillshade',
+          source: 'ts_dem',
+          paint: {
+            'hillshade-exaggeration': 0.58,
+            'hillshade-shadow-color': '#0f172a',
+            'hillshade-highlight-color': '#fef3c7'
+          }
+        },
+        {
+          id: 'ts-buildings-3d',
+          type: 'fill-extrusion',
+          source: 'ts_buildings',
+          minzoom: 14,
+          paint: {
+            'fill-extrusion-color': '#cbd5e1',
+            'fill-extrusion-height': ['coalesce', ['get', 'height'], 9],
+            'fill-extrusion-base': 0,
+            'fill-extrusion-opacity': 0.82
+          }
+        }
+      ]
+    };
+    const glLayer = L.maplibreGL({
+      style: styleObj,
+      interactive: false,
+      pane: 'tilePane'
+    });
+    active3dMapLibreLayer = glLayer;
+    return glLayer;
+  }
+
   function removeActiveVectorMapLibreLayer() {
     if (activeVectorMapLibreLayer && typeof map !== 'undefined' && map) {
       try { map.removeLayer(activeVectorMapLibreLayer); } catch (e) {}
     }
     activeVectorMapLibreLayer = null;
+    if (active3dMapLibreLayer && typeof map !== 'undefined' && map) {
+      try { map.removeLayer(active3dMapLibreLayer); } catch (e) {}
+    }
+    active3dMapLibreLayer = null;
+    lastBuildingsFetchKey = '';
   }
 
   async function buildVectorPmtilesLeafletLayer() {
@@ -5337,6 +5435,20 @@
       maxZoom: 20
     },
     {
+      key: 'relieve_3d',
+      group: 'online',
+      title: 'Relieve 3D + Edificios 3D',
+      badge: '3D',
+      desc: 'Online · Terreno con elevación real 3D, sombreado de montaña y edificios extruidos',
+      url: OPENTOPO_TILE_URL,
+      fallbackUrl: OSM_BASE_TILE_URL,
+      cacheOnly: false,
+      is3dLayer: true,
+      pistaStyle: false,
+      maxNativeZoom: 17,
+      maxZoom: 19
+    },
+    {
       key: 'offline_opentopo_inc',
       group: 'offline',
       folderKey: 'opentopo',
@@ -5346,6 +5458,22 @@
       url: OPENTOPO_TILE_URL,
       fallbackUrl: OSM_BASE_TILE_URL,
       cacheOnly: true,
+      vectorPmtiles: false,
+      pistaStyle: false,
+      maxNativeZoom: 17,
+      maxZoom: 19
+    },
+    {
+      key: 'offline_relieve_3d',
+      group: 'offline',
+      folderKey: 'opentopo',
+      title: 'Relieve 3D + Edificios 3D Offline',
+      badge: '3D OFFLINE',
+      desc: 'Sin conexión · Terreno 3D y edificios guardados localmente en TrailSync/mapas/',
+      url: OPENTOPO_TILE_URL,
+      fallbackUrl: OSM_BASE_TILE_URL,
+      cacheOnly: true,
+      is3dLayer: true,
       vectorPmtiles: false,
       pistaStyle: false,
       maxNativeZoom: 17,
@@ -8579,6 +8707,20 @@ ${wptsXml ? wptsXml + '\n' : ''}  <trk><name>${escapeXml(title)}</name><trkseg>\
       rotator.style.transform = `translate3d(-50%, -50%, 0) rotateX(${tiltDeg}deg) rotateZ(${rotZDeg}deg) scale(${mapScale})`;
     }
 
+    if (active3dMapLibreLayer && typeof active3dMapLibreLayer.getMaplibreMap === 'function') {
+      try {
+        const glMap = active3dMapLibreLayer.getMaplibreMap();
+        if (glMap && typeof glMap.setPitch === 'function' && typeof glMap.setBearing === 'function') {
+          const activeLayerObj = typeof getActiveLayerObj === 'function' ? getActiveLayerObj() : null;
+          if (activeLayerObj && activeLayerObj.is3dLayer) {
+            glMap.setPitch(shouldTilt ? Math.min(60, tiltDeg) : 0);
+            glMap.setBearing(activeCourseUp ? continuousHeadingDeg : 0);
+          }
+        }
+      } catch (e3dOrient) {}
+      sync3dBuildingsSourceForCurrentView(Boolean(typeof getActiveLayerObj === 'function' && getActiveLayerObj()?.cacheOnly)).catch(() => {});
+    }
+
     const invRot = activeCourseUp ? `${continuousHeadingDeg}deg` : '0deg';
     const invTilt = shouldTilt ? `${-tiltDeg * 0.65}deg` : '0deg';
     const invScale = shouldTilt ? '1.12' : '1';
@@ -8905,6 +9047,15 @@ ${wptsXml ? wptsXml + '\n' : ''}  <trk><name>${escapeXml(title)}</name><trkseg>\
     const detInfo = mode.group === 'offline' ? detectedSpainOfflineMapInfo[mode.key] : null;
     const engineLabel = await mountSelectedMapEngine(mode, detInfo, { silent });
     if (engineLabel) detectedLabel = engineLabel;
+
+    if (mode.is3dLayer && typeof map !== 'undefined' && map) {
+      const layer3d = build3dReliefMapLibreLayer(Boolean(mode.cacheOnly));
+      if (layer3d) {
+        layer3d.addTo(map);
+        sync3dBuildingsSourceForCurrentView(Boolean(mode.cacheOnly)).catch(() => {});
+        if (typeof applyMapOrientation === 'function') applyMapOrientation();
+      }
+    }
 
     const mapEl = document.getElementById('map');
     mapEl.classList.remove('offline-pista-mode');
@@ -9499,14 +9650,20 @@ ${wptsXml ? wptsXml + '\n' : ''}  <trk><name>${escapeXml(title)}</name><trkseg>\
       }
     }
 
-    if (selectedLayerKey !== 'offline_opentopo_inc') {
+    if (selectedLayerKey !== 'offline_opentopo_inc' && selectedLayerKey !== 'offline_relieve_3d') {
       preOfflineSavedLayerKey = selectedLayerKey;
+    } else if (selectedLayerKey === 'relieve_3d') {
+      preOfflineSavedLayerKey = 'relieve_3d';
     }
+
+    const targetOfflineKey = (selectedLayerKey === 'relieve_3d') ? 'offline_relieve_3d' : 'offline_opentopo_inc';
+    const targetOfflineMode = LAYER_MODES.find(l => l.key === targetOfflineKey) || incMode;
+    const toastOfflineName = targetOfflineMode ? targetOfflineMode.title : detectedName;
 
     switchedToOfflineByApp = true;
     startOnlineCoverageProbeLoop();
-    await selectMapLayer('offline_opentopo_inc', { isAutoOfflineSwitch: true, silent: true });
-    showToast(`📵 Zona sin cobertura: cargando ${detectedName}`);
+    await selectMapLayer(targetOfflineKey, { isAutoOfflineSwitch: true, silent: true });
+    showToast(`📵 Zona sin cobertura: cargando ${toastOfflineName}`);
   }
 
   async function handleConnectionRestoredAutoOnline() {
@@ -9516,7 +9673,10 @@ ${wptsXml ? wptsXml + '\n' : ''}  <trk><name>${escapeXml(title)}</name><trkseg>\
     if (banner) banner.style.display = 'none';
     flushOfflineQueue();
 
-    const restoreKey = preOfflineSavedLayerKey || localStorage.getItem('trailsync_user_preferred_online_layer');
+    const effectiveRestoreKey = (selectedLayerKey === 'offline_relieve_3d' && !preOfflineSavedLayerKey)
+      ? 'relieve_3d'
+      : (preOfflineSavedLayerKey || localStorage.getItem('trailsync_user_preferred_online_layer'));
+    const restoreKey = effectiveRestoreKey;
     preOfflineSavedLayerKey = null;
 
     if (restoreKey && restoreKey !== 'offline' && selectedLayerKey !== restoreKey) {
@@ -11910,6 +12070,41 @@ ${wptsXml ? wptsXml + '\n' : ''}  <trk><name>${escapeXml(title)}</name><trkseg>\
     return await runBackgroundTsmapMergeQueue(pkgDir, targetFilename, displayName, slug, box, layerKey, newTileBlobs, null);
   }
 
+  async function saveTerrainDemTilesForCoords(coordsList) {
+    if (!Array.isArray(coordsList) || !coordsList.length || !navigator.onLine) return;
+    const demSet = new Map();
+    for (const item of coordsList) {
+      const dz = Math.min(14, Number(item.z));
+      if (!Number.isFinite(dz) || dz < 1) continue;
+      if (dz === Number(item.z)) {
+        const k = `${dz}/${item.x}/${item.y}`;
+        if (!demSet.has(k)) demSet.set(k, { z: dz, x: item.x, y: item.y });
+      }
+    }
+    const demList = Array.from(demSet.values());
+    let dIdx = 0;
+    const demWorker = async () => {
+      while (true) {
+        const i = dIdx++;
+        if (i >= demList.length) break;
+        const { z, x, y } = demList[i];
+        try {
+          const existingDem = await readSingleLayerTileFromDeviceFolder('terrain_dem', z, x, y);
+          if (existingDem && existingDem.size > 0) continue;
+          const demUrl = `https://s3.amazonaws.com/elevation-tiles-prod/terrarium/${z}/${x}/${y}.png`;
+          const resp = await fetch(demUrl, { cache: 'force-cache' });
+          if (resp && resp.ok) {
+            const blob = await resp.blob();
+            if (blob && blob.size > 100) {
+              await writeTileBlobToDeviceFolder('terrain_dem', z, x, y, blob);
+            }
+          }
+        } catch (eDem) {}
+      }
+    };
+    await Promise.all(Array.from({ length: 4 }, () => demWorker()));
+  }
+
   async function downloadAndAppendRouteCorridorOffline() {
     if (routeCorridorDownloadBusy) return;
     if (!navigator.onLine) {
@@ -12006,6 +12201,7 @@ ${wptsXml ? wptsXml + '\n' : ''}  <trk><name>${escapeXml(title)}</name><trkseg>\
       };
 
       await Promise.all(Array.from({ length: 6 }, () => worker()));
+      await saveTerrainDemTilesForCoords(coordsList).catch(() => {});
 
       if (progText) progText.textContent = `Añadiendo teselas nuevas a ${targetFilename}...`;
       const lats = pts.map(p => p[0]);
@@ -12183,6 +12379,7 @@ ${wptsXml ? wptsXml + '\n' : ''}  <trk><name>${escapeXml(title)}</name><trkseg>\
       };
 
       await Promise.all(Array.from({ length: 6 }, () => worker()));
+      await saveTerrainDemTilesForCoords(coordsList).catch(() => {});
 
       if (progText) progText.textContent = `Guardando en capa incremental (${targetFilename})...`;
       const dLat = radiusKm / 111.32;
@@ -12561,16 +12758,8 @@ ${trkpts}
       };
 
       await Promise.all(Array.from({ length: 5 }, () => worker()));
+      await saveTerrainDemTilesForCoords(coordsList).catch(() => {});
 
-      if (progText) progText.textContent = `Descargando relieve y datos 3D de ${prov.name}...`;
-      let relieve3dSummary = { relieveDownloaded: 0, demDownloaded: 0 };
-      try {
-        relieve3dSummary = await downloadProvinceRelieveAnd3dAssets(prov, root, (done3d, tot3d) => {
-          if (progText) {
-            progText.textContent = `Relieve y 3D ${prov.name}: ${done3d}/${tot3d} teselas`;
-          }
-        });
-      } catch (e3d) {}
       if (progText) progText.textContent = `Añadiendo ${prov.name} a ${targetFilename}...`;
       const box = {
         south: prov.south,
@@ -12606,8 +12795,7 @@ ${trkpts}
       }
 
       if (statusEl) {
-        const relCount = (relieve3dSummary.relieveDownloaded || 0) + (relieve3dSummary.demDownloaded || 0);
-        statusEl.innerHTML = `✅ Provincia <b>${prov.name}</b> lista (${mergeSummaryMsg} · Relieve/3D: ${relCount} teselas en <code>TrailSync/mapas/relieve3d/</code>).`;
+        statusEl.innerHTML = `✅ Provincia <b>${prov.name}</b> lista (${mergeSummaryMsg}).`;
       }
       if (typeof showToast === 'function') {
         showToast(`✅ ${prov.name}: +${downloadedItems.length} nuevas (${skippedExisting} ya guardadas)`);

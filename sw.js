@@ -76,7 +76,9 @@ self.addEventListener('fetch', event => {
     url.includes('arcgisonline.com') ||
     url.includes('ign.es') ||
     url.includes('basemaps.cartocdn.com') ||
-    url.includes('google.com/vt')
+    url.includes('google.com/vt') ||
+    url.includes('elevation-tiles-prod') ||
+    url.includes('overpass-api.de')
   ) {
     return;
   }
