@@ -1,13 +1,13 @@
-# TrailSync v19.1.26 - Notas de version
+# TrailSync v19.1.27 - Notas de version
 
-## Cambios en v19.1.26 (Correccion de renderizado en capa Relieve 3D + Edificios 3D)
+## Cambios en v19.1.27 (Diagnostico ampliado de mapas, capas, WebGL y errores en el log unico)
 
-- **Solucion de pantalla en blanco al activar Relieve 3D / Relieve 3D Offline**:
-  - Corregido el bloqueo CORS en el protocolo `tssat://` (que intentaba descargar IGN WMTS via `fetch` sin cabeceras CORS) y anadida cascada automatica de fuentes (`satelite` -> `opentopo` -> `pista` -> `osm_base` en local, y ESRI Satelite -> OpenTopoMap -> OSM en red, mas tesela de respaldo si falta conexion).
-  - Corregido el protocolo de elevacion `tsdem://` para devolver una tesela Terrarium plana valida (`0 m`) cuando falta conexion o no hay DEM en ese zoom, evitando que MapLibre GL aborte el renderizado del terreno 3D.
-  - Eliminada la propiedad experimental `sky` del estilo raiz y activado `setTerrain` tras `style.load` / `load` con ajuste explicito de tamano del lienzo WebGL (`.leaflet-gl-layer .maplibregl-canvas` al 100% + `glMap.resize()`).
-  - Mantenida visible la capa raster base hasta que MapLibre GL emite su primer frame (`render`), garantizando que nunca quede el mapa vacio incluso si WebGL tarda en inicializar o no esta disponible.
-- **Versionado**: actualizada la version a `19.1.26` en `index.html`, `manifest.json`, `sw.js` (`trailsync-app-shell-v19-1-26`) y `LÉAME.md`.
+- **Diagnostico completo del estado de mapas en `trailsync_log_unico.txt`**:
+  - Anadido bloque de cabecera y funcion `dumpTrailSyncDiagnostics()` con estado de `Leaflet`, `MapLibre GL`, `PMTiles`, `L.maplibreGL`, capacidades WebGL (`webgl2`/`webgl1`, `MAX_TEXTURE_SIZE`, renderer), capa activa, motor seleccionado, zoom, centro, coordenadas de usuario, tamano real en pixeles de `#map-container` / `#map-rotator` / `#map`, numero de teselas `<img>` y lienzo WebGL, carpetas offline detectadas y controlador del Service Worker.
+  - Registrados eventos `MAP_INIT`, `MAP_RENDER_CHECK`, `MAP_BLANK_ALERT` (si tras 1200 ms el contenedor del mapa no tiene tamano o teselas), `LAYER_SELECT`, `LAYER_MOUNTED`, `3D_GL_ERR`, `TILE_IMG_ERR` (limitados por intervalo para no saturar el buffer) y cambios de red `NET_STATE`.
+- **Mejor captura de errores en consola y promesas**:
+  - Mejorado el formateo de objetos `Error` y excepciones en `WINDOW_ERR`, `PROMISE_ERR` y `CONSOLE_WARN` / `CONSOLE_ERROR` para evitar objetos vacios `{}` sin contexto.
+- **Versionado**: actualizada la version a `19.1.27` en `index.html`, `manifest.json`, `sw.js` (`trailsync-app-shell-v19-1-27`) y `LÉAME.md`.
 
 ---
 
