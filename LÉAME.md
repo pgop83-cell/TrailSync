@@ -1,3 +1,16 @@
+# TrailSync v19.1.26 - Notas de version
+
+## Cambios en v19.1.26 (Correccion de renderizado en capa Relieve 3D + Edificios 3D)
+
+- **Solucion de pantalla en blanco al activar Relieve 3D / Relieve 3D Offline**:
+  - Corregido el bloqueo CORS en el protocolo `tssat://` (que intentaba descargar IGN WMTS via `fetch` sin cabeceras CORS) y anadida cascada automatica de fuentes (`satelite` -> `opentopo` -> `pista` -> `osm_base` en local, y ESRI Satelite -> OpenTopoMap -> OSM en red, mas tesela de respaldo si falta conexion).
+  - Corregido el protocolo de elevacion `tsdem://` para devolver una tesela Terrarium plana valida (`0 m`) cuando falta conexion o no hay DEM en ese zoom, evitando que MapLibre GL aborte el renderizado del terreno 3D.
+  - Eliminada la propiedad experimental `sky` del estilo raiz y activado `setTerrain` tras `style.load` / `load` con ajuste explicito de tamano del lienzo WebGL (`.leaflet-gl-layer .maplibregl-canvas` al 100% + `glMap.resize()`).
+  - Mantenida visible la capa raster base hasta que MapLibre GL emite su primer frame (`render`), garantizando que nunca quede el mapa vacio incluso si WebGL tarda en inicializar o no esta disponible.
+- **Versionado**: actualizada la version a `19.1.26` en `index.html`, `manifest.json`, `sw.js` (`trailsync-app-shell-v19-1-26`) y `LÉAME.md`.
+
+---
+
 # TrailSync v19.1.25 - Notas de version
 
 ## Cambios en v19.1.25 (Fase 3 HUD inferior compacto estilo Android Auto)

@@ -11,7 +11,7 @@
   <link rel="manifest" href="manifest.json" />
   <link rel="icon" type="image/png" sizes="192x192" href="icon-192.png" />
   <link rel="apple-touch-icon" sizes="192x192" href="icon-192.png" />
-  <title>TrailSync v19.1.25 — Capas Online/Offline limpias y carpeta local TrailSync en el dispositivo</title>
+  <title>TrailSync v19.1.26 — Capas Online/Offline limpias y carpeta local TrailSync en el dispositivo</title>
 
   <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/leaflet@1.9.4/dist/leaflet.css" integrity="sha384-sHL9NAb7lN7rfvG5lfHpm643Xkcjzp4jFvuavGOndn6pjVqS6ny56CAt3nsEVT4H" crossorigin="anonymous"
         onerror="this.onerror=null;this.href='https://unpkg.com/leaflet@1.9.4/dist/leaflet.css';" />
@@ -185,6 +185,16 @@
       }
     }
     #map { width: 100%; height: 100%; }
+    .leaflet-gl-layer,
+    .leaflet-gl-layer .maplibregl-map,
+    .leaflet-gl-layer .maplibregl-canvas-container,
+    .leaflet-gl-layer .maplibregl-canvas {
+      position: absolute !important;
+      inset: 0 !important;
+      width: 100% !important;
+      height: 100% !important;
+      pointer-events: none !important;
+    }
 
     .rider-upright-wrapper {
       transition: transform 0.45s cubic-bezier(0.22, 1, 0.36, 1);
@@ -1768,7 +1778,7 @@
       max-width: 90vw; text-align: center;
     }
   
-    /* GROUP REFUELING PLANNER CARD & ALWAYS-ON FUEL STATION MARKERS (v19.1.25) */
+    /* GROUP REFUELING PLANNER CARD & ALWAYS-ON FUEL STATION MARKERS (v19.1.26) */
     .fuel-planner-card {
       background: #18141a;
       border: 1.5px solid #3f3842;
@@ -1888,7 +1898,7 @@
 
 
     /* =========================================================================
-       AUTHORITATIVE LANDSCAPE COCKPIT LAYOUT (v19.1.25)
+       AUTHORITATIVE LANDSCAPE COCKPIT LAYOUT (v19.1.26)
        - 8 left buttons split cleanly in percentage of viewport height (100dvh):
          4 top buttons + 4 bottom buttons, all identical size & slightly larger
          and shifted slightly right so DPI / screen density never clips or misaligns.
@@ -2341,7 +2351,7 @@
       }
     }
 
-    /* ROUTE LINE COLOR PICKER (v19.1.25) */
+    /* ROUTE LINE COLOR PICKER (v19.1.26) */
     .route-color-picker-card {
       background: rgba(15, 23, 42, 0.9);
       border: 1.5px solid rgba(100, 116, 139, 0.45);
@@ -2387,7 +2397,7 @@
       box-shadow: 0 0 0 2px rgba(15, 23, 42, 0.95), 0 0 11px rgba(255, 255, 255, 0.65);
     }
 
-    /* VOICE ANNOUNCEMENTS MUTE ICON BUTTON (v19.1.25) */
+    /* VOICE ANNOUNCEMENTS MUTE ICON BUTTON (v19.1.26) */
     .top-icon-btn.voice-muted {
       background: rgba(239, 68, 68, 0.22);
       border-color: rgba(248, 113, 113, 0.75);
@@ -2401,7 +2411,7 @@
 <div id="lobby-screen">
   <div>
     <div style="display:flex;align-items:center;justify-content:space-between;margin-bottom:14px;">
-      <div class="lobby-title">🧭 TrailSync <span class="free-pill">v19.1.25</span></div>
+      <div class="lobby-title">🧭 TrailSync <span class="free-pill">v19.1.26</span></div>
     </div>
 
     <div id="inviteBanner" class="invite-banner">
@@ -2459,7 +2469,7 @@
       </button>
     </div>
     <div style="text-align:center;font-size:11px;color:#64748b;margin-top:8px;">
-      Versión 19.1.25 · Capas Online/Offline + Carpeta local TrailSync en dispositivo
+      Versión 19.1.26 · Capas Online/Offline + Carpeta local TrailSync en dispositivo
     </div>
   </div>
 </div>
@@ -2637,7 +2647,7 @@
         </button>
         <!-- [BLOCK-2: FAVORITE-TRACKS-TERRAIN-END] -->
 
-        <!-- [BLOCK-ROUTE-COLOR: v19.1.25-START] -->
+        <!-- [BLOCK-ROUTE-COLOR: v19.1.26-START] -->
         <div class="route-color-picker-card" id="routeColorPickerMenuSection">
           <div class="route-color-picker-title">
             <span>🎨 Color línea ruta</span>
@@ -2651,7 +2661,7 @@
             <button type="button" class="route-color-btn" data-color="#ffe600" data-halo="#1f1a00" title="Amarillo Voltio" data-name="Amarillo" aria-label="Amarillo Voltio" style="background:#ffe600;" onclick="selectCustomRouteColor('#ffe600', '#1f1a00', 'Amarillo')"></button>
           </div>
         </div>
-        <!-- [BLOCK-ROUTE-COLOR: v19.1.25-END] -->
+        <!-- [BLOCK-ROUTE-COLOR: v19.1.26-END] -->
 
 
       </div>
@@ -2964,7 +2974,7 @@
 <!-- MODAL: DESCARGAR MAPAS OFFLINE EN CARPETA DEL DISPOSITIVO -->
 <div class="modal-backdrop" id="offlineModal">
   <div class="modal-card">
-    <h2>🗺️ Descargar Mapa Offline (v19.1.25)</h2>
+    <h2>🗺️ Descargar Mapa Offline (v19.1.26)</h2>
     <p style="font-size:12.5px;color:#cbd5e1;margin-bottom:12px;">
       Fuente fija: <strong>OpenTopoMap (Relieve)</strong> · Descarga provincias en <strong>Z10, Z12, Z14 y Z15</strong> y deja el detalle <strong>Z16</strong> para tu ruta o zona al apuntar, sumándose a <code>TrailSync/mapas/opentopo/</code>.
     </p>
@@ -3373,7 +3383,7 @@
     <h2>Ajustes de ruta y App</h2>
     <div style="background:#18141a;padding:10px 12px;border-radius:12px;margin-bottom:12px;border:1px solid #334155;display:flex;align-items:center;justify-content:space-between;gap:8px;">
       <div>
-        <div style="font-size:12px;font-weight:800;color:#f8fafc;">Versión instalada: <span id="installedVerLabel">19.1.25</span></div>
+        <div style="font-size:12px;font-weight:800;color:#f8fafc;">Versión instalada: <span id="installedVerLabel">19.1.26</span></div>
         <div style="font-size:11px;color:#94a3b8;" id="webVerStatusLabel">Comprobando actualizaciones en la web...</div>
       </div>
       <button class="solid-btn" style="flex:0 0 auto;background:#16a34a;color:#fff;padding:8px 12px;font-size:12px;" onclick="manualCheckForUpdates()">🔄 Buscar / Actualizar</button>
@@ -3513,7 +3523,7 @@
     localStorage.removeItem('trailsync_mapbox_token');
     localStorage.setItem('trailsync_offline_prefer_mapbox', '0');
   } catch (e) {}
-  const APP_VERSION = '19.1.25';
+  const APP_VERSION = '19.1.26';
   let swWaitingWorker = null;
   let remoteVersionFound = null;
 
@@ -4980,66 +4990,123 @@
     } catch (e) {}
   }
 
+  let cachedFlatTerrariumPngBuf = null;
+  let cachedFallbackRasterPngBuf = null;
+
+  async function getFlatTerrariumPngBuffer() {
+    if (cachedFlatTerrariumPngBuf) return cachedFlatTerrariumPngBuf;
+    const c = document.createElement('canvas');
+    c.width = 256;
+    c.height = 256;
+    const ctx = c.getContext('2d');
+    if (ctx) {
+      ctx.fillStyle = 'rgb(128, 0, 0)';
+      ctx.fillRect(0, 0, 256, 256);
+    }
+    const blob = await new Promise(resolve => c.toBlob(resolve, 'image/png'));
+    cachedFlatTerrariumPngBuf = blob ? await blob.arrayBuffer() : new ArrayBuffer(0);
+    return cachedFlatTerrariumPngBuf;
+  }
+
+  async function getFallbackRasterPngBuffer() {
+    if (cachedFallbackRasterPngBuf) return cachedFallbackRasterPngBuf;
+    const c = document.createElement('canvas');
+    c.width = 256;
+    c.height = 256;
+    const ctx = c.getContext('2d');
+    if (ctx) {
+      ctx.fillStyle = '#1e293b';
+      ctx.fillRect(0, 0, 256, 256);
+      ctx.strokeStyle = 'rgba(148, 163, 184, 0.16)';
+      ctx.lineWidth = 1;
+      ctx.strokeRect(0.5, 0.5, 255, 255);
+    }
+    const blob = await new Promise(resolve => c.toBlob(resolve, 'image/png'));
+    cachedFallbackRasterPngBuf = blob ? await blob.arrayBuffer() : new ArrayBuffer(0);
+    return cachedFallbackRasterPngBuf;
+  }
+
   function ensure3dProtocolsReady() {
     if (ts3dProtocolsRegistered || typeof window.maplibregl === 'undefined') return ts3dProtocolsRegistered;
     window.maplibregl.addProtocol('tsdem', async (params) => {
       const m = params.url.match(/tsdem:\/\/(\d+)\/(\d+)\/(\d+)/);
-      if (!m) throw new Error('Bad tsdem URL');
+      if (!m) return { data: await getFlatTerrariumPngBuffer() };
       const [, z, x, y] = m;
-      const localFile = await readSingleLayerTileFromDeviceFolder('terrain_dem', z, x, y);
-      if (localFile && localFile.size > 0) {
-        return { data: await localFile.arrayBuffer() };
+      try {
+        const localFile = await readSingleLayerTileFromDeviceFolder('terrain_dem', z, x, y);
+        if (localFile && localFile.size > 0) {
+          return { data: await localFile.arrayBuffer() };
+        }
+      } catch (eLocDem) {}
+      if (!navigator.onLine) {
+        return { data: await getFlatTerrariumPngBuffer() };
       }
-      if (!navigator.onLine) throw new Error('Offline DEM miss');
-      const remoteUrl = `https://s3.amazonaws.com/elevation-tiles-prod/terrarium/${z}/${x}/${y}.png`;
-      const resp = await fetch(remoteUrl);
-      if (!resp.ok) throw new Error('DEM fetch error');
-      const buf = await resp.arrayBuffer();
-      writeTileBlobToDeviceFolder('terrain_dem', z, x, y, new Blob([buf], { type: 'image/png' })).catch(() => {});
-      return { data: buf };
+      try {
+        const remoteUrl = `https://s3.amazonaws.com/elevation-tiles-prod/terrarium/${z}/${x}/${y}.png`;
+        const resp = await fetch(remoteUrl);
+        if (resp && resp.ok) {
+          const buf = await resp.arrayBuffer();
+          if (buf && buf.byteLength > 80) {
+            writeTileBlobToDeviceFolder('terrain_dem', z, x, y, new Blob([buf], { type: 'image/png' })).catch(() => {});
+            return { data: buf };
+          }
+        }
+      } catch (eNetDem) {}
+      return { data: await getFlatTerrariumPngBuffer() };
     });
+
     window.maplibregl.addProtocol('tssat', async (params) => {
       const m = params.url.match(/tssat:\/\/(\d+)\/(\d+)\/(\d+)/);
-      if (!m) throw new Error('Bad tssat URL');
+      if (!m) return { data: await getFallbackRasterPngBuffer() };
       const [, z, x, y] = m;
-      const localSat = await readSingleLayerTileFromDeviceFolder('satelite', z, x, y);
-      if (localSat && localSat.size > 0) {
-        return { data: await localSat.arrayBuffer() };
+      const localCandidates = ['satelite', 'opentopo', 'pista', 'osm_base'];
+      for (const folder of localCandidates) {
+        try {
+          const localTile = await readSingleLayerTileFromDeviceFolder(folder, z, x, y);
+          if (localTile && localTile.size > 0) {
+            return { data: await localTile.arrayBuffer() };
+          }
+        } catch (eLoc) {}
       }
       if (!navigator.onLine) {
-        const localTopo = await readSingleLayerTileFromDeviceFolder('opentopo', z, x, y);
-        if (localTopo && localTopo.size > 0) {
-          return { data: await localTopo.arrayBuffer() };
+        return { data: await getFallbackRasterPngBuffer() };
+      }
+      const sub = ['a', 'b', 'c'][(Number(x) + Number(y)) % 3];
+      const onlineCandidates = [
+        {
+          url: SAT_ESRI_TILE_URL.replace('{z}', z).replace('{y}', y).replace('{x}', x),
+          folder: 'satelite',
+          mime: 'image/jpeg'
+        },
+        {
+          url: OPENTOPO_TILE_URL.replace('{s}', sub).replace('{z}', z).replace('{x}', x).replace('{y}', y),
+          folder: 'opentopo',
+          mime: 'image/png'
+        },
+        {
+          url: OSM_BASE_TILE_URL.replace('{z}', z).replace('{x}', x).replace('{y}', y),
+          folder: 'osm_base',
+          mime: 'image/png'
         }
-        throw new Error('Offline Sat miss');
+      ];
+      for (const cand of onlineCandidates) {
+        try {
+          const resp = await fetch(cand.url, { mode: 'cors' });
+          if (resp && resp.ok) {
+            const buf = await resp.arrayBuffer();
+            if (buf && buf.byteLength > 120) {
+              writeTileBlobToDeviceFolder(cand.folder, z, x, y, new Blob([buf], { type: cand.mime })).catch(() => {});
+              return { data: buf };
+            }
+          }
+        } catch (eFetchSat) {}
       }
-      const ignUrl = SAT_IGN_TILE_URL
-        .replace('{z}', z)
-        .replace('{y}', y)
-        .replace('{x}', x);
-      const esriUrl = SAT_ESRI_TILE_URL
-        .replace('{z}', z)
-        .replace('{y}', y)
-        .replace('{x}', x);
-      let resp = null;
-      try {
-        resp = await fetch(ignUrl);
-      } catch (eIgn) {
-        resp = null;
-      }
-      if (!resp || !resp.ok) {
-        resp = await fetch(esriUrl);
-      }
-      if (!resp || !resp.ok) throw new Error('Sat fetch error');
-      const buf = await resp.arrayBuffer();
-      if (buf && buf.byteLength > 120) {
-        writeTileBlobToDeviceFolder('satelite', z, x, y, new Blob([buf], { type: 'image/jpeg' })).catch(() => {});
-      }
-      return { data: buf };
+      return { data: await getFallbackRasterPngBuffer() };
     });
+
     window.maplibregl.addProtocol('tsbld', async (params) => {
       const m = params.url.match(/tsbld:\/\/([^/]+)\/(\d+)\/(\d+)\/(\d+)/);
-      if (!m) throw new Error('Bad tsbld URL');
+      if (!m) return { data: new TextEncoder().encode('{"type":"FeatureCollection","features":[]}') };
       const [, modeTag, zStr, xStr, yStr] = m;
       const z = Number(zStr), x = Number(xStr), y = Number(yStr);
       const nwLat = Math.atan(Math.sinh(Math.PI * (1 - (2 * y) / Math.pow(2, z)))) * (180 / Math.PI);
@@ -5152,65 +5219,60 @@
     if (typeof plannedLine !== 'undefined' && plannedLine && plannedLine._path) {
       plannedLine._path.style.display = 'none';
     }
-    if (typeof userMarker !== 'undefined' && userMarker && userMarker._icon) {
-      userMarker._icon.style.display = 'none';
-    }
-    if (typeof peerMarkers !== 'undefined' && peerMarkers) {
-      Object.values(peerMarkers).forEach(m => { if (m && m._icon) m._icon.style.display = 'none'; });
-    }
 
     if (!overlayEl || typeof glMap.project !== 'function') return;
     overlayEl.classList.add('active');
 
-    const mapContainer = document.getElementById('map-container');
-    const cW = mapContainer ? mapContainer.clientWidth : window.innerWidth;
-    const cH = mapContainer ? mapContainer.clientHeight : window.innerHeight;
+    const mapCont = document.getElementById('map-container');
+    const cRect = mapCont ? mapCont.getBoundingClientRect() : null;
     const glCanvas = typeof glMap.getCanvas === 'function' ? glMap.getCanvas() : null;
-    const glW = (glCanvas && glCanvas.clientWidth) ? glCanvas.clientWidth : cW;
-    const glH = (glCanvas && glCanvas.clientHeight) ? glCanvas.clientHeight : cH;
-    const offX = (cW - glW) / 2;
-    const offY = (cH - glH) / 2;
+    const gRect = glCanvas ? glCanvas.getBoundingClientRect() : null;
+    const offsetX = (cRect && gRect) ? (gRect.left - cRect.left) : 0;
+    const offsetY = (cRect && gRect) ? (gRect.top - cRect.top) : 0;
 
     const htmlParts = [];
 
-    if (typeof peers !== 'undefined' && peers) {
-      let idxPeer = 0;
-      Object.entries(peers).forEach(([id, p]) => {
-        if (!p || !Number.isFinite(p.lat) || !Number.isFinite(p.lon)) return;
-        const staleSec = Math.round((Date.now() - (p.lastSeen || Date.now())) / 1000);
-        const isStale = staleSec > 120;
-        const peerColor = isStale ? '#ef4444' : (typeof getPeerDistinctColor === 'function' ? getPeerDistinctColor(id, idxPeer++) : '#22c55e');
-        const pt = glMap.project([p.lon, p.lat]);
-        const sx = pt.x + offX;
-        const sy = pt.y + offY;
-        if (sx < -80 || sx > cW + 80 || sy < -40 || sy > cH + 60) return;
-        const rawNick = String(p.nick || 'Piloto').trim().toUpperCase();
-        const safeNick = typeof escapeXml === 'function' ? escapeXml(rawNick) : rawNick;
-        const distBadge = (!isFamilySpectator && typeof calcDistanceLabel === 'function' && Array.isArray(userPos))
-          ? ` · ${calcDistanceLabel(userPos[0], userPos[1], p.lat, p.lon)}`
+    if (typeof peerMarkers !== 'undefined' && peerMarkers && typeof peers !== 'undefined' && peers) {
+      for (const [peerId, marker] of Object.entries(peerMarkers)) {
+        if (!marker) continue;
+        if (marker._icon) marker._icon.style.display = 'none';
+        const ll = marker.getLatLng && marker.getLatLng();
+        if (!ll) continue;
+        const pt = glMap.project([ll.lng, ll.lat]);
+        if (!pt || !Number.isFinite(pt.x) || !Number.isFinite(pt.y)) continue;
+        const px = pt.x + offsetX;
+        const py = pt.y + offsetY;
+        const pObj = peers[peerId] || {};
+        const pColor = pObj.color || '#38bdf8';
+        const pName = escapeXml(pObj.name || 'Compañero');
+        const distTag = (typeof userPos !== 'undefined' && Array.isArray(userPos))
+          ? `${haversineKm(userPos[0], userPos[1], ll.lat, ll.lng).toFixed(1)} km`
           : '';
-        const textLabel = isStale ? `⚠️ ${safeNick} (${Math.floor(staleSec / 60)}m)` : `${safeNick}${distBadge}`;
         htmlParts.push(
-          `<div class="ts3d-peer-anchor" style="transform:translate3d(${sx.toFixed(1)}px, ${sy.toFixed(1)}px, 0);border-color:${peerColor};" onclick="focusGroupMemberFromBubble('${escapeXml(id)}', ${p.lat}, ${p.lon}, '${safeNick}')">` +
-            `<div class="ts3d-peer-pill ${isStale ? 'stale' : ''}" style="border-color:${peerColor};">` +
-              `<span class="ts3d-peer-dot" style="background:${peerColor};color:${peerColor};"></span>` +
-              `<span>${textLabel}</span>` +
-            `</div>` +
-            `<div class="ts3d-peer-stem"></div>` +
+          `<div class="ts-3d-rider-pin" style="transform: translate3d(${px.toFixed(1)}px, ${py.toFixed(1)}px, 0);">` +
+            `<div class="ts-3d-rider-label">${pName}${distTag ? ` · ${distTag}` : ''}</div>` +
+            build3dPerspectiveRiderSvg(pColor) +
           `</div>`
         );
-      });
+      }
     }
 
-    if (!isFamilySpectator && Array.isArray(userPos) && Number.isFinite(userPos[0]) && Number.isFinite(userPos[1])) {
-      const uPt = glMap.project([userPos[1], userPos[0]]);
-      const ux = uPt.x + offX;
-      const uy = uPt.y + offY;
-      if (ux >= -80 && ux <= cW + 80 && uy >= -40 && uy <= cH + 80) {
-        const riderSvg = build3dPerspectiveRiderSvg('#f59e0b');
-        htmlParts.push(
-          `<div class="ts3d-rider-anchor" style="transform:translate3d(${ux.toFixed(1)}px, ${uy.toFixed(1)}px, 0);">${riderSvg}</div>`
-        );
+    if (typeof userMarker !== 'undefined' && userMarker) {
+      if (userMarker._icon) userMarker._icon.style.display = 'none';
+      const uPos = (typeof userPos !== 'undefined' && Array.isArray(userPos) && userPos.length >= 2) ? userPos : null;
+      if (uPos) {
+        const upt = glMap.project([uPos[1], uPos[0]]);
+        if (upt && Number.isFinite(upt.x) && Number.isFinite(upt.y)) {
+          const ux = upt.x + offsetX;
+          const uy = upt.y + offsetY;
+          const myColor = (typeof myRiderColor !== 'undefined' && myRiderColor) ? myRiderColor : '#22c55e';
+          const riderSvg = (typeof buildSelfRiderArrowSvg === 'function')
+            ? buildSelfRiderArrowSvg(myColor)
+            : build3dPerspectiveRiderSvg(myColor);
+          htmlParts.push(
+            `<div class="ts-3d-self-pin" style="transform: translate3d(${ux.toFixed(1)}px, ${uy.toFixed(1)}px, 0);">${riderSvg}</div>`
+          );
+        }
       }
     }
 
@@ -5250,15 +5312,6 @@
           data: build3dRouteGeoJson()
         }
       },
-      terrain: { source: 'ts_dem', exaggeration: 1.45 },
-      sky: {
-        'sky-color': '#60a5fa',
-        'sky-horizon-blend': 0.65,
-        'horizon-color': '#cbd5e1',
-        'horizon-fog-blend': 0.85,
-        'fog-color': '#94a3b8',
-        'fog-ground-blend': 0.45
-      },
       layers: [
         {
           id: 'ts-sat-base-3d',
@@ -5275,7 +5328,7 @@
           type: 'hillshade',
           source: 'ts_dem',
           paint: {
-            'hillshade-exaggeration': 0.38,
+            'hillshade-exaggeration': 0.42,
             'hillshade-shadow-color': '#0f172a',
             'hillshade-highlight-color': '#fef3c7'
           }
@@ -5289,7 +5342,7 @@
             'fill-extrusion-color': '#cbd5e1',
             'fill-extrusion-height': ['coalesce', ['get', 'height'], 9],
             'fill-extrusion-base': 0,
-            'fill-extrusion-opacity': 0.82
+            'fill-extrusion-opacity': 0.84
           }
         },
         {
@@ -5332,25 +5385,56 @@
         }
       ]
     };
-    const glLayer = L.maplibreGL({
-      style: styleObj,
-      interactive: false,
-      pane: 'tilePane'
-    });
+    let glLayer = null;
+    try {
+      glLayer = L.maplibreGL({
+        style: styleObj,
+        interactive: false,
+        pane: 'tilePane'
+      });
+    } catch (eInit3d) {
+      return null;
+    }
     active3dMapLibreLayer = glLayer;
+
+    const activate3dTerrainAndSync = (glMap) => {
+      if (!glMap) return;
+      try {
+        if (typeof glMap.resize === 'function') glMap.resize();
+      } catch (eRsz) {}
+      try {
+        if (typeof glMap.setTerrain === 'function' && glMap.getSource && glMap.getSource('ts_dem')) {
+          glMap.setTerrain({ source: 'ts_dem', exaggeration: 1.45 });
+        }
+      } catch (eTer) {}
+      if (baseTileLayer && typeof baseTileLayer.setOpacity === 'function') {
+        try { baseTileLayer.setOpacity(0); } catch (eOp) {}
+      }
+      if (typeof applyMapOrientation === 'function') applyMapOrientation();
+      if (typeof sync3dRouteAndMarkersOverlay === 'function') sync3dRouteAndMarkersOverlay();
+    };
+
     setTimeout(() => {
       try {
         const glMap = glLayer.getMaplibreMap && glLayer.getMaplibreMap();
         if (glMap && typeof glMap.on === 'function') {
+          activate3dTerrainAndSync(glMap);
+          glMap.on('style.load', () => activate3dTerrainAndSync(glMap));
+          glMap.on('load', () => activate3dTerrainAndSync(glMap));
           glMap.on('render', () => {
+            if (baseTileLayer && typeof baseTileLayer.setOpacity === 'function') {
+              try { baseTileLayer.setOpacity(0); } catch (eOp) {}
+            }
             if (typeof sync3dRouteAndMarkersOverlay === 'function') sync3dRouteAndMarkersOverlay();
           });
-          glMap.on('load', () => {
-            if (typeof sync3dRouteAndMarkersOverlay === 'function') sync3dRouteAndMarkersOverlay();
+          glMap.on('error', () => {
+            if (baseTileLayer && typeof baseTileLayer.setOpacity === 'function') {
+              try { baseTileLayer.setOpacity(1); } catch (eOp) {}
+            }
           });
         }
       } catch (eBind3d) {}
-    }, 60);
+    }, 50);
     return glLayer;
   }
 
@@ -5925,7 +6009,7 @@
     localStorage.setItem(TRAILSYNC_ROUTE_NAME_KEY, name || 'Color');
     applyPreferredRouteColorNow(false);
   }
-  // --- GROUP REFUELING INTERVAL & ALWAYS-ON FUEL STATIONS ON MAP (v19.1.25) ---
+  // --- GROUP REFUELING INTERVAL & ALWAYS-ON FUEL STATIONS ON MAP (v19.1.26) ---
   let fuelStopsEnabled = localStorage.getItem('trailsync_fuel_stops_enabled_v1') === '1';
   let fuelIntervalKm = Number(localStorage.getItem('trailsync_fuel_interval_km_v1')) || 150;
   let fuelStationsMapLayer = null;
@@ -7437,7 +7521,7 @@ function keepOriginalRouteAndNavigate() {
       `      <trkpt lat="${p[0].toFixed(6)}" lon="${p[1].toFixed(6)}"></trkpt>`
     ).join('\n');
     const gpx = `<?xml version="1.0" encoding="UTF-8"?>
-<gpx version="1.1" creator="TrailSync v19.1.25" xmlns="http://www.topografix.com/GPX/1/1">
+<gpx version="1.1" creator="TrailSync v19.1.26" xmlns="http://www.topografix.com/GPX/1/1">
   <metadata><name>${escapeXml(title)}</name></metadata>
 ${wptsXml ? wptsXml + '\n' : ''}  <trk><name>${escapeXml(title)}</name><trkseg>\n${trkptsXml}\n  </trkseg></trk>
 </gpx>`;
@@ -9530,13 +9614,18 @@ ${wptsXml ? wptsXml + '\n' : ''}  <trk><name>${escapeXml(title)}</name><trkseg>\
 
     if (mode.is3dLayer && typeof map !== 'undefined' && map) {
       if (baseTileLayer && typeof baseTileLayer.setOpacity === 'function') {
-        try { baseTileLayer.setOpacity(0); } catch (eOp) {}
+        try { baseTileLayer.setOpacity(1); } catch (eOp) {}
       }
       const layer3d = build3dReliefMapLibreLayer(Boolean(mode.cacheOnly));
       if (layer3d) {
         layer3d.addTo(map);
         sync3dBuildingsSourceForCurrentView(Boolean(mode.cacheOnly)).catch(() => {});
         if (typeof applyMapOrientation === 'function') applyMapOrientation();
+        setTimeout(() => {
+          if (typeof applyMapOrientation === 'function') applyMapOrientation();
+        }, 250);
+      } else if (typeof showToast === 'function') {
+        showToast('⚠️ Motor WebGL 3D no disponible en este navegador; mostrando relieve base');
       }
     } else if (baseTileLayer && typeof baseTileLayer.setOpacity === 'function') {
       try { baseTileLayer.setOpacity(1); } catch (eOp) {}
@@ -10997,7 +11086,7 @@ ${wptsXml ? wptsXml + '\n' : ''}  <trk><name>${escapeXml(title)}</name><trkseg>\
       : '';
     const activeRasterFallback = getPreferredDetectedOfflineFolder();
     const lines = [
-      `=== LOG MAPA OFFLINE TRAILSYNC v19.1.25 ===`,
+      `=== LOG MAPA OFFLINE TRAILSYNC v19.1.26 ===`,
       `Fecha: ${new Date().toLocaleString('es-ES')}`,
       `Online: ${navigator.onLine ? 'SI' : 'NO'} | Capa seleccionada: ${selectedLayerKey}`,
       `Motor activo: ${activeMapEngineId} (${activeMapEngineDetail})`,
@@ -13085,7 +13174,7 @@ ${wptsXml ? wptsXml + '\n' : ''}  <trk><name>${escapeXml(title)}</name><trkseg>\
     }).join('\n');
 
     return `<?xml version="1.0" encoding="UTF-8"?>
-<gpx version="1.1" creator="TrailSync v19.1.25" xmlns="http://www.topografix.com/GPX/1/1">
+<gpx version="1.1" creator="TrailSync v19.1.26" xmlns="http://www.topografix.com/GPX/1/1">
   <metadata><name>${escapeXml(titleText)}</name>${descTag}</metadata>
   <trk><name>${escapeXml(titleText)}</name>${descTag}<trkseg>
 ${trkpts}
