@@ -11,7 +11,7 @@
   <link rel="manifest" href="manifest.json" />
   <link rel="icon" type="image/png" sizes="192x192" href="icon-192.png" />
   <link rel="apple-touch-icon" sizes="192x192" href="icon-192.png" />
-  <title>TrailSync v19.1.29 — Capas Online/Offline limpias y carpeta local TrailSync en el dispositivo</title>
+  <title>TrailSync v19.1.30 — Capas Online/Offline limpias y carpeta local TrailSync en el dispositivo</title>
 
   <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/leaflet@1.9.4/dist/leaflet.css" integrity="sha384-sHL9NAb7lN7rfvG5lfHpm643Xkcjzp4jFvuavGOndn6pjVqS6ny56CAt3nsEVT4H" crossorigin="anonymous"
         onerror="this.onerror=null;this.href='https://unpkg.com/leaflet@1.9.4/dist/leaflet.css';" />
@@ -185,20 +185,6 @@
       }
     }
     #map { width: 100%; height: 100%; }
-    .leaflet-gl-layer,
-    .leaflet-gl-layer .maplibregl-map,
-    .leaflet-gl-layer .maplibregl-canvas-container,
-    .leaflet-gl-layer .maplibregl-canvas,
-    #ts3dNativeHost,
-    #ts3dNativeHost .maplibregl-map,
-    #ts3dNativeHost .maplibregl-canvas-container,
-    #ts3dNativeHost .maplibregl-canvas {
-      position: absolute !important;
-      inset: 0 !important;
-      width: 100% !important;
-      height: 100% !important;
-      pointer-events: none !important;
-    }
 
     .rider-upright-wrapper {
       transition: transform 0.45s cubic-bezier(0.22, 1, 0.36, 1);
@@ -429,6 +415,7 @@
     .telem-val { font-size: 14px; font-weight: 900; color: #f8fafc; line-height: 1.05; letter-spacing: -0.2px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; max-width: 100%; }
     .telem-lbl { font-size: 8px; font-weight: 800; color: #94a3b8; text-transform: uppercase; letter-spacing: 0.25px; margin-top: 1px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; max-width: 100%; }
     .telem-sep { width: 1px; height: 24px; background: rgba(148,163,184,0.26); flex-shrink: 0; }
+    .telem-time-card { display: none; }
 
     /* TOP-RIGHT SCALE + GOOGLE MAPS STYLE COMPASS BUTTON */
     .top-right-stack {
@@ -1696,72 +1683,6 @@
     .rider-tag.stale-peer {
       background: #7f1d1d; border-color: #ef4444; color: #fecaca;
     }
-    /* NATIVE 3D PROJECTED OVERLAY (ROUTE PEERS & RIDER AVATAR IN PERSPECTIVE SPACE) */
-    #ts3dOverlayLayer {
-      position: absolute;
-      inset: 0;
-      pointer-events: none;
-      z-index: 4;
-      overflow: hidden;
-      display: none;
-    }
-    #ts3dOverlayLayer.active {
-      display: block;
-    }
-    .ts3d-peer-anchor {
-      position: absolute;
-      left: 0;
-      top: 0;
-      transform: translate3d(-50%, -100%, 0);
-      will-change: transform;
-      display: inline-flex;
-      flex-direction: column;
-      align-items: center;
-      pointer-events: auto;
-      cursor: pointer;
-    }
-    .ts3d-peer-pill {
-      background: rgba(15, 23, 42, 0.92);
-      color: #f8fafc;
-      font-size: 11px;
-      font-weight: 800;
-      letter-spacing: 0.03em;
-      padding: 4px 10px;
-      border-radius: 999px;
-      border: 1.5px solid rgba(255, 255, 255, 0.25);
-      box-shadow: 0 4px 12px rgba(0, 0, 0, 0.55);
-      display: inline-flex;
-      align-items: center;
-      gap: 6px;
-      white-space: nowrap;
-      backdrop-filter: blur(4px);
-    }
-    .ts3d-peer-pill.stale {
-      background: rgba(127, 29, 29, 0.94);
-      border-color: #ef4444;
-      color: #fecaca;
-    }
-    .ts3d-peer-dot {
-      width: 9px;
-      height: 9px;
-      border-radius: 50%;
-      flex-shrink: 0;
-      box-shadow: 0 0 6px currentColor;
-    }
-    .ts3d-peer-stem {
-      width: 2px;
-      height: 10px;
-      background: linear-gradient(to bottom, rgba(255,255,255,0.85), rgba(255,255,255,0.1));
-    }
-    .ts3d-rider-anchor {
-      position: absolute;
-      left: 0;
-      top: 0;
-      transform: translate3d(-50%, -78%, 0);
-      will-change: transform;
-      pointer-events: none;
-      filter: drop-shadow(0 6px 10px rgba(0, 0, 0, 0.65));
-    }
     .dest-pin-badge {
       background: #dc2626; color: #fff; border: 2.5px solid #fff;
       border-radius: 50%; width: 32px; height: 32px;
@@ -1782,7 +1703,7 @@
       max-width: 90vw; text-align: center;
     }
   
-    /* GROUP REFUELING PLANNER CARD & ALWAYS-ON FUEL STATION MARKERS (v19.1.29) */
+    /* GROUP REFUELING PLANNER CARD & ALWAYS-ON FUEL STATION MARKERS (v19.1.30) */
     .fuel-planner-card {
       background: #18141a;
       border: 1.5px solid #3f3842;
@@ -1902,7 +1823,7 @@
 
 
     /* =========================================================================
-       AUTHORITATIVE LANDSCAPE COCKPIT LAYOUT (v19.1.29)
+       AUTHORITATIVE LANDSCAPE COCKPIT LAYOUT (v19.1.30)
        - 8 left buttons split cleanly in percentage of viewport height (100dvh):
          4 top buttons + 4 bottom buttons, all identical size & slightly larger
          and shifted slightly right so DPI / screen density never clips or misaligns.
@@ -1925,7 +1846,7 @@
         display: none !important;
       }
 
-      /* Percentage-based left rail (shifted slightly right so round buttons sit cleanly) */
+      /* Transparent rail background so map shows behind circular buttons */
       #map-container::before {
         content: '';
         position: fixed;
@@ -1933,8 +1854,8 @@
         left: 0;
         bottom: 0;
         width: clamp(54px, 7.6vw, 68px);
-        background: rgba(10, 14, 22, 0.96);
-        border-right: 1px solid rgba(51, 65, 85, 0.78);
+        background: transparent;
+        border-right: none;
         z-index: 940;
         pointer-events: none;
       }
@@ -2213,90 +2134,133 @@
         line-height: 1.2 !important;
       }
 
-      /* COMPACT SINGLE-ROW ANDROID AUTO BOTTOM HUD BAR (FREES 3D TERRAIN VIEWPORT) */
+      /* COMPACT 2x2 ROUNDED TELEMETRY CARD IN BOTTOM-LEFT (MATCHES TBT WIDTH) */
       .telemetry-bar,
       #app.map-fullscreen .telemetry-bar,
       body.glove-riding-mode .telemetry-bar {
         position: fixed !important;
         bottom: 1.5dvh !important;
-        left: calc(1.4vw + clamp(38px, 9.8dvh, 50px) + 10px) !important;
-        right: calc(1.4vw + clamp(76px, 10.4vw, 96px) + 10px) !important;
-        width: auto !important;
-        max-width: none !important;
-        height: clamp(42px, 11dvh, 50px) !important;
-        min-height: clamp(42px, 11dvh, 50px) !important;
-        display: flex !important;
-        flex-direction: row !important;
-        align-items: center !important;
-        justify-content: space-between !important;
-        border-radius: 25px !important;
-        background: rgba(11, 17, 28, 0.94) !important;
-        border: 1.5px solid rgba(71, 85, 105, 0.82) !important;
-        padding: 0 14px !important;
+        left: calc(1.4vw + clamp(38px, 9.8dvh, 50px) + 8px) !important;
+        right: auto !important;
+        width: clamp(198px, 27vw, 245px) !important;
+        max-width: clamp(198px, 27vw, 245px) !important;
+        height: auto !important;
+        min-height: 0 !important;
+        display: grid !important;
+        grid-template-columns: 1fr 1fr !important;
+        grid-template-rows: auto auto !important;
         gap: 6px !important;
+        border-radius: 16px !important;
+        background: rgba(15, 22, 34, 0.96) !important;
+        border: 1.5px solid rgba(100, 116, 139, 0.72) !important;
+        padding: 7px !important;
         box-shadow: 0 8px 24px rgba(0, 0, 0, 0.58) !important;
         z-index: 955 !important;
         box-sizing: border-box !important;
         overflow: hidden !important;
       }
-      .telemetry-bar .telem-sep {
-        display: block !important;
-        width: 1px !important;
-        height: 56% !important;
-        background: rgba(148, 163, 184, 0.24) !important;
-        flex-shrink: 0 !important;
+      .telemetry-bar .telem-sep,
+      .telemetry-bar .telem-fuel,
+      .telemetry-bar .telem-alt .telem-val,
+      .telemetry-bar .telem-speed .telem-lbl {
+        display: none !important;
       }
       .telemetry-bar .telem-cell {
-        flex: 1 1 0 !important;
-        min-width: 0 !important;
-        width: auto !important;
-        height: 100% !important;
+        display: flex !important;
         flex-direction: row !important;
         align-items: center !important;
-        justify-content: center !important;
-        gap: 6px !important;
-        background: transparent !important;
-        border: none !important;
-        border-radius: 0 !important;
-        padding: 0 4px !important;
+        justify-content: space-between !important;
+        gap: 4px !important;
+        width: 100% !important;
+        min-width: 0 !important;
+        height: clamp(28px, 7.6dvh, 36px) !important;
+        background: rgba(24, 33, 49, 0.95) !important;
+        border: 1px solid rgba(71, 85, 105, 0.58) !important;
+        border-radius: 10px !important;
+        padding: 0 9px !important;
         box-sizing: border-box !important;
         overflow: hidden !important;
       }
+      .telemetry-bar .telem-alt {
+        grid-column: 1 !important;
+        grid-row: 1 !important;
+      }
+      .telemetry-bar .telem-dist {
+        grid-column: 2 !important;
+        grid-row: 1 !important;
+      }
+      .telemetry-bar .telem-speed {
+        grid-column: 1 !important;
+        grid-row: 2 !important;
+      }
+      .telemetry-bar .telem-time-card {
+        grid-column: 2 !important;
+        grid-row: 2 !important;
+      }
       .telemetry-bar .telem-ico {
         display: block !important;
-        width: clamp(15px, 4dvh, 19px) !important;
-        height: clamp(15px, 4dvh, 19px) !important;
+        width: clamp(14px, 3.8dvh, 18px) !important;
+        height: clamp(14px, 3.8dvh, 18px) !important;
         flex-shrink: 0 !important;
       }
-      .telemetry-bar .telem-text-wrap {
-        flex: 0 1 auto !important;
-        min-width: 0 !important;
-        flex-direction: column !important;
-        align-items: flex-start !important;
-        justify-content: center !important;
+      .telemetry-bar .telem-alt .telem-ico {
+        stroke: #4ade80 !important;
       }
-      .telemetry-bar .telem-lbl {
+      .telemetry-bar .telem-dist .telem-ico {
+        stroke: #fb923c !important;
+      }
+      .telemetry-bar .telem-time-card .telem-ico {
+        stroke: #38bdf8 !important;
+      }
+      .telemetry-bar .telem-text-wrap {
+        flex: 1 1 auto !important;
+        min-width: 0 !important;
+        display: flex !important;
+        flex-direction: row !important;
+        align-items: center !important;
+        justify-content: flex-end !important;
+      }
+      .telemetry-bar .telem-alt .telem-lbl {
         display: block !important;
-        font-size: clamp(7.5px, 2dvh, 9px) !important;
-        font-weight: 800 !important;
-        color: #94a3b8 !important;
-        line-height: 1 !important;
-        margin-top: 1px !important;
+        font-size: clamp(12px, 3.3dvh, 15px) !important;
+        font-weight: 900 !important;
+        color: #4ade80 !important;
+        line-height: 1.05 !important;
+        margin-top: 0 !important;
+        text-transform: none !important;
         white-space: nowrap !important;
       }
-      .telemetry-bar .telem-val,
-      body.glove-riding-mode .telem-val {
-        font-size: clamp(12.5px, 3.5dvh, 16px) !important;
+      .telemetry-bar .telem-dist .telem-lbl {
+        display: block !important;
+        font-size: clamp(12px, 3.3dvh, 15px) !important;
         font-weight: 900 !important;
+        color: #fb923c !important;
+        line-height: 1.05 !important;
+        margin-top: 0 !important;
+        text-transform: none !important;
+        white-space: nowrap !important;
+      }
+      .telemetry-bar .telem-dist .telem-val {
+        display: none !important;
+      }
+      .telemetry-bar .telem-speed .telem-val,
+      body.glove-riding-mode .telemetry-bar .telem-speed .telem-val {
+        display: block !important;
+        font-size: clamp(13px, 3.6dvh, 16px) !important;
+        font-weight: 900 !important;
+        color: #4ade80 !important;
         line-height: 1.05 !important;
         white-space: nowrap !important;
-        overflow: hidden !important;
-        text-overflow: ellipsis !important;
       }
-      .telemetry-bar .telem-speed .telem-val { color: #4ade80 !important; }
-      .telemetry-bar .telem-alt .telem-val { color: #38bdf8 !important; }
-      .telemetry-bar .telem-fuel .telem-val { color: #fb923c !important; }
-      .telemetry-bar .telem-dist .telem-val { color: #c084fc !important; }
+      .telemetry-bar .telem-time-card .telem-val,
+      body.glove-riding-mode .telemetry-bar .telem-time-card .telem-val {
+        display: block !important;
+        font-size: clamp(12px, 3.3dvh, 15px) !important;
+        font-weight: 900 !important;
+        color: #38bdf8 !important;
+        line-height: 1.05 !important;
+        white-space: nowrap !important;
+      }
 
       /* Off-route alert pill below TBT stack */
       #offRouteAlertPill {
@@ -2355,7 +2319,7 @@
       }
     }
 
-    /* ROUTE LINE COLOR PICKER (v19.1.29) */
+    /* ROUTE LINE COLOR PICKER (v19.1.30) */
     .route-color-picker-card {
       background: rgba(15, 23, 42, 0.9);
       border: 1.5px solid rgba(100, 116, 139, 0.45);
@@ -2401,7 +2365,7 @@
       box-shadow: 0 0 0 2px rgba(15, 23, 42, 0.95), 0 0 11px rgba(255, 255, 255, 0.65);
     }
 
-    /* VOICE ANNOUNCEMENTS MUTE ICON BUTTON (v19.1.29) */
+    /* VOICE ANNOUNCEMENTS MUTE ICON BUTTON (v19.1.30) */
     .top-icon-btn.voice-muted {
       background: rgba(239, 68, 68, 0.22);
       border-color: rgba(248, 113, 113, 0.75);
@@ -2415,7 +2379,7 @@
 <div id="lobby-screen">
   <div>
     <div style="display:flex;align-items:center;justify-content:space-between;margin-bottom:14px;">
-      <div class="lobby-title">🧭 TrailSync <span class="free-pill">v19.1.29</span></div>
+      <div class="lobby-title">🧭 TrailSync <span class="free-pill">v19.1.30</span></div>
     </div>
 
     <div id="inviteBanner" class="invite-banner">
@@ -2473,7 +2437,7 @@
       </button>
     </div>
     <div style="text-align:center;font-size:11px;color:#64748b;margin-top:8px;">
-      Versión 19.1.29 · Capas Online/Offline + Carpeta local TrailSync en dispositivo
+      Versión 19.1.30 · Capas Online/Offline + Carpeta local TrailSync en dispositivo
     </div>
   </div>
 </div>
@@ -2533,7 +2497,6 @@
     <div id="map-rotator">
       <div id="map"></div>
     </div>
-    <div id="ts3dOverlayLayer"></div>
     <div id="toast" class="toast"></div>
 
     <!-- TOP-LEFT: FULLSCREEN BUTTON + AUDIO LOG BUTTON + LEGAL PROGRESS PILL + APP UPDATE -->
@@ -2651,7 +2614,7 @@
         </button>
         <!-- [BLOCK-2: FAVORITE-TRACKS-TERRAIN-END] -->
 
-        <!-- [BLOCK-ROUTE-COLOR: v19.1.29-START] -->
+        <!-- [BLOCK-ROUTE-COLOR: v19.1.30-START] -->
         <div class="route-color-picker-card" id="routeColorPickerMenuSection">
           <div class="route-color-picker-title">
             <span>🎨 Color línea ruta</span>
@@ -2665,7 +2628,7 @@
             <button type="button" class="route-color-btn" data-color="#ffe600" data-halo="#1f1a00" title="Amarillo Voltio" data-name="Amarillo" aria-label="Amarillo Voltio" style="background:#ffe600;" onclick="selectCustomRouteColor('#ffe600', '#1f1a00', 'Amarillo')"></button>
           </div>
         </div>
-        <!-- [BLOCK-ROUTE-COLOR: v19.1.29-END] -->
+        <!-- [BLOCK-ROUTE-COLOR: v19.1.30-END] -->
 
 
       </div>
@@ -2753,12 +2716,21 @@
       <div class="telem-sep"></div>
       <div class="telem-cell telem-dist" title="Distancia y tiempo restante en ruta">
         <svg class="telem-ico" viewBox="0 0 24 24" fill="none" stroke="#c084fc" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
-          <path d="M12 21s-6-5.4-6-10a6 6 0 1112 0c0 4.6-6 10-6 10z"/>
-          <circle cx="12" cy="11" r="2.2" fill="#c084fc"/>
+          <circle cx="12" cy="12" r="9"/>
+          <path d="M12 7v5l3 2"/>
         </svg>
         <div class="telem-text-wrap">
           <span class="telem-val" id="telemDist">0.0 km</span>
           <span class="telem-lbl" id="telemTime">00:00</span>
+        </div>
+      </div>
+      <div class="telem-cell telem-time-card" title="Distancia restante">
+        <svg class="telem-ico" viewBox="0 0 24 24" fill="none" stroke="#38bdf8" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+          <path d="M12 21s-6-5.4-6-10a6 6 0 1112 0c0 4.6-6 10-6 10z"/>
+          <circle cx="12" cy="11" r="2.2" fill="#38bdf8"/>
+        </svg>
+        <div class="telem-text-wrap">
+          <span class="telem-val" id="telemDistNum">0.0</span>
         </div>
       </div>
     </div>
@@ -2978,7 +2950,7 @@
 <!-- MODAL: DESCARGAR MAPAS OFFLINE EN CARPETA DEL DISPOSITIVO -->
 <div class="modal-backdrop" id="offlineModal">
   <div class="modal-card">
-    <h2>🗺️ Descargar Mapa Offline (v19.1.29)</h2>
+    <h2>🗺️ Descargar Mapa Offline (v19.1.30)</h2>
     <p style="font-size:12.5px;color:#cbd5e1;margin-bottom:12px;">
       Fuente fija: <strong>OpenTopoMap (Relieve)</strong> · Descarga provincias en <strong>Z10, Z12, Z14 y Z15</strong> y deja el detalle <strong>Z16</strong> para tu ruta o zona al apuntar, sumándose a <code>TrailSync/mapas/opentopo/</code>.
     </p>
@@ -3387,7 +3359,7 @@
     <h2>Ajustes de ruta y App</h2>
     <div style="background:#18141a;padding:10px 12px;border-radius:12px;margin-bottom:12px;border:1px solid #334155;display:flex;align-items:center;justify-content:space-between;gap:8px;">
       <div>
-        <div style="font-size:12px;font-weight:800;color:#f8fafc;">Versión instalada: <span id="installedVerLabel">19.1.29</span></div>
+        <div style="font-size:12px;font-weight:800;color:#f8fafc;">Versión instalada: <span id="installedVerLabel">19.1.30</span></div>
         <div style="font-size:11px;color:#94a3b8;" id="webVerStatusLabel">Comprobando actualizaciones en la web...</div>
       </div>
       <button class="solid-btn" style="flex:0 0 auto;background:#16a34a;color:#fff;padding:8px 12px;font-size:12px;" onclick="manualCheckForUpdates()">🔄 Buscar / Actualizar</button>
@@ -3527,7 +3499,7 @@
     localStorage.removeItem('trailsync_mapbox_token');
     localStorage.setItem('trailsync_offline_prefer_mapbox', '0');
   } catch (e) {}
-  const APP_VERSION = '19.1.29';
+  const APP_VERSION = '19.1.30';
   let swWaitingWorker = null;
   let remoteVersionFound = null;
 
@@ -4874,697 +4846,11 @@
     return true;
   }
 
-  let active3dMapLibreLayer = null;
-  let ts3dProtocolsRegistered = false;
-  let lastBuildingsFetchKey = '';
-
-  function parseOsmBuildingHeight(tags = {}) {
-    if (!tags || typeof tags !== 'object') return 9;
-    const rawH = tags.height || tags['building:height'];
-    if (rawH) {
-      const num = parseFloat(String(rawH).replace(/[^0-9.]/g, ''));
-      if (Number.isFinite(num) && num > 0 && num < 400) return num;
-    }
-    const levels = parseFloat(tags['building:levels']);
-    if (Number.isFinite(levels) && levels > 0 && levels < 120) {
-      return Math.max(4, levels * 3.2);
-    }
-    return 9;
-  }
-
-  function osmWaysToGeoJson(osmData) {
-    const features = [];
-    if (!osmData || !Array.isArray(osmData.elements)) {
-      return { type: 'FeatureCollection', features };
-    }
-    for (const el of osmData.elements) {
-      if (el.type !== 'way' || !Array.isArray(el.geometry) || el.geometry.length < 4) continue;
-      const ring = el.geometry.map(pt => [Number(pt.lon), Number(pt.lat)]).filter(c => Number.isFinite(c[0]) && Number.isFinite(c[1]));
-      if (ring.length < 4) continue;
-      const first = ring[0];
-      const last = ring[ring.length - 1];
-      if (first[0] !== last[0] || first[1] !== last[1]) ring.push([first[0], first[1]]);
-      if (ring.length < 4) continue;
-      features.push({
-        type: 'Feature',
-        id: el.id,
-        properties: {
-          id: el.id,
-          height: parseOsmBuildingHeight(el.tags || {})
-        },
-        geometry: {
-          type: 'Polygon',
-          coordinates: [ring]
-        }
-      });
-    }
-    return { type: 'FeatureCollection', features };
-  }
-
-  async function load3dBuildingsGeoJsonForBounds(bounds, isOfflineMode = false) {
-    const emptyFc = { type: 'FeatureCollection', features: [] };
-    if (!bounds) return emptyFc;
-    const south = Number(bounds.getSouth()).toFixed(4);
-    const west = Number(bounds.getWest()).toFixed(4);
-    const north = Number(bounds.getNorth()).toFixed(4);
-    const east = Number(bounds.getEast()).toFixed(4);
-    const cellKey = `${Math.round(Number(south)*200)}_${Math.round(Number(west)*200)}_${Math.round(Number(north)*200)}_${Math.round(Number(east)*200)}`;
-    try {
-      const root = await ensureTrailSyncFolderReady(false);
-      if (root) {
-        const mapasDir = await root.getDirectoryHandle('mapas', { create: false }).catch(() => null);
-        const bldDir = mapasDir ? await mapasDir.getDirectoryHandle('buildings_3d', { create: false }).catch(() => null) : null;
-        if (bldDir) {
-          const fh = await bldDir.getFileHandle(`${cellKey}.json`, { create: false }).catch(() => null);
-          if (fh) {
-            const txt = await (await fh.getFile()).text();
-            const parsed = JSON.parse(txt);
-            if (parsed && parsed.type === 'FeatureCollection') return parsed;
-          }
-        }
-      }
-    } catch (eDisk) {}
-
-    if (isOfflineMode || !navigator.onLine) return emptyFc;
-    const query = `[out:json][timeout:12];way["building"](${south},${west},${north},${east});out geom;`;
-    try {
-      const resp = await fetch('https://overpass-api.de/api/interpreter', {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/x-www-form-urlencoded;charset=UTF-8' },
-        body: 'data=' + encodeURIComponent(query)
-      });
-      if (!resp || !resp.ok) return emptyFc;
-      const jsonData = await resp.json();
-      const fc = osmWaysToGeoJson(jsonData);
-      try {
-        const root = await ensureTrailSyncFolderReady(false);
-        if (root) {
-          const mapasDir = await root.getDirectoryHandle('mapas', { create: true });
-          const bldDir = await mapasDir.getDirectoryHandle('buildings_3d', { create: true });
-          const fh = await bldDir.getFileHandle(`${cellKey}.json`, { create: true });
-          const w = await fh.createWritable();
-          await w.write(JSON.stringify(fc));
-          await w.close();
-        }
-      } catch (eSave) {}
-      return fc;
-    } catch (eNet) {
-      return emptyFc;
-    }
-  }
-
-  async function sync3dBuildingsSourceForCurrentView(isOfflineMode = false) {
-    if (!active3dMapLibreLayer || typeof map === 'undefined' || !map) return;
-    const z = typeof map.getZoom === 'function' ? map.getZoom() : 0;
-    const glMap = typeof active3dMapLibreLayer.getMaplibreMap === 'function' ? active3dMapLibreLayer.getMaplibreMap() : null;
-    const emptyFc = { type: 'FeatureCollection', features: [] };
-    if (!glMap || !glMap.getSource || !glMap.getSource('ts_buildings')) return;
-    if (z < 14) {
-      glMap.getSource('ts_buildings').setData(emptyFc);
-      return;
-    }
-    const b = map.getBounds();
-    const key = `${z.toFixed(0)}_${b.getSouth().toFixed(3)}_${b.getWest().toFixed(3)}_${isOfflineMode ? 'off' : 'on'}`;
-    if (key === lastBuildingsFetchKey) return;
-    lastBuildingsFetchKey = key;
-    const fc = await load3dBuildingsGeoJsonForBounds(b, isOfflineMode);
-    try {
-      const src = glMap.getSource('ts_buildings');
-      if (src && typeof src.setData === 'function') src.setData(fc);
-    } catch (e) {}
-  }
-
-  let cachedFlatTerrariumPngBuf = null;
-  let cachedFallbackRasterPngBuf = null;
-
-  async function getFlatTerrariumPngBuffer() {
-    if (cachedFlatTerrariumPngBuf) return cachedFlatTerrariumPngBuf;
-    const c = document.createElement('canvas');
-    c.width = 256;
-    c.height = 256;
-    const ctx = c.getContext('2d');
-    if (ctx) {
-      ctx.fillStyle = 'rgb(128, 0, 0)';
-      ctx.fillRect(0, 0, 256, 256);
-    }
-    const blob = await new Promise(resolve => c.toBlob(resolve, 'image/png'));
-    cachedFlatTerrariumPngBuf = blob ? await blob.arrayBuffer() : new ArrayBuffer(0);
-    return cachedFlatTerrariumPngBuf;
-  }
-
-  async function getFallbackRasterPngBuffer() {
-    if (cachedFallbackRasterPngBuf) return cachedFallbackRasterPngBuf;
-    const c = document.createElement('canvas');
-    c.width = 256;
-    c.height = 256;
-    const ctx = c.getContext('2d');
-    if (ctx) {
-      ctx.fillStyle = '#1e293b';
-      ctx.fillRect(0, 0, 256, 256);
-      ctx.strokeStyle = 'rgba(148, 163, 184, 0.16)';
-      ctx.lineWidth = 1;
-      ctx.strokeRect(0.5, 0.5, 255, 255);
-    }
-    const blob = await new Promise(resolve => c.toBlob(resolve, 'image/png'));
-    cachedFallbackRasterPngBuf = blob ? await blob.arrayBuffer() : new ArrayBuffer(0);
-    return cachedFallbackRasterPngBuf;
-  }
-
-  function ensure3dProtocolsReady() {
-    if (ts3dProtocolsRegistered || typeof window.maplibregl === 'undefined') return ts3dProtocolsRegistered;
-    window.maplibregl.addProtocol('tsdem', async (params) => {
-      const m = params.url.match(/tsdem:\/\/(\d+)\/(\d+)\/(\d+)/);
-      if (!m) return { data: await getFlatTerrariumPngBuffer() };
-      const [, z, x, y] = m;
-      try {
-        const localFile = await readSingleLayerTileFromDeviceFolder('terrain_dem', z, x, y);
-        if (localFile && localFile.size > 0) {
-          return { data: await localFile.arrayBuffer() };
-        }
-      } catch (eLocDem) {}
-      if (!navigator.onLine) {
-        return { data: await getFlatTerrariumPngBuffer() };
-      }
-      try {
-        const remoteUrl = `https://s3.amazonaws.com/elevation-tiles-prod/terrarium/${z}/${x}/${y}.png`;
-        const resp = await fetch(remoteUrl);
-        if (resp && resp.ok) {
-          const buf = await resp.arrayBuffer();
-          if (buf && buf.byteLength > 80) {
-            writeTileBlobToDeviceFolder('terrain_dem', z, x, y, new Blob([buf], { type: 'image/png' })).catch(() => {});
-            return { data: buf };
-          }
-        }
-      } catch (eNetDem) {}
-      return { data: await getFlatTerrariumPngBuffer() };
-    });
-
-    window.maplibregl.addProtocol('tssat', async (params) => {
-      const m = params.url.match(/tssat:\/\/(\d+)\/(\d+)\/(\d+)/);
-      if (!m) return { data: await getFallbackRasterPngBuffer() };
-      const [, z, x, y] = m;
-      const localCandidates = ['satelite', 'opentopo', 'pista', 'osm_base'];
-      for (const folder of localCandidates) {
-        try {
-          const localTile = await readSingleLayerTileFromDeviceFolder(folder, z, x, y);
-          if (localTile && localTile.size > 0) {
-            return { data: await localTile.arrayBuffer() };
-          }
-        } catch (eLoc) {}
-      }
-      if (!navigator.onLine) {
-        return { data: await getFallbackRasterPngBuffer() };
-      }
-      const sub = ['a', 'b', 'c'][(Number(x) + Number(y)) % 3];
-      const onlineCandidates = [
-        {
-          url: SAT_ESRI_TILE_URL.replace('{z}', z).replace('{y}', y).replace('{x}', x),
-          folder: 'satelite',
-          mime: 'image/jpeg'
-        },
-        {
-          url: OPENTOPO_TILE_URL.replace('{s}', sub).replace('{z}', z).replace('{x}', x).replace('{y}', y),
-          folder: 'opentopo',
-          mime: 'image/png'
-        },
-        {
-          url: OSM_BASE_TILE_URL.replace('{z}', z).replace('{x}', x).replace('{y}', y),
-          folder: 'osm_base',
-          mime: 'image/png'
-        }
-      ];
-      for (const cand of onlineCandidates) {
-        try {
-          const resp = await fetch(cand.url, { mode: 'cors' });
-          if (resp && resp.ok) {
-            const buf = await resp.arrayBuffer();
-            if (buf && buf.byteLength > 120) {
-              writeTileBlobToDeviceFolder(cand.folder, z, x, y, new Blob([buf], { type: cand.mime })).catch(() => {});
-              return { data: buf };
-            }
-          }
-        } catch (eFetchSat) {}
-      }
-      return { data: await getFallbackRasterPngBuffer() };
-    });
-
-    window.maplibregl.addProtocol('tsbld', async (params) => {
-      const m = params.url.match(/tsbld:\/\/([^/]+)\/(\d+)\/(\d+)\/(\d+)/);
-      if (!m) return { data: new TextEncoder().encode('{"type":"FeatureCollection","features":[]}') };
-      const [, modeTag, zStr, xStr, yStr] = m;
-      const z = Number(zStr), x = Number(xStr), y = Number(yStr);
-      const nwLat = Math.atan(Math.sinh(Math.PI * (1 - (2 * y) / Math.pow(2, z)))) * (180 / Math.PI);
-      const seLat = Math.atan(Math.sinh(Math.PI * (1 - (2 * (y + 1)) / Math.pow(2, z)))) * (180 / Math.PI);
-      const west = (x / Math.pow(2, z)) * 360 - 180;
-      const east = ((x + 1) / Math.pow(2, z)) * 360 - 180;
-      const syntheticBounds = {
-        getSouth: () => Math.min(nwLat, seLat),
-        getNorth: () => Math.max(nwLat, seLat),
-        getWest: () => west,
-        getEast: () => east
-      };
-      const fc = await load3dBuildingsGeoJsonForBounds(syntheticBounds, modeTag === 'offline');
-      return { data: new TextEncoder().encode(JSON.stringify(fc)) };
-    });
-    ts3dProtocolsRegistered = true;
-    return true;
-  }
-
-  function build3dRouteGeoJson() {
-    const coords = (typeof plannedCoords !== 'undefined' && Array.isArray(plannedCoords)) ? plannedCoords : [];
-    const lineCoords = [];
-    for (let i = 0; i < coords.length; i++) {
-      const pt = coords[i];
-      if (Array.isArray(pt) && pt.length >= 2 && Number.isFinite(pt[0]) && Number.isFinite(pt[1])) {
-        lineCoords.push([pt[1], pt[0]]);
-      }
-    }
-    if (lineCoords.length < 2) {
-      return { type: 'FeatureCollection', features: [] };
-    }
-    return {
-      type: 'FeatureCollection',
-      features: [
-        {
-          type: 'Feature',
-          properties: {},
-          geometry: {
-            type: 'LineString',
-            coordinates: lineCoords
-          }
-        }
-      ]
-    };
-  }
-
-  function build3dPerspectiveRiderSvg(suitColor) {
-    const col = String(suitColor || '#f59e0b').trim();
-    return `<svg width="54" height="62" viewBox="0 0 64 74" fill="none" xmlns="http://www.w3.org/2000/svg" aria-hidden="true">
-      <ellipse cx="32" cy="66" rx="14" ry="5" fill="rgba(0,0,0,0.45)"/>
-      <rect x="27" y="45" width="10" height="20" rx="5" fill="#1e293b" stroke="#0f172a" stroke-width="2"/>
-      <path d="M22 33 C22 26, 42 26, 42 33 L44 47 L20 47 Z" fill="${col}" stroke="#ffffff" stroke-width="2.2" stroke-linejoin="round"/>
-      <path d="M16 35 L23 32 L24 41 L17 43 Z" fill="#334155"/>
-      <path d="M48 35 L41 32 L40 41 L47 43 Z" fill="#334155"/>
-      <circle cx="32" cy="19" r="9.5" fill="#0f172a" stroke="#ffffff" stroke-width="2.2"/>
-      <path d="M25 17 C28 13, 36 13, 39 17 L38 21 C34 19, 30 19, 26 21 Z" fill="#38bdf8" opacity="0.88"/>
-    </svg>`;
-  }
-
-  function sync3dRouteAndMarkersOverlay() {
-    const overlayEl = document.getElementById('ts3dOverlayLayer');
-    const activeLayerObj = typeof getActiveLayerObj === 'function' ? getActiveLayerObj() : null;
-    const isNative3d = Boolean(activeLayerObj && activeLayerObj.is3dLayer && active3dMapLibreLayer && typeof active3dMapLibreLayer.getMaplibreMap === 'function');
-
-    if (!isNative3d) {
-      if (overlayEl) {
-        overlayEl.classList.remove('active');
-        overlayEl.innerHTML = '';
-      }
-      if (typeof plannedHaloLine !== 'undefined' && plannedHaloLine && plannedHaloLine._path) {
-        plannedHaloLine._path.style.display = '';
-      }
-      if (typeof plannedLine !== 'undefined' && plannedLine && plannedLine._path) {
-        plannedLine._path.style.display = '';
-      }
-      if (typeof userMarker !== 'undefined' && userMarker && userMarker._icon) {
-        userMarker._icon.style.display = '';
-      }
-      if (typeof peerMarkers !== 'undefined' && peerMarkers) {
-        Object.values(peerMarkers).forEach(m => { if (m && m._icon) m._icon.style.display = ''; });
-      }
-      return;
-    }
-
-    const glMap = active3dMapLibreLayer.getMaplibreMap();
-    if (!glMap) return;
-
-    const prefRouteColor = (typeof getPreferredRouteColorObj === 'function')
-      ? getPreferredRouteColorObj()
-      : { color: '#22c55e', halo: '#0f172a' };
-    const routeColor = prefRouteColor.color || (typeof activeSharedRoute !== 'undefined' && activeSharedRoute?.color) || '#22c55e';
-    const routeHalo = prefRouteColor.halo || '#0f172a';
-
-    try {
-      const routeSrc = glMap.getSource && glMap.getSource('ts_route');
-      if (routeSrc && typeof routeSrc.setData === 'function') {
-        routeSrc.setData(build3dRouteGeoJson());
-      }
-      if (glMap.getLayer && glMap.getLayer('ts-route-line-3d')) {
-        glMap.setPaintProperty('ts-route-line-3d', 'line-color', routeColor);
-      }
-      if (glMap.getLayer && glMap.getLayer('ts-route-casing-3d')) {
-        glMap.setPaintProperty('ts-route-casing-3d', 'line-color', routeHalo);
-      }
-    } catch (eRoute3d) {}
-
-    if (typeof plannedHaloLine !== 'undefined' && plannedHaloLine && plannedHaloLine._path) {
-      plannedHaloLine._path.style.display = 'none';
-    }
-    if (typeof plannedLine !== 'undefined' && plannedLine && plannedLine._path) {
-      plannedLine._path.style.display = 'none';
-    }
-
-    if (!overlayEl || typeof glMap.project !== 'function') return;
-    overlayEl.classList.add('active');
-
-    const mapCont = document.getElementById('map-container');
-    const cRect = mapCont ? mapCont.getBoundingClientRect() : null;
-    const glCanvas = typeof glMap.getCanvas === 'function' ? glMap.getCanvas() : null;
-    const gRect = glCanvas ? glCanvas.getBoundingClientRect() : null;
-    const offsetX = (cRect && gRect) ? (gRect.left - cRect.left) : 0;
-    const offsetY = (cRect && gRect) ? (gRect.top - cRect.top) : 0;
-
-    const htmlParts = [];
-
-    if (typeof peerMarkers !== 'undefined' && peerMarkers && typeof peers !== 'undefined' && peers) {
-      for (const [peerId, marker] of Object.entries(peerMarkers)) {
-        if (!marker) continue;
-        if (marker._icon) marker._icon.style.display = 'none';
-        const ll = marker.getLatLng && marker.getLatLng();
-        if (!ll) continue;
-        const pt = glMap.project([ll.lng, ll.lat]);
-        if (!pt || !Number.isFinite(pt.x) || !Number.isFinite(pt.y)) continue;
-        const px = pt.x + offsetX;
-        const py = pt.y + offsetY;
-        const pObj = peers[peerId] || {};
-        const pColor = pObj.color || '#38bdf8';
-        const pName = escapeXml(pObj.name || 'Compañero');
-        const distTag = (typeof userPos !== 'undefined' && Array.isArray(userPos))
-          ? `${haversineKm(userPos[0], userPos[1], ll.lat, ll.lng).toFixed(1)} km`
-          : '';
-        htmlParts.push(
-          `<div class="ts-3d-rider-pin" style="transform: translate3d(${px.toFixed(1)}px, ${py.toFixed(1)}px, 0);">` +
-            `<div class="ts-3d-rider-label">${pName}${distTag ? ` · ${distTag}` : ''}</div>` +
-            build3dPerspectiveRiderSvg(pColor) +
-          `</div>`
-        );
-      }
-    }
-
-    if (typeof userMarker !== 'undefined' && userMarker) {
-      if (userMarker._icon) userMarker._icon.style.display = 'none';
-      const uPos = (typeof userPos !== 'undefined' && Array.isArray(userPos) && userPos.length >= 2) ? userPos : null;
-      if (uPos) {
-        const upt = glMap.project([uPos[1], uPos[0]]);
-        if (upt && Number.isFinite(upt.x) && Number.isFinite(upt.y)) {
-          const ux = upt.x + offsetX;
-          const uy = upt.y + offsetY;
-          const myColor = (typeof myRiderColor !== 'undefined' && myRiderColor) ? myRiderColor : '#22c55e';
-          const riderSvg = (typeof buildSelfRiderArrowSvg === 'function')
-            ? buildSelfRiderArrowSvg(myColor)
-            : build3dPerspectiveRiderSvg(myColor);
-          htmlParts.push(
-            `<div class="ts-3d-self-pin" style="transform: translate3d(${ux.toFixed(1)}px, ${uy.toFixed(1)}px, 0);">${riderSvg}</div>`
-          );
-        }
-      }
-    }
-
-    overlayEl.innerHTML = htmlParts.join('');
-  }
-
-  function createStandaloneMapLibre3dLayer(styleObj, leafletMapRef) {
-    if (typeof window.maplibregl === 'undefined' || !leafletMapRef) return null;
-    const hostContainer = document.getElementById('map-container') || leafletMapRef.getContainer();
-    if (!hostContainer) return null;
-
-    let hostDiv = document.getElementById('ts3dNativeHost');
-    if (!hostDiv) {
-      hostDiv = document.createElement('div');
-      hostDiv.id = 'ts3dNativeHost';
-      hostDiv.style.cssText = 'position:absolute;inset:0;width:100%;height:100%;z-index:250;pointer-events:none;background:#0f172a;';
-      const overlayEl = document.getElementById('ts3dOverlayLayer');
-      if (overlayEl && overlayEl.parentNode === hostContainer) {
-        hostContainer.insertBefore(hostDiv, overlayEl);
-      } else {
-        hostContainer.appendChild(hostDiv);
-      }
-    } else {
-      hostDiv.innerHTML = '';
-      hostDiv.style.display = 'block';
-    }
-
-    const c0 = (typeof leafletMapRef.getCenter === 'function') ? leafletMapRef.getCenter() : { lat: 43.35, lng: -3.33 };
-    const z0 = (typeof leafletMapRef.getZoom === 'function') ? leafletMapRef.getZoom() : 16;
-    const isLand = window.innerWidth > window.innerHeight;
-    const initPitch = isLand ? 62 : 46;
-    const initBearing = (typeof courseUpMode !== 'undefined' && courseUpMode && typeof continuousHeadingDeg !== 'undefined') ? continuousHeadingDeg : 0;
-
-    const glMap = new window.maplibregl.Map({
-      container: hostDiv,
-      style: styleObj,
-      center: [c0.lng, c0.lat],
-      zoom: Math.max(0, Math.min(22, Number(z0) || 16)),
-      pitch: initPitch,
-      bearing: initBearing,
-      maxPitch: 75,
-      interactive: false,
-      attributionControl: false
-    });
-
-    const syncFromLeaflet = () => {
-      if (!glMap || typeof glMap.jumpTo !== 'function' || !leafletMapRef) return;
-      try {
-        const c = leafletMapRef.getCenter();
-        const z = leafletMapRef.getZoom();
-        const land = window.innerWidth > window.innerHeight;
-        const activeCU = (typeof courseUpMode !== 'undefined' && courseUpMode) && (typeof userExploringMap === 'undefined' || !userExploringMap);
-        const pitchVal = activeCU ? (land ? 62 : 48) : (land ? 55 : 42);
-        const bearingVal = activeCU && typeof continuousHeadingDeg !== 'undefined' ? continuousHeadingDeg : 0;
-        glMap.jumpTo({
-          center: [c.lng, c.lat],
-          zoom: Math.max(0, Math.min(22, Number(z) || 16)),
-          pitch: pitchVal,
-          bearing: bearingVal
-        });
-        if (typeof sync3dRouteAndMarkersOverlay === 'function') sync3dRouteAndMarkersOverlay();
-      } catch (eSync) {}
-    };
-
-    const onLeafletMove = () => syncFromLeaflet();
-    const onLeafletResize = () => {
-      try { if (typeof glMap.resize === 'function') glMap.resize(); } catch (eR) {}
-      syncFromLeaflet();
-    };
-
-    leafletMapRef.on('move', onLeafletMove);
-    leafletMapRef.on('zoom', onLeafletMove);
-    leafletMapRef.on('moveend', onLeafletMove);
-    leafletMapRef.on('resize', onLeafletResize);
-
-    return {
-      _glMap: glMap,
-      _hostDiv: hostDiv,
-      getMaplibreMap() {
-        return glMap;
-      },
-      addTo(targetMap) {
-        setTimeout(() => {
-          try { if (typeof glMap.resize === 'function') glMap.resize(); } catch (eR0) {}
-          syncFromLeaflet();
-        }, 40);
-        return this;
-      },
-      onRemove() {
-        try { leafletMapRef.off('move', onLeafletMove); } catch (e0) {}
-        try { leafletMapRef.off('zoom', onLeafletMove); } catch (e1) {}
-        try { leafletMapRef.off('moveend', onLeafletMove); } catch (e2) {}
-        try { leafletMapRef.off('resize', onLeafletResize); } catch (e3) {}
-        try { glMap.remove(); } catch (eRm) {}
-        if (hostDiv && hostDiv.parentNode) {
-          try { hostDiv.parentNode.removeChild(hostDiv); } catch (eDel) {}
-        }
-      }
-    };
-  }
-
-  function build3dReliefMapLibreLayer(isOfflineMode = false) {
-    if (typeof window.maplibregl === 'undefined') return null;
-    ensure3dProtocolsReady();
-    const prefRouteColor = (typeof getPreferredRouteColorObj === 'function')
-      ? getPreferredRouteColorObj()
-      : { color: '#22c55e', halo: '#0f172a' };
-    const initRouteColor = prefRouteColor.color || '#22c55e';
-    const initRouteHalo = prefRouteColor.halo || '#0f172a';
-    const styleObj = {
-      version: 8,
-      sources: {
-        ts_sat: {
-          type: 'raster',
-          tiles: ['tssat://{z}/{x}/{y}'],
-          tileSize: 256,
-          maxzoom: 19
-        },
-        ts_dem: {
-          type: 'raster-dem',
-          tiles: ['tsdem://{z}/{x}/{y}'],
-          tileSize: 256,
-          encoding: 'terrarium',
-          maxzoom: 15
-        },
-        ts_buildings: {
-          type: 'geojson',
-          data: { type: 'FeatureCollection', features: [] }
-        },
-        ts_route: {
-          type: 'geojson',
-          data: build3dRouteGeoJson()
-        }
-      },
-      layers: [
-        {
-          id: 'ts-sat-base-3d',
-          type: 'raster',
-          source: 'ts_sat',
-          paint: {
-            'raster-opacity': 1,
-            'raster-contrast': 0.08,
-            'raster-saturation': 0.12
-          }
-        },
-        {
-          id: 'ts-hillshade-3d',
-          type: 'hillshade',
-          source: 'ts_dem',
-          paint: {
-            'hillshade-exaggeration': 0.55,
-            'hillshade-shadow-color': '#0f172a',
-            'hillshade-highlight-color': '#fef3c7'
-          }
-        },
-        {
-          id: 'ts-buildings-3d',
-          type: 'fill-extrusion',
-          source: 'ts_buildings',
-          minzoom: 13,
-          paint: {
-            'fill-extrusion-color': '#e2e8f0',
-            'fill-extrusion-height': ['coalesce', ['get', 'height'], 10],
-            'fill-extrusion-base': 0,
-            'fill-extrusion-opacity': 0.88
-          }
-        },
-        {
-          id: 'ts-route-casing-3d',
-          type: 'line',
-          source: 'ts_route',
-          layout: {
-            'line-join': 'round',
-            'line-cap': 'round'
-          },
-          paint: {
-            'line-color': initRouteHalo,
-            'line-width': [
-              'interpolate', ['linear'], ['zoom'],
-              10, 7,
-              14, 11,
-              17, 15
-            ],
-            'line-opacity': 0.92
-          }
-        },
-        {
-          id: 'ts-route-line-3d',
-          type: 'line',
-          source: 'ts_route',
-          layout: {
-            'line-join': 'round',
-            'line-cap': 'round'
-          },
-          paint: {
-            'line-color': initRouteColor,
-            'line-width': [
-              'interpolate', ['linear'], ['zoom'],
-              10, 4.5,
-              14, 7.5,
-              17, 10.5
-            ],
-            'line-opacity': 0.98
-          }
-        }
-      ]
-    };
-    let glLayer = null;
-    try {
-      if (typeof L !== 'undefined' && typeof L.maplibreGL === 'function') {
-        glLayer = L.maplibreGL({
-          style: styleObj,
-          interactive: false,
-          pane: 'tilePane'
-        });
-      } else if (typeof map !== 'undefined' && map) {
-        glLayer = createStandaloneMapLibre3dLayer(styleObj, map);
-      }
-    } catch (eInit3d) {
-      if (typeof map !== 'undefined' && map) {
-        try { glLayer = createStandaloneMapLibre3dLayer(styleObj, map); } catch (eFb) { glLayer = null; }
-      }
-    }
-    if (!glLayer) return null;
-    active3dMapLibreLayer = glLayer;
-
-    const activate3dTerrainAndSync = (glMap) => {
-      if (!glMap) return;
-      try {
-        if (typeof glMap.resize === 'function') glMap.resize();
-      } catch (eRsz) {}
-      try {
-        if (typeof glMap.setTerrain === 'function' && glMap.getSource && glMap.getSource('ts_dem')) {
-          glMap.setTerrain({ source: 'ts_dem', exaggeration: 1.65 });
-        }
-      } catch (eTer) {}
-      if (baseTileLayer && typeof baseTileLayer.setOpacity === 'function') {
-        try { baseTileLayer.setOpacity(0); } catch (eOp) {}
-      }
-      if (typeof applyMapOrientation === 'function') applyMapOrientation();
-      if (typeof sync3dRouteAndMarkersOverlay === 'function') sync3dRouteAndMarkersOverlay();
-    };
-
-    setTimeout(() => {
-      try {
-        const glMap = glLayer.getMaplibreMap && glLayer.getMaplibreMap();
-        if (glMap && typeof glMap.on === 'function') {
-          activate3dTerrainAndSync(glMap);
-          glMap.on('style.load', () => activate3dTerrainAndSync(glMap));
-          glMap.on('load', () => activate3dTerrainAndSync(glMap));
-          glMap.on('render', () => {
-            if (baseTileLayer && typeof baseTileLayer.setOpacity === 'function') {
-              try { baseTileLayer.setOpacity(0); } catch (eOp) {}
-            }
-            if (typeof sync3dRouteAndMarkersOverlay === 'function') sync3dRouteAndMarkersOverlay();
-          });
-          glMap.on('error', (eGlErr) => {
-            if (baseTileLayer && typeof baseTileLayer.setOpacity === 'function') {
-              try { baseTileLayer.setOpacity(1); } catch (eOp) {}
-            }
-            appendThrottledDiag('gl3d_err', 2500, '3D_GL_ERR', formatDiagValue(eGlErr && (eGlErr.error || eGlErr.message || eGlErr)));
-          });
-        }
-      } catch (eBind3d) {}
-    }, 50);
-    return glLayer;
-  }
-
   function removeActiveVectorMapLibreLayer() {
     if (activeVectorMapLibreLayer && typeof map !== 'undefined' && map) {
       try { map.removeLayer(activeVectorMapLibreLayer); } catch (e) {}
     }
     activeVectorMapLibreLayer = null;
-    if (active3dMapLibreLayer) {
-      try {
-        if (typeof active3dMapLibreLayer.onRemove === 'function') {
-          active3dMapLibreLayer.onRemove(map);
-        } else if (typeof map !== 'undefined' && map && typeof map.removeLayer === 'function') {
-          map.removeLayer(active3dMapLibreLayer);
-        }
-      } catch (e3dRm) {}
-    }
-    active3dMapLibreLayer = null;
-    const hostDiv = document.getElementById('ts3dNativeHost');
-    if (hostDiv && hostDiv.parentNode) {
-      try { hostDiv.parentNode.removeChild(hostDiv); } catch (eH) {}
-    }
-    lastBuildingsFetchKey = '';
   }
 
   async function buildVectorPmtilesLeafletLayer() {
@@ -5999,20 +5285,6 @@
       maxZoom: 20
     },
     {
-      key: 'relieve_3d',
-      group: 'online',
-      title: 'Relieve 3D + Edificios 3D',
-      badge: '3D',
-      desc: 'Online · Terreno con elevación real 3D, sombreado de montaña y edificios extruidos',
-      url: OPENTOPO_TILE_URL,
-      fallbackUrl: OSM_BASE_TILE_URL,
-      cacheOnly: false,
-      is3dLayer: true,
-      pistaStyle: false,
-      maxNativeZoom: 17,
-      maxZoom: 19
-    },
-    {
       key: 'offline_opentopo_inc',
       group: 'offline',
       folderKey: 'opentopo',
@@ -6022,22 +5294,6 @@
       url: OPENTOPO_TILE_URL,
       fallbackUrl: OSM_BASE_TILE_URL,
       cacheOnly: true,
-      vectorPmtiles: false,
-      pistaStyle: false,
-      maxNativeZoom: 17,
-      maxZoom: 19
-    },
-    {
-      key: 'offline_relieve_3d',
-      group: 'offline',
-      folderKey: 'opentopo',
-      title: 'Relieve 3D + Edificios 3D Offline',
-      badge: '3D OFFLINE',
-      desc: 'Sin conexión · Terreno 3D y edificios guardados localmente en TrailSync/mapas/',
-      url: OPENTOPO_TILE_URL,
-      fallbackUrl: OSM_BASE_TILE_URL,
-      cacheOnly: true,
-      is3dLayer: true,
       vectorPmtiles: false,
       pistaStyle: false,
       maxNativeZoom: 17,
@@ -6055,6 +5311,10 @@
   };
 
   let selectedLayerKey = localStorage.getItem('trailsync_selected_layer') || 'opentopo';
+  if (selectedLayerKey === 'relieve_3d' || selectedLayerKey === 'offline_relieve_3d') {
+    selectedLayerKey = 'opentopo';
+    try { localStorage.setItem('trailsync_selected_layer', 'opentopo'); } catch (e) {}
+  }
 
   let map, baseTileLayer, plannedHaloLine, plannedLine, recordedLine, backtrackLine, incidentLayer, sharedWaypointsLayer, userMarker, destMarker;
   const TRAILSYNC_ROUTE_COLOR_KEY = 'trailsync_route_color_v1';
@@ -6115,7 +5375,6 @@
       if (typeof plannedHaloLine !== 'undefined' && plannedHaloLine) plannedHaloLine.bringToFront();
       plannedLine.bringToFront();
     }
-    if (typeof sync3dRouteAndMarkersOverlay === 'function') sync3dRouteAndMarkersOverlay();
     if (!silent && typeof showToast === 'function') {
       showToast(`🎨 Color de ruta: ${pref.name}`);
     }
@@ -6126,7 +5385,7 @@
     localStorage.setItem(TRAILSYNC_ROUTE_NAME_KEY, name || 'Color');
     applyPreferredRouteColorNow(false);
   }
-  // --- GROUP REFUELING INTERVAL & ALWAYS-ON FUEL STATIONS ON MAP (v19.1.29) ---
+  // --- GROUP REFUELING INTERVAL & ALWAYS-ON FUEL STATIONS ON MAP (v19.1.30) ---
   let fuelStopsEnabled = localStorage.getItem('trailsync_fuel_stops_enabled_v1') === '1';
   let fuelIntervalKm = Number(localStorage.getItem('trailsync_fuel_interval_km_v1')) || 150;
   let fuelStationsMapLayer = null;
@@ -6564,11 +5823,14 @@
     if (fuelEl) fuelEl.textContent = fuelInfo.val;
     if (fuelLblEl) fuelLblEl.textContent = fuelInfo.lbl;
 
+    const distNumEl = document.getElementById('telemDistNum');
     if (routeRem) {
       if (distEl) distEl.textContent = routeRem.distLabel;
+      if (distNumEl) distNumEl.textContent = String(routeRem.distLabel || '0.0').replace(/\s*km$/i, '');
       if (timeEl) timeEl.textContent = routeRem.etaLabel;
     } else {
       if (distEl) distEl.textContent = `${totalDistanceKm.toFixed(1)} km`;
+      if (distNumEl) distNumEl.textContent = totalDistanceKm.toFixed(1);
       if (timeEl) timeEl.textContent = formatElapsedTelemetryTime(rideStartTime);
     }
     syncLockedTelemetryValues();
@@ -6669,7 +5931,6 @@
     });
     if (plannedHaloLine) plannedHaloLine.bringToFront();
     if (plannedLine) plannedLine.bringToFront();
-    if (typeof sync3dRouteAndMarkersOverlay === 'function') sync3dRouteAndMarkersOverlay();
 
     const endPt = plannedCoords[plannedCoords.length - 1];
     placeDestinationPin(endPt[0], endPt[1], false);
@@ -7362,7 +6623,6 @@ function keepOriginalRouteAndNavigate() {
     if (typeof buildTurnByTurnStepsFromCoords === 'function') buildTurnByTurnStepsFromCoords([], null);
     if (plannedHaloLine) plannedHaloLine.setLatLngs([]);
     if (plannedLine) plannedLine.setLatLngs([]);
-    if (typeof sync3dRouteAndMarkersOverlay === 'function') sync3dRouteAndMarkersOverlay();
     clearLegalOverlay();
     const legalPill = document.getElementById('floatingLegalCheckPill');
     if (legalPill) legalPill.style.display = 'none';
@@ -7638,7 +6898,7 @@ function keepOriginalRouteAndNavigate() {
       `      <trkpt lat="${p[0].toFixed(6)}" lon="${p[1].toFixed(6)}"></trkpt>`
     ).join('\n');
     const gpx = `<?xml version="1.0" encoding="UTF-8"?>
-<gpx version="1.1" creator="TrailSync v19.1.29" xmlns="http://www.topografix.com/GPX/1/1">
+<gpx version="1.1" creator="TrailSync v19.1.30" xmlns="http://www.topografix.com/GPX/1/1">
   <metadata><name>${escapeXml(title)}</name></metadata>
 ${wptsXml ? wptsXml + '\n' : ''}  <trk><name>${escapeXml(title)}</name><trkseg>\n${trkptsXml}\n  </trkseg></trk>
 </gpx>`;
@@ -9351,7 +8611,6 @@ ${wptsXml ? wptsXml + '\n' : ''}  <trk><name>${escapeXml(title)}</name><trkseg>\
 
     // Keep map flat and aligned with screen axes while exploring/dragging so finger movement is always 1:1
     const activeLayerObj = typeof getActiveLayerObj === 'function' ? getActiveLayerObj() : null;
-    const isNative3dActive = Boolean(activeLayerObj && activeLayerObj.is3dLayer && active3dMapLibreLayer);
     const activeCourseUp = courseUpMode && !userExploringMap && !isUserDraggingMap;
     const shouldTilt = activeCourseUp && !isFamilySpectator;
     const isLandscapeView = window.innerWidth > window.innerHeight;
@@ -9359,48 +8618,19 @@ ${wptsXml ? wptsXml + '\n' : ''}  <trk><name>${escapeXml(title)}</name><trkseg>\
     const mapScale = shouldTilt ? (isLandscapeView ? 1.44 : 1.18) : 1;
     const rotZDeg = activeCourseUp ? (-continuousHeadingDeg) : 0;
 
-    const cssTiltDeg = isNative3dActive ? 0 : tiltDeg;
-    const cssScale = isNative3dActive ? 1 : mapScale;
-    const cssRotZDeg = isNative3dActive ? 0 : rotZDeg;
-
     if (rotator) {
-      rotator.classList.toggle('course-up-pivot', activeCourseUp && !isNative3dActive);
+      rotator.classList.toggle('course-up-pivot', activeCourseUp);
       rotator.classList.toggle('aa-landscape-offset', isLandscapeView);
-      const tiltChanged = lastAppliedTilt !== cssTiltDeg;
-      lastAppliedTilt = cssTiltDeg;
-      lastAppliedRotZ = cssRotZDeg;
+      const tiltChanged = lastAppliedTilt !== tiltDeg;
+      lastAppliedTilt = tiltDeg;
+      lastAppliedRotZ = rotZDeg;
       rotator.style.transition = isUserDraggingMap
         ? 'none'
         : (tiltChanged
             ? 'transform 0.32s cubic-bezier(0.22, 1, 0.36, 1), top 0.32s cubic-bezier(0.22, 1, 0.36, 1), left 0.32s cubic-bezier(0.22, 1, 0.36, 1)'
             : 'transform 0.14s linear');
-      rotator.style.transform = isNative3dActive ? 'translate3d(-50%, -50%, 0) scale(1)' : `translate3d(-50%, -50%, 0) rotateX(${cssTiltDeg}deg) rotateZ(${cssRotZDeg}deg) scale(${cssScale})`;
+      rotator.style.transform = `translate3d(-50%, -50%, 0) rotateX(${tiltDeg}deg) rotateZ(${rotZDeg}deg) scale(${mapScale})`;
     }
-
-    if (active3dMapLibreLayer && typeof active3dMapLibreLayer.getMaplibreMap === 'function') {
-      try {
-        const glMap = active3dMapLibreLayer.getMaplibreMap();
-        if (glMap && typeof glMap.setPitch === 'function' && typeof glMap.setBearing === 'function') {
-          if (activeLayerObj && activeLayerObj.is3dLayer) {
-            const nativePitch = shouldTilt ? (isLandscapeView ? 64 : 44) : 0;
-            const nativeBearing = activeCourseUp ? continuousHeadingDeg : 0;
-            glMap.setPitch(nativePitch);
-            glMap.setBearing(nativeBearing);
-            if (typeof map !== 'undefined' && map && typeof glMap.jumpTo === 'function') {
-              const c = map.getCenter();
-              glMap.jumpTo({
-                center: [c.lng, c.lat],
-                zoom: map.getZoom(),
-                pitch: nativePitch,
-                bearing: nativeBearing
-              });
-            }
-          }
-        }
-      } catch (e3dOrient) {}
-      sync3dBuildingsSourceForCurrentView(Boolean(activeLayerObj && activeLayerObj.cacheOnly)).catch(() => {});
-    }
-    if (typeof sync3dRouteAndMarkersOverlay === 'function') sync3dRouteAndMarkersOverlay();
 
     const invRot = activeCourseUp ? `${continuousHeadingDeg}deg` : '0deg';
     const invTilt = shouldTilt ? `${-tiltDeg * 0.65}deg` : '0deg';
@@ -9696,7 +8926,6 @@ ${wptsXml ? wptsXml + '\n' : ''}  <trk><name>${escapeXml(title)}</name><trkseg>\
 
   async function selectMapLayer(key, options = {}) {
     const { isAutoOfflineSwitch = false, silent = false } = options;
-    appendUnifiedLogEntry('LAYER_SELECT', `reqKey=${key} autoOffline=${isAutoOfflineSwitch} silent=${silent} online=${navigator.onLine}`);
     if (key === 'mapbox' || (key && key.startsWith('mapbox_'))) key = 'opentopo';
     selectedLayerKey = key;
     if (!isAutoOfflineSwitch) {
@@ -9729,19 +8958,8 @@ ${wptsXml ? wptsXml + '\n' : ''}  <trk><name>${escapeXml(title)}</name><trkseg>\
     const detInfo = mode.group === 'offline' ? detectedSpainOfflineMapInfo[mode.key] : null;
     const engineLabel = await mountSelectedMapEngine(mode, detInfo, { silent });
     if (engineLabel) detectedLabel = engineLabel;
-    appendUnifiedLogEntry('LAYER_MOUNTED', `key=${mode.key} title="${mode.title}" group=${mode.group} is3d=${Boolean(mode.is3dLayer)} cacheOnly=${Boolean(mode.cacheOnly)} engine=${activeMapEngineId} detail="${activeMapEngineDetail}" detInfo=${detInfo ? JSON.stringify(detInfo) : 'none'}`);
 
-    if (mode.is3dLayer && typeof map !== 'undefined' && map) {
-      if (baseTileLayer && typeof baseTileLayer.setOpacity === 'function') {
-        try { baseTileLayer.setOpacity(0); } catch (eOp) {}
-      }
-      const layer3d = build3dReliefMapLibreLayer(Boolean(mode.cacheOnly));
-      if (layer3d) {
-        layer3d.addTo(map);
-        sync3dBuildingsSourceForCurrentView(Boolean(mode.cacheOnly)).catch(() => {});
-        if (typeof applyMapOrientation === 'function') applyMapOrientation();
-      }
-    } else if (baseTileLayer && typeof baseTileLayer.setOpacity === 'function') {
+    if (baseTileLayer && typeof baseTileLayer.setOpacity === 'function') {
       try { baseTileLayer.setOpacity(1); } catch (eOp) {}
     }
 
@@ -10338,13 +9556,11 @@ ${wptsXml ? wptsXml + '\n' : ''}  <trk><name>${escapeXml(title)}</name><trkseg>\
       }
     }
 
-    if (selectedLayerKey !== 'offline_opentopo_inc' && selectedLayerKey !== 'offline_relieve_3d') {
+    if (selectedLayerKey !== 'offline_opentopo_inc') {
       preOfflineSavedLayerKey = selectedLayerKey;
-    } else if (selectedLayerKey === 'relieve_3d') {
-      preOfflineSavedLayerKey = 'relieve_3d';
     }
 
-    const targetOfflineKey = (selectedLayerKey === 'relieve_3d') ? 'offline_relieve_3d' : 'offline_opentopo_inc';
+    const targetOfflineKey = 'offline_opentopo_inc';
     const targetOfflineMode = LAYER_MODES.find(l => l.key === targetOfflineKey) || incMode;
     const toastOfflineName = targetOfflineMode ? targetOfflineMode.title : detectedName;
 
@@ -10361,9 +9577,7 @@ ${wptsXml ? wptsXml + '\n' : ''}  <trk><name>${escapeXml(title)}</name><trkseg>\
     if (banner) banner.style.display = 'none';
     flushOfflineQueue();
 
-    const effectiveRestoreKey = (selectedLayerKey === 'offline_relieve_3d' && !preOfflineSavedLayerKey)
-      ? 'relieve_3d'
-      : (preOfflineSavedLayerKey || localStorage.getItem('trailsync_user_preferred_online_layer'));
+    const effectiveRestoreKey = preOfflineSavedLayerKey || localStorage.getItem('trailsync_user_preferred_online_layer');
     const restoreKey = effectiveRestoreKey;
     preOfflineSavedLayerKey = null;
 
@@ -10726,7 +9940,6 @@ ${wptsXml ? wptsXml + '\n' : ''}  <trk><name>${escapeXml(title)}</name><trkseg>\
         peerMarkers[id].setIcon(icon);
       }
     });
-    if (typeof sync3dRouteAndMarkersOverlay === 'function') sync3dRouteAndMarkersOverlay();
   }
 
   function refreshPeerMarkers() {
@@ -11200,7 +10413,7 @@ ${wptsXml ? wptsXml + '\n' : ''}  <trk><name>${escapeXml(title)}</name><trkseg>\
       : '';
     const activeRasterFallback = getPreferredDetectedOfflineFolder();
     const lines = [
-      `=== LOG MAPA OFFLINE TRAILSYNC v19.1.29 ===`,
+      `=== LOG MAPA OFFLINE TRAILSYNC v19.1.30 ===`,
       `Fecha: ${new Date().toLocaleString('es-ES')}`,
       `Online: ${navigator.onLine ? 'SI' : 'NO'} | Capa seleccionada: ${selectedLayerKey}`,
       `Motor activo: ${activeMapEngineId} (${activeMapEngineDetail})`,
@@ -11688,7 +10901,6 @@ ${wptsXml ? wptsXml + '\n' : ''}  <trk><name>${escapeXml(title)}</name><trkseg>\
               done(null, tile);
             };
             tile.onerror = () => {
-          appendThrottledDiag(`tile_err_${modeObj.key || 'layer'}`, 3000, 'TILE_IMG_ERR', `layer=${modeObj.key} z=${coords.z} x=${coords.x} y=${coords.y} url=${String(tile.src || url).slice(0, 110)}`);
               if (isObjectUrl) URL.revokeObjectURL(resolvedSrc);
               tile.onload = () => done(null, tile);
               tile.src = createFallbackTopoCanvas(coords, modeObj.pistaStyle);
@@ -11845,16 +11057,6 @@ ${wptsXml ? wptsXml + '\n' : ''}  <trk><name>${escapeXml(title)}</name><trkseg>\
     offroadBasePane.style.pointerEvents = 'none';
     offroadRoadsLayer = L.layerGroup().addTo(map);
     const lp2 = document.getElementById('layerNamePill'); if (lp2) lp2.textContent = `🗺️ Capa: ${startMode.title} ▾`;
-    appendUnifiedLogEntry('MAP_INIT', collectMapAndSystemSnapshot('leaflet_map_created'));
-    setTimeout(() => {
-      const mEl = document.getElementById('map');
-      const rct = mEl ? mEl.getBoundingClientRect() : null;
-      const tImgs = mEl ? mEl.querySelectorAll('.leaflet-tile-pane img').length : 0;
-      appendUnifiedLogEntry('MAP_RENDER_CHECK', `after_1200ms box=${rct ? Math.round(rct.width) + 'x' + Math.round(rct.height) : '0x0'} tileImgs=${tImgs} active3d=${Boolean(active3dMapLibreLayer)}`);
-      if (!rct || rct.width < 10 || rct.height < 10 || tImgs === 0) {
-        appendUnifiedLogEntry('MAP_BLANK_ALERT', collectMapAndSystemSnapshot('possible_empty_map_1200ms'));
-      }
-    }, 1200);
     if (startMode.pistaStyle) document.getElementById('map').classList.add('offline-pista-mode');
 
     const initRoutePref = getPreferredRouteColorObj();
@@ -12772,42 +11974,15 @@ ${wptsXml ? wptsXml + '\n' : ''}  <trk><name>${escapeXml(title)}</name><trkseg>\
 
   async function saveTerrainDemTilesForCoords(coordsList) {
     if (!Array.isArray(coordsList) || !coordsList.length || !navigator.onLine) return;
-    const demSet = new Map();
     const satSet = new Map();
     for (const item of coordsList) {
       const zNum = Number(item.z);
       if (!Number.isFinite(zNum) || zNum < 1) continue;
-      const dz = Math.min(14, zNum);
-      if (dz === zNum) {
-        const k = `${dz}/${item.x}/${item.y}`;
-        if (!demSet.has(k)) demSet.set(k, { z: dz, x: item.x, y: item.y });
-      }
       if (zNum <= 16) {
         const sk = `${zNum}/${item.x}/${item.y}`;
         if (!satSet.has(sk)) satSet.set(sk, { z: zNum, x: item.x, y: item.y });
       }
     }
-    const demList = Array.from(demSet.values());
-    let dIdx = 0;
-    const demWorker = async () => {
-      while (true) {
-        const i = dIdx++;
-        if (i >= demList.length) break;
-        const { z, x, y } = demList[i];
-        try {
-          const existingDem = await readSingleLayerTileFromDeviceFolder('terrain_dem', z, x, y);
-          if (existingDem && existingDem.size > 0) continue;
-          const demUrl = `https://s3.amazonaws.com/elevation-tiles-prod/terrarium/${z}/${x}/${y}.png`;
-          const resp = await fetch(demUrl, { cache: 'force-cache' });
-          if (resp && resp.ok) {
-            const blob = await resp.blob();
-            if (blob && blob.size > 100) {
-              await writeTileBlobToDeviceFolder('terrain_dem', z, x, y, blob);
-            }
-          }
-        } catch (eDem) {}
-      }
-    };
     const satList = Array.from(satSet.values());
     let sIdx = 0;
     const satWorker = async () => {
@@ -12832,10 +12007,7 @@ ${wptsXml ? wptsXml + '\n' : ''}  <trk><name>${escapeXml(title)}</name><trkseg>\
         } catch (eSat) {}
       }
     };
-    await Promise.all([
-      ...Array.from({ length: 4 }, () => demWorker()),
-      ...Array.from({ length: 4 }, () => satWorker())
-    ]);
+    await Promise.all(Array.from({ length: 4 }, () => satWorker()));
   }
 
   async function downloadAndAppendRouteCorridorOffline() {
@@ -13299,7 +12471,7 @@ ${wptsXml ? wptsXml + '\n' : ''}  <trk><name>${escapeXml(title)}</name><trkseg>\
     }).join('\n');
 
     return `<?xml version="1.0" encoding="UTF-8"?>
-<gpx version="1.1" creator="TrailSync v19.1.29" xmlns="http://www.topografix.com/GPX/1/1">
+<gpx version="1.1" creator="TrailSync v19.1.30" xmlns="http://www.topografix.com/GPX/1/1">
   <metadata><name>${escapeXml(titleText)}</name>${descTag}</metadata>
   <trk><name>${escapeXml(titleText)}</name>${descTag}<trkseg>
 ${trkpts}
@@ -14293,32 +13465,6 @@ if (btn) {
   const UNIFIED_LOG_FILENAME = 'trailsync_log_unico.txt';
   const audioDiagLogs = [];
   let unifiedLogLines = [];
-  const lastDiagThrottleMap = new Map();
-
-  function formatDiagValue(val) {
-    if (val === null || val === undefined) return String(val);
-    if (val instanceof Error) {
-      return `${val.name || 'Error'}: ${val.message || ''} | stack=${String(val.stack || '').split('\n').slice(0, 3).join(' / ')}`;
-    }
-    if (typeof val === 'object') {
-      try {
-        const keys = Object.getOwnPropertyNames(val);
-        if (keys.length > 0) {
-          const obj = {};
-          for (const k of keys.slice(0, 12)) {
-            const v = val[k];
-            if (typeof v !== 'function') obj[k] = v instanceof Error ? v.message : v;
-          }
-          const s = JSON.stringify(obj);
-          return s && s !== '{}' ? s : String(val);
-        }
-        return JSON.stringify(val);
-      } catch (eFmt) {
-        return String(val);
-      }
-    }
-    return String(val);
-  }
 
   (function initUnifiedRuntimeLog() {
     try {
@@ -14346,7 +13492,7 @@ if (btn) {
   function appendUnifiedLogEntry(tag, detail = '') {
     try {
       const nowIso = new Date().toISOString();
-      const textDetail = typeof detail === 'string' ? detail : formatDiagValue(detail);
+      const textDetail = typeof detail === 'string' ? detail : JSON.stringify(detail);
       const line = `[${nowIso}] [${tag}] ${textDetail}`;
       unifiedLogLines.push(line);
       audioDiagLogs.push(line);
@@ -14358,80 +13504,9 @@ if (btn) {
     }
   }
 
-  function appendThrottledDiag(throttleKey, minIntervalMs, tag, detail = '') {
-    const now = Date.now();
-    const prev = lastDiagThrottleMap.get(throttleKey) || 0;
-    if (now - prev < minIntervalMs) return '';
-    lastDiagThrottleMap.set(throttleKey, now);
-    return appendUnifiedLogEntry(tag, detail);
-  }
-
   function logAudioDiag(tag, detail = '') {
     return appendUnifiedLogEntry(tag, detail);
   }
-
-  function probeWebGlCapabilities() {
-    try {
-      const canvas = document.createElement('canvas');
-      const gl2 = canvas.getContext('webgl2');
-      const gl1 = gl2 || canvas.getContext('webgl') || canvas.getContext('experimental-webgl');
-      if (!gl1) return 'webgl=NONE';
-      let renderer = 'unknown';
-      try {
-        const dbg = gl1.getExtension('WEBGL_debug_renderer_info');
-        if (dbg) renderer = gl1.getParameter(dbg.UNMASKED_RENDERER_WEBGL) || 'unknown';
-      } catch (eDbg) {}
-      const maxTex = gl1.getParameter(gl1.MAX_TEXTURE_SIZE) || 0;
-      return `webgl=${gl2 ? 'webgl2' : 'webgl1'} maxTex=${maxTex} renderer=${String(renderer).slice(0, 70)}`;
-    } catch (eGl) {
-      return `webgl=ERR(${formatDiagValue(eGl)})`;
-    }
-  }
-
-  function collectMapAndSystemSnapshot(reason = 'snapshot') {
-    const mapEl = document.getElementById('map');
-    const contEl = document.getElementById('map-container');
-    const rotEl = document.getElementById('map-rotator');
-    const mRect = mapEl ? mapEl.getBoundingClientRect() : null;
-    const cRect = contEl ? contEl.getBoundingClientRect() : null;
-    const rRect = rotEl ? rotEl.getBoundingClientRect() : null;
-    const leafletPresent = typeof window.L !== 'undefined';
-    const maplibrePresent = typeof window.maplibregl !== 'undefined';
-    const pmtilesPresent = typeof window.pmtiles !== 'undefined';
-    const lMaplibreGlPresent = leafletPresent && typeof L.maplibreGL === 'function';
-    const native3dPresent = Boolean(typeof active3dMapLibreLayer !== 'undefined' && active3dMapLibreLayer && typeof active3dMapLibreLayer.getMaplibreMap === 'function');
-    const mapReady = typeof map !== 'undefined' && Boolean(map);
-    const center = mapReady && typeof map.getCenter === 'function' ? map.getCenter() : null;
-    const zoom = mapReady && typeof map.getZoom === 'function' ? map.getZoom() : null;
-    const activeLayer = typeof getActiveLayerObj === 'function' ? getActiveLayerObj() : null;
-    const tilePane = mapEl ? mapEl.querySelector('.leaflet-tile-pane') : null;
-    const tileImgs = tilePane ? tilePane.querySelectorAll('img').length : 0;
-    const glCanvas = (mapEl && mapEl.querySelector('.maplibregl-canvas')) || document.querySelector('#ts3dNativeHost .maplibregl-canvas');
-    const glRect = glCanvas ? glCanvas.getBoundingClientRect() : null;
-    const hasDirPicker = typeof window.showDirectoryPicker === 'function';
-    const hasStoragePersist = Boolean(navigator.storage && typeof navigator.storage.persist === 'function');
-    const swCtrl = navigator.serviceWorker && navigator.serviceWorker.controller
-      ? (navigator.serviceWorker.controller.scriptURL || 'active')
-      : 'none';
-    const uPosStr = (typeof userPos !== 'undefined' && Array.isArray(userPos) && userPos.length >= 2)
-      ? `${Number(userPos[0]).toFixed(5)},${Number(userPos[1]).toFixed(5)}`
-      : 'none';
-
-    return [
-      `reason=${reason} ver=${APP_VERSION} online=${navigator.onLine} proto=${location.protocol}`,
-      `libs: L=${leafletPresent} maplibregl=${maplibrePresent} pmtiles=${pmtilesPresent} L.maplibreGL=${lMaplibreGlPresent} native3d=${native3dPresent} ${probeWebGlCapabilities()}`,
-      `map: ready=${mapReady} selectedKey=${typeof selectedLayerKey !== 'undefined' ? selectedLayerKey : 'n/a'} activeMode=${activeLayer ? activeLayer.key : 'n/a'}(3d=${Boolean(activeLayer && activeLayer.is3dLayer)},cacheOnly=${Boolean(activeLayer && activeLayer.cacheOnly)}) engine=${typeof activeMapEngineId !== 'undefined' ? activeMapEngineId : 'n/a'}(${typeof activeMapEngineDetail !== 'undefined' ? activeMapEngineDetail : ''})`,
-      `view: zoom=${zoom !== null ? Number(zoom).toFixed(2) : 'n/a'} center=${center ? `${center.lat.toFixed(5)},${center.lng.toFixed(5)}` : 'n/a'} userPos=${uPosStr} courseUp=${typeof courseUpMode !== 'undefined' ? courseUpMode : 'n/a'}`,
-      `dom: container=${cRect ? `${Math.round(cRect.width)}x${Math.round(cRect.height)}` : 'missing'} rotator=${rRect ? `${Math.round(rRect.width)}x${Math.round(rRect.height)}` : 'missing'} map=${mRect ? `${Math.round(mRect.width)}x${Math.round(mRect.height)}` : 'missing'} tileImgs=${tileImgs} glCanvas=${glRect ? `${Math.round(glRect.width)}x${Math.round(glRect.height)}` : 'none'}`,
-      `storage/sw: dirPicker=${hasDirPicker} persistApi=${hasStoragePersist} folders=${typeof detectedOfflineDownloadedFolders !== 'undefined' ? JSON.stringify(detectedOfflineDownloadedFolders) : '[]'} swCtrl=${swCtrl}`
-    ].join(' | ');
-  }
-
-  window.dumpTrailSyncDiagnostics = function (reason = 'manual_dump') {
-    const snap = collectMapAndSystemSnapshot(reason);
-    appendUnifiedLogEntry('DIAG_SNAPSHOT', snap);
-    return snap;
-  };
 
   (function hookConsoleToUnifiedLog() {
     ['log', 'warn', 'error'].forEach((level) => {
@@ -14439,7 +13514,7 @@ if (btn) {
       if (!orig) return;
       console[level] = function (...args) {
         try {
-          const msg = args.map(a => formatDiagValue(a)).join(' ');
+          const msg = args.map(a => typeof a === 'object' ? JSON.stringify(a) : String(a)).join(' ');
           appendUnifiedLogEntry('CONSOLE_' + level.toUpperCase(), msg);
         } catch (e) {}
         return orig.apply(console, args);
@@ -14448,28 +13523,13 @@ if (btn) {
   })();
 
   window.addEventListener('error', (ev) => {
-    const errObj = ev && ev.error ? formatDiagValue(ev.error) : '';
-    appendUnifiedLogEntry('WINDOW_ERR', `${ev.message || ''} @ ${ev.filename || ''}:${ev.lineno || 0}:${ev.colno || 0}${errObj ? ' | ' + errObj : ''}`);
-    appendThrottledDiag('win_err_snap', 4000, 'MAP_DIAG', collectMapAndSystemSnapshot('after_window_err'));
+    appendUnifiedLogEntry('WINDOW_ERR', `${ev.message || ''} @ ${ev.filename || ''}:${ev.lineno || 0}:${ev.colno || 0}`);
   });
   window.addEventListener('unhandledrejection', (ev) => {
-    appendUnifiedLogEntry('PROMISE_ERR', formatDiagValue(ev && ev.reason !== undefined ? ev.reason : 'unknown'));
-    appendThrottledDiag('rej_snap', 4000, 'MAP_DIAG', collectMapAndSystemSnapshot('after_unhandled_rejection'));
-  });
-  window.addEventListener('online', () => {
-    appendUnifiedLogEntry('NET_STATE', 'navigator.onLine -> true');
-  });
-  window.addEventListener('offline', () => {
-    appendUnifiedLogEntry('NET_STATE', 'navigator.onLine -> false');
-    appendThrottledDiag('off_snap', 3000, 'MAP_DIAG', collectMapAndSystemSnapshot('went_offline'));
+    appendUnifiedLogEntry('PROMISE_ERR', String(ev.reason && (ev.reason.message || ev.reason) || 'unknown'));
   });
 
   function buildSingleUnifiedLogFileContent() {
-    const diagBlock = [
-      '--- DIAGNÓSTICO DE MAPA, MOTOR, RENDER Y ENTORNO ---',
-      collectMapAndSystemSnapshot('export_header'),
-      '----------------------------------------------------'
-    ].join('\n');
     const header = [
       '====================================================',
       `TRAILSYNC LOG ÚNICO DE FUNCIONAMIENTO (${APP_VERSION})`,
@@ -14479,8 +13539,7 @@ if (btn) {
       `Grupo: "${groupName || ''}" (#${groupCode || ''}) | Indicativo: "${userNick || ''}"`,
       `Participantes activos: ${getActiveGroupParticipantCount()}/${MAX_GROUP_PARTICIPANTS}`,
       `Voz: ${groupVoiceMode} | Online: ${navigator.onLine} | UA: ${navigator.userAgent}`,
-      '----------------------------------------------------',
-      diagBlock
+      '----------------------------------------------------'
     ].join('\n');
     return header + '\n' + unifiedLogLines.join('\n') + '\n';
   }

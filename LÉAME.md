@@ -1,12 +1,17 @@
-# TrailSync v19.1.29 - Notas de version
+# TrailSync v19.1.30 - Notas de version
 
-## Cambios en v19.1.29 (Motor nativo MapLibre GL 3D independiente de L.maplibreGL)
+## Cambios en v19.1.30 (Limpieza completa de capas/motor 3D y vista horizontal clasica)
 
-- **Solucion definitiva del mapa plano en "Relieve 3D + Edificios 3D"**:
-  - El diagnostico de `v19.1.28` mostro `L.maplibreGL=false` con `maplibregl=true` y `webgl2` activo (`Adreno (TM) 810`), haciendo que `build3dReliefMapLibreLayer()` devolviera `null` y dejara `glCanvas=none` sobre las teselas planas de Leaflet.
-  - Anadido `createStandaloneMapLibre3dLayer()` que monta un `window.maplibregl.Map` 3D real en `#ts3dNativeHost` con inclinacion (`pitch`), rumbo (`bearing`), relieve `setTerrain` (`tsdem://`), extruido de edificios `fill-extrusion` (`tsbld://`), capa base (`tssat://`) y sincronizacion continua con el mapa de Leaflet sin depender de `L.maplibreGL`.
-  - Evitada la doble inclinacion CSS 2D en `#map-rotator` cuando el motor WebGL 3D nativo esta activo.
-- **Versionado**: actualizada la version a `19.1.29` en `index.html`, `manifest.json`, `sw.js` (`trailsync-app-shell-v19-1-29`) y `LÉAME.md`.
+- **Limpieza completa del mapa en 3D**:
+  - Eliminadas las capas `Relieve 3D + Edificios 3D` y `Relieve 3D + Edificios 3D Offline` del selector de capas y de la conmutacion automatica sin cobertura.
+  - Eliminado el motor WebGL 3D (`build3dReliefMapLibreLayer`, protocolos `tsdem://`, `tssat://`, `tsbld://`, `#ts3dOverlayLayer` y descarga de teselas `terrain_dem`), dejando un codigo mas ligero, rapido y limpio.
+  - Si el dispositivo tenia seleccionada previamente alguna capa 3D en `localStorage`, se restablece automaticamente a `opentopo`.
+- **Aspecto horizontal (landscape) restaurado**:
+  - Panel compacto de telemetria en cuadricula 2x2 redondeada en la esquina inferior izquierda (desnivel, tiempo, velocidad y distancia) alineado con las indicaciones giro a giro.
+  - Fondo transparente detras de los iconos circulares laterales para dejar ver el mapa por completo.
+  - Mantenido el control horizontal de zoom `+` y `-` en la esquina inferior derecha.
+- **Versionado**:
+  - Actualizada la version a `19.1.30` en `index.html`, `manifest.json`, `sw.js` (`trailsync-app-shell-v19-1-30`) y `LÉAME.md`.
 
 ---
 
