@@ -1,12 +1,12 @@
-# TrailSync v19.1.28 - Notas de version
+# TrailSync v19.1.29 - Notas de version
 
-## Cambios en v19.1.28 (Correccion de error de sintaxis JS que bloqueaba la pantalla inicial en v19.1.27)
+## Cambios en v19.1.29 (Motor nativo MapLibre GL 3D independiente de L.maplibreGL)
 
-- **Solucion del bloqueo de botones y comprobacion de permisos al iniciar**:
-  - Corregido un salto de linea literal dentro de los literales de cadena en `buildSingleUnifiedLogFileContent()` introducido en `v19.1.27` que provocaba `SyntaxError: Invalid or unexpected token` en el `<script>` principal e impedia ejecutar `initApp()` y los eventos `onclick` del lobby.
-- **Diagnostico completo de mapas y capa Relieve 3D incluidos**:
-  - Conservadas todas las mejoras de `v19.1.26` (protocolos `tssat://` / `tsdem://` sin bloqueo CORS, redimensionado WebGL y capa base de respaldo) y `v19.1.27` (instantanea `dumpTrailSyncDiagnostics()`, `MAP_INIT`, `MAP_RENDER_CHECK`, `MAP_BLANK_ALERT`, `LAYER_SELECT`, `LAYER_MOUNTED`, `3D_GL_ERR`, `TILE_IMG_ERR` y serializacion completa de errores).
-- **Versionado**: actualizada la version a `19.1.28` en `index.html`, `manifest.json`, `sw.js` (`trailsync-app-shell-v19-1-28`) y `LÉAME.md`.
+- **Solucion definitiva del mapa plano en "Relieve 3D + Edificios 3D"**:
+  - El diagnostico de `v19.1.28` mostro `L.maplibreGL=false` con `maplibregl=true` y `webgl2` activo (`Adreno (TM) 810`), haciendo que `build3dReliefMapLibreLayer()` devolviera `null` y dejara `glCanvas=none` sobre las teselas planas de Leaflet.
+  - Anadido `createStandaloneMapLibre3dLayer()` que monta un `window.maplibregl.Map` 3D real en `#ts3dNativeHost` con inclinacion (`pitch`), rumbo (`bearing`), relieve `setTerrain` (`tsdem://`), extruido de edificios `fill-extrusion` (`tsbld://`), capa base (`tssat://`) y sincronizacion continua con el mapa de Leaflet sin depender de `L.maplibreGL`.
+  - Evitada la doble inclinacion CSS 2D en `#map-rotator` cuando el motor WebGL 3D nativo esta activo.
+- **Versionado**: actualizada la version a `19.1.29` en `index.html`, `manifest.json`, `sw.js` (`trailsync-app-shell-v19-1-29`) y `LÉAME.md`.
 
 ---
 
