@@ -1,13 +1,12 @@
-# TrailSync v19.1.27 - Notas de version
+# TrailSync v19.1.28 - Notas de version
 
-## Cambios en v19.1.27 (Diagnostico ampliado de mapas, capas, WebGL y errores en el log unico)
+## Cambios en v19.1.28 (Correccion de error de sintaxis JS que bloqueaba la pantalla inicial en v19.1.27)
 
-- **Diagnostico completo del estado de mapas en `trailsync_log_unico.txt`**:
-  - Anadido bloque de cabecera y funcion `dumpTrailSyncDiagnostics()` con estado de `Leaflet`, `MapLibre GL`, `PMTiles`, `L.maplibreGL`, capacidades WebGL (`webgl2`/`webgl1`, `MAX_TEXTURE_SIZE`, renderer), capa activa, motor seleccionado, zoom, centro, coordenadas de usuario, tamano real en pixeles de `#map-container` / `#map-rotator` / `#map`, numero de teselas `<img>` y lienzo WebGL, carpetas offline detectadas y controlador del Service Worker.
-  - Registrados eventos `MAP_INIT`, `MAP_RENDER_CHECK`, `MAP_BLANK_ALERT` (si tras 1200 ms el contenedor del mapa no tiene tamano o teselas), `LAYER_SELECT`, `LAYER_MOUNTED`, `3D_GL_ERR`, `TILE_IMG_ERR` (limitados por intervalo para no saturar el buffer) y cambios de red `NET_STATE`.
-- **Mejor captura de errores en consola y promesas**:
-  - Mejorado el formateo de objetos `Error` y excepciones en `WINDOW_ERR`, `PROMISE_ERR` y `CONSOLE_WARN` / `CONSOLE_ERROR` para evitar objetos vacios `{}` sin contexto.
-- **Versionado**: actualizada la version a `19.1.27` en `index.html`, `manifest.json`, `sw.js` (`trailsync-app-shell-v19-1-27`) y `LÉAME.md`.
+- **Solucion del bloqueo de botones y comprobacion de permisos al iniciar**:
+  - Corregido un salto de linea literal dentro de los literales de cadena en `buildSingleUnifiedLogFileContent()` introducido en `v19.1.27` que provocaba `SyntaxError: Invalid or unexpected token` en el `<script>` principal e impedia ejecutar `initApp()` y los eventos `onclick` del lobby.
+- **Diagnostico completo de mapas y capa Relieve 3D incluidos**:
+  - Conservadas todas las mejoras de `v19.1.26` (protocolos `tssat://` / `tsdem://` sin bloqueo CORS, redimensionado WebGL y capa base de respaldo) y `v19.1.27` (instantanea `dumpTrailSyncDiagnostics()`, `MAP_INIT`, `MAP_RENDER_CHECK`, `MAP_BLANK_ALERT`, `LAYER_SELECT`, `LAYER_MOUNTED`, `3D_GL_ERR`, `TILE_IMG_ERR` y serializacion completa de errores).
+- **Versionado**: actualizada la version a `19.1.28` en `index.html`, `manifest.json`, `sw.js` (`trailsync-app-shell-v19-1-28`) y `LÉAME.md`.
 
 ---
 
