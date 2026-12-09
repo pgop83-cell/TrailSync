@@ -1,3 +1,16 @@
+# TrailSync v20.1.0 - Notas de version
+
+## Novedades en v20.1.0 (Desviaciones fuera de track en grupo con track activo)
+
+- **Pintado de desviacion fuera del track en grupo**:
+  - Cuando el grupo sigue un track activo, el track principal se mantiene intacto y bien delimitado para todos.
+  - Si cualquier miembro del grupo (o tu mismo) se aparta del track principal (> 45 m), se marca el punto exacto de salida (`↪ Salida <nombre>`) y se va dibujando en el mapa una linea discontinua de desviacion con su rastro en tiempo real.
+  - Permite que cualquier integrante del grupo pueda seguir el desvio de un companero o que quien se ha desviado pueda retroceder sobre sus propios pasos hasta reincorporarse al track principal (< 28 m, momento en que se limpia automaticamente la desviacion).
+- **Versionado**:
+  - Actualizada la version a `20.1.0` en `index.html`, `manifest.json`, `sw.js` (`trailsync-app-shell-v20-1-0`) y `LÉAME.md`.
+
+---
+
 # TrailSync v20.0.0 - Notas de version
 
 ## Novedades en v20.0.0 (Primera entrega V20: Telemetria limpia y track vivo del cabeza de grupo)

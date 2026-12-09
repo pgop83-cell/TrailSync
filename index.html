@@ -11,7 +11,7 @@
   <link rel="manifest" href="manifest.json" />
   <link rel="icon" type="image/png" sizes="192x192" href="icon-192.png" />
   <link rel="apple-touch-icon" sizes="192x192" href="icon-192.png" />
-  <title>TrailSync v20.0.0 — Capas Online/Offline limpias y carpeta local TrailSync en el dispositivo</title>
+  <title>TrailSync v20.1.0 — Capas Online/Offline limpias y carpeta local TrailSync en el dispositivo</title>
 
   <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/leaflet@1.9.4/dist/leaflet.css" integrity="sha384-sHL9NAb7lN7rfvG5lfHpm643Xkcjzp4jFvuavGOndn6pjVqS6ny56CAt3nsEVT4H" crossorigin="anonymous"
         onerror="this.onerror=null;this.href='https://unpkg.com/leaflet@1.9.4/dist/leaflet.css';" />
@@ -1703,7 +1703,7 @@
       max-width: 90vw; text-align: center;
     }
   
-    /* GROUP REFUELING PLANNER CARD & ALWAYS-ON FUEL STATION MARKERS (v20.0.0) */
+    /* GROUP REFUELING PLANNER CARD & ALWAYS-ON FUEL STATION MARKERS (v20.1.0) */
     .fuel-planner-card {
       background: #18141a;
       border: 1.5px solid #3f3842;
@@ -1823,7 +1823,7 @@
 
 
     /* =========================================================================
-       AUTHORITATIVE LANDSCAPE COCKPIT LAYOUT (v20.0.0)
+       AUTHORITATIVE LANDSCAPE COCKPIT LAYOUT (v20.1.0)
        - 8 left buttons split cleanly in percentage of viewport height (100dvh):
          4 top buttons + 4 bottom buttons, all identical size & slightly larger
          and shifted slightly right so DPI / screen density never clips or misaligns.
@@ -2319,7 +2319,7 @@
       }
     }
 
-    /* ROUTE LINE COLOR PICKER (v20.0.0) */
+    /* ROUTE LINE COLOR PICKER (v20.1.0) */
     .route-color-picker-card {
       background: rgba(15, 23, 42, 0.9);
       border: 1.5px solid rgba(100, 116, 139, 0.45);
@@ -2365,7 +2365,7 @@
       box-shadow: 0 0 0 2px rgba(15, 23, 42, 0.95), 0 0 11px rgba(255, 255, 255, 0.65);
     }
 
-    /* VOICE ANNOUNCEMENTS MUTE ICON BUTTON (v20.0.0) */
+    /* VOICE ANNOUNCEMENTS MUTE ICON BUTTON (v20.1.0) */
     .top-icon-btn.voice-muted {
       background: rgba(239, 68, 68, 0.22);
       border-color: rgba(248, 113, 113, 0.75);
@@ -2379,7 +2379,7 @@
 <div id="lobby-screen">
   <div>
     <div style="display:flex;align-items:center;justify-content:space-between;margin-bottom:14px;">
-      <div class="lobby-title">🧭 TrailSync <span class="free-pill">v20.0.0</span></div>
+      <div class="lobby-title">🧭 TrailSync <span class="free-pill">v20.1.0</span></div>
     </div>
 
     <div id="inviteBanner" class="invite-banner">
@@ -2437,7 +2437,7 @@
       </button>
     </div>
     <div style="text-align:center;font-size:11px;color:#64748b;margin-top:8px;">
-      Versión 20.0.0 · Capas Online/Offline + Carpeta local TrailSync en dispositivo
+      Versión 20.1.0 · Capas Online/Offline + Carpeta local TrailSync en dispositivo
     </div>
   </div>
 </div>
@@ -2614,7 +2614,7 @@
         </button>
         <!-- [BLOCK-2: FAVORITE-TRACKS-TERRAIN-END] -->
 
-        <!-- [BLOCK-ROUTE-COLOR: v20.0.0-START] -->
+        <!-- [BLOCK-ROUTE-COLOR: v20.1.0-START] -->
         <div class="route-color-picker-card" id="routeColorPickerMenuSection">
           <div class="route-color-picker-title">
             <span>🎨 Color línea ruta</span>
@@ -2628,7 +2628,7 @@
             <button type="button" class="route-color-btn" data-color="#ffe600" data-halo="#1f1a00" title="Amarillo Voltio" data-name="Amarillo" aria-label="Amarillo Voltio" style="background:#ffe600;" onclick="selectCustomRouteColor('#ffe600', '#1f1a00', 'Amarillo')"></button>
           </div>
         </div>
-        <!-- [BLOCK-ROUTE-COLOR: v20.0.0-END] -->
+        <!-- [BLOCK-ROUTE-COLOR: v20.1.0-END] -->
 
 
       </div>
@@ -2937,7 +2937,7 @@
 <!-- MODAL: DESCARGAR MAPAS OFFLINE EN CARPETA DEL DISPOSITIVO -->
 <div class="modal-backdrop" id="offlineModal">
   <div class="modal-card">
-    <h2>🗺️ Descargar Mapa Offline (v20.0.0)</h2>
+    <h2>🗺️ Descargar Mapa Offline (v20.1.0)</h2>
     <p style="font-size:12.5px;color:#cbd5e1;margin-bottom:12px;">
       Fuente fija: <strong>OpenTopoMap (Relieve)</strong> · Descarga provincias en <strong>Z10, Z12, Z14 y Z15</strong> y deja el detalle <strong>Z16</strong> para tu ruta o zona al apuntar, sumándose a <code>TrailSync/mapas/opentopo/</code>.
     </p>
@@ -3346,7 +3346,7 @@
     <h2>Ajustes de ruta y App</h2>
     <div style="background:#18141a;padding:10px 12px;border-radius:12px;margin-bottom:12px;border:1px solid #334155;display:flex;align-items:center;justify-content:space-between;gap:8px;">
       <div>
-        <div style="font-size:12px;font-weight:800;color:#f8fafc;">Versión instalada: <span id="installedVerLabel">20.0.0</span></div>
+        <div style="font-size:12px;font-weight:800;color:#f8fafc;">Versión instalada: <span id="installedVerLabel">20.1.0</span></div>
         <div style="font-size:11px;color:#94a3b8;" id="webVerStatusLabel">Comprobando actualizaciones en la web...</div>
       </div>
       <button class="solid-btn" style="flex:0 0 auto;background:#16a34a;color:#fff;padding:8px 12px;font-size:12px;" onclick="manualCheckForUpdates()">🔄 Buscar / Actualizar</button>
@@ -3486,7 +3486,7 @@
     localStorage.removeItem('trailsync_mapbox_token');
     localStorage.setItem('trailsync_offline_prefer_mapbox', '0');
   } catch (e) {}
-  const APP_VERSION = '20.0.0';
+  const APP_VERSION = '20.1.0';
   let swWaitingWorker = null;
   let remoteVersionFound = null;
 
@@ -5372,7 +5372,7 @@
     localStorage.setItem(TRAILSYNC_ROUTE_NAME_KEY, name || 'Color');
     applyPreferredRouteColorNow(false);
   }
-  // --- GROUP REFUELING INTERVAL & ALWAYS-ON FUEL STATIONS ON MAP (v20.0.0) ---
+  // --- GROUP REFUELING INTERVAL & ALWAYS-ON FUEL STATIONS ON MAP (v20.1.0) ---
   let fuelStopsEnabled = localStorage.getItem('trailsync_fuel_stops_enabled_v1') === '1';
   let fuelIntervalKm = Number(localStorage.getItem('trailsync_fuel_interval_km_v1')) || 150;
   let fuelStationsMapLayer = null;
@@ -5820,6 +5820,7 @@
   setInterval(() => {
     updateTelemetryUI();
     if (typeof updateLeaderLiveTrackAndAlerts === 'function') updateLeaderLiveTrackAndAlerts();
+    if (typeof updateAllGroupOffTrackDeviations === 'function') updateAllGroupOffTrackDeviations();
   }, 1000);
 
   // Perpendicular distance (degrees) for Douglas-Peucker geometry simplification
@@ -6880,7 +6881,7 @@ function keepOriginalRouteAndNavigate() {
       `      <trkpt lat="${p[0].toFixed(6)}" lon="${p[1].toFixed(6)}"></trkpt>`
     ).join('\n');
     const gpx = `<?xml version="1.0" encoding="UTF-8"?>
-<gpx version="1.1" creator="TrailSync v20.0.0" xmlns="http://www.topografix.com/GPX/1/1">
+<gpx version="1.1" creator="TrailSync v20.1.0" xmlns="http://www.topografix.com/GPX/1/1">
   <metadata><name>${escapeXml(title)}</name></metadata>
 ${wptsXml ? wptsXml + '\n' : ''}  <trk><name>${escapeXml(title)}</name><trkseg>\n${trkptsXml}\n  </trkseg></trk>
 </gpx>`;
@@ -9268,8 +9269,10 @@ ${wptsXml ? wptsXml + '\n' : ''}  <trk><name>${escapeXml(title)}</name><trkseg>\
     if (typeof closeRtcPeer === 'function') {
       closeRtcPeer(peerId);
     }
+    clearSingleOffTrackDeviation(peerId);
     updatePeerMarkers();
     updateLeaderLiveTrackAndAlerts();
+    updateAllGroupOffTrackDeviations();
     updateGroupRadarLabel();
   }
 
@@ -10133,6 +10136,190 @@ ${wptsXml ? wptsXml + '\n' : ''}  <trk><name>${escapeXml(title)}</name><trkseg>\
   }
   // [BLOCK-V20: GROUP-LEADER-LIVE-TRACK-END]
 
+  // [BLOCK-V20.1: GROUP-OFF-TRACK-DEVIATION-TRAILS-START]
+  // Stores per-member off-track deviation trails { [memberKey]: { nick, color, points: [[lat,lon],...], polyline, exitMarker, alerted, lastAlertMs } }
+  const groupOffTrackDeviations = {};
+  const OFF_TRACK_EXIT_THRESHOLD_M = 45;
+  const OFF_TRACK_RETURN_THRESHOLD_M = 28;
+
+  function projectPointOntoPlannedTrack(lat, lon) {
+    if (!Array.isArray(plannedCoords) || plannedCoords.length < 2) return null;
+    let bestDistM = Infinity;
+    let bestProjLat = plannedCoords[0][0];
+    let bestProjLon = plannedCoords[0][1];
+
+    for (let i = 0; i < plannedCoords.length - 1; i++) {
+      const a = plannedCoords[i];
+      const b = plannedCoords[i + 1];
+      if (!a || !b) continue;
+      const cosLat = Math.cos(((a[0] + b[0]) * 0.5) * Math.PI / 180);
+      const x = (lon - a[1]) * cosLat;
+      const y = (lat - a[0]);
+      const dx = (b[1] - a[1]) * cosLat;
+      const dy = (b[0] - a[0]);
+      const lenSq = dx * dx + dy * dy;
+      let t = lenSq > 0 ? ((x * dx + y * dy) / lenSq) : 0;
+      t = Math.max(0, Math.min(1, t));
+      const pLat = a[0] + t * (b[0] - a[0]);
+      const pLon = a[1] + t * (b[1] - a[1]);
+      const dM = haversineKm(lat, lon, pLat, pLon) * 1000;
+      if (dM < bestDistM) {
+        bestDistM = dM;
+        bestProjLat = pLat;
+        bestProjLon = pLon;
+      }
+    }
+    return Number.isFinite(bestDistM)
+      ? { distM: bestDistM, projLat: bestProjLat, projLon: bestProjLon }
+      : null;
+  }
+
+  function clearSingleOffTrackDeviation(memberKey) {
+    const entry = groupOffTrackDeviations[memberKey];
+    if (!entry) return;
+    if (entry.polyline && typeof map !== 'undefined' && map) {
+      try { map.removeLayer(entry.polyline); } catch (e) {}
+    }
+    if (entry.exitMarker && typeof map !== 'undefined' && map) {
+      try { map.removeLayer(entry.exitMarker); } catch (e) {}
+    }
+    delete groupOffTrackDeviations[memberKey];
+  }
+
+  function clearAllGroupOffTrackDeviations() {
+    Object.keys(groupOffTrackDeviations).forEach((k) => clearSingleOffTrackDeviation(k));
+  }
+
+  function createOffTrackExitPinIcon(nick, color) {
+    const safeNick = escapeXml(String(nick || 'Desvío').slice(0, 18));
+    const safeColor = color || '#f97316';
+    return L.divIcon({
+      className: 'offtrack-exit-pin',
+      html: `<div style="display:inline-flex;align-items:center;gap:4px;padding:2px 7px;border-radius:999px;background:rgba(15,23,42,0.92);border:1.5px solid ${safeColor};color:#f8fafc;font-size:10px;font-weight:800;white-space:nowrap;box-shadow:0 3px 10px rgba(0,0,0,0.45);">
+        <span style="width:7px;height:7px;border-radius:50%;background:${safeColor};display:inline-block;"></span>
+        <span>↪ Salida ${safeNick}</span>
+      </div>`,
+      iconSize: [110, 22],
+      iconAnchor: [14, 11]
+    });
+  }
+
+  function updateMemberOffTrackDeviationTrail(memberKey, nick, lat, lon, color, isSelf) {
+    if (typeof map === 'undefined' || !map) return;
+    if (!hasActivePlannedTrack() || typeof lat !== 'number' || typeof lon !== 'number' || isNaN(lat) || isNaN(lon)) {
+      clearSingleOffTrackDeviation(memberKey);
+      return;
+    }
+    if (isDefaultStartCoords(lat, lon)) return;
+
+    const proj = projectPointOntoPlannedTrack(lat, lon);
+    if (!proj) return;
+
+    const existing = groupOffTrackDeviations[memberKey];
+
+    // If back on the main planned track, clear the deviation trail
+    if (proj.distM <= OFF_TRACK_RETURN_THRESHOLD_M) {
+      if (existing) {
+        clearSingleOffTrackDeviation(memberKey);
+        if (!isSelf && typeof showToast === 'function') {
+          showToast(`✅ ${nick || 'Un compañero'} ha vuelto al track principal`);
+        }
+      }
+      return;
+    }
+
+    // Start or continue painting the deviation trail once beyond threshold
+    if (proj.distM >= OFF_TRACK_EXIT_THRESHOLD_M || existing) {
+      let dev = existing;
+      if (!dev) {
+        // Anchor the start of the deviation at the exact point where the member left the main track
+        const exitAnchor = [proj.projLat, proj.projLon];
+        const firstPos = [lat, lon];
+        const initPts = (haversineKm(exitAnchor[0], exitAnchor[1], firstPos[0], firstPos[1]) * 1000 >= 3)
+          ? [exitAnchor, firstPos]
+          : [firstPos];
+
+        const lineColor = isSelf ? '#f59e0b' : (color || '#f97316');
+        const poly = L.polyline(initPts, {
+          color: lineColor,
+          weight: 5,
+          opacity: 0.94,
+          dashArray: '10, 6',
+          lineJoin: 'round',
+          lineCap: 'round'
+        }).addTo(map);
+
+        const marker = L.marker(exitAnchor, {
+          icon: createOffTrackExitPinIcon(isSelf ? 'tuya' : nick, lineColor),
+          interactive: false
+        }).addTo(map);
+
+        dev = {
+          nick: nick || 'Compañero',
+          color: lineColor,
+          points: initPts,
+          polyline: poly,
+          exitMarker: marker,
+          alerted: false,
+          lastAlertMs: 0
+        };
+        groupOffTrackDeviations[memberKey] = dev;
+      } else {
+        const lastPt = dev.points[dev.points.length - 1];
+        const stepM = haversineKm(lastPt[0], lastPt[1], lat, lon) * 1000;
+        if (stepM >= 5 && stepM < 5000) {
+          dev.points.push([lat, lon]);
+          if (dev.polyline) dev.polyline.setLatLngs(dev.points);
+        }
+      }
+
+      // Notify the group once when a peer leaves the track (self already has offRouteAlertPill)
+      const nowMs = Date.now();
+      if (!isSelf && (!dev.alerted || (nowMs - dev.lastAlertMs) > 60000)) {
+        dev.alerted = true;
+        dev.lastAlertMs = nowMs;
+        const distRounded = Math.round(proj.distM);
+        const msg = `${nick || 'Un compañero'} se ha salido del track (${distRounded} m) · Desvío pintado en el mapa`;
+        if (typeof showToast === 'function') showToast(`↪️ ${msg}`);
+        if (typeof speakAlert === 'function') speakAlert(`Atención: ${nick || 'un compañero'} se ha salido del track`);
+      }
+    }
+  }
+
+  function updateAllGroupOffTrackDeviations() {
+    if (!hasActivePlannedTrack()) {
+      clearAllGroupOffTrackDeviations();
+      return;
+    }
+
+    // 1. Track self deviation so the rider can retrace their steps back to the main track
+    if (!isFamilySpectator && Array.isArray(userPos) && userPos.length >= 2) {
+      updateMemberOffTrackDeviationTrail('__self__', userNick || 'Tú', userPos[0], userPos[1], '#f59e0b', true);
+    }
+
+    // 2. Track every active group member's deviation so anyone in the group can follow them
+    const activeKeys = new Set(['__self__']);
+    let colorIdx = 0;
+    Object.entries(peers).forEach(([id, p]) => {
+      if (!p || typeof p.lat !== 'number' || typeof p.lon !== 'number') return;
+      const staleSec = Math.round((Date.now() - (p.lastSeen || 0)) / 1000);
+      if (staleSec > 90) return;
+      activeKeys.add(id);
+      const peerColor = (typeof getPeerDistinctColor === 'function')
+        ? getPeerDistinctColor(id, colorIdx++)
+        : '#f97316';
+      updateMemberOffTrackDeviationTrail(id, p.nick || 'Compañero', p.lat, p.lon, peerColor, false);
+    });
+
+    // Clean up any departed peer deviation trails
+    Object.keys(groupOffTrackDeviations).forEach((k) => {
+      if (!activeKeys.has(k)) {
+        clearSingleOffTrackDeviation(k);
+      }
+    });
+  }
+  // [BLOCK-V20.1: GROUP-OFF-TRACK-DEVIATION-TRAILS-END]
+
   function refreshPeerMarkers() {
     if (typeof updatePeerMarkers === 'function') {
       updatePeerMarkers();
@@ -10604,7 +10791,7 @@ ${wptsXml ? wptsXml + '\n' : ''}  <trk><name>${escapeXml(title)}</name><trkseg>\
       : '';
     const activeRasterFallback = getPreferredDetectedOfflineFolder();
     const lines = [
-      `=== LOG MAPA OFFLINE TRAILSYNC v20.0.0 ===`,
+      `=== LOG MAPA OFFLINE TRAILSYNC v20.1.0 ===`,
       `Fecha: ${new Date().toLocaleString('es-ES')}`,
       `Online: ${navigator.onLine ? 'SI' : 'NO'} | Capa seleccionada: ${selectedLayerKey}`,
       `Motor activo: ${activeMapEngineId} (${activeMapEngineDetail})`,
@@ -12662,7 +12849,7 @@ ${wptsXml ? wptsXml + '\n' : ''}  <trk><name>${escapeXml(title)}</name><trkseg>\
     }).join('\n');
 
     return `<?xml version="1.0" encoding="UTF-8"?>
-<gpx version="1.1" creator="TrailSync v20.0.0" xmlns="http://www.topografix.com/GPX/1/1">
+<gpx version="1.1" creator="TrailSync v20.1.0" xmlns="http://www.topografix.com/GPX/1/1">
   <metadata><name>${escapeXml(titleText)}</name>${descTag}</metadata>
   <trk><name>${escapeXml(titleText)}</name>${descTag}<trkseg>
 ${trkpts}
