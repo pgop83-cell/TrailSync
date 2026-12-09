@@ -11,7 +11,7 @@
   <link rel="manifest" href="manifest.json" />
   <link rel="icon" type="image/png" sizes="192x192" href="icon-192.png" />
   <link rel="apple-touch-icon" sizes="192x192" href="icon-192.png" />
-  <title>TrailSync v19.1.30 — Capas Online/Offline limpias y carpeta local TrailSync en el dispositivo</title>
+  <title>TrailSync v20.0.0 — Capas Online/Offline limpias y carpeta local TrailSync en el dispositivo</title>
 
   <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/leaflet@1.9.4/dist/leaflet.css" integrity="sha384-sHL9NAb7lN7rfvG5lfHpm643Xkcjzp4jFvuavGOndn6pjVqS6ny56CAt3nsEVT4H" crossorigin="anonymous"
         onerror="this.onerror=null;this.href='https://unpkg.com/leaflet@1.9.4/dist/leaflet.css';" />
@@ -1703,7 +1703,7 @@
       max-width: 90vw; text-align: center;
     }
   
-    /* GROUP REFUELING PLANNER CARD & ALWAYS-ON FUEL STATION MARKERS (v19.1.30) */
+    /* GROUP REFUELING PLANNER CARD & ALWAYS-ON FUEL STATION MARKERS (v20.0.0) */
     .fuel-planner-card {
       background: #18141a;
       border: 1.5px solid #3f3842;
@@ -1823,7 +1823,7 @@
 
 
     /* =========================================================================
-       AUTHORITATIVE LANDSCAPE COCKPIT LAYOUT (v19.1.30)
+       AUTHORITATIVE LANDSCAPE COCKPIT LAYOUT (v20.0.0)
        - 8 left buttons split cleanly in percentage of viewport height (100dvh):
          4 top buttons + 4 bottom buttons, all identical size & slightly larger
          and shifted slightly right so DPI / screen density never clips or misaligns.
@@ -2319,7 +2319,7 @@
       }
     }
 
-    /* ROUTE LINE COLOR PICKER (v19.1.30) */
+    /* ROUTE LINE COLOR PICKER (v20.0.0) */
     .route-color-picker-card {
       background: rgba(15, 23, 42, 0.9);
       border: 1.5px solid rgba(100, 116, 139, 0.45);
@@ -2365,7 +2365,7 @@
       box-shadow: 0 0 0 2px rgba(15, 23, 42, 0.95), 0 0 11px rgba(255, 255, 255, 0.65);
     }
 
-    /* VOICE ANNOUNCEMENTS MUTE ICON BUTTON (v19.1.30) */
+    /* VOICE ANNOUNCEMENTS MUTE ICON BUTTON (v20.0.0) */
     .top-icon-btn.voice-muted {
       background: rgba(239, 68, 68, 0.22);
       border-color: rgba(248, 113, 113, 0.75);
@@ -2379,7 +2379,7 @@
 <div id="lobby-screen">
   <div>
     <div style="display:flex;align-items:center;justify-content:space-between;margin-bottom:14px;">
-      <div class="lobby-title">🧭 TrailSync <span class="free-pill">v19.1.30</span></div>
+      <div class="lobby-title">🧭 TrailSync <span class="free-pill">v20.0.0</span></div>
     </div>
 
     <div id="inviteBanner" class="invite-banner">
@@ -2437,7 +2437,7 @@
       </button>
     </div>
     <div style="text-align:center;font-size:11px;color:#64748b;margin-top:8px;">
-      Versión 19.1.30 · Capas Online/Offline + Carpeta local TrailSync en dispositivo
+      Versión 20.0.0 · Capas Online/Offline + Carpeta local TrailSync en dispositivo
     </div>
   </div>
 </div>
@@ -2614,7 +2614,7 @@
         </button>
         <!-- [BLOCK-2: FAVORITE-TRACKS-TERRAIN-END] -->
 
-        <!-- [BLOCK-ROUTE-COLOR: v19.1.30-START] -->
+        <!-- [BLOCK-ROUTE-COLOR: v20.0.0-START] -->
         <div class="route-color-picker-card" id="routeColorPickerMenuSection">
           <div class="route-color-picker-title">
             <span>🎨 Color línea ruta</span>
@@ -2628,7 +2628,7 @@
             <button type="button" class="route-color-btn" data-color="#ffe600" data-halo="#1f1a00" title="Amarillo Voltio" data-name="Amarillo" aria-label="Amarillo Voltio" style="background:#ffe600;" onclick="selectCustomRouteColor('#ffe600', '#1f1a00', 'Amarillo')"></button>
           </div>
         </div>
-        <!-- [BLOCK-ROUTE-COLOR: v19.1.30-END] -->
+        <!-- [BLOCK-ROUTE-COLOR: v20.0.0-END] -->
 
 
       </div>
@@ -2698,19 +2698,6 @@
         <div class="telem-text-wrap">
           <span class="telem-val" id="telemAlt">--m</span>
           <span class="telem-lbl" id="telemAscent">+0m</span>
-        </div>
-      </div>
-      <div class="telem-sep"></div>
-      <div class="telem-cell telem-fuel" title="Próxima parada o gasolinera">
-        <svg class="telem-ico" viewBox="0 0 24 24" fill="none" stroke="#fb923c" stroke-width="2.3" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
-          <path d="M4 20V6a2 2 0 012-2h7a2 2 0 012 2v14"/>
-          <path d="M2 20h15"/>
-          <path d="M15 8h2a2 2 0 012 2v5a1.5 1.5 0 003 0V9l-3-3"/>
-          <rect x="7" y="7" width="5" height="4" rx="0.8"/>
-        </svg>
-        <div class="telem-text-wrap">
-          <span class="telem-val" id="telemFuel">-- km</span>
-          <span class="telem-lbl" id="telemFuelLbl">gasolinera</span>
         </div>
       </div>
       <div class="telem-sep"></div>
@@ -2950,7 +2937,7 @@
 <!-- MODAL: DESCARGAR MAPAS OFFLINE EN CARPETA DEL DISPOSITIVO -->
 <div class="modal-backdrop" id="offlineModal">
   <div class="modal-card">
-    <h2>🗺️ Descargar Mapa Offline (v19.1.30)</h2>
+    <h2>🗺️ Descargar Mapa Offline (v20.0.0)</h2>
     <p style="font-size:12.5px;color:#cbd5e1;margin-bottom:12px;">
       Fuente fija: <strong>OpenTopoMap (Relieve)</strong> · Descarga provincias en <strong>Z10, Z12, Z14 y Z15</strong> y deja el detalle <strong>Z16</strong> para tu ruta o zona al apuntar, sumándose a <code>TrailSync/mapas/opentopo/</code>.
     </p>
@@ -3359,7 +3346,7 @@
     <h2>Ajustes de ruta y App</h2>
     <div style="background:#18141a;padding:10px 12px;border-radius:12px;margin-bottom:12px;border:1px solid #334155;display:flex;align-items:center;justify-content:space-between;gap:8px;">
       <div>
-        <div style="font-size:12px;font-weight:800;color:#f8fafc;">Versión instalada: <span id="installedVerLabel">19.1.30</span></div>
+        <div style="font-size:12px;font-weight:800;color:#f8fafc;">Versión instalada: <span id="installedVerLabel">20.0.0</span></div>
         <div style="font-size:11px;color:#94a3b8;" id="webVerStatusLabel">Comprobando actualizaciones en la web...</div>
       </div>
       <button class="solid-btn" style="flex:0 0 auto;background:#16a34a;color:#fff;padding:8px 12px;font-size:12px;" onclick="manualCheckForUpdates()">🔄 Buscar / Actualizar</button>
@@ -3499,7 +3486,7 @@
     localStorage.removeItem('trailsync_mapbox_token');
     localStorage.setItem('trailsync_offline_prefer_mapbox', '0');
   } catch (e) {}
-  const APP_VERSION = '19.1.30';
+  const APP_VERSION = '20.0.0';
   let swWaitingWorker = null;
   let remoteVersionFound = null;
 
@@ -5385,7 +5372,7 @@
     localStorage.setItem(TRAILSYNC_ROUTE_NAME_KEY, name || 'Color');
     applyPreferredRouteColorNow(false);
   }
-  // --- GROUP REFUELING INTERVAL & ALWAYS-ON FUEL STATIONS ON MAP (v19.1.30) ---
+  // --- GROUP REFUELING INTERVAL & ALWAYS-ON FUEL STATIONS ON MAP (v20.0.0) ---
   let fuelStopsEnabled = localStorage.getItem('trailsync_fuel_stops_enabled_v1') === '1';
   let fuelIntervalKm = Number(localStorage.getItem('trailsync_fuel_interval_km_v1')) || 150;
   let fuelStationsMapLayer = null;
@@ -5804,8 +5791,6 @@
     const speedEl = document.getElementById('telemSpeed');
     const altEl = document.getElementById('telemAlt');
     const ascEl = document.getElementById('telemAscent');
-    const fuelEl = document.getElementById('telemFuel');
-    const fuelLblEl = document.getElementById('telemFuelLbl');
     const distEl = document.getElementById('telemDist');
     const timeEl = document.getElementById('telemTime');
 
@@ -5818,10 +5803,6 @@
 
     if (altEl) altEl.textContent = altMeters !== null ? `${altMeters}m` : '--m';
     if (ascEl) ascEl.textContent = `+${Math.round(totalAscentM)}m`;
-
-    const fuelInfo = computeNextFuelHudInfo();
-    if (fuelEl) fuelEl.textContent = fuelInfo.val;
-    if (fuelLblEl) fuelLblEl.textContent = fuelInfo.lbl;
 
     const distNumEl = document.getElementById('telemDistNum');
     if (routeRem) {
@@ -5838,6 +5819,7 @@
 
   setInterval(() => {
     updateTelemetryUI();
+    if (typeof updateLeaderLiveTrackAndAlerts === 'function') updateLeaderLiveTrackAndAlerts();
   }, 1000);
 
   // Perpendicular distance (degrees) for Douglas-Peucker geometry simplification
@@ -6898,7 +6880,7 @@ function keepOriginalRouteAndNavigate() {
       `      <trkpt lat="${p[0].toFixed(6)}" lon="${p[1].toFixed(6)}"></trkpt>`
     ).join('\n');
     const gpx = `<?xml version="1.0" encoding="UTF-8"?>
-<gpx version="1.1" creator="TrailSync v19.1.30" xmlns="http://www.topografix.com/GPX/1/1">
+<gpx version="1.1" creator="TrailSync v20.0.0" xmlns="http://www.topografix.com/GPX/1/1">
   <metadata><name>${escapeXml(title)}</name></metadata>
 ${wptsXml ? wptsXml + '\n' : ''}  <trk><name>${escapeXml(title)}</name><trkseg>\n${trkptsXml}\n  </trkseg></trk>
 </gpx>`;
@@ -9287,6 +9269,7 @@ ${wptsXml ? wptsXml + '\n' : ''}  <trk><name>${escapeXml(title)}</name><trkseg>\
       closeRtcPeer(peerId);
     }
     updatePeerMarkers();
+    updateLeaderLiveTrackAndAlerts();
     updateGroupRadarLabel();
   }
 
@@ -9942,6 +9925,214 @@ ${wptsXml ? wptsXml + '\n' : ''}  <trk><name>${escapeXml(title)}</name><trkseg>\
     });
   }
 
+
+  // [BLOCK-V20: GROUP-LEADER-LIVE-TRACK-START]
+  let leaderLiveTrackLine = null;
+  let leaderLiveTrail = [];
+  let leaderLivePeerId = null;
+  let leaderLiveAlertedAbove1Km = false;
+  let leaderLiveLastAlertMs = 0;
+  const leaderLiveSpokenTurnKeys = new Set();
+
+  function clearLeaderLiveTrackVisuals() {
+    if (leaderLiveTrackLine && typeof map !== 'undefined' && map) {
+      try { map.removeLayer(leaderLiveTrackLine); } catch (e) {}
+    }
+    leaderLiveTrackLine = null;
+  }
+
+  function hasActivePlannedTrack() {
+    return Array.isArray(plannedCoords) && plannedCoords.length >= 2;
+  }
+
+  function resolveGroupLeaderId() {
+    const entries = Object.entries(peers).filter(([, p]) =>
+      p && typeof p.lat === 'number' && typeof p.lon === 'number' &&
+      !isNaN(p.lat) && !isNaN(p.lon) &&
+      (Date.now() - (p.lastSeen || 0)) <= 90000
+    );
+    if (!entries.length) return null;
+    if (entries.length === 1) return entries[0][0];
+
+    const anchorLat = Array.isArray(userPos) && userPos.length >= 2 ? userPos[0] : entries[0][1].lat;
+    const anchorLon = Array.isArray(userPos) && userPos.length >= 2 ? userPos[1] : entries[0][1].lon;
+    let bestId = entries[0][0];
+    let bestScore = -Infinity;
+
+    for (const [id, p] of entries) {
+      const distFromAnchorKm = haversineKm(anchorLat, anchorLon, p.lat, p.lon);
+      const speedBonus = (typeof p.speedKmh === 'number' && p.speedKmh > 5) ? (p.speedKmh * 0.01) : 0;
+      const score = distFromAnchorKm + speedBonus;
+      if (score > bestScore) {
+        bestScore = score;
+        bestId = id;
+      }
+    }
+    return bestId;
+  }
+
+  function extractLeaderTurnPoints(trail) {
+    if (!Array.isArray(trail) || trail.length < 4) return [];
+    const cumM = new Array(trail.length).fill(0);
+    for (let i = 1; i < trail.length; i++) {
+      cumM[i] = cumM[i - 1] + haversineKm(trail[i - 1][0], trail[i - 1][1], trail[i][0], trail[i][1]) * 1000;
+    }
+    const turns = [];
+    const WINDOW_M = 24;
+    let lastTurnDistM = 0;
+
+    for (let i = 1; i < trail.length - 1; i++) {
+      const dAtI = cumM[i];
+      if ((dAtI - lastTurnDistM) < 35) continue;
+
+      let pIdx = i - 1;
+      while (pIdx > 0 && (dAtI - cumM[pIdx]) < WINDOW_M) pIdx--;
+      let nIdx = i + 1;
+      while (nIdx < trail.length - 1 && (cumM[nIdx] - dAtI) < WINDOW_M) nIdx++;
+
+      if ((dAtI - cumM[pIdx]) < 8 || (cumM[nIdx] - dAtI) < 8) continue;
+
+      const brgIn = computeBearing(trail[pIdx][0], trail[pIdx][1], trail[i][0], trail[i][1]);
+      const brgOut = computeBearing(trail[i][0], trail[i][1], trail[nIdx][0], trail[nIdx][1]);
+      const delta = normalizeSignedAngleDeg(brgOut - brgIn);
+      const absD = Math.abs(delta);
+
+      if (absD >= 28) {
+        let dirLabel = delta < 0 ? 'Gira a la izquierda' : 'Gira a la derecha';
+        let voiceDir = delta < 0 ? 'gira a la izquierda' : 'gira a la derecha';
+        if (absD >= 95) {
+          dirLabel = delta < 0 ? 'Giro pronunciado a la izquierda' : 'Giro pronunciado a la derecha';
+          voiceDir = delta < 0 ? 'giro pronunciado a la izquierda' : 'giro pronunciado a la derecha';
+        }
+        turns.push({
+          key: `turn_${i}_${Math.round(trail[i][0] * 100000)}_${Math.round(trail[i][1] * 100000)}`,
+          lat: trail[i][0],
+          lon: trail[i][1],
+          label: dirLabel,
+          voiceLabel: voiceDir
+        });
+        lastTurnDistM = dAtI;
+      }
+    }
+    return turns;
+  }
+
+  function updateLeaderLiveTurnAlertAt100m(trail) {
+    const card = document.getElementById('turnByTurnHudCard');
+    if (hasActivePlannedTrack() || !Array.isArray(userPos) || userPos.length < 2 || !Array.isArray(trail) || trail.length < 4) {
+      return;
+    }
+    const turns = extractLeaderTurnPoints(trail);
+    if (!turns.length) return;
+
+    let nearestTurn = null;
+    let nearestDistM = Infinity;
+    for (const t of turns) {
+      const dM = haversineKm(userPos[0], userPos[1], t.lat, t.lon) * 1000;
+      if (dM < nearestDistM) {
+        nearestDistM = dM;
+        nearestTurn = t;
+      }
+    }
+
+    // Strict rule: ONLY alert turn-by-turn when approaching within <= 100 meters, never earlier
+    if (nearestTurn && nearestDistM <= 100 && nearestDistM >= 5) {
+      const metersRounded = Math.max(5, Math.round(nearestDistM / 5) * 5);
+      if (card && turnByTurnNavEnabled && !isFamilySpectator) {
+        const iconBox = document.getElementById('tbtPrimaryIconBox');
+        const distEl = document.getElementById('tbtDistanceText');
+        const instrEl = document.getElementById('tbtInstructionText');
+        const nextIconEl = document.getElementById('tbtNextMiniIcon');
+        const nextTxtEl = document.getElementById('tbtNextPreviewText');
+        const isLeft = nearestTurn.label.toLowerCase().includes('izquierda');
+        if (iconBox) iconBox.innerHTML = (TBT_ICON_SVGS && (isLeft ? TBT_ICON_SVGS.turn_left : TBT_ICON_SVGS.turn_right)) || '';
+        if (distEl) distEl.textContent = `${metersRounded} m`;
+        if (instrEl) instrEl.textContent = `${nearestTurn.label} (cabeza de grupo)`;
+        if (nextIconEl) nextIconEl.innerHTML = '';
+        if (nextTxtEl) nextTxtEl.textContent = 'Siguiendo estela del primero del grupo';
+        card.classList.add('visible', 'imminent');
+        card.classList.remove('arrival');
+      }
+      if (!leaderLiveSpokenTurnKeys.has(nearestTurn.key) && typeof speakAlert === 'function') {
+        leaderLiveSpokenTurnKeys.add(nearestTurn.key);
+        speakAlert(`A ${metersRounded} metros, ${nearestTurn.voiceLabel}`);
+      }
+    }
+  }
+
+  function updateLeaderLiveTrackAndAlerts() {
+    if (typeof map === 'undefined' || !map) return;
+
+    if (hasActivePlannedTrack()) {
+      clearLeaderLiveTrackVisuals();
+      leaderLiveAlertedAbove1Km = false;
+      return;
+    }
+
+    const leaderId = resolveGroupLeaderId();
+    if (!leaderId || !peers[leaderId]) {
+      clearLeaderLiveTrackVisuals();
+      leaderLivePeerId = null;
+      leaderLiveTrail = [];
+      leaderLiveAlertedAbove1Km = false;
+      return;
+    }
+
+    if (leaderLivePeerId !== leaderId) {
+      leaderLivePeerId = leaderId;
+      leaderLiveTrail = [];
+      leaderLiveAlertedAbove1Km = false;
+      leaderLiveSpokenTurnKeys.clear();
+    }
+
+    const leader = peers[leaderId];
+    const pt = [leader.lat, leader.lon];
+    if (!leaderLiveTrail.length) {
+      leaderLiveTrail.push(pt);
+    } else {
+      const prev = leaderLiveTrail[leaderLiveTrail.length - 1];
+      const movedM = haversineKm(prev[0], prev[1], pt[0], pt[1]) * 1000;
+      if (movedM >= 8 && movedM < 5000) {
+        leaderLiveTrail.push(pt);
+      }
+    }
+
+    if (leaderLiveTrail.length >= 2) {
+      if (!leaderLiveTrackLine) {
+        leaderLiveTrackLine = L.polyline(leaderLiveTrail, {
+          color: '#38bdf8',
+          weight: 5,
+          opacity: 0.9,
+          lineJoin: 'round',
+          lineCap: 'round'
+        }).addTo(map);
+      } else {
+        leaderLiveTrackLine.setLatLngs(leaderLiveTrail);
+      }
+    }
+
+    // Separation alert when leader gets >= 1.0 km (1,000 m or more) ahead of user / follower
+    if (!isFamilySpectator && Array.isArray(userPos) && userPos.length >= 2 && !isDefaultStartCoords(userPos[0], userPos[1])) {
+      const gapKm = haversineKm(userPos[0], userPos[1], leader.lat, leader.lon);
+      if (gapKm >= 1.0) {
+        const nowMs = Date.now();
+        if (!leaderLiveAlertedAbove1Km || (nowMs - leaderLiveLastAlertMs) > 45000) {
+          leaderLiveAlertedAbove1Km = true;
+          leaderLiveLastAlertMs = nowMs;
+          const gapText = `${gapKm.toFixed(1)} km`;
+          const alertMsg = `${leader.nick || 'El cabeza de grupo'} se ha alejado ${gapText}`;
+          if (typeof showToast === 'function') showToast(`🚨 ${alertMsg} · Sigue su línea en el mapa`);
+          if (typeof speakAlert === 'function') speakAlert(`Atención: ${alertMsg}`);
+        }
+      } else if (gapKm < 0.85) {
+        leaderLiveAlertedAbove1Km = false;
+      }
+    }
+
+    updateLeaderLiveTurnAlertAt100m(leaderLiveTrail);
+  }
+  // [BLOCK-V20: GROUP-LEADER-LIVE-TRACK-END]
+
   function refreshPeerMarkers() {
     if (typeof updatePeerMarkers === 'function') {
       updatePeerMarkers();
@@ -10413,7 +10604,7 @@ ${wptsXml ? wptsXml + '\n' : ''}  <trk><name>${escapeXml(title)}</name><trkseg>\
       : '';
     const activeRasterFallback = getPreferredDetectedOfflineFolder();
     const lines = [
-      `=== LOG MAPA OFFLINE TRAILSYNC v19.1.30 ===`,
+      `=== LOG MAPA OFFLINE TRAILSYNC v20.0.0 ===`,
       `Fecha: ${new Date().toLocaleString('es-ES')}`,
       `Online: ${navigator.onLine ? 'SI' : 'NO'} | Capa seleccionada: ${selectedLayerKey}`,
       `Motor activo: ${activeMapEngineId} (${activeMapEngineDetail})`,
@@ -12471,7 +12662,7 @@ ${wptsXml ? wptsXml + '\n' : ''}  <trk><name>${escapeXml(title)}</name><trkseg>\
     }).join('\n');
 
     return `<?xml version="1.0" encoding="UTF-8"?>
-<gpx version="1.1" creator="TrailSync v19.1.30" xmlns="http://www.topografix.com/GPX/1/1">
+<gpx version="1.1" creator="TrailSync v20.0.0" xmlns="http://www.topografix.com/GPX/1/1">
   <metadata><name>${escapeXml(titleText)}</name>${descTag}</metadata>
   <trk><name>${escapeXml(titleText)}</name>${descTag}<trkseg>
 ${trkpts}

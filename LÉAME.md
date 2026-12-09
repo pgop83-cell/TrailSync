@@ -1,3 +1,19 @@
+# TrailSync v20.0.0 - Notas de version
+
+## Novedades en v20.0.0 (Primera entrega V20: Telemetria limpia y track vivo del cabeza de grupo)
+
+- **Telemetria limpia con 4 indicadores**:
+  - Eliminado el indicador de distancia a gasolinera/parada.
+  - Se mantienen unicamente **altitud** (con desnivel), **tiempo**, **velocidad** y **distancia**.
+- **Track vivo del cabeza de grupo sin track cargado**:
+  - Cuando el grupo rueda sin track previo, se registra y dibuja en el mapa la estela del cabeza de grupo para poder seguirle.
+  - **Aviso a partir de 1 km (1.000 m o mas)**: avisa en pantalla y por voz cuando el cabeza de grupo se separa 1,0 km o mas.
+  - **Avisos de giro estrictamente a 100 metros o menos**: indica el giro (izquierda/derecha/pronunciado) unicamente al acercarse a 100 metros o menos del punto de giro.
+- **Versionado**:
+  - Actualizada la version a `20.0.0` en `index.html`, `manifest.json`, `sw.js` (`trailsync-app-shell-v20-0-0`) y `LÉAME.md`.
+
+---
+
 # TrailSync v19.1.30 - Notas de version
 
 ## Cambios en v19.1.30 (Limpieza completa de capas/motor 3D y vista horizontal clasica)
