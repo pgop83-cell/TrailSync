@@ -11,7 +11,7 @@
   <link rel="manifest" href="manifest.json" />
   <link rel="icon" type="image/png" sizes="192x192" href="icon-192.png" />
   <link rel="apple-touch-icon" sizes="192x192" href="icon-192.png" />
-  <title>TrailSync v21.0.0 — Fase 1 v21.0.0: Motor WebGL MapLibre + 3 capas (3D Vectorial, Satélite, IGN) + Estilos Día/Contraste/Noche</title>
+  <title>TrailSync v21.0.4 — Fase 1 v21.0.4: Motor WebGL MapLibre + 3 capas (3D Vectorial, Satélite, IGN) + Estilos Día/Contraste/Noche</title>
 
   <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/leaflet@1.9.4/dist/leaflet.css" integrity="sha384-sHL9NAb7lN7rfvG5lfHpm643Xkcjzp4jFvuavGOndn6pjVqS6ny56CAt3nsEVT4H" crossorigin="anonymous"
         onerror="this.onerror=null;this.href='https://unpkg.com/leaflet@1.9.4/dist/leaflet.css';" />
@@ -202,16 +202,22 @@
       filter: contrast(1.16) saturate(1.18) brightness(1.03);
     }
     #map.trail-contrast-mode {
-      background: #151f2b;
+      background: #f8fafc;
     }
     #map.trail-contrast-mode .leaflet-tile-pane {
-      filter: invert(0.87) hue-rotate(196deg) saturate(1.25) contrast(1.08) brightness(0.76);
+      filter: contrast(1.36) saturate(1.34) brightness(1.05);
+    }
+    #map.contrast-night-mode {
+      background: #090d16;
+    }
+    #map.contrast-night-mode .leaflet-tile-pane {
+      filter: invert(0.9) hue-rotate(192deg) saturate(1.35) contrast(1.22) brightness(0.80);
     }
     #map.night-ride-mode .leaflet-tile-pane {
       filter: invert(0.9) hue-rotate(180deg) contrast(1.12) brightness(0.88);
     }
 
-    /* v21.0.0: EDIFICIOS EN BLOQUE LIMPIO SIN SOMBRAS DIFUSAS + HUD PROGRESO LATERAL + POPOVER GIRO */
+    /* v21.0.4: EDIFICIOS EN BLOQUE LIMPIO SIN SOMBRAS DIFUSAS + HUD PROGRESO LATERAL + POPOVER GIRO */
     #map .leaflet-tile-pane {
       filter: contrast(1.04) saturate(1.03);
     }
@@ -223,6 +229,68 @@
     }
     #map.night-ride-mode .leaflet-tile-pane {
       filter: invert(0.9) hue-rotate(180deg) contrast(1.14) brightness(0.88);
+    }
+
+
+    /* [v21.0.4] SURFACE RAIL (IZQUIERDA: CARRETERA / PISTA / OFF-ROAD) */
+    #surfaceTypeRailHud {
+      display: none;
+      position: fixed;
+      left: 10px;
+      top: 50%;
+      transform: translateY(-50%);
+      z-index: 941;
+      width: 14px;
+      height: 170px;
+      background: rgba(15, 23, 42, 0.88);
+      border: 1.5px solid rgba(255, 255, 255, 0.35);
+      border-radius: 999px;
+      padding: 4px 3px;
+      flex-direction: column;
+      align-items: center;
+      justify-content: space-between;
+      box-shadow: 0 6px 18px rgba(0, 0, 0, 0.45);
+      pointer-events: auto;
+    }
+    #surfaceTypeRailHud.visible {
+      display: flex;
+    }
+    .str-track-column {
+      position: relative;
+      width: 6px;
+      flex: 1;
+      margin: 4px 0;
+      border-radius: 999px;
+      overflow: hidden;
+      background: rgba(148, 163, 184, 0.25);
+      display: flex;
+      flex-direction: column;
+    }
+    .str-seg {
+      width: 100%;
+      flex-shrink: 0;
+    }
+    .str-seg-road { background: #1e3a8a; }
+    .str-seg-pista { background: #eab308; }
+    .str-seg-offroad { background: #f97316; }
+    .str-rider-dot {
+      position: absolute;
+      left: 50%;
+      bottom: 0%;
+      transform: translate(-50%, 50%);
+      width: 11px;
+      height: 11px;
+      border-radius: 50%;
+      background: #ffffff;
+      border: 2.5px solid #0284c7;
+      box-shadow: 0 0 0 2px rgba(255, 255, 255, 0.45);
+    }
+    .str-badge-mini {
+      font-size: 9px;
+      font-weight: 800;
+      color: #f8fafc;
+      line-height: 1;
+      letter-spacing: -0.2px;
     }
 
     #routeProgressRailHud {
@@ -1795,7 +1863,7 @@
       max-width: 90vw; text-align: center;
     }
   
-    /* GROUP REFUELING PLANNER CARD & ALWAYS-ON FUEL STATION MARKERS (v21.0.0) */
+    /* GROUP REFUELING PLANNER CARD & ALWAYS-ON FUEL STATION MARKERS (v21.0.4) */
     .fuel-planner-card {
       background: #18141a;
       border: 1.5px solid #3f3842;
@@ -1915,7 +1983,7 @@
 
 
     /* =========================================================================
-       AUTHORITATIVE LANDSCAPE COCKPIT LAYOUT (v21.0.0)
+       AUTHORITATIVE LANDSCAPE COCKPIT LAYOUT (v21.0.4)
        - 8 left buttons split cleanly in percentage of viewport height (100dvh):
          4 top buttons + 4 bottom buttons, all identical size & slightly larger
          and shifted slightly right so DPI / screen density never clips or misaligns.
@@ -2411,7 +2479,7 @@
       }
     }
 
-    /* ROUTE LINE COLOR PICKER (v21.0.0) */
+    /* ROUTE LINE COLOR PICKER (v21.0.4) */
     .route-color-picker-card {
       background: rgba(15, 23, 42, 0.9);
       border: 1.5px solid rgba(100, 116, 139, 0.45);
@@ -2457,7 +2525,7 @@
       box-shadow: 0 0 0 2px rgba(15, 23, 42, 0.95), 0 0 11px rgba(255, 255, 255, 0.65);
     }
 
-    /* VOICE ANNOUNCEMENTS MUTE ICON BUTTON (v21.0.0) */
+    /* VOICE ANNOUNCEMENTS MUTE ICON BUTTON (v21.0.4) */
     .top-icon-btn.voice-muted {
       background: rgba(239, 68, 68, 0.22);
       border-color: rgba(248, 113, 113, 0.75);
@@ -2471,7 +2539,7 @@
 <div id="lobby-screen">
   <div>
     <div style="display:flex;align-items:center;justify-content:space-between;margin-bottom:14px;">
-      <div class="lobby-title">🧭 TrailSync <span class="free-pill">v21.0.0</span></div>
+      <div class="lobby-title">🧭 TrailSync <span class="free-pill">v21.0.4</span></div>
     </div>
 
     <div id="inviteBanner" class="invite-banner">
@@ -2529,7 +2597,7 @@
       </button>
     </div>
     <div style="text-align:center;font-size:11px;color:#64748b;margin-top:8px;">
-      Versión 21.0.0 · Norte/Rumbo + Resumen superficies/elevación + Progreso lateral + Giro rápido
+      Versión 21.0.4 · Norte/Rumbo + Resumen superficies/elevación + Progreso lateral + Giro rápido
     </div>
   </div>
 </div>
@@ -2706,7 +2774,7 @@
         </button>
         <!-- [BLOCK-2: FAVORITE-TRACKS-TERRAIN-END] -->
 
-        <!-- [BLOCK-ROUTE-COLOR: v21.0.0-START] -->
+        <!-- [BLOCK-ROUTE-COLOR: v21.0.4-START] -->
         <div class="route-color-picker-card" id="routeColorPickerMenuSection">
           <div class="route-color-picker-title">
             <span>🎨 Color línea ruta</span>
@@ -2720,7 +2788,33 @@
             <button type="button" class="route-color-btn" data-color="#ffe600" data-halo="#1f1a00" title="Amarillo Voltio" data-name="Amarillo" aria-label="Amarillo Voltio" style="background:#ffe600;" onclick="selectCustomRouteColor('#ffe600', '#1f1a00', 'Amarillo')"></button>
           </div>
         </div>
-        <!-- [BLOCK-ROUTE-COLOR: v21.0.0-END] -->
+        <!-- [BLOCK-ROUTE-COLOR: v21.0.4-END] -->
+        <!-- [BLOCK-POI-SELECTOR: v21.0.4-START] -->
+        <div class="route-color-picker-card" id="poiSelectorMenuSection">
+          <div class="route-color-picker-title">
+            <span>📍 POIs en el mapa</span>
+            <span id="poiActiveCountBadge" style="color:#38bdf8;font-size:10.5px;">Activos</span>
+          </div>
+          <div style="display:grid;grid-template-columns:1fr 1fr;gap:6px;margin-top:6px;">
+            <label style="display:flex;align-items:center;gap:6px;font-size:11.5px;color:#e2e8f0;background:#0f172a;padding:5px 7px;border-radius:8px;cursor:pointer;">
+              <input type="checkbox" id="poiFilterFuel" onchange="togglePoiCategoryFilter('fuel', this.checked)" checked />
+              <span>⛽ Gasolineras</span>
+            </label>
+            <label style="display:flex;align-items:center;gap:6px;font-size:11.5px;color:#e2e8f0;background:#0f172a;padding:5px 7px;border-radius:8px;cursor:pointer;">
+              <input type="checkbox" id="poiFilterPharmacy" onchange="togglePoiCategoryFilter('pharmacy', this.checked)" checked />
+              <span>💊 Farmacias</span>
+            </label>
+            <label style="display:flex;align-items:center;gap:6px;font-size:11.5px;color:#e2e8f0;background:#0f172a;padding:5px 7px;border-radius:8px;cursor:pointer;">
+              <input type="checkbox" id="poiFilterBar" onchange="togglePoiCategoryFilter('bar', this.checked)" checked />
+              <span>🍺 Bares y cafés</span>
+            </label>
+            <label style="display:flex;align-items:center;gap:6px;font-size:11.5px;color:#e2e8f0;background:#0f172a;padding:5px 7px;border-radius:8px;cursor:pointer;">
+              <input type="checkbox" id="poiFilterOther" onchange="togglePoiCategoryFilter('other', this.checked)" checked />
+              <span>🛠️ Fuentes y otros</span>
+            </label>
+          </div>
+        </div>
+        <!-- [BLOCK-POI-SELECTOR: v21.0.4-END] -->
 
 
       </div>
@@ -2775,6 +2869,16 @@
       </div>
       <span class="rpr-rem-km" id="rprRemKmText">-- km</span>
     </div>
+
+    <!-- [HUD-SURFACE-RAIL: v21.0.4-START] -->
+    <div id="surfaceTypeRailHud" role="region" aria-label="Tipo de superficie de ruta" onclick="openRouteSummaryModal(false)" title="Tramos de la ruta: Azul = Carretera · Amarillo = Pista · Naranja = Off-Road">
+      <span class="str-badge-mini" id="strTopBadge">R</span>
+      <div class="str-track-column" id="strSegmentsContainer">
+        <div class="str-rider-dot" id="strRiderDot"></div>
+      </div>
+      <span class="str-badge-mini" id="strCurrentLabel">TRK</span>
+    </div>
+    <!-- [HUD-SURFACE-RAIL: v21.0.4-END] -->
 
     <div class="modal-backdrop" id="tbtQuickTurnModal" onclick="if(event.target===this)closeModal('tbtQuickTurnModal')">
       <div class="modal-card" style="max-width:380px;">
@@ -3069,7 +3173,7 @@
 <!-- MODAL: DESCARGAR MAPAS OFFLINE EN CARPETA DEL DISPOSITIVO -->
 <div class="modal-backdrop" id="offlineModal">
   <div class="modal-card">
-    <h2>🗺️ Descargar Mapa Offline (v21.0.0)</h2>
+    <h2>🗺️ Descargar Mapa Offline (v21.0.4)</h2>
     <p style="font-size:12.5px;color:#cbd5e1;margin-bottom:12px;">
       Fuente fija: <strong>OpenTopoMap (Relieve)</strong> · Descarga provincias en <strong>Z10, Z12, Z14 y Z15</strong> y deja el detalle <strong>Z16</strong> para tu ruta o zona al apuntar, sumándose a <code>TrailSync/mapas/opentopo/</code>.
     </p>
@@ -3478,7 +3582,7 @@
     <h2>Ajustes de ruta y App</h2>
     <div style="background:#18141a;padding:10px 12px;border-radius:12px;margin-bottom:12px;border:1px solid #334155;display:flex;align-items:center;justify-content:space-between;gap:8px;">
       <div>
-        <div style="font-size:12px;font-weight:800;color:#f8fafc;">Versión instalada: <span id="installedVerLabel">21.0.0</span></div>
+        <div style="font-size:12px;font-weight:800;color:#f8fafc;">Versión instalada: <span id="installedVerLabel">21.0.4</span></div>
         <div style="font-size:11px;color:#94a3b8;" id="webVerStatusLabel">Comprobando actualizaciones en la web...</div>
       </div>
       <button class="solid-btn" style="flex:0 0 auto;background:#16a34a;color:#fff;padding:8px 12px;font-size:12px;" onclick="manualCheckForUpdates()">🔄 Buscar / Actualizar</button>
@@ -3618,7 +3722,7 @@
     localStorage.removeItem('trailsync_mapbox_token');
     localStorage.setItem('trailsync_offline_prefer_mapbox', '0');
   } catch (e) {}
-  const APP_VERSION = '21.0.0';
+  const APP_VERSION = '21.0.4';
   let swWaitingWorker = null;
   let remoteVersionFound = null;
 
@@ -3901,9 +4005,10 @@
   }
 
   const DISPLAY_MODES = [
-    { key: 'normal',   icon: '☀️', label: 'DÍA',        name: 'Día (Estándar)',          sub: 'Colores diurnos nítidos con edificios en bloque 3D', cls: '',                    routeWeight: 6, trackWeight: 6, mapLibreTheme: 'day' },
-    { key: 'contrast', icon: '⚡', label: 'CONTRASTE', name: 'Alto Contraste Off-Road', sub: 'Alta legibilidad al sol o campo en pistas, ríos y vías', cls: 'trail-contrast-mode', routeWeight: 8, trackWeight: 7, mapLibreTheme: 'contrast' },
-    { key: 'night',    icon: '🌙', label: 'NOCHE',      name: 'Noche / Baja Luz',        sub: 'Paleta oscura de bajo deslumbramiento para conducción nocturna', cls: 'night-ride-mode', routeWeight: 7, trackWeight: 6, mapLibreTheme: 'night' }
+    { key: 'normal',         icon: '☀️', label: 'DÍA',         name: 'Día (Estándar)',       sub: 'Colores diurnos equilibrados para carretera y campo', cls: '',                    routeWeight: 6, trackWeight: 6, mapLibreTheme: 'day' },
+    { key: 'contrast',       icon: '🔆', label: 'CONT. DÍA',   name: 'Alto Contraste Día',   sub: 'Fondo claro nítido para distinguir caminos y pistas al sol', cls: 'trail-contrast-mode', routeWeight: 8, trackWeight: 8, mapLibreTheme: 'contrast_day' },
+    { key: 'contrast_night', icon: '🌗', label: 'CONT. NOCHE', name: 'Alto Contraste Noche', sub: 'Fondo oscuro de alto contraste para distinguir caminos de noche', cls: 'contrast-night-mode', routeWeight: 8, trackWeight: 8, mapLibreTheme: 'contrast_night' },
+    { key: 'night',          icon: '🌙', label: 'NOCHE',       name: 'Noche / Baja Luz',     sub: 'Tonos oscuros suaves para conducción nocturna', cls: 'night-ride-mode',     routeWeight: 7, trackWeight: 6, mapLibreTheme: 'night' }
   ];
   let activeDisplayStyleKey = localStorage.getItem('trailsync_display_style') || 'normal';
 
@@ -3947,7 +4052,7 @@
 
 
 
-  // --- [FASE 1 / v21.0.0] MOTOR WEBGL MAPLIBRE GL JS (3 CAPAS + 3D + ESTILOS) ---
+  // --- [FASE 1 / v21.0.4] MOTOR WEBGL MAPLIBRE GL JS (3 CAPAS + 3D + ESTILOS) ---
   let mlWebglMap = null;
   let mlActiveLayerKey = localStorage.getItem('trailsync_ml_layer_v21') || 'vector_3d';
   let mlActiveThemeKey = localStorage.getItem('trailsync_ml_theme_v21') || 'day';
@@ -3974,16 +4079,28 @@
   ];
 
   function getMapLibreThemePalette(themeKey) {
-    if (themeKey === 'contrast') {
+    if (themeKey === 'contrast_day' || themeKey === 'contrast') {
       return {
-        bg: '#101722',
+        bg: '#f8fafc',
         water: '#0284c7',
+        roadMajor: '#d97706',
+        roadTrack: '#c2410c',
+        building: '#cbd5e1',
+        buildingOutline: '#0f172a',
+        poiFuel: '#15803d',
+        poiBar: '#b45309'
+      };
+    }
+    if (themeKey === 'contrast_night') {
+      return {
+        bg: '#090d16',
+        water: '#38bdf8',
         roadMajor: '#facc15',
         roadTrack: '#fb923c',
-        building: '#94a3b8',
+        building: '#1e293b',
         buildingOutline: '#f8fafc',
-        poiFuel: '#22c55e',
-        poiBar: '#f59e0b'
+        poiFuel: '#4ade80',
+        poiBar: '#fbbf24'
       };
     }
     if (themeKey === 'night') {
@@ -4168,23 +4285,139 @@
     }
   }
 
+
+  // --- [v21.0.4] GESTOS DE 2 DEDOS (ZOOM / GIRO / INCLINACIÓN 3D) + 3 PERSPECTIVAS DE CONDUCCIÓN ---
+  let tsDrivingPerspectiveMode = localStorage.getItem('trailsync_driving_perspective_v2104') || 'north_2d';
+  let tsManualPitchDeg = Number(localStorage.getItem('trailsync_manual_pitch_v2104') || '0') || 0;
+  let tsManualBearingDeg = Number(localStorage.getItem('trailsync_manual_bearing_v2104') || '0') || 0;
+
+  function cycleDrivingPerspectiveMode() {
+    const order = ['north_2d', 'course_2d', 'perspective_3d'];
+    const idx = order.indexOf(tsDrivingPerspectiveMode);
+    tsDrivingPerspectiveMode = order[(idx + 1) % order.length];
+    try {
+      localStorage.setItem('trailsync_driving_perspective_v2104', tsDrivingPerspectiveMode);
+    } catch (e) {}
+
+    if (tsDrivingPerspectiveMode === 'north_2d') {
+      tsManualPitchDeg = 0;
+      tsManualBearingDeg = 0;
+      if (typeof courseUpMode !== 'undefined') courseUpMode = false;
+      if (typeof showToast === 'function') showToast('🧭 Vista conducción: 2D Norte');
+    } else if (tsDrivingPerspectiveMode === 'course_2d') {
+      tsManualPitchDeg = 0;
+      if (typeof courseUpMode !== 'undefined') courseUpMode = true;
+      if (typeof showToast === 'function') showToast('⬆️ Vista conducción: Rumbo 2D');
+    } else {
+      tsManualPitchDeg = 52;
+      if (typeof courseUpMode !== 'undefined') courseUpMode = true;
+      if (typeof showToast === 'function') showToast('🏙️ Vista conducción: 3D Perspectiva');
+    }
+    try {
+      localStorage.setItem('trailsync_manual_pitch_v2104', String(tsManualPitchDeg));
+      localStorage.setItem('trailsync_manual_bearing_v2104', String(tsManualBearingDeg));
+    } catch (e) {}
+    if (typeof applyMapOrientation === 'function') applyMapOrientation();
+    if (mlWebglMap && typeof map !== 'undefined' && map) {
+      syncMapLibreWithLeaflet(
+        map.getCenter(),
+        map.getZoom(),
+        tsDrivingPerspectiveMode === 'north_2d' ? 0 : (typeof continuousHeadingDeg === 'number' ? continuousHeadingDeg : tsManualBearingDeg),
+        tsDrivingPerspectiveMode === 'perspective_3d' ? 52 : tsManualPitchDeg
+      );
+    }
+  }
+
+  function installTwoFingerPerspectiveGestures() {
+    const hostEl = document.getElementById('map');
+    if (!hostEl || hostEl.dataset.tsTwoFingerBound === '1') return;
+    hostEl.dataset.tsTwoFingerBound = '1';
+
+    let startDist = 0;
+    let startAngle = 0;
+    let startMidY = 0;
+    let basePitch = 0;
+    let baseBearing = 0;
+    let isTwoFinger = false;
+
+    const getDist = (t0, t1) => Math.hypot(t1.clientX - t0.clientX, t1.clientY - t0.clientY);
+    const getAngleDeg = (t0, t1) => Math.atan2(t1.clientY - t0.clientY, t1.clientX - t0.clientX) * (180 / Math.PI);
+    const getMidY = (t0, t1) => (t0.clientY + t1.clientY) * 0.5;
+
+    hostEl.addEventListener('touchstart', (ev) => {
+      if (ev.touches && ev.touches.length === 2) {
+        const hasTrack = Array.isArray(plannedCoords) && plannedCoords.length >= 2;
+        if (!hasTrack) {
+          isTwoFinger = true;
+          startDist = Math.max(10, getDist(ev.touches[0], ev.touches[1]));
+          startAngle = getAngleDeg(ev.touches[0], ev.touches[1]);
+          startMidY = getMidY(ev.touches[0], ev.touches[1]);
+          basePitch = tsManualPitchDeg;
+          baseBearing = tsManualBearingDeg;
+        }
+      }
+    }, { passive: true });
+
+    hostEl.addEventListener('touchmove', (ev) => {
+      if (!isTwoFinger || !ev.touches || ev.touches.length !== 2) return;
+      const curDist = Math.max(10, getDist(ev.touches[0], ev.touches[1]));
+      const curAngle = getAngleDeg(ev.touches[0], ev.touches[1]);
+      const curMidY = getMidY(ev.touches[0], ev.touches[1]);
+
+      if (typeof map !== 'undefined' && map) {
+        const zoomDelta = Math.log2(curDist / startDist) * 1.35;
+        if (Math.abs(zoomDelta) > 0.04) {
+          map.setZoom(Math.max(2, Math.min(19, map.getZoom() + zoomDelta)), { animate: false });
+          startDist = curDist;
+        }
+      }
+
+      const deltaAngle = curAngle - startAngle;
+      const deltaY = startMidY - curMidY;
+      tsManualBearingDeg = (baseBearing + deltaAngle) % 360;
+      tsManualPitchDeg = Math.max(0, Math.min(65, basePitch + deltaY * 0.35));
+
+      if (mlWebglMap && typeof map !== 'undefined' && map) {
+        syncMapLibreWithLeaflet(map.getCenter(), map.getZoom(), tsManualBearingDeg, tsManualPitchDeg);
+      }
+    }, { passive: true });
+
+    hostEl.addEventListener('touchend', (ev) => {
+      if (!ev.touches || ev.touches.length < 2) {
+        if (isTwoFinger) {
+          try {
+            localStorage.setItem('trailsync_manual_pitch_v2104', String(tsManualPitchDeg));
+            localStorage.setItem('trailsync_manual_bearing_v2104', String(tsManualBearingDeg));
+          } catch (e) {}
+        }
+        isTwoFinger = false;
+      }
+    }, { passive: true });
+  }
+
   function syncMapLibreWithLeaflet(centerLatLng, zoomVal, bearingDeg, pitchDeg) {
     if (!mlWebglMap) return;
     try {
       if (centerLatLng && typeof centerLatLng.lat === 'number' && typeof centerLatLng.lng === 'number') {
         const mlZoom = Math.max(1, Math.min(20, (typeof zoomVal === 'number' ? zoomVal : 16) - 1));
+        const effectivePitch = (typeof pitchDeg === 'number' && pitchDeg > 0)
+          ? pitchDeg
+          : (tsDrivingPerspectiveMode === 'perspective_3d' ? 52 : tsManualPitchDeg);
+        const effectiveBearing = (typeof bearingDeg === 'number' && bearingDeg !== 0)
+          ? bearingDeg
+          : (tsDrivingPerspectiveMode === 'north_2d' ? 0 : tsManualBearingDeg);
         mlWebglMap.jumpTo({
           center: [centerLatLng.lng, centerLatLng.lat],
           zoom: mlZoom,
-          bearing: typeof bearingDeg === 'number' ? bearingDeg : 0,
-          pitch: typeof pitchDeg === 'number' ? pitchDeg : 0
+          bearing: effectiveBearing,
+          pitch: effectivePitch
         });
       }
     } catch (e) {}
   }
 
 
-  // --- [FASE 2 / v21.0.0] CAPAS VECTORIALES DE RUTA, TRACK, POIS Y GRUPO EN MAPLIBRE ---
+  // --- [FASE 2 / v21.0.4] CAPAS VECTORIALES DE RUTA, TRACK, POIS Y GRUPO EN MAPLIBRE ---
   let mlOverlaySyncTimer = null;
 
   function coordsToGeoJsonLine(latLngs) {
@@ -4214,26 +4447,77 @@
     };
   }
 
+  // --- [v21.0.4] SELECTOR DE POIS EN MENÚ (GASOLINERAS, FARMACIAS, BARES Y DEMÁS) ---
+  const POI_FILTERS_STORAGE_KEY = 'trailsync_poi_filters_v2102';
+  let activePoiFilters = { fuel: true, pharmacy: true, bar: true, other: true };
+  try {
+    const savedPoi = JSON.parse(localStorage.getItem(POI_FILTERS_STORAGE_KEY) || 'null');
+    if (savedPoi && typeof savedPoi === 'object') {
+      activePoiFilters = Object.assign({ fuel: true, pharmacy: true, bar: true, other: true }, savedPoi);
+    }
+  } catch (e) {}
+
+  function classifyPoiCategory(raw) {
+    const txt = String((raw && (raw.category || raw.type || raw.amenity || raw.name)) || '').toLowerCase();
+    if (txt.includes('fuel') || txt.includes('gasolin') || txt.includes('repost')) return 'fuel';
+    if (txt.includes('pharm') || txt.includes('farmac')) return 'pharmacy';
+    if (txt.includes('bar') || txt.includes('cafe') || txt.includes('café') || txt.includes('restaur')) return 'bar';
+    return 'other';
+  }
+
+  function syncPoiFilterUi() {
+    const pairs = [
+      ['poiFilterFuel', 'fuel'],
+      ['poiFilterPharmacy', 'pharmacy'],
+      ['poiFilterBar', 'bar'],
+      ['poiFilterOther', 'other']
+    ];
+    let enabledCount = 0;
+    pairs.forEach(([id, key]) => {
+      const cb = document.getElementById(id);
+      const on = Boolean(activePoiFilters[key]);
+      if (cb) cb.checked = on;
+      if (on) enabledCount++;
+    });
+    const badge = document.getElementById('poiActiveCountBadge');
+    if (badge) {
+      badge.textContent = enabledCount === 0 ? 'Ocultos' : (enabledCount === 4 ? 'Todos' : `${enabledCount}/4`);
+    }
+  }
+
+  function togglePoiCategoryFilter(catKey, checked) {
+    if (!Object.prototype.hasOwnProperty.call(activePoiFilters, catKey)) return;
+    activePoiFilters[catKey] = Boolean(checked);
+    try {
+      localStorage.setItem(POI_FILTERS_STORAGE_KEY, JSON.stringify(activePoiFilters));
+    } catch (e) {}
+    syncPoiFilterUi();
+    if (typeof scheduleTrailSyncMapLibreOverlays === 'function') {
+      scheduleTrailSyncMapLibreOverlays();
+    }
+  }
+
   function buildPoisAndMembersGeoJson() {
     const features = [];
-    // Active rider position
     if (typeof userPos !== 'undefined' && Array.isArray(userPos) && userPos.length >= 2 && !isFamilySpectator) {
       features.push({
         type: 'Feature',
-        properties: { kind: 'rider', color: '#f59e0b', label: userNick || 'Tú' },
+        properties: { kind: 'rider', category: 'rider', color: '#f59e0b', label: userNick || 'Tú' },
         geometry: { type: 'Point', coordinates: [userPos[1], userPos[0]] }
       });
     }
-    // Refuel stops / POIs if present
     if (typeof activeSharedRoute !== 'undefined' && activeSharedRoute && Array.isArray(activeSharedRoute.refuelStops)) {
       activeSharedRoute.refuelStops.forEach((st, idx) => {
         if (!st) return;
         const lat = st.lat ?? (Array.isArray(st) ? st[0] : null);
         const lon = st.lon ?? st.lng ?? (Array.isArray(st) ? st[1] : null);
+        const cat = classifyPoiCategory(st);
+        if (!activePoiFilters[cat]) return;
+        const colorMap = { fuel: '#22c55e', pharmacy: '#ef4444', bar: '#f59e0b', other: '#38bdf8' };
         if (typeof lat === 'number' && typeof lon === 'number') {
           features.push({
             type: 'Feature',
-            properties: { kind: 'poi', color: '#22c55e', label: st.name || `Parada ${idx + 1}` },
+            properties: { kind: 'poi', category: cat, color: colorMap[cat] || '#22c55e', label: st.name || `Parada ${idx + 1}` },
             geometry: { type: 'Point', coordinates: [lon, lat] }
           });
         }
@@ -4301,7 +4585,7 @@
   }
 
 
-  // --- [FASE 3 / v21.0.0] MONTAJE AUTOMÁTICO DE ESPAÑA OFFLINE (.PMTILES) EN MAPLIBRE ---
+  // --- [FASE 3 / v21.0.4] MONTAJE AUTOMÁTICO DE ESPAÑA OFFLINE (.PMTILES) EN MAPLIBRE ---
   async function autoMountSpainPmtilesFromTrailSyncFolder() {
     try {
       if (typeof ensureTrailSyncFolderReady !== 'function' || typeof mountPmtilesFileObject !== 'function') return false;
@@ -4350,7 +4634,7 @@
     localStorage.setItem('trailsync_display_style', m.key);
     const mapEl = document.getElementById('map');
     if (mapEl) {
-      mapEl.classList.remove('off-day-mode', 'trail-contrast-mode', 'night-ride-mode');
+      mapEl.classList.remove('off-day-mode', 'trail-contrast-mode', 'contrast-night-mode', 'night-ride-mode');
       if (m.cls) mapEl.classList.add(m.cls);
     }
     if (typeof plannedHaloLine !== 'undefined' && plannedHaloLine) {
@@ -4577,7 +4861,7 @@
     const pop = document.getElementById('quickMenuPopover');
     const btn = document.getElementById('btnMainMenu');
     if (pop.classList.contains('open')) closeQuickMenu();
-    else { pop.classList.add('open'); btn.classList.add('open'); }
+    else { pop.classList.add('open'); btn.classList.add('open'); if (typeof syncPoiFilterUi === 'function') syncPoiFilterUi(); }
   }
 
   function closeQuickMenu() {
@@ -5565,7 +5849,7 @@
     localStorage.setItem(TRAILSYNC_ROUTE_NAME_KEY, name || 'Color');
     applyPreferredRouteColorNow(false);
   }
-  // --- GROUP REFUELING INTERVAL & ALWAYS-ON FUEL STATIONS ON MAP (v21.0.0) ---
+  // --- GROUP REFUELING INTERVAL & ALWAYS-ON FUEL STATIONS ON MAP (v21.0.4) ---
   let fuelStopsEnabled = localStorage.getItem('trailsync_fuel_stops_enabled_v1') === '1';
   let fuelIntervalKm = Number(localStorage.getItem('trailsync_fuel_interval_km_v1')) || 150;
   let fuelStationsMapLayer = null;
@@ -7086,7 +7370,7 @@ function keepOriginalRouteAndNavigate() {
       `      <trkpt lat="${p[0].toFixed(6)}" lon="${p[1].toFixed(6)}"></trkpt>`
     ).join('\n');
     const gpx = `<?xml version="1.0" encoding="UTF-8"?>
-<gpx version="1.1" creator="TrailSync v21.0.0" xmlns="http://www.topografix.com/GPX/1/1">
+<gpx version="1.1" creator="TrailSync v21.0.4" xmlns="http://www.topografix.com/GPX/1/1">
   <metadata><name>${escapeXml(title)}</name></metadata>
 ${wptsXml ? wptsXml + '\n' : ''}  <trk><name>${escapeXml(title)}</name><trkseg>\n${trkptsXml}\n  </trkseg></trk>
 </gpx>`;
@@ -7552,7 +7836,63 @@ ${wptsXml ? wptsXml + '\n' : ''}  <trk><name>${escapeXml(title)}</name><trkseg>\
     if (dotEl) dotEl.style.bottom = `${pct}%`;
     if (remEl) remEl.textContent = remKm >= 10 ? `${remKm.toFixed(0)}k` : `${remKm.toFixed(1)}k`;
     rail.classList.add('visible');
+    if (typeof updateSurfaceTypeRail === 'function') {
+      updateSurfaceTypeRail(alongMeters, totalM);
+    }
   }
+
+  function classifyRoutePointSurface(pt) {
+    if (!pt || typeof pt !== 'object') return 'offroad';
+    const surf = String(pt.surface || pt.highway || pt.tipo || pt.kind || '').toLowerCase();
+    if (surf.includes('asphalt') || surf.includes('road') || surf.includes('carretera') || surf.includes('paved') || surf.includes('motorway') || surf.includes('trunk') || surf.includes('primary') || surf.includes('secondary') || surf.includes('tertiary')) {
+      return 'road';
+    }
+    if (surf.includes('track') || surf.includes('pista') || surf.includes('gravel') || surf.includes('unpaved')) {
+      return 'pista';
+    }
+    return 'offroad';
+  }
+
+  function updateSurfaceTypeRail(alongMeters, totalMeters) {
+    const rail = document.getElementById('surfaceTypeRailHud');
+    const segWrap = document.getElementById('strSegmentsContainer');
+    const dotEl = document.getElementById('strRiderDot');
+    const curLbl = document.getElementById('strCurrentLabel');
+    if (!rail || !segWrap) return;
+    if (isFamilySpectator || !Array.isArray(plannedCoords) || plannedCoords.length < 2) {
+      rail.classList.remove('visible');
+      return;
+    }
+    const totalM = Math.max(1, totalMeters || (computeTotalDistanceKm(plannedCoords) * 1000));
+    const pct = Math.max(0, Math.min(100, Math.round((alongMeters / totalM) * 100)));
+
+    const routeLenKey = String(plannedCoords.length);
+    if (segWrap.dataset.routeKey !== routeLenKey) {
+      segWrap.dataset.routeKey = routeLenKey;
+      const bucketCount = Math.min(24, Math.max(4, Math.ceil(plannedCoords.length / 8)));
+      const chunkSize = Math.max(1, Math.floor(plannedCoords.length / bucketCount));
+      let htmlSegs = '';
+      for (let i = 0; i < bucketCount; i++) {
+        const sample = plannedCoords[Math.min(plannedCoords.length - 1, i * chunkSize)];
+        const clsType = classifyRoutePointSurface(sample);
+        const segClass = clsType === 'road' ? 'str-seg-road' : (clsType === 'pista' ? 'str-seg-pista' : 'str-seg-offroad');
+        const pctShare = (100 / bucketCount).toFixed(2);
+        htmlSegs += `<div class="str-seg ${segClass}" style="height:${pctShare}%;"></div>`;
+      }
+      segWrap.innerHTML = htmlSegs + `<div class="str-rider-dot" id="strRiderDot"></div>`;
+    }
+    const freshDot = document.getElementById('strRiderDot') || dotEl;
+    if (freshDot) freshDot.style.bottom = `${pct}%`;
+
+    const activeSample = plannedCoords[Math.min(plannedCoords.length - 1, Math.floor((pct / 100) * (plannedCoords.length - 1)))];
+    const activeKind = classifyRoutePointSurface(activeSample);
+    if (curLbl) {
+      curLbl.textContent = activeKind === 'road' ? 'CAR' : (activeKind === 'pista' ? 'PIS' : 'OFF');
+      curLbl.style.color = activeKind === 'road' ? '#60a5fa' : (activeKind === 'pista' ? '#facc15' : '#fb923c');
+    }
+    rail.classList.add('visible');
+  }
+
 
   let lastQuickTurnSnapshot = null;
 
@@ -11085,7 +11425,7 @@ ${wptsXml ? wptsXml + '\n' : ''}  <trk><name>${escapeXml(title)}</name><trkseg>\
       : '';
     const activeRasterFallback = getPreferredDetectedOfflineFolder();
     const lines = [
-      `=== LOG MAPA OFFLINE TRAILSYNC v21.0.0 ===`,
+      `=== LOG MAPA OFFLINE TRAILSYNC v21.0.4 ===`,
       `Fecha: ${new Date().toLocaleString('es-ES')}`,
       `Online: ${navigator.onLine ? 'SI' : 'NO'} | Capa seleccionada: ${selectedLayerKey}`,
       `Motor activo: ${activeMapEngineId} (${activeMapEngineDetail})`,
@@ -11708,7 +12048,7 @@ ${wptsXml ? wptsXml + '\n' : ''}  <trk><name>${escapeXml(title)}</name><trkseg>\
     }).setView(userPos, 16.5);
     map.on('zoomend moveend', () => {
       updateDynamicMapScale();
-      scheduleOffroadRoadsRefresh(false);
+      if (typeof scheduleOffroadRoadsRefresh === 'function') scheduleOffroadRoadsRefresh(false);
       scheduleFuelStationsRefresh(false);
       enqueueViewportDiscreteZoomTiles();
     });
@@ -11724,6 +12064,7 @@ ${wptsXml ? wptsXml + '\n' : ''}  <trk><name>${escapeXml(title)}</name><trkseg>\
       if (ev && ev.originalEvent) registerManualMapExplore();
     });
     initTrailSyncMapLibreEngine();
+    installTwoFingerPerspectiveGestures();
     setTrailSyncMapLibreLayerAndTheme('vector_3d', (DISPLAY_MODES.find(d => d.key === activeDisplayStyleKey) || DISPLAY_MODES[0]).mapLibreTheme || 'day');
     setTimeout(() => { autoMountSpainPmtilesFromTrailSyncFolder(); }, 900);
     map.on('move zoom', () => {
@@ -13154,7 +13495,7 @@ ${wptsXml ? wptsXml + '\n' : ''}  <trk><name>${escapeXml(title)}</name><trkseg>\
     }).join('\n');
 
     return `<?xml version="1.0" encoding="UTF-8"?>
-<gpx version="1.1" creator="TrailSync v21.0.0" xmlns="http://www.topografix.com/GPX/1/1">
+<gpx version="1.1" creator="TrailSync v21.0.4" xmlns="http://www.topografix.com/GPX/1/1">
   <metadata><name>${escapeXml(titleText)}</name>${descTag}</metadata>
   <trk><name>${escapeXml(titleText)}</name>${descTag}<trkseg>
 ${trkpts}

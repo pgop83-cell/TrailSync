@@ -1,3 +1,49 @@
+# TrailSync v21.0.4 - Notas de la versión
+
+## Novedades en v21.0.4
+
+1. **Gestos de 2 dedos sin track seleccionado (zoom, giro y perspectiva 3D):**
+   - Cuando no hay un track seleccionado, deslizar dos dedos hacia arriba/abajo inclina la cámara para dar perspectiva 3D (mostrando edificios en bloque 3D al acercarte), girar con dos dedos rota el mapa y pellizcar ajusta el zoom.
+2. **3 perspectivas de conducción (`cycleDrivingPerspectiveMode`):**
+   - Alterna entre **2D Norte**, **Rumbo 2D** y **3D Perspectiva**, sincronizando inclinación (`pitch`) y orientación (`bearing`) con el motor WebGL.
+3. **Edificios en 3D y HUD de alta visibilidad:**
+   - Se restaura la capa de edificios extruidos en 3D (`ts-buildings-3d`) sobre la fuente vectorial junto con la barra lateral izquierda de superficie y controles claros de alto contraste.
+
+---
+
+# TrailSync v21.0.3 - Notas de la versión
+
+## Novedades en v21.0.3
+
+1. **Barra lateral de tipo de superficie a la izquierda (`#surfaceTypeRailHud`):**
+   - Muestra de forma compacta y de alta visibilidad los tramos de la ruta por colores (**azul = carretera**, **amarillo = pista**, **naranja = off-road**) junto con un punto indicador de tu posición en el recorrido y el tramo actual (`CAR` / `PIS` / `OFF`).
+2. **Mayor nitidez visual y lectura rápida en marcha:**
+   - Diseñada con contraste alto para distinguirse con claridad sobre el mapa sin tapar la navegación ni los controles principales.
+
+---
+
+# TrailSync v21.0.2 - Notas de la versión
+
+## Novedades en v21.0.2
+
+1. **Alto Contraste separado en Día y Noche:**
+   - Se divide el alto contraste en **Alto Contraste Día** (fondo claro nítido para ver muy bien caminos y pistas al sol) y **Alto Contraste Noche** (fondo oscuro de alto contraste para distinguir caminos de noche), manteniendo el estilo **Noche / Baja Luz** suave y **Día (Estándar)**.
+2. **Selector de POIs en el menú:**
+   - Nueva sección **POIs en el mapa** dentro del menú con casillas para mostrar u ocultar **Gasolineras**, **Farmacias**, **Bares y cafés**, y **Fuentes y otros**, con persistencia local y actualización inmediata en el mapa.
+
+---
+
+# TrailSync v21.0.1 - Notas de la versión
+
+## Correcciones en v21.0.1
+
+1. **Corregido error `Uncaught ReferenceError: scheduleOffroadRoadsRefresh is not defined`:**
+   - Se protege la llamada en `zoomend moveend` comprobando que la función exista antes de invocarla, evitando el aviso en pantalla al mover o ampliar el mapa.
+2. **Eliminada la extrusión de edificios en 3D (`fill-extrusion`) del estilo vectorial:**
+   - Se limpia el estilo base para mantener un aspecto más cercano a tu mapa actual sin bloques de edificios en 3D.
+
+---
+
 # TrailSync v21.0.0 (Versión Final) - Notas de la versión
 
 ## Novedades incluidas en v21.0.0 (Fases 1, 2 y 3 completadas)
