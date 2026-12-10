@@ -1,3 +1,33 @@
+# TrailSync v21.0.7 - Notas de la versión
+
+## Novedades en v21.0.7
+
+1. **Giro e inclinación con dos dedos estables y sin bordes grises:**
+   - Se elimina el conflicto que competía con el zoom de pinza y provocaba parpadeos/bordes grises al girar o inclinar con dos dedos.
+   - Se aplica compensación de escala (`safeScale >= 1.26`) al rotar e inclinar para que las esquinas del contenedor nunca dejen al descubierto el fondo gris, y se conserva la perspectiva elegida al soltar cuando no hay track cargado.
+
+---
+
+# TrailSync v21.0.6 - Notas de la versión
+
+## Novedades en v21.0.6
+
+1. **Alto Contraste Día sobre base diurna con los mismos caminos anchos y coloreados:**
+   - Se corrige el filtro duplicado que oscurecía `#map.trail-contrast-mode` y se configura `contrast_day` para mantener el mapa diurno pintando caminos, pistas, senderos y vías secundarias con trazo ancho (`5.6 px`) y colores diferenciados al igual que en alto contraste noche.
+
+---
+
+# TrailSync v21.0.5 - Notas de la versión
+
+## Novedades en v21.0.5
+
+1. **Alto Contraste Noche con caminos y pistas anchas y diferenciadas por color:**
+   - Se ajusta el tema `contrast_night` y la capa vectorial (`ts-tracks-secondary-wide` y `ts-roads-vec`) para que pistas, senderos y caminos secundarios se muestren anchos (`5.6 px` en el trazado vectorial) y con colores bien diferenciados (verde, ámbar, blanco y coral) sobre fondo oscuro de alto contraste.
+2. **Mayor nitidez visual en conducción nocturna:**
+   - Se refina el contraste cromático tanto en la capa vectorial como en la capa ráster de apoyo en modo `contrast-night-mode`.
+
+---
+
 # TrailSync v21.0.4 - Notas de la versión
 
 ## Novedades en v21.0.4
