@@ -1,3 +1,24 @@
+# TrailSync v21.0.9 - Notas de la versión
+
+## Novedades en v21.0.9
+
+1. **Revisión integral y limpieza de funciones duplicadas y gestos de dos dedos:**
+   - Eliminadas las definiciones duplicadas de `sendUnifiedLogWhatsApp()` y `copyUnifiedLogClipboard()` para evitar conflictos con el log unificado completo.
+   - Protegido `stepSmoothNavFrame()` y refinado el cierre de gestos de dos dedos (`installTwoFingerPerspectiveGestures()`) para evitar tirones o rebotes al levantar los dedos.
+
+---
+
+# TrailSync v21.0.8 - Notas de la versión
+
+## Novedades en v21.0.8
+
+1. **Gestos de dos dedos estables y sin pantalla gris:**
+   - Se añade `isTwoFingerGesturing` para que `applyMapOrientation()` no interfiera mientras giras o inclinas con dos dedos, y `computeSafeRotatorScale()` garantiza cobertura total de los bordes sin que asome el fondo gris.
+2. **Colores de alto contraste en carreteras, pistas fáciles y caminos (Día y Noche):**
+   - Se incorpora `refreshHighContrastRoadsOverlay()` y `getHighContrastRoadStyle()` para pintar carreteras principales, vías secundarias, pistas fáciles (`track` / `unclassified` / `bridleway`) y senderos (`path` / `footway` / `cycleway`) con trazo ancho y colores diferenciados tanto en **Alto Contraste Día** como en **Alto Contraste Noche**.
+
+---
+
 # TrailSync v21.0.7 - Notas de la versión
 
 ## Novedades en v21.0.7
