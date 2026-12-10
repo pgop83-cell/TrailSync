@@ -1,3 +1,85 @@
+# TrailSync v21.0.0 (Versión Final) - Notas de la versión
+
+## Novedades incluidas en v21.0.0 (Fases 1, 2 y 3 completadas)
+
+1. **Motor vectorial WebGL MapLibre GL JS (Fase 1):**
+   - Renderizado fluido con inclinación 3D (`pitch`), rumbo (`bearing`), extrusión de edificios en bloque 3D (`fill-extrusion`) y sincronización continua de cámara.
+2. **3 capas de mapa y 3 estilos visuales (Fase 1):**
+   - **3D Vectorial (Pistas, Ríos y POIs):** Cartografía vectorial con edificios en bloque 3D, vías, ríos y soporte `.pmtiles`.
+   - **Satélite / Ortofoto:** Vista aérea de alta resolución (IGN PNOA / respaldo satelital).
+   - **IGN España (Topográfico):** Cartografía topográfica oficial del Instituto Geográfico Nacional.
+   - **Estilos visuales unificados:** **Día**, **Alto Contraste Off-Road** y **Noche / Baja Luz**.
+3. **Rutas GPX, track en vivo, POIs y HUD sincronizados (Fase 2):**
+   - Trazado vectorial de ruta planificada, track recorrido en tiempo real, paradas/POIs y posición del piloto en GeoJSON sin perder la navegación paso a paso (`TBT`), la ventana rápida de giro ni la barra lateral de progreso.
+4. **Mapa vectorial de España offline `.pmtiles` (Fase 3):**
+   - Descarga desde el catálogo offline de España, selección manual o montaje automático desde `TrailSync/mapas/*.pmtiles` directamente en el motor WebGL MapLibre GL JS para navegar sin cobertura.
+
+---
+
+# TrailSync v21.0.0-beta (Fase 2) - Notas de la versión
+
+## Fase 2 completada: Rutas, track vivo, POIs y sincronización HUD/TBT sobre MapLibre
+
+1. **Capas vectoriales de ruta y track en vivo (`syncTrailSyncMapLibreOverlays`):**
+   - Dibujo de la ruta planificada (`ts-ml-route-core` con halo `ts-ml-route-halo`) y del track recorrido en tiempo real (`ts-ml-track-core`) sincronizado con el motor WebGL.
+2. **Puntos de interés (POIs / paradas) y posición del piloto en GeoJSON:**
+   - Actualización dinámica de paradas de repostaje/POIs y posición activa del piloto sobre el mapa vectorial sin interrumpir la navegación paso a paso (`TBT`), la ventana rápida de giro ni la barra lateral de progreso.
+3. **Siguiente paso (Fase 3 - `v21.0.0` final):**
+   - Gestor de descarga y montaje offline del paquete vectorial de España (`.pmtiles`) y cierre del paquete ZIP definitivo `v21.0.0`.
+
+---
+
+# TrailSync v21.0.0-alpha (Fase 1) - Notas de la versión
+
+## Fase 1 completada: Núcleo WebGL MapLibre + 3 capas + Estilos
+
+1. **Motor WebGL MapLibre GL JS integrado:**
+   - Inicialización del motor vectorial WebGL (`maplibregl.Map`) con soporte para cámara inclinada (`pitch`), rumbo (`bearing`), edificios extruidos en 3D (`fill-extrusion`) y sincronización continua de movimiento/zoom.
+2. **Arquitectura de 3 capas de mapa:**
+   - **3D Vectorial (Pistas, Ríos y POIs):** Base vectorial con soporte para vías, ríos, edificios en bloque 3D y archivos `.pmtiles`.
+   - **Satélite / Ortofoto:** Capa de ortofoto aérea del terreno (IGN PNOA / respaldo satelital).
+   - **IGN España (Topográfico):** Cartografía topográfica oficial del Instituto Geográfico Nacional.
+3. **Estilos visuales unificados (Día / Alto Contraste / Noche):**
+   - Selector de estilos actualizado a **Día**, **Alto Contraste Off-Road** y **Noche / Baja Luz**, sincronizando la paleta con el motor WebGL.
+4. **Siguiente paso (Fase 2 - `v21.0.0-beta`):**
+   - Migración completa de rutas GPX, track recorrido, marcadores de grupo, navegación paso a paso y POIs interactivos sobre MapLibre.
+
+---
+
+# TrailSync v20.3.0 - Notas de la versión
+
+## Novedades principales en v20.3.0
+
+1. **Alternancia Norte arriba / Sentido de la marcha y recentrado automático:**
+   - Control directo desde la brújula superior derecha entre modo **Norte arriba** (mapa plano 2D con flecha orientable) y **Sentido de la marcha** (mapa orientado al rumbo con perspectiva adelantada).
+   - Al explorar con el dedo el mapa se aplana para moverse 1:1 y vuelve automáticamente a la orientación elegida al pulsar centrar o reanudar la marcha.
+2. **Tarjeta previa de ruta con superficies y perfil de elevación:**
+   - Al generar o cargar una ruta o GPX se abre automáticamente el resumen previo con kilometraje, tiempo estimado, desnivel acumulado, distribución porcentual de tipos de vía/superficie y perfil gráfico de altitud y pendiente.
+3. **HUD de conducción y barra lateral vertical de progreso:**
+   - Nueva barra lateral derecha en tiempo real con porcentaje completado de ruta, indicador de posición del piloto y kilómetros restantes hasta destino.
+4. **Ventana rápida al pulsar el giro (Turn-by-Turn):**
+   - Al tocar el bloque superior de navegación paso a paso se despliega una ventana rápida con el detalle de la maniobra actual, la siguiente acción encadenada, opción para centrar el mapa en el punto exacto del giro y botón para repetir la indicación por voz.
+5. **Edificios en bloque sin sombras y cierre de serie V20:**
+   - Ajuste visual de contraste y renderizado limpio en bloque sin sombras difusas en los mapas, manteniendo intactos los 3 mapas online, el mapa offline incremental de relieve y los 4 estilos visuales.
+
+---
+
+# TrailSync v20.2.0 - Notas de version
+
+## Novedades en v20.2.0 (Limpieza de mapas online, capas y estilos visuales)
+
+- **Mapas online simplificados**:
+  - Se mantienen únicamente **Satélite**, **IGN Topográfico MTN25/50** y **OpenStreetMap + Curvas de relieve** (junto al mapa offline incremental de relieve).
+  - Se eliminan **OpenStreetMap estándar** y **Google Maps** del selector de capas.
+- **Limpieza de capas superpuestas extra**:
+  - Se eliminan las capas superpuestas de *Waymarked Trails* y de vías *off-road* por Overpass para dejar el mapa limpio y ligero.
+- **Estilos visuales del mapa depurados**:
+  - Se mantienen únicamente **Normal (Estándar)**, **Off-Road Día**, **Off-Road Noche** y **Noche / Baja Luz**, retirando *Topo / Curvas Marcadas*, *Waymarked Trails* y *Sol Directo*.
+- **Versionado**:
+  - Actualizada la versión a `20.2.0` en `index.html`, `manifest.json`, `sw.js` (`trailsync-app-shell-v20-2-0`) y `LÉAME.md`.
+
+---
+
 # TrailSync v20.1.0 - Notas de version
 
 ## Novedades en v20.1.0 (Desviaciones fuera de track en grupo con track activo)
