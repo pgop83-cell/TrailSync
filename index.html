@@ -11,7 +11,7 @@
   <link rel="manifest" href="manifest.json" />
   <link rel="icon" type="image/png" sizes="192x192" href="icon-192.png" />
   <link rel="apple-touch-icon" sizes="192x192" href="icon-192.png" />
-  <title>TrailSync v21.2.0 — Fase 1 v21.2.0: Motor WebGL MapLibre + 3 capas (3D Vectorial, Satélite, IGN) + Estilos Día/Contraste/Noche</title>
+  <title>TrailSync v22.0.0 — Mapa vectorial OpenFreeMap + descarga offline por países</title>
 
   <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/leaflet@1.9.4/dist/leaflet.css" integrity="sha384-sHL9NAb7lN7rfvG5lfHpm643Xkcjzp4jFvuavGOndn6pjVqS6ny56CAt3nsEVT4H" crossorigin="anonymous"
         onerror="this.onerror=null;this.href='https://unpkg.com/leaflet@1.9.4/dist/leaflet.css';" />
@@ -174,6 +174,14 @@
     #map-rotator.course-up-pivot {
       top: 0;
     }
+    .poi-card { display:flex; align-items:center; gap:8px; padding:12px 10px; border:1px solid var(--ts-border); border-radius:12px; background:var(--ts-card); font-size:13px; font-weight:700; color:var(--ts-text); cursor:pointer; }
+    .poi-card:has(input:checked) { border-color:#ea580c; background:rgba(234,88,12,0.10); }
+    .poi-card input { accent-color:#ea580c; width:18px; height:18px; }
+    /* v22: con inclinación, el borde lejano del lienzo se difumina hacia el cielo (sin corte seco) */
+    #map-container.ts-tilted #map-rotator {
+      -webkit-mask-image: radial-gradient(closest-side, #000 90%, transparent 100%);
+      mask-image: radial-gradient(closest-side, #000 90%, transparent 100%);
+    }
     @media (orientation: portrait) {
       #map-rotator.course-up-pivot {
         top: 0;
@@ -212,7 +220,7 @@
       filter: invert(0.9) hue-rotate(180deg) contrast(1.12) brightness(0.88);
     }
 
-    /* v21.2.0: EDIFICIOS EN BLOQUE LIMPIO SIN SOMBRAS DIFUSAS + HUD PROGRESO LATERAL + POPOVER GIRO */
+    /* v21.3.0: EDIFICIOS EN BLOQUE LIMPIO SIN SOMBRAS DIFUSAS + HUD PROGRESO LATERAL + POPOVER GIRO */
     #map .leaflet-tile-pane {
       filter: contrast(1.04) saturate(1.03);
     }
@@ -227,7 +235,7 @@
     }
 
 
-    /* [v21.2.0] SURFACE RAIL (IZQUIERDA: CARRETERA / PISTA / OFF-ROAD) */
+    /* [v21.3.0] SURFACE RAIL (IZQUIERDA: CARRETERA / PISTA / OFF-ROAD) */
     #surfaceTypeRailHud {
       display: none;
       position: fixed;
@@ -449,7 +457,7 @@
     .legal-top-progress-pill {
       display: none;
       background: rgba(var(--ts-panel-rgb),0.95);
-      color: #bae6fd;
+      color: var(--ts-sky);
       border: 1.5px solid #38bdf8;
       border-radius: 999px;
       padding: 6px 12px;
@@ -525,7 +533,7 @@
       cursor: pointer; box-shadow: 0 2px 8px rgba(0,0,0,0.3);
     }
     .group-radar-pill.alert-warn {
-      border-color: #ef4444; color: #fecaca; background: rgba(127,29,29,0.94);
+      border-color: #ef4444; color: var(--ts-red); background: rgba(127,29,29,0.94);
     }
     .layer-pill {
       background: rgba(var(--ts-panel-rgb),0.92); color: var(--ts-text); border: 1.5px solid var(--ts-muted2);
@@ -539,7 +547,7 @@
     }
     .queue-pill {
       display: none;
-      background: rgba(120, 53, 15, 0.94); color: #fde68a; border: 1px solid #f59e0b;
+      background: rgba(120, 53, 15, 0.94); color: var(--ts-amber); border: 1px solid #f59e0b;
       font-size: 10.5px; font-weight: 800; padding: 3px 9px; border-radius: 999px;
       cursor: pointer;
     }
@@ -741,7 +749,7 @@
     .member-jump-pill.stale-member {
       border-color: #ef4444;
       background: rgba(127, 29, 29, 0.92);
-      color: #fecaca;
+      color: var(--ts-red);
     }
     .member-jump-dot {
       width: 9px;
@@ -1190,7 +1198,7 @@
     .act-sos    { border: 2.5px solid #dc2626; color: var(--ts-red); font-weight: 900; font-size: 13px; }
     .act-comp   { border: 2.5px solid #4f46e5; color: #818cf8; }
     .act-group  { border: 2.5px solid #059669; color: #34d399; }
-    .act-center { border: 2.5px solid #7c3aed; color: #a78bfa; }
+    .act-center { border: 2.5px solid #7c3aed; color: var(--ts-purple); }
     .act-legal  {
       display: none;
       border: 2.5px solid #0284c7;
@@ -1214,7 +1222,7 @@
     }
     .act-legal.legal-loading {
       border-color: #38bdf8;
-      color: #bae6fd;
+      color: var(--ts-sky);
       animation: pulseUpdate 1.1s infinite;
     }
 
@@ -1314,7 +1322,7 @@
     .voice-mode-btn.selected-off {
       background: rgba(2, 132, 199, 0.2);
       border-color: #38bdf8;
-      color: #bae6fd;
+      color: var(--ts-sky);
     }
 
 
@@ -1836,7 +1844,7 @@
       width: 8px; height: 8px; border-radius: 50%; flex-shrink: 0;
     }
     .rider-tag.stale-peer {
-      background: #7f1d1d; border-color: #ef4444; color: #fecaca;
+      background: #7f1d1d; border-color: #ef4444; color: var(--ts-red);
     }
     .dest-pin-badge {
       background: #dc2626; color: #fff; border: 2.5px solid #fff;
@@ -1845,7 +1853,7 @@
       font-size: 16px; box-shadow: 0 4px 12px rgba(0,0,0,0.5);
     }
     .wp-pin-badge {
-      background: var(--ts-card); color: #fff; border: 2px solid #f59e0b;
+      background: var(--ts-card); color: var(--ts-text); border: 2px solid #f59e0b;
       border-radius: 999px; padding: 3px 8px;
       font-size: 11.5px; font-weight: 800; white-space: nowrap;
       box-shadow: 0 3px 10px rgba(0,0,0,0.5);
@@ -1858,7 +1866,7 @@
       max-width: 90vw; text-align: center;
     }
   
-    /* GROUP REFUELING PLANNER CARD & ALWAYS-ON FUEL STATION MARKERS (v21.2.0) */
+    /* GROUP REFUELING PLANNER CARD & ALWAYS-ON FUEL STATION MARKERS (v21.3.0) */
     .fuel-planner-card {
       background: var(--ts-deep);
       border: 1.5px solid var(--ts-border);
@@ -1978,7 +1986,7 @@
 
 
     /* =========================================================================
-       AUTHORITATIVE LANDSCAPE COCKPIT LAYOUT (v21.2.0)
+       AUTHORITATIVE LANDSCAPE COCKPIT LAYOUT (v21.3.0)
        - 8 left buttons split cleanly in percentage of viewport height (100dvh):
          4 top buttons + 4 bottom buttons, all identical size & slightly larger
          and shifted slightly right so DPI / screen density never clips or misaligns.
@@ -2474,7 +2482,7 @@
       }
     }
 
-    /* ROUTE LINE COLOR PICKER (v21.2.0) */
+    /* ROUTE LINE COLOR PICKER (v21.3.0) */
     .route-color-picker-card {
       background: rgba(var(--ts-panel-rgb),0.9);
       border: 1.5px solid rgba(100, 116, 139, 0.45);
@@ -2520,7 +2528,7 @@
       box-shadow: 0 0 0 2px rgba(var(--ts-panel-rgb),0.95), 0 0 11px rgba(255, 255, 255, 0.65);
     }
 
-    /* VOICE ANNOUNCEMENTS MUTE ICON BUTTON (v21.2.0) */
+    /* VOICE ANNOUNCEMENTS MUTE ICON BUTTON (v21.3.0) */
     .top-icon-btn.voice-muted {
       background: rgba(239, 68, 68, 0.22);
       border-color: rgba(248, 113, 113, 0.75);
@@ -2542,6 +2550,7 @@
       --ts-panel-rgb:15,23,42; --ts-fg-rgb:255,255,255;
       --ts-sky:#38bdf8; --ts-green:#4ade80; --ts-amber:#fbbf24; --ts-orange:#fb923c; --ts-red:#f87171;
       --ts-shadow:0 10px 30px rgba(0,0,0,.35);
+      --ts-ink:#0f172a; --ts-purple:#c4b5fd;
     }
     html.theme-cream{
       --ts-bg:#F5F2EB; --ts-input:#FFFFFF; --ts-deep:#FBF9F4; --ts-card:#FFFFFF; --ts-card2:#ECE7DB;
@@ -2549,6 +2558,7 @@
       --ts-panel-rgb:255,252,246; --ts-fg-rgb:28,34,48;
       --ts-sky:#0369a1; --ts-green:#15803d; --ts-amber:#b45309; --ts-orange:#c2410c; --ts-red:#b91c1c;
       --ts-shadow:0 8px 24px rgba(60,50,30,.10);
+      --ts-ink:#0f172a; --ts-purple:#6d28d9;
     }
     html.theme-cream body{color-scheme:light}
     html.theme-cream .lobby-card{box-shadow:var(--ts-shadow)}
@@ -2563,7 +2573,7 @@
     .ts-brand{display:flex;align-items:center;gap:8px;font-size:13px;font-weight:800;letter-spacing:.14em;text-transform:uppercase;color:var(--ts-text)}
     .ts-brand .free-pill{letter-spacing:0;text-transform:none}
     .ts-hero{font-size:clamp(34px,10vw,46px);line-height:1.02;font-weight:800;letter-spacing:-.025em;margin:18px 0 10px;color:var(--ts-text)}
-    .ts-hero em{font-style:italic;font-weight:700;color:#f97316}
+    .ts-hero em{font-style:italic;font-weight:700;color:var(--ts-orange)}
     .ts-lead{color:var(--ts-muted);font-size:14.5px;line-height:1.5;margin:0 0 16px}
     .ts-stats{display:grid;grid-template-columns:repeat(4,1fr);gap:8px;margin:0 0 18px}
     .ts-stat{background:var(--ts-card);border:1px solid var(--ts-border);border-radius:14px;padding:10px 6px;text-align:center}
@@ -2571,7 +2581,7 @@
     .ts-stat span{display:block;font-size:9.5px;font-weight:700;letter-spacing:.08em;text-transform:uppercase;color:var(--ts-muted);margin-top:2px}
     .ts-steps{display:flex;gap:8px;margin:0 0 16px}
     .ts-step{flex:1;font-size:11px;line-height:1.35;color:var(--ts-muted)}
-    .ts-step i{display:block;font-style:normal;font-size:10px;font-weight:800;letter-spacing:.12em;color:#f97316;margin-bottom:2px}
+    .ts-step i{display:block;font-style:normal;font-size:10px;font-weight:800;letter-spacing:.12em;color:var(--ts-orange);margin-bottom:2px}
     .ts-theme-btn{display:inline-flex;align-items:center;gap:6px;background:var(--ts-card);color:var(--ts-text2);border:1px solid var(--ts-border);border-radius:999px;padding:6px 12px;font-size:12px;font-weight:700;cursor:pointer}
   
     /* Pantalla «Mapas» (provincias) */
@@ -2618,6 +2628,20 @@
     .ts-ctrl-host .leaflet-control-attribution{background:rgba(var(--ts-panel-rgb),.82);color:var(--ts-muted);font:10px/1.5 sans-serif;padding:0 5px;pointer-events:auto}
     .ts-ctrl-host .leaflet-control-attribution a{color:var(--ts-sky)}
     .rider-puck-rotator{rotate:var(--ts-bearing-deg,0deg)}
+
+    /* Ir a ubicación / Ruta circular */
+    .menu-item-btn.mi-goto{background:#0284c7}
+    .menu-item-btn.mi-loop{background:#7c3aed}
+    .ts-sheet-sub{font-size:12.5px;color:var(--ts-muted);margin:2px 0 12px}
+    .ts-sheet-label{font-size:11px;font-weight:800;letter-spacing:.12em;text-transform:uppercase;color:var(--ts-muted);margin:10px 0 6px}
+    .ts-sheet-status{font-size:12.5px;background:var(--ts-deep);border:1px solid var(--ts-border);color:var(--ts-text2);border-radius:12px;padding:10px;margin:10px 0}
+    .ts-sheet-actions{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-top:10px}
+    .ts-sheet-note{font-size:11.5px;color:var(--ts-muted);line-height:1.45;margin:12px 0 4px}
+    .ts-sheet-close{background:none;border:none;color:var(--ts-muted);font-weight:700;font-size:14px;cursor:pointer;padding:6px}
+    .ts-chip-row{display:flex;flex-wrap:wrap;gap:6px}
+    .ts-chip-btn{background:var(--ts-card);color:var(--ts-text2);border:1px solid var(--ts-border);border-radius:999px;padding:8px 13px;font-size:12.5px;font-weight:800;cursor:pointer}
+    .ts-chip-btn.sel{background:#f97316;border-color:#f97316;color:#fff}
+    .ts-chip-input{width:110px!important;margin:0!important;padding:7px 12px!important;font-size:13px!important;border-radius:999px!important}
 </style>
 </head>
 <body>
@@ -2626,7 +2650,7 @@
 <div id="lobby-screen">
   <div>
     <div style="display:flex;align-items:center;justify-content:space-between;margin-bottom:14px;">
-      <div class="ts-brand">🧭 TrailSync <span class="free-pill">v21.2.0</span></div>
+      <div class="ts-brand">🧭 TrailSync <span class="free-pill">v22.0.0</span></div>
     </div>
 
     <div id="inviteBanner" class="invite-banner">
@@ -2695,7 +2719,7 @@
       </button>
     </div>
     <div style="text-align:center;font-size:11px;color:var(--ts-muted2);margin-top:8px;">
-      Versión 21.2.0 · Norte/Rumbo + Resumen superficies/elevación + Progreso lateral + Giro rápido
+      Versión 22.0.0 · Mapa vectorial + descarga por países · Norte/Rumbo + Resumen superficies/elevación + Progreso lateral + Giro rápido
     </div>
   </div>
 </div>
@@ -2819,6 +2843,11 @@
         <span>BLOQ</span>
       </button>
 
+      <button class="display-mode-btn" id="btnPoiPicker" onclick="openPoiPicker()" title="Elegir qué puntos de interés mostrar en el mapa">
+        <svg width="16" height="16" fill="none" stroke="#ea580c" stroke-width="2.2" viewBox="0 0 24 24"><path d="M12 21s7-5.6 7-11a7 7 0 10-14 0c0 5.4 7 11 7 11z"/><circle cx="12" cy="10" r="2.5"/></svg>
+        <span>POIs</span>
+      </button>
+
       <!-- FLOATING LEGEND -->
       <div id="mapLegendBox">
         <div style="font-weight:800;margin-bottom:4px;color:var(--ts-orange);">Leyenda del mapa</div>
@@ -2857,6 +2886,14 @@
           <span>🏁</span> <span>QR del grupo (escanear)</span>
         </button>
 
+        <button class="menu-item-btn mi-goto" onclick="closeQuickMenu();openGotoModal()">
+          <span>📍</span> <span>Ir a ubicación</span>
+        </button>
+
+        <button class="menu-item-btn mi-loop" onclick="closeQuickMenu();openLoopModal()">
+          <span>🔁</span> <span>Ruta circular</span>
+        </button>
+
         <button class="menu-item-btn mi-offline" onclick="closeQuickMenu();openOfflineModal()">
           <span>🇪🇸🇵🇹</span> <span>Descargar mapa offline</span>
         </button>
@@ -2872,11 +2909,11 @@
         </button>
         <!-- [BLOCK-2: FAVORITE-TRACKS-TERRAIN-END] -->
 
-        <!-- [BLOCK-ROUTE-COLOR: v21.2.0-START] -->
+        <!-- [BLOCK-ROUTE-COLOR: v21.3.0-START] -->
         <div class="route-color-picker-card" id="routeColorPickerMenuSection">
           <div class="route-color-picker-title">
             <span>🎨 Color línea ruta</span>
-            <span id="routeColorActiveName" style="color:#22c55e;font-size:10.5px;">Verde</span>
+            <span id="routeColorActiveName" style="color:var(--ts-green);font-size:10.5px;">Verde</span>
           </div>
           <div class="route-color-swatches">
             <button type="button" class="route-color-btn" data-color="#22c55e" data-halo="#052e16" data-name="Verde" title="Verde Neón" aria-label="Verde Neón" style="background:#22c55e;" onclick="selectCustomRouteColor('#22c55e', '#052e16', 'Verde')"></button>
@@ -2886,33 +2923,8 @@
             <button type="button" class="route-color-btn" data-color="#ffe600" data-halo="#1f1a00" title="Amarillo Voltio" data-name="Amarillo" aria-label="Amarillo Voltio" style="background:#ffe600;" onclick="selectCustomRouteColor('#ffe600', '#1f1a00', 'Amarillo')"></button>
           </div>
         </div>
-        <!-- [BLOCK-ROUTE-COLOR: v21.2.0-END] -->
-        <!-- [BLOCK-POI-SELECTOR: v21.2.0-START] -->
-        <div class="route-color-picker-card" id="poiSelectorMenuSection">
-          <div class="route-color-picker-title">
-            <span>📍 POIs en el mapa</span>
-            <span id="poiActiveCountBadge" style="color:var(--ts-sky);font-size:10.5px;">Activos</span>
-          </div>
-          <div style="display:grid;grid-template-columns:1fr 1fr;gap:6px;margin-top:6px;">
-            <label style="display:flex;align-items:center;gap:6px;font-size:11.5px;color:var(--ts-text);background:var(--ts-deep);padding:5px 7px;border-radius:8px;cursor:pointer;">
-              <input type="checkbox" id="poiFilterFuel" onchange="togglePoiCategoryFilter('fuel', this.checked)" checked />
-              <span>⛽ Gasolineras</span>
-            </label>
-            <label style="display:flex;align-items:center;gap:6px;font-size:11.5px;color:var(--ts-text);background:var(--ts-deep);padding:5px 7px;border-radius:8px;cursor:pointer;">
-              <input type="checkbox" id="poiFilterPharmacy" onchange="togglePoiCategoryFilter('pharmacy', this.checked)" checked />
-              <span>💊 Farmacias</span>
-            </label>
-            <label style="display:flex;align-items:center;gap:6px;font-size:11.5px;color:var(--ts-text);background:var(--ts-deep);padding:5px 7px;border-radius:8px;cursor:pointer;">
-              <input type="checkbox" id="poiFilterBar" onchange="togglePoiCategoryFilter('bar', this.checked)" checked />
-              <span>🍺 Bares y cafés</span>
-            </label>
-            <label style="display:flex;align-items:center;gap:6px;font-size:11.5px;color:var(--ts-text);background:var(--ts-deep);padding:5px 7px;border-radius:8px;cursor:pointer;">
-              <input type="checkbox" id="poiFilterOther" onchange="togglePoiCategoryFilter('other', this.checked)" checked />
-              <span>🛠️ Fuentes y otros</span>
-            </label>
-          </div>
-        </div>
-        <!-- [BLOCK-POI-SELECTOR: v21.2.0-END] -->
+        <!-- [BLOCK-ROUTE-COLOR: v21.3.0-END] -->
+
 
 
       </div>
@@ -2968,7 +2980,7 @@
       <span class="rpr-rem-km" id="rprRemKmText">-- km</span>
     </div>
 
-    <!-- [HUD-SURFACE-RAIL: v21.2.0-START] -->
+    <!-- [HUD-SURFACE-RAIL: v21.3.0-START] -->
     <div id="surfaceTypeRailHud" role="region" aria-label="Tipo de superficie de ruta" onclick="openRouteSummaryModal(false)" title="Tramos de la ruta: Azul = Carretera · Amarillo = Pista · Naranja = Off-Road">
       <span class="str-badge-mini" id="strTopBadge">R</span>
       <div class="str-track-column" id="strSegmentsContainer">
@@ -2976,7 +2988,7 @@
       </div>
       <span class="str-badge-mini" id="strCurrentLabel">TRK</span>
     </div>
-    <!-- [HUD-SURFACE-RAIL: v21.2.0-END] -->
+    <!-- [HUD-SURFACE-RAIL: v21.3.0-END] -->
 
     <div class="modal-backdrop" id="tbtQuickTurnModal" onclick="if(event.target===this)closeModal('tbtQuickTurnModal')">
       <div class="modal-card" style="max-width:380px;">
@@ -3275,42 +3287,103 @@
       <h2>🗺️ Mapas</h2>
       <button type="button" class="ts-maps-close" onclick="closeModal('offlineModal')" aria-label="Cerrar">✕</button>
     </div>
-    <p class="ts-maps-sub">Mapa topográfico <strong>OpenTopoMap</strong> guardado en tu dispositivo (Z10, Z12, Z14 y Z15 por provincia; Z16 en tu ruta). Funciona sin cobertura.</p>
+    <p class="ts-maps-sub">Mapa <strong>vectorial</strong> guardado en tu dispositivo (un archivo <code>.pmtiles</code> por país, mucho más ligero que las teselas). Funciona sin cobertura y <b>nunca se borra solo</b>. Las capas OpenTopoMap, IGN y Satélite son solo online.</p>
 
-    <label class="ts-maps-auto">
-      <input type="checkbox" id="tsAutoRouteCacheToggle" onchange="tsSetAutoRouteCache(this.checked)" />
-      <span><b>Guardar automáticamente el mapa de la ruta</b><br><small>Al cargar un GPX con conexión, se descarga un corredor de 500 m a cada lado.</small></span>
+    <label class="ts-maps-note" style="display:block;margin:6px 0;">Servidor de mapas (URL base; archivos <código-país>.pmtiles, p. ej. es.pmtiles)
+      <input type="url" id="tsVecBaseInput" class="text-input" placeholder="https://mi-servidor/pmtiles" onchange="tsVecSetBase(this.value)" autocomplete="off" />
     </label>
 
-    <div class="ts-maps-actions">
-      <button type="button" id="btnAppendActiveRouteOffline" class="ts-maps-btn" onclick="downloadAndAppendRouteCorridorOffline()">🧭 Mapa de la ruta activa</button>
-      <button type="button" id="btnDownloadAroundMeOffline" class="ts-maps-btn" onclick="downloadAroundMeOffline()">📍 Alrededor de mí</button>
-    </div>
-
-    <div id="routeCorridorProgressWrap" class="ts-maps-progress" style="display:none;">
-      <div class="ts-maps-bar"><div id="routeCorridorProgressBar" style="width:0%;"></div></div>
-      <div class="ts-maps-progress-row">
-        <span id="routeCorridorProgressText">Preparando descarga...</span>
-        <button type="button" class="ts-maps-cancel" onclick="tsCancelProvinceDownload()">Cancelar</button>
-      </div>
-    </div>
-
     <div id="spainMapsDownloadStatus" class="ts-maps-status">
-      Capa offline incremental: <strong>OpenTopoMap (Relieve)</strong> · Carpeta <code>TrailSync/mapas/opentopo/</code>.
+      Carpeta del dispositivo: <code>TrailSync/mapas/vector/</code>.
     </div>
 
-    <div class="ts-maps-section-title">Provincias de España</div>
-    <input type="search" id="tsProvSearch" class="text-input ts-maps-search" placeholder="Buscar provincia…" oninput="tsRenderProvinceList()" autocomplete="off" />
+    <div class="ts-maps-section-title">Países</div>
+    <input type="search" id="tsProvSearch" class="text-input ts-maps-search" placeholder="Buscar países…" oninput="tsRenderProvinceList()" autocomplete="off" />
     <div id="tsProvList" class="ts-maps-list"></div>
-    <p class="ts-maps-note">Cada provincia se descarga como el rectángulo que la envuelve, así que puede incluir algo de las vecinas. Las teselas ya guardadas se omiten. «Descargada» se calcula comprobando una muestra de teselas del dispositivo.</p>
+    <p class="ts-maps-note">Si se corta la descarga, se reanuda donde se quedó. Para borrar un país usa «Eliminar» (con confirmación).</p>
 
-    <div class="offline-sync-status-card" id="offlineCheckVerifyCard">
+    <div style="display:none;">
+      <input type="checkbox" id="tsAutoRouteCacheToggle" />
+      <button type="button" id="btnAppendActiveRouteOffline"></button>
+      <button type="button" id="btnDownloadAroundMeOffline"></button>
+      <div id="routeCorridorProgressWrap"><div id="routeCorridorProgressBar"></div><span id="routeCorridorProgressText"></span></div>
+    </div>
+
+    <div class="offline-sync-status-card" id="offlineCheckVerifyCard" style="display:none;">
       <div>
         <div style="font-size:12px;font-weight:800;color:var(--ts-text);" id="offlineVerifyHeadline">Estado offline y cola sin cobertura</div>
         <div style="font-size:11px;color:var(--ts-muted);margin-top:2px;" id="offlineVerifySubline">Comprobando teselas guardadas y cola local...</div>
       </div>
       <button type="button" class="solid-btn" style="flex:0 0 auto;background:#0284c7;color:#fff;padding:7px 10px;font-size:11.5px;" onclick="verifyOfflineReadinessNow()">✓ Verificar</button>
     </div>
+  </div>
+</div>
+
+
+<!-- MODAL: PUNTOS DE INTERÉS -->
+<div class="modal-backdrop sheet-mode" id="poiModal" onclick="if(event.target===this)closeModal('poiModal')">
+  <div class="layers-sheet">
+    <div class="sheet-handle" onclick="closeModal('poiModal')"></div>
+    <h2>📍 Puntos de interés <span id="poiActiveCountBadge" style="font-size:12px;color:var(--ts-sky);margin-left:6px;">Todos</span></h2>
+    <p class="ts-sheet-note">Elige qué puntos de interés se muestran en el mapa.</p>
+    <div style="display:grid;grid-template-columns:1fr 1fr;gap:8px;margin:10px 0;">
+      <label class="poi-card"><input type="checkbox" id="poiFilterFuel" onchange="togglePoiCategoryFilter('fuel', this.checked)" checked /><span>⛽ Gasolineras</span></label>
+      <label class="poi-card"><input type="checkbox" id="poiFilterPharmacy" onchange="togglePoiCategoryFilter('pharmacy', this.checked)" checked /><span>💊 Farmacias</span></label>
+      <label class="poi-card"><input type="checkbox" id="poiFilterBar" onchange="togglePoiCategoryFilter('bar', this.checked)" checked /><span>🍺 Bares y cafés</span></label>
+      <label class="poi-card"><input type="checkbox" id="poiFilterOther" onchange="togglePoiCategoryFilter('other', this.checked)" checked /><span>🛠️ Fuentes y otros</span></label>
+    </div>
+    <div style="display:flex;gap:8px;">
+      <button type="button" class="solid-btn" style="flex:1;" onclick="setAllPoiFilters(true)">Mostrar todos</button>
+      <button type="button" class="solid-btn" style="flex:1;background:var(--ts-deep);color:var(--ts-text);" onclick="setAllPoiFilters(false)">Ocultar todos</button>
+    </div>
+  </div>
+</div>
+
+<!-- MODAL: IR A UBICACIÓN -->
+<div class="modal-backdrop sheet-mode" id="gotoModal" onclick="if(event.target===this)closeModal('gotoModal')">
+  <div class="layers-sheet">
+    <div class="sheet-handle" onclick="closeModal('gotoModal')"></div>
+    <h2>📍 Ir a ubicación</h2>
+    <p class="ts-sheet-sub">Pega unas coordenadas o un enlace de Google Maps. Después eliges cómo llegar: carretera u off-road.</p>
+    <input type="text" id="gotoInput" class="text-input" placeholder="43.3420, -3.3090 · 43°20'31&quot;N 3°18'32&quot;W · enlace de Maps" autocomplete="off" onkeydown="if(event.key==='Enter')tsGotoSubmit()" />
+    <div id="gotoStatus" class="ts-sheet-status" style="display:none;"></div>
+    <button type="button" class="primary-cta" onclick="tsGotoSubmit()">🏁 Ir a estas coordenadas</button>
+    <div class="ts-sheet-actions">
+      <button type="button" class="ts-maps-btn" onclick="closeModal('gotoModal');openPlaceSearchModal()">🔎 Buscar un lugar</button>
+      <button type="button" class="ts-maps-btn" onclick="tsGotoUseMapCenter()">🎯 Centro del mapa</button>
+    </div>
+    <p class="ts-sheet-note" id="gotoOfflineNote">También puedes mantener pulsado un punto del mapa. Sin conexión no se puede calcular la ruta por carreteras y se dibuja una <b>línea recta de orientación</b>.</p>
+    <div style="text-align:right;"><button class="ts-sheet-close" onclick="closeModal('gotoModal')">Cerrar</button></div>
+  </div>
+</div>
+
+<!-- MODAL: RUTA CIRCULAR -->
+<div class="modal-backdrop sheet-mode" id="loopModal" onclick="if(event.target===this)closeModal('loopModal')">
+  <div class="layers-sheet">
+    <div class="sheet-handle" onclick="closeModal('loopModal')"></div>
+    <h2>🔁 Ruta circular</h2>
+    <p class="ts-sheet-sub">Un bucle que sale y vuelve a tu posición. Cada vez que lo generes saldrá una vuelta distinta.</p>
+    <div class="ts-sheet-label">Distancia</div>
+    <div class="ts-chip-row" id="loopKmChips">
+      <button type="button" class="ts-chip-btn" data-km="50" onclick="tsLoopSetKm(50)">50 km</button>
+      <button type="button" class="ts-chip-btn sel" data-km="100" onclick="tsLoopSetKm(100)">100 km</button>
+      <button type="button" class="ts-chip-btn" data-km="150" onclick="tsLoopSetKm(150)">150 km</button>
+      <button type="button" class="ts-chip-btn" data-km="200" onclick="tsLoopSetKm(200)">200 km</button>
+      <input type="number" id="loopCustomKm" class="text-input ts-chip-input" min="10" max="400" step="5" placeholder="A medida" oninput="tsLoopCustomKm(this.value)" />
+    </div>
+    <div class="ts-sheet-label">Tipo de ruta</div>
+    <div class="ts-chip-row" id="loopProfileChips">
+      <button type="button" class="ts-chip-btn" data-p="road_fast" onclick="tsLoopSetProfile('road_fast')">Carretera rápida</button>
+      <button type="button" class="ts-chip-btn" data-p="road_fun" onclick="tsLoopSetProfile('road_fun')">Carretera divertida</button>
+      <button type="button" class="ts-chip-btn" data-p="road_curvy" onclick="tsLoopSetProfile('road_curvy')">Con curvas</button>
+      <button type="button" class="ts-chip-btn sel" data-p="trail_easy" onclick="tsLoopSetProfile('trail_easy')">Trail fácil</button>
+      <button type="button" class="ts-chip-btn" data-p="trail_medium" onclick="tsLoopSetProfile('trail_medium')">Trail medio</button>
+      <button type="button" class="ts-chip-btn" data-p="trail_hard" onclick="tsLoopSetProfile('trail_hard')">Trail difícil</button>
+    </div>
+    <div id="loopStatus" class="ts-sheet-status" style="display:none;"></div>
+    <button type="button" class="primary-cta" id="btnLoopGenerate" onclick="tsLoopGenerate()">🔁 Generar ruta circular</button>
+    <p class="ts-sheet-note">Necesita conexión. La distancia es aproximada: se ajusta el bucle hasta acercarse a lo pedido y se te dice la real. Puede repetir algún tramo si hay pocas vías alrededor.</p>
+    <div style="text-align:right;"><button class="ts-sheet-close" onclick="closeModal('loopModal')">Cerrar</button></div>
   </div>
 </div>
 
@@ -3324,7 +3397,7 @@
       🗺️ Abrir mi ubicación actual en Google Maps
     </button>
 
-    <p style="font-weight:700;color:#fff;margin-bottom:6px;">Si lanzas un S.O.S., tu familia lo ve:</p>
+    <p style="font-weight:700;color:var(--ts-text);margin-bottom:6px;">Si lanzas un S.O.S., tu familia lo ve:</p>
     <label class="radio-row"><input type="radio" name="familySosDelay" value="5min" checked /> A los 5 minutos</label>
     <label class="radio-row"><input type="radio" name="familySosDelay" value="instant" /> Al momento</label>
     <label class="radio-row"><input type="radio" name="familySosDelay" value="never" /> Nunca</label>
@@ -3338,7 +3411,7 @@
       <div style="font-size:12px;color:var(--ts-green);font-weight:700;margin-bottom:6px;" id="familyShareStatus"></div>
       <div class="btn-row">
         <button class="solid-btn" style="background:#25D366;color:#052e16;" onclick="shareFamilyWhatsApp()">WhatsApp (Enlace + Maps)</button>
-        <button class="solid-btn" style="background:var(--ts-border);color:#fff;" onclick="stopFamilyShare()">Detener</button>
+        <button class="solid-btn" style="background:var(--ts-border);color:var(--ts-text);" onclick="stopFamilyShare()">Detener</button>
       </div>
     </div>
 
@@ -3370,10 +3443,10 @@
       <button class="solid-btn" style="background:#0284c7;color:#fff;" onclick="openCurrentInGoogleMaps()">🗺️ Ver en Google Maps</button>
     </div>
     <div id="sosFamilyTimerBox" style="display:none;background:var(--ts-card);padding:12px;border-radius:12px;margin-bottom:12px;">
-      <div style="font-weight:800;font-size:14px;color:#fecaca;" id="sosCountdownText">Aviso a familia en 05:00</div>
+      <div style="font-weight:800;font-size:14px;color:var(--ts-red);" id="sosCountdownText">Aviso a familia en 05:00</div>
       <button class="solid-btn" style="background:#22c55e;color:#052e16;width:100%;margin-top:10px;" onclick="cancelFamilySos()">✅ Estoy bien (Cancelar aviso a familia)</button>
     </div>
-    <button class="solid-btn" style="background:var(--ts-border);color:#fff;width:100%;" onclick="closeModal('sosModal')">Cerrar</button>
+    <button class="solid-btn" style="background:var(--ts-border);color:var(--ts-text);width:100%;" onclick="closeModal('sosModal')">Cerrar</button>
   </div>
 </div>
 
@@ -3407,12 +3480,12 @@
       </div>
       <div style="background:var(--ts-deep);border:1px solid var(--ts-border);border-radius:10px;padding:8px;">
         <div style="font-size:10px;color:var(--ts-muted);text-transform:uppercase;font-weight:700;">En movimiento</div>
-        <div id="tmMovingTime" style="font-size:16px;font-weight:900;color:#22c55e;margin-top:2px;">00:00</div>
+        <div id="tmMovingTime" style="font-size:16px;font-weight:900;color:var(--ts-green);margin-top:2px;">00:00</div>
       </div>
 
       <div style="background:var(--ts-deep);border:1px solid var(--ts-border);border-radius:10px;padding:8px;">
         <div style="font-size:10px;color:var(--ts-muted);text-transform:uppercase;font-weight:700;">Vel. Máxima</div>
-        <div id="tmMaxSpeed" style="font-size:16px;font-weight:900;color:#f97316;margin-top:2px;">0 km/h</div>
+        <div id="tmMaxSpeed" style="font-size:16px;font-weight:900;color:var(--ts-orange);margin-top:2px;">0 km/h</div>
       </div>
       <div style="background:var(--ts-deep);border:1px solid var(--ts-border);border-radius:10px;padding:8px;">
         <div style="font-size:10px;color:var(--ts-muted);text-transform:uppercase;font-weight:700;">Vel. Media</div>
@@ -3429,17 +3502,17 @@
       </div>
       <div style="background:var(--ts-deep);border:1px solid var(--ts-border);border-radius:10px;padding:8px;">
         <div style="font-size:10px;color:var(--ts-muted);text-transform:uppercase;font-weight:700;">Inclinación Máx</div>
-        <div id="tmMaxSlope" style="font-size:16px;font-weight:900;color:#ef4444;margin-top:2px;">+0.0%</div>
+        <div id="tmMaxSlope" style="font-size:16px;font-weight:900;color:var(--ts-red);margin-top:2px;">+0.0%</div>
       </div>
       <div style="background:var(--ts-deep);border:1px solid var(--ts-border);border-radius:10px;padding:8px;">
         <div style="font-size:10px;color:var(--ts-muted);text-transform:uppercase;font-weight:700;">Inclinación Mín</div>
-        <div id="tmMinSlope" style="font-size:16px;font-weight:900;color:#60a5fa;margin-top:2px;">0.0%</div>
+        <div id="tmMinSlope" style="font-size:16px;font-weight:900;color:var(--ts-sky);margin-top:2px;">0.0%</div>
       </div>
     </div>
 
     <div class="btn-row">
       <button class="solid-btn" style="background:#ea580c;color:#fff;" onclick="exportRecordedGPX()">💾 Descargar GPX</button>
-      <button class="solid-btn" style="background:var(--ts-border);color:#fff;" onclick="closeModal('telemetryModal')">Cerrar</button>
+      <button class="solid-btn" style="background:var(--ts-border);color:var(--ts-text);" onclick="closeModal('telemetryModal')">Cerrar</button>
     </div>
   </div>
 </div>
@@ -3461,7 +3534,7 @@
     <div class="btn-row" style="margin-bottom:12px;">
       <button class="solid-btn" style="background:#25D366;color:#052e16;" onclick="shareGroupInvite()">📲 WhatsApp</button>
       <button class="solid-btn" style="background:#6366f1;color:#fff;" onclick="fitAllGroupMembers();closeModal('groupModal');">🗺️ Ver todos</button>
-      <button class="solid-btn" style="background:var(--ts-border);color:#fff;" onclick="spawnSimulatedFriend()">+ Amigo test</button>
+      <button class="solid-btn" style="background:var(--ts-border);color:var(--ts-text);" onclick="spawnSimulatedFriend()">+ Amigo test</button>
     </div>
 
     <div style="display:flex;gap:6px;margin-bottom:10px;">
@@ -3473,8 +3546,8 @@
     <div style="font-weight:700;font-size:13px;margin-bottom:6px;">Incidencias y chinchetas registradas:</div>
     <div id="incidentsContainer" style="font-size:12px;color:var(--ts-text2);max-height:110px;overflow-y:auto;"></div>
     <div class="btn-row" style="margin-top:14px;">
-      <button class="solid-btn" style="background:#f97316;color:#fff;" onclick="exportRecordedGPX()">💾 Descargar GPX</button>
-      <button class="solid-btn" style="background:var(--ts-border);color:#fff;" onclick="closeModal('groupModal')">Cerrar</button>
+      <button class="solid-btn" style="background:#ea580c;color:#fff;" onclick="exportRecordedGPX()">💾 Descargar GPX</button>
+      <button class="solid-btn" style="background:var(--ts-border);color:var(--ts-text);" onclick="closeModal('groupModal')">Cerrar</button>
     </div>
   </div>
 </div>
@@ -3525,7 +3598,7 @@
     <div class="btn-row" style="margin-top:8px;">
       <button class="solid-btn" style="background:#0284c7;color:#fff;" onclick="toggleLegalOverlayVisibility()" id="btnToggleLegalLines">👁️ Ocultar colores en mapa</button>
       <button class="solid-btn" style="background:var(--ts-card);color:var(--ts-sky);border:1px solid #38bdf8;" onclick="closeModal('routeLegalModal');checkActiveRouteLegality(true, true);">🔄 Reanalizar</button>
-      <button class="solid-btn" style="background:var(--ts-border);color:#fff;" onclick="closeModal('routeLegalModal')">Cerrar</button>
+      <button class="solid-btn" style="background:var(--ts-border);color:var(--ts-text);" onclick="closeModal('routeLegalModal')">Cerrar</button>
     </div>
   </div>
 </div>
@@ -3549,7 +3622,7 @@
         🖼️ Subir foto de QR
         <input type="file" accept="image/*" style="display:none;" onchange="decodeQrFromImageFile(event)" />
       </label>
-      <button type="button" class="solid-btn" style="flex:0 0 auto;background:var(--ts-border);color:#fff;padding:0 16px;" onclick="closeQrScannerModal()">Cancelar</button>
+      <button type="button" class="solid-btn" style="flex:0 0 auto;background:var(--ts-border);color:var(--ts-text);padding:0 16px;" onclick="closeQrScannerModal()">Cancelar</button>
     </div>
   </div>
 </div>
@@ -3563,7 +3636,7 @@
     </p>
 
     <div class="qr-display-card" id="groupQrCanvasBox">
-      <div style="color:var(--ts-deep);font-size:12px;font-weight:700;padding:24px;">Generando código QR...</div>
+      <div style="color:var(--ts-ink);font-size:12px;font-weight:700;padding:24px;">Generando código QR...</div>
     </div>
 
     <div style="font-size:15px;font-weight:900;letter-spacing:2px;color:var(--ts-sky);margin-bottom:10px;" id="groupQrCodeBadge">
@@ -3572,7 +3645,7 @@
 
     <div class="btn-row">
       <button type="button" class="solid-btn" style="background:#0284c7;color:#fff;" onclick="copyInviteLink()">📋 Copiar enlace</button>
-      <button type="button" class="solid-btn" style="background:var(--ts-border);color:#fff;" onclick="closeModal('groupQrShareModal')">Cerrar</button>
+      <button type="button" class="solid-btn" style="background:var(--ts-border);color:var(--ts-text);" onclick="closeModal('groupQrShareModal')">Cerrar</button>
     </div>
   </div>
 </div>
@@ -3588,7 +3661,7 @@
       <button type="button" class="solid-btn" style="background:#dc2626;color:#fff;" onclick="closeModal('leaveGroupConfirmModal');leaveGroupNow();">
         🚪 Sí, salir ahora
       </button>
-      <button type="button" class="solid-btn" style="background:var(--ts-border);color:#fff;" onclick="closeModal('leaveGroupConfirmModal')">
+      <button type="button" class="solid-btn" style="background:var(--ts-border);color:var(--ts-text);" onclick="closeModal('leaveGroupConfirmModal')">
         Cancelar
       </button>
     </div>
@@ -3606,7 +3679,7 @@
     <div id="localRepoRoutesContainer" style="max-height:360px;overflow-y:auto;display:flex;flex-direction:column;gap:8px;margin-bottom:10px;"></div>
 
     <div class="btn-row">
-      <button type="button" class="solid-btn" style="background:var(--ts-border);color:#fff;" onclick="closeModal('localRoutesRepoModal')">Cerrar</button>
+      <button type="button" class="solid-btn" style="background:var(--ts-border);color:var(--ts-text);" onclick="closeModal('localRoutesRepoModal')">Cerrar</button>
     </div>
   </div>
 </div>
@@ -3665,7 +3738,7 @@
     <h2>Ajustes de ruta y App</h2>
     <div style="background:var(--ts-deep);padding:10px 12px;border-radius:12px;margin-bottom:12px;border:1px solid var(--ts-border);display:flex;align-items:center;justify-content:space-between;gap:8px;">
       <div>
-        <div style="font-size:12px;font-weight:800;color:var(--ts-text);">Versión instalada: <span id="installedVerLabel">21.2.0</span></div>
+        <div style="font-size:12px;font-weight:800;color:var(--ts-text);">Versión instalada: <span id="installedVerLabel">22.0.0</span></div>
         <div style="font-size:11px;color:var(--ts-muted);" id="webVerStatusLabel">Comprobando actualizaciones en la web...</div>
       </div>
       <button class="solid-btn" style="flex:0 0 auto;background:#16a34a;color:#fff;padding:8px 12px;font-size:12px;" onclick="manualCheckForUpdates()">🔄 Buscar / Actualizar</button>
@@ -3705,7 +3778,7 @@
     <div class="route-color-picker-card" style="margin-bottom:12px;">
       <div class="route-color-picker-title">
         <span>🎨 Color de línea de ruta (sol directo)</span>
-        <span id="routeColorActiveNameSettings" style="color:#22c55e;font-size:10.5px;">Verde</span>
+        <span id="routeColorActiveNameSettings" style="color:var(--ts-green);font-size:10.5px;">Verde</span>
       </div>
       <div class="route-color-swatches" style="justify-content:space-around;">
         <button type="button" class="route-color-btn" data-color="#22c55e" data-halo="#052e16" data-name="Verde" title="Verde Neón" aria-label="Verde Neón" style="background:#22c55e;" onclick="selectCustomRouteColor('#22c55e', '#052e16', 'Verde')"></button>
@@ -3716,7 +3789,7 @@
       </div>
     </div>
 
-    <button type="button" id="btnWakeLock" class="solid-btn" style="background:#eab308;color:var(--ts-deep);width:100%;margin-bottom:12px;display:flex;align-items:center;justify-content:center;gap:8px;" onclick="toggleWakeLock(true)">
+    <button type="button" id="btnWakeLock" class="solid-btn" style="background:#eab308;color:var(--ts-ink);width:100%;margin-bottom:12px;display:flex;align-items:center;justify-content:center;gap:8px;" onclick="toggleWakeLock(true)">
       ☀️ Pantalla siempre encendida: ACTIVADA (Pulsa para apagar)
     </button>
 
@@ -3726,7 +3799,7 @@
       📄 Log de funcionamiento (WhatsApp / Copiar / Archivo)
     </button>
 
-    <button class="solid-btn" style="background:var(--ts-border);color:#fff;width:100%;" onclick="closeModal('settingsModal')">Cerrar</button>
+    <button class="solid-btn" style="background:var(--ts-border);color:var(--ts-text);width:100%;" onclick="closeModal('settingsModal')">Cerrar</button>
   </div>
 </div>
 
@@ -3805,7 +3878,7 @@
     localStorage.removeItem('trailsync_mapbox_token');
     localStorage.setItem('trailsync_offline_prefer_mapbox', '0');
   } catch (e) {}
-  const APP_VERSION = '21.2.0';
+  const APP_VERSION = '22.0.0';
   let swWaitingWorker = null;
   let remoteVersionFound = null;
 
@@ -4135,7 +4208,7 @@
 
 
 
-  // --- [FASE 1 / v21.2.0] MOTOR WEBGL MAPLIBRE GL JS (3 CAPAS + 3D + ESTILOS) ---
+  // --- [FASE 1 / v21.3.0] MOTOR WEBGL MAPLIBRE GL JS (3 CAPAS + 3D + ESTILOS) ---
   let mlWebglMap = null;
   let mlActiveLayerKey = localStorage.getItem('trailsync_ml_layer_v21') || 'vector_3d';
   let mlActiveThemeKey = localStorage.getItem('trailsync_ml_theme_v21') || 'day';
@@ -4217,7 +4290,176 @@
     };
   }
 
+  // ====== [v22.0.0] CAPA VECTORIAL OpenMapTiles (OpenFreeMap online / PMTiles offline) ======
+  const TS_OFM_TILEJSON_URL = 'https://tiles.openfreemap.org/planet';
+  const TS_OFM_GLYPHS_URL = 'https://tiles.openfreemap.org/fonts/{fontstack}/{range}.pbf';
+  const TS_VECTOR_FONT_REG = ['Noto Sans Regular'];
+  const TS_VECTOR_FONT_BOLD = ['Noto Sans Bold'];
+
+  function getTrailSyncVectorPalette(themeKey) {
+    const hc = themeKey === 'contrast' || themeKey === 'contrast_day';
+    if (themeKey === 'night' || themeKey === 'contrast_night') {
+      const strong = themeKey === 'contrast_night';
+      return {
+        bg: '#10151b', wood: '#16261c', grass: '#172219', farmland: '#1a2018', park: '#18291d', urban: '#161c24',
+        water: '#12324a', waterway: '#1d5a82', building: '#2b3440', boundary: '#64748b',
+        motorway: '#f59e0b', motorwayCase: '#3b2a07', primary: '#eab308', primaryCase: '#3b3207',
+        secondary: '#cbd5e1', secondaryCase: '#1e293b', minor: '#94a3b8', minorCase: '#0b0f14',
+        service: '#64748b', serviceCase: '#0b0f14',
+        trackCase: '#0b0f14', track: strong ? '#fbbf24' : '#d97706', path: strong ? '#4ade80' : '#22c55e', cycle: '#38bdf8',
+        text: '#e2e8f0', halo: '#0b0f14', textWater: '#7dd3fc', trackW: strong ? 1.35 : 1
+      };
+    }
+    return {
+      bg: hc ? '#f6f4ee' : '#f2efe8', wood: hc ? '#b9d9a0' : '#cfe3b8', grass: hc ? '#d3e6bc' : '#e1ebcf', farmland: '#ece9d6',
+      park: '#c9e3b0', urban: hc ? '#e6e1d6' : '#ebe7df',
+      water: hc ? '#8ec5ea' : '#a9d3f0', waterway: hc ? '#4a9fd8' : '#7fbbe6', building: hc ? '#c4c0b6' : '#d2cfc6', boundary: '#8a8f98', buildingLine: hc ? '#8d877c' : '#aaa59a',
+      motorway: '#f8a23a', motorwayCase: '#b8651a', primary: '#fbc65a', primaryCase: '#c2922a', secondary: '#fde9a1', secondaryCase: '#c9b25f',
+      minor: '#ffffff', minorCase: hc ? '#8d877c' : '#bdb8ae', service: '#ffffff', serviceCase: '#c9c4b9',
+      trackCase: '#ffffff', track: hc ? '#7a4a1e' : '#8b5a2b', path: hc ? '#0f8a3e' : '#1e9e50', cycle: '#0e7490',
+      text: '#2b2b2b', halo: '#ffffff', textWater: '#2a6f9b', trackW: hc ? 1.35 : 1
+    };
+  }
+
+  function buildTrailSyncOpenMapTilesStyle(themeKey) {
+    const p = getTrailSyncVectorPalette(themeKey);
+    const useVec = !navigator.onLine && typeof tsVecArchives !== 'undefined' && tsVecArchives && tsVecArchives.length > 0;
+    const useLocal = !useVec && !navigator.onLine && typeof activePmtilesMeta !== 'undefined' && activePmtilesMeta && activePmtilesMeta.virtualKey;
+    const src = useVec
+      ? { type: 'vector', tiles: ['tspm://{z}/{x}/{y}'], minzoom: 0, maxzoom: Math.max(...tsVecArchives.map(a => a.maxZoom)), attribution: '© OpenMapTiles © OpenStreetMap contributors' }
+      : useLocal
+      ? { type: 'vector', url: `pmtiles://${activePmtilesMeta.virtualKey}`, attribution: '© OpenMapTiles © OpenStreetMap contributors' }
+      : { type: 'vector', url: TS_OFM_TILEJSON_URL, attribution: '© OpenFreeMap © OpenMapTiles © OpenStreetMap contributors' };
+    const S = 'omt';
+    const k = p.trackW;
+    // Anchuras por zoom de MapLibre (zoom de Leaflet - 1)
+    const w = (a, b, c, d) => ['interpolate', ['exponential', 1.4], ['zoom'], 9, a, 12, b, 15, c, 19, d];
+    const layers = [{ id: 'bg', type: 'background', paint: { 'background-color': p.bg } }];
+    const add = (l) => { l.source = S; layers.push(l); };
+
+    add({ id: 'landcover', type: 'fill', 'source-layer': 'landcover',
+      paint: { 'fill-color': ['match', ['get', 'class'], 'wood', p.wood, 'grass', p.grass, 'farmland', p.farmland, 'wetland', p.grass, 'sand', '#efe6c8', 'rock', '#d9d6cf', 'ice', '#ffffff', p.grass] } });
+    add({ id: 'landuse', type: 'fill', 'source-layer': 'landuse',
+      paint: { 'fill-color': ['match', ['get', 'class'], 'residential', p.urban, 'suburb', p.urban, 'commercial', p.urban, 'industrial', p.urban, 'cemetery', p.park, 'pitch', p.park, 'playground', p.park, p.urban], 'fill-opacity': 0.8 } });
+    add({ id: 'park', type: 'fill', 'source-layer': 'park', paint: { 'fill-color': p.park, 'fill-opacity': 0.55 } });
+    add({ id: 'water', type: 'fill', 'source-layer': 'water', paint: { 'fill-color': p.water } });
+    add({ id: 'waterway', type: 'line', 'source-layer': 'waterway', layout: { 'line-cap': 'round' },
+      paint: { 'line-color': p.waterway, 'line-width': w(0.6, 1.2, 2.2, 5) } });
+    add({ id: 'boundary', type: 'line', 'source-layer': 'boundary', filter: ['<=', ['get', 'admin_level'], 4],
+      paint: { 'line-color': p.boundary, 'line-width': 1, 'line-dasharray': [4, 2], 'line-opacity': 0.8 } });
+
+    // Carreteras: casing + relleno por jerarquía
+    const roadGroups = [
+      { id: 'service', cls: ['service'], fill: p.service, casing: p.serviceCase, ws: [0, 0.4, 1.6, 5], minzoom: 13 },
+      { id: 'minor', cls: ['minor', 'tertiary'], fill: p.minor, casing: p.minorCase, ws: [0.3, 1.2, 4, 11] },
+      { id: 'secondary', cls: ['secondary'], fill: p.secondary, casing: p.secondaryCase, ws: [0.6, 1.8, 5.5, 14] },
+      { id: 'primary', cls: ['primary', 'trunk'], fill: p.primary, casing: p.primaryCase, ws: [0.8, 2.2, 6.5, 16] },
+      { id: 'motorway', cls: ['motorway'], fill: p.motorway, casing: p.motorwayCase, ws: [1, 2.6, 7.5, 18] }
+    ];
+    roadGroups.forEach((g) => {
+      const f = ['all', ['in', ['get', 'class'], ['literal', g.cls]], ['!=', ['get', 'brunnel'], 'tunnel']];
+      const base = { source: S, 'source-layer': 'transportation', filter: f, layout: { 'line-cap': 'round', 'line-join': 'round' } };
+      if (g.minzoom) base.minzoom = g.minzoom;
+      layers.push(Object.assign({}, base, { id: `road-${g.id}-case`, type: 'line', paint: { 'line-color': g.casing, 'line-width': w(g.ws[0] + 0.8, g.ws[1] + 1.4, g.ws[2] + 2, g.ws[3] + 2.6) } }));
+    });
+    roadGroups.forEach((g) => {
+      const f = ['all', ['in', ['get', 'class'], ['literal', g.cls]], ['!=', ['get', 'brunnel'], 'tunnel']];
+      const l = { source: S, 'source-layer': 'transportation', filter: f, layout: { 'line-cap': 'round', 'line-join': 'round' },
+        id: `road-${g.id}`, type: 'line', paint: { 'line-color': g.fill, 'line-width': w(g.ws[0], g.ws[1], g.ws[2], g.ws[3]) } };
+      if (g.minzoom) l.minzoom = g.minzoom;
+      layers.push(l);
+    });
+
+    // Pistas y senderos: casing claro + trazo discontinuo grueso de alto contraste
+    const tw = (a, b, c) => ['interpolate', ['exponential', 1.4], ['zoom'], 11, a * k, 14, b * k, 18, c * k];
+    add({ id: 'track-case', type: 'line', 'source-layer': 'transportation', minzoom: 11,
+      filter: ['in', ['get', 'class'], ['literal', ['track', 'path']]], layout: { 'line-cap': 'butt', 'line-join': 'round' },
+      paint: { 'line-color': p.trackCase, 'line-width': tw(2.2, 5, 11), 'line-opacity': 0.9 } });
+    // Nivel de cada camino por color. tracktype/sac_scale solo vienen si las teselas los incluyen (teselas propias);
+    // con OpenFreeMap se distingue por clase, subclase y superficie (paved/unpaved).
+    const night = themeKey === 'night' || themeKey === 'contrast_night';
+    const cEasy = night ? '#e8c27a' : '#c99a45', cMid = p.track, cHard = night ? '#fb923c' : '#ea580c', cExtreme = night ? '#f87171' : '#dc2626';
+    const cGrade1 = night ? '#86efac' : '#7bc96f', cFoot = night ? '#e2e8f0' : '#8a97a6', cHorse = night ? '#c4b5fd' : '#7c3aed';
+    const trackColor = ['case',
+      ['in', ['coalesce', ['get', 'tracktype'], ''], ['literal', ['grade4', 'grade5']]], cExtreme,
+      ['==', ['coalesce', ['get', 'tracktype'], ''], 'grade3'], cHard,
+      ['==', ['coalesce', ['get', 'tracktype'], ''], 'grade1'], cGrade1,
+      ['==', ['coalesce', ['get', 'tracktype'], ''], 'grade2'], cMid,
+      cEasy];
+    const pathColor = ['case',
+      ['in', ['coalesce', ['get', 'sac_scale'], ''], ['literal', ['demanding_alpine_hiking', 'difficult_alpine_hiking', 'alpine_hiking']]], cExtreme,
+      ['==', ['coalesce', ['get', 'sac_scale'], ''], 'demanding_mountain_hiking'], cHard,
+      ['==', ['get', 'subclass'], 'cycleway'], p.cycle,
+      ['==', ['get', 'subclass'], 'bridleway'], cHorse,
+      ['in', ['get', 'subclass'], ['literal', ['footway', 'pedestrian', 'steps', 'platform']]], cFoot,
+      p.path];
+    add({ id: 'track', type: 'line', 'source-layer': 'transportation', minzoom: 11,
+      filter: ['==', ['get', 'class'], 'track'], layout: { 'line-cap': 'butt', 'line-join': 'round' },
+      paint: { 'line-color': trackColor, 'line-width': tw(1.6, 3.6, 8), 'line-dasharray': [2.2, 1.4] } });
+    add({ id: 'path', type: 'line', 'source-layer': 'transportation', minzoom: 11,
+      filter: ['==', ['get', 'class'], 'path'], layout: { 'line-cap': 'round', 'line-join': 'round' },
+      paint: { 'line-color': pathColor, 'line-width': tw(1.4, 3.2, 7) } });
+    // Edificios: planos de lejos y extruidos en 3D de cerca
+    add({ id: 'building-flat', type: 'fill', 'source-layer': 'building', minzoom: 12, maxzoom: 14.5,
+      paint: { 'fill-color': p.building, 'fill-opacity': 0.9 } });
+    add({ id: 'building-3d', type: 'fill-extrusion', 'source-layer': 'building', minzoom: 14.5,
+      paint: {
+        'fill-extrusion-color': p.building,
+        'fill-extrusion-height': ['coalesce', ['get', 'render_height'], 8],
+        'fill-extrusion-base': ['coalesce', ['get', 'render_min_height'], 0],
+        'fill-extrusion-opacity': 0.95,
+        'fill-extrusion-vertical-gradient': true
+      } });
+    add({ id: 'building-line', type: 'line', 'source-layer': 'building', minzoom: 14.5,
+      paint: { 'line-color': p.buildingLine || p.boundary, 'line-width': 0.8, 'line-opacity': 0.9 } });
+
+    // Etiquetas
+    const textBase = (size, bold) => ({
+      'text-font': bold ? TS_VECTOR_FONT_BOLD : TS_VECTOR_FONT_REG, 'text-size': size,
+      'text-field': ['coalesce', ['get', 'name:es'], ['get', 'name']], 'text-max-width': 8
+    });
+    const textPaint = (color) => ({ 'text-color': color || p.text, 'text-halo-color': p.halo, 'text-halo-width': 1.6 });
+    add({ id: 'water-name', type: 'symbol', 'source-layer': 'water_name', layout: textBase(12, false), paint: textPaint(p.textWater) });
+    add({ id: 'road-name', type: 'symbol', 'source-layer': 'transportation_name', minzoom: 13,
+      filter: ['has', 'name'],
+      layout: Object.assign(textBase(11, false), { 'symbol-placement': 'line', 'text-rotation-alignment': 'map', 'text-pitch-alignment': 'viewport' }),
+      paint: textPaint() });
+    add({ id: 'road-ref', type: 'symbol', 'source-layer': 'transportation_name', minzoom: 9,
+      filter: ['all', ['has', 'ref'], ['in', ['get', 'class'], ['literal', ['motorway', 'trunk', 'primary', 'secondary', 'tertiary']]]],
+      layout: { 'symbol-placement': 'line', 'symbol-spacing': 350, 'text-font': TS_VECTOR_FONT_BOLD, 'text-size': 11, 'text-field': ['get', 'ref'], 'text-rotation-alignment': 'viewport', 'text-pitch-alignment': 'viewport', 'text-padding': 8 },
+      paint: { 'text-color': p.text, 'text-halo-color': p.halo, 'text-halo-width': 2.2 } });
+    // Picos de montaña: triángulo + nombre + altitud (los de mayor cota ganan en colisiones)
+    add({ id: 'mountain-peak', type: 'symbol', 'source-layer': 'mountain_peak', minzoom: 9.5,
+      filter: ['has', 'name'],
+      layout: {
+        'icon-image': 'ts-peak', 'icon-size': ['interpolate', ['linear'], ['zoom'], 10, 0.7, 15, 1], 'icon-allow-overlap': false,
+        'symbol-sort-key': ['-', 0, ['to-number', ['get', 'ele'], 0]],
+        'text-font': TS_VECTOR_FONT_REG, 'text-size': 11, 'text-anchor': 'top', 'text-offset': [0, 0.6], 'text-max-width': 8,
+        'text-field': ['format', ['coalesce', ['get', 'name:es'], ['get', 'name']], {},
+          ['case', ['has', 'ele'], ['concat', '\n', ['get', 'ele'], ' m'], ''], { 'font-scale': 0.9 }],
+        'text-optional': true
+      },
+      paint: textPaint() });
+    add({ id: 'place-small', type: 'symbol', 'source-layer': 'place', minzoom: 11,
+      filter: ['in', ['get', 'class'], ['literal', ['village', 'suburb', 'hamlet', 'neighbourhood', 'quarter']]],
+      layout: Object.assign(textBase(12, false), { 'text-transform': 'none' }), paint: textPaint() });
+    add({ id: 'place-town', type: 'symbol', 'source-layer': 'place', minzoom: 8,
+      filter: ['in', ['get', 'class'], ['literal', ['town', 'city']]],
+      layout: textBase(['interpolate', ['linear'], ['zoom'], 8, 12, 14, 18], true), paint: textPaint() });
+
+    return {
+      version: 8,
+      glyphs: TS_OFM_GLYPHS_URL,
+      sources: { [S]: src },
+      layers
+    };
+  }
+
   function buildTrailSyncMapLibreBaseStyle(layerKey, themeKey) {
+    if (layerKey === 'vector_osm') return buildTrailSyncOpenMapTilesStyle(themeKey);
+    if (layerKey === 'blank') {
+      return { version: 8, sources: {}, layers: [{ id: 'ts-bg', type: 'background', paint: { 'background-color': getMapLibreThemePalette(themeKey).bg } }] };
+    }
     const pal = getMapLibreThemePalette(themeKey);
     const sources = {};
     const layers = [
@@ -4398,6 +4640,17 @@
         interactive: false,
         attributionControl: false
       });
+      mlWebglMap.on('styleimagemissing', (ev) => {
+        if (ev.id !== 'ts-peak' || mlWebglMap.hasImage('ts-peak')) return;
+        const cv = document.createElement('canvas'); cv.width = cv.height = 36;
+        const g = cv.getContext('2d');
+        g.beginPath(); g.moveTo(18, 5); g.lineTo(32, 30); g.lineTo(4, 30); g.closePath();
+        g.fillStyle = '#7c5a3a'; g.fill(); g.lineWidth = 3; g.strokeStyle = '#ffffff'; g.stroke(); g.fill();
+        mlWebglMap.addImage('ts-peak', g.getImageData(0, 0, 36, 36), { pixelRatio: 2 });
+      });
+      if (typeof ResizeObserver === 'function') {
+        new ResizeObserver(() => { try { mlWebglMap.resize(); } catch (eRs) {} }).observe(document.getElementById('tsMapLibreWebglLayer'));
+      }
       return mlWebglMap;
     } catch (e) {
       return null;
@@ -4405,7 +4658,7 @@
   }
 
 
-  // --- [v21.2.0] GESTOS DE 2 DEDOS (ZOOM / GIRO / INCLINACIÓN 3D) + 3 PERSPECTIVAS DE CONDUCCIÓN ---
+  // --- [v21.3.0] GESTOS DE 2 DEDOS (ZOOM / GIRO / INCLINACIÓN 3D) + 3 PERSPECTIVAS DE CONDUCCIÓN ---
   let tsDrivingPerspectiveMode = localStorage.getItem('trailsync_driving_perspective_v2104') || 'north_2d';
   let tsManualPitchDeg = Number(localStorage.getItem('trailsync_manual_pitch_v2104') || '0') || 0;
   let tsManualBearingDeg = Number(localStorage.getItem('trailsync_manual_bearing_v2104') || '0') || 0;
@@ -4447,13 +4700,13 @@
     }
   }
 
-  // ====== [v21.2.0] GESTOS DE DOS DEDOS ESTILO GOOGLE MAPS / OFFTRAIL ======
+  // ====== [v21.3.0] GESTOS DE DOS DEDOS ESTILO GOOGLE MAPS / OFFTRAIL ======
   // Pellizcar = zoom · girar dos dedos = rotar el mapa · arrastrar dos dedos arriba/abajo = inclinar (3D).
   // Un dedo = desplazar (teniendo en cuenta giro e inclinación). Leaflet sigue siendo el motor del mapa;
   // aquí se gestionan los toques y se aplica giro/inclinación con una transformación CSS sobre #map-rotator.
-  const TS_MAX_PITCH = 55;
+  const TS_MAX_PITCH = 45;
   const TS_ROTATE_DEADZONE_DEG = 8;
-  const tsView = { bearing: 0, pitch: 0 };   // bearing: grados CSS (horario +); pitch: 0..55
+  const tsView = { bearing: 0, pitch: 0 };   // bearing: grados CSS (horario +); pitch: 0..45
   let tsRotSize = 0;                          // 0 = tamaño normal; >0 = lado (px) del lienzo sobredimensionado
   let tsGesture = null;
   let isTwoFingerGesturing = false;
@@ -4462,7 +4715,7 @@
 
   function tsPerspectivePx() {
     const c = document.getElementById('map-container');
-    return Math.round(Math.max(c.clientWidth, c.clientHeight) * 1.25);
+    return Math.round(Math.max(c.clientWidth, c.clientHeight) * 1.5);
   }
 
   function tsDesiredSize() {
@@ -4472,7 +4725,7 @@
     const tilted = tsView.pitch > 0.5;
     if (!rotated && !tilted && !isTwoFingerGesturing) return 0;
     const diag = Math.hypot(W, H);
-    return (tilted || isTwoFingerGesturing) ? Math.min(2400, Math.ceil(diag * 1.7)) : Math.ceil(diag) + 8;
+    return (tilted || isTwoFingerGesturing) ? Math.min(3600, Math.ceil(diag * 2.4)) : Math.ceil(diag) + 8;
   }
 
   // El lienzo solo crece al instante; encoger se aplaza (evita saltos mientras se anima el zoom).
@@ -4840,14 +5093,14 @@
     try {
       if (centerLatLng && typeof centerLatLng.lat === 'number' && typeof centerLatLng.lng === 'number') {
         const mlZoom = Math.max(1, Math.min(20, (typeof zoomVal === 'number' ? zoomVal : 16) - 1));
-        // v21.2.0: el giro y la inclinación se aplican con CSS sobre #map-rotator (también a esta capa)
+        // v21.3.0: el giro y la inclinación se aplican con CSS sobre #map-rotator (también a esta capa)
         mlWebglMap.jumpTo({ center: [centerLatLng.lng, centerLatLng.lat], zoom: mlZoom, bearing: 0, pitch: 0 });
       }
     } catch (e) {}
   }
 
 
-  // --- [FASE 2 / v21.2.0] CAPAS VECTORIALES DE RUTA, TRACK, POIS Y GRUPO EN MAPLIBRE ---
+  // --- [FASE 2 / v21.3.0] CAPAS VECTORIALES DE RUTA, TRACK, POIS Y GRUPO EN MAPLIBRE ---
   let mlOverlaySyncTimer = null;
 
   function coordsToGeoJsonLine(latLngs) {
@@ -4877,7 +5130,7 @@
     };
   }
 
-  // --- [v21.2.0] SELECTOR DE POIS EN MENÚ (GASOLINERAS, FARMACIAS, BARES Y DEMÁS) ---
+  // --- [v21.3.0] SELECTOR DE POIS EN MENÚ (GASOLINERAS, FARMACIAS, BARES Y DEMÁS) ---
   const POI_FILTERS_STORAGE_KEY = 'trailsync_poi_filters_v2102';
   let activePoiFilters = { fuel: true, pharmacy: true, bar: true, other: true };
   try {
@@ -4925,6 +5178,14 @@
     if (typeof scheduleTrailSyncMapLibreOverlays === 'function') {
       scheduleTrailSyncMapLibreOverlays();
     }
+  }
+
+  function openPoiPicker() { closeQuickMenu(); syncPoiFilterUi(); openModal('poiModal'); }
+  function setAllPoiFilters(on) {
+    Object.keys(activePoiFilters).forEach(k => { activePoiFilters[k] = !!on; });
+    try { localStorage.setItem(POI_FILTERS_STORAGE_KEY, JSON.stringify(activePoiFilters)); } catch (e) {}
+    syncPoiFilterUi();
+    if (typeof scheduleTrailSyncMapLibreOverlays === 'function') scheduleTrailSyncMapLibreOverlays();
   }
 
   function buildPoisAndMembersGeoJson() {
@@ -5020,7 +5281,7 @@
   }
 
 
-  // --- [FASE 3 / v21.2.0] MONTAJE AUTOMÁTICO DE ESPAÑA OFFLINE (.PMTILES) EN MAPLIBRE ---
+  // --- [FASE 3 / v21.3.0] MONTAJE AUTOMÁTICO DE ESPAÑA OFFLINE (.PMTILES) EN MAPLIBRE ---
   async function autoMountSpainPmtilesFromTrailSyncFolder() {
     try {
       if (typeof ensureTrailSyncFolderReady !== 'function' || typeof mountPmtilesFileObject !== 'function') return false;
@@ -5048,6 +5309,10 @@
     }, 120);
   }
 
+  function refreshTrailSyncVectorSource() {
+    if (mlActiveLayerKey === 'vector_osm') setTrailSyncMapLibreLayerAndTheme(null, null);
+  }
+
   function setTrailSyncMapLibreLayerAndTheme(layerKey, themeKey) {
     if (layerKey) {
       mlActiveLayerKey = layerKey;
@@ -5064,7 +5329,7 @@
   }
 
 
-  // --- [v21.2.0] CAPA DE ALTO CONTRASTE DÍA Y NOCHE PARA CARRETERAS, PISTAS FÁCILES Y CAMINOS ---
+  // --- [v21.3.0] CAPA DE ALTO CONTRASTE DÍA Y NOCHE PARA CARRETERAS, PISTAS FÁCILES Y CAMINOS ---
   let hcRoadsLayerGroup = null;
   let hcLastFetchKey = '';
   let hcFetchTimer = null;
@@ -5969,7 +6234,7 @@
         summaryEl.innerHTML = `✅ Vectorial 3D montado en MapLibre: <b>${activePmtilesMeta.name}</b> (${activePmtilesMeta.sizeMB} MB · Z${activePmtilesMeta.minZoom}–Z${activePmtilesMeta.maxZoom})`;
       }
       if (typeof setTrailSyncMapLibreLayerAndTheme === 'function') {
-        setTrailSyncMapLibreLayerAndTheme('vector_3d', mlActiveThemeKey || 'day');
+        setTrailSyncMapLibreLayerAndTheme(null, mlActiveThemeKey || 'day');
         if (typeof scheduleTrailSyncMapLibreOverlays === 'function') {
           scheduleTrailSyncMapLibreOverlays();
         }
@@ -6268,6 +6533,17 @@
 
   const LAYER_MODES = [
     {
+      key: 'vector_osm',
+      group: 'online',
+      vectorOsm: true,
+      title: 'Vectorial 3D (recomendado)',
+      badge: 'VECTORIAL',
+      desc: 'Mapa vectorial fluido con pistas, carreteras con casing y edificios en 3D · Descargable offline por provincias',
+      cacheOnly: false,
+      pistaStyle: false,
+      maxZoom: 20
+    },
+    {
       key: 'opentopo',
       group: 'online',
       title: 'OpenStreetMap + Curvas de relieve',
@@ -6329,7 +6605,15 @@
     trail_hard:   { label: 'Off-Road · Trail Difícil',   brouter: 'mtb',           color: '#dc2626', avoidMotorwaysStrict: false }
   };
 
-  let selectedLayerKey = localStorage.getItem('trailsync_selected_layer') || 'opentopo';
+  // v22: la capa vectorial es la predeterminada (se migra una sola vez la preferencia anterior)
+  if (!localStorage.getItem('trailsync_vector_default_v22')) {
+    try {
+      localStorage.setItem('trailsync_selected_layer', 'vector_osm');
+      localStorage.setItem('trailsync_user_preferred_online_layer', 'vector_osm');
+      localStorage.setItem('trailsync_vector_default_v22', '1');
+    } catch (e) {}
+  }
+  let selectedLayerKey = localStorage.getItem('trailsync_selected_layer') || 'vector_osm';
   if (selectedLayerKey === 'relieve_3d' || selectedLayerKey === 'offline_relieve_3d') {
     selectedLayerKey = 'opentopo';
     try { localStorage.setItem('trailsync_selected_layer', 'opentopo'); } catch (e) {}
@@ -6404,7 +6688,7 @@
     localStorage.setItem(TRAILSYNC_ROUTE_NAME_KEY, name || 'Color');
     applyPreferredRouteColorNow(false);
   }
-  // --- GROUP REFUELING INTERVAL & ALWAYS-ON FUEL STATIONS ON MAP (v21.2.0) ---
+  // --- GROUP REFUELING INTERVAL & ALWAYS-ON FUEL STATIONS ON MAP (v21.3.0) ---
   let fuelStopsEnabled = localStorage.getItem('trailsync_fuel_stops_enabled_v1') === '1';
   let fuelIntervalKm = Number(localStorage.getItem('trailsync_fuel_interval_km_v1')) || 150;
   let fuelStationsMapLayer = null;
@@ -6639,6 +6923,10 @@
   let rideStartedAndPositioned = false;
 
   let userPos = [43.3485, -3.3145];
+  // Posición de salida por defecto (marcador de posición hasta tener GPS): no debe usarse para alertas de grupo
+  function isDefaultStartCoords(lat, lon) {
+    return Math.abs(lat - 43.3485) < 0.0002 && Math.abs(lon - (-3.3145)) < 0.0002;
+  }
   let prevUserPos = null;
   let currentHeadingDeg = 0;
   let courseUpMode = false;
@@ -7783,8 +8071,12 @@ function keepOriginalRouteAndNavigate() {
   }
 
   async function fetchBrouterCandidate(startLon, startLat, endLon, endLat, brouterProfile, altIdx = 0) {
+    return fetchBrouterCandidateMulti(`${startLon},${startLat}|${endLon},${endLat}`, brouterProfile, altIdx);
+  }
+
+  async function fetchBrouterCandidateMulti(lonlats, brouterProfile, altIdx = 0) {
     try {
-      const brouterUrl = `https://brouter.de/brouter?lonlats=${startLon},${startLat}|${endLon},${endLat}&profile=${encodeURIComponent(brouterProfile)}&alternativeidx=${altIdx}&format=geojson`;
+      const brouterUrl = `https://brouter.de/brouter?lonlats=${lonlats}&profile=${encodeURIComponent(brouterProfile)}&alternativeidx=${altIdx}&format=geojson`;
       const resp = await fetch(brouterUrl);
       if (!resp.ok) return null;
       const geo = await resp.json();
@@ -7914,6 +8206,168 @@ function keepOriginalRouteAndNavigate() {
     setTimeout(() => { openRouteSummaryModal(true); }, 180);
   }
 
+
+  // ====== [v21.3.0] IR A UBICACIÓN Y RUTAS CIRCULARES ======
+  function tsValidLatLon(lat, lon) {
+    if (!isFinite(lat) || !isFinite(lon) || Math.abs(lat) > 90 || Math.abs(lon) > 180) return null;
+    return [lat, lon];
+  }
+  function tsParseCoordinates(text) {
+    const t = String(text || '').trim();
+    if (!t) return null;
+    let m = t.match(/@(-?\d+(?:\.\d+)?),\s*(-?\d+(?:\.\d+)?)/)
+      || t.match(/!3d(-?\d+(?:\.\d+)?)!4d(-?\d+(?:\.\d+)?)/)
+      || t.match(/[?&](?:q|ll|query|destination)=(-?\d+(?:\.\d+)?)(?:,|%2C)\s*(-?\d+(?:\.\d+)?)/i);
+    if (m) return tsValidLatLon(+m[1], +m[2]);
+    // Grados, minutos, segundos: 43°20'31"N 3°18'32"W (O = oeste)
+    const dms = /(\d{1,3})\s*[°º]\s*(?:(\d{1,2}(?:[.,]\d+)?)\s*['′’]\s*)?(?:(\d{1,2}(?:[.,]\d+)?)\s*(?:"|″|”|'')\s*)?([NSEWO])/gi;
+    const parts = [];
+    let d;
+    while ((d = dms.exec(t))) {
+      let v = +d[1] + (d[2] ? +d[2].replace(',', '.') / 60 : 0) + (d[3] ? +d[3].replace(',', '.') / 3600 : 0);
+      const h = d[4].toUpperCase();
+      if (h === 'S' || h === 'W' || h === 'O') v = -v;
+      parts.push({ v, h });
+    }
+    if (parts.length === 2) {
+      const la = parts.find(x => x.h === 'N' || x.h === 'S');
+      const lo = parts.find(x => x.h === 'E' || x.h === 'W' || x.h === 'O');
+      if (la && lo) return tsValidLatLon(la.v, lo.v);
+    }
+    // Decimales con coma: "43,342 -3,309"
+    m = t.match(/^(-?\d+,\d+)\s*[;\s]\s*(-?\d+,\d+)$/);
+    if (m) return tsValidLatLon(+m[1].replace(',', '.'), +m[2].replace(',', '.'));
+    // Decimales con punto: "43.342, -3.309" / "43.342 -3.309"
+    m = t.match(/(-?\d+(?:\.\d+)?)\s*[,;\s]\s*(-?\d+(?:\.\d+)?)/);
+    if (m) return tsValidLatLon(+m[1], +m[2]);
+    return null;
+  }
+
+  function openGotoModal() {
+    const inp = document.getElementById('gotoInput');
+    const st = document.getElementById('gotoStatus');
+    if (inp) inp.value = '';
+    if (st) st.style.display = 'none';
+    openModal('gotoModal');
+    setTimeout(() => { if (inp) inp.focus(); }, 120);
+  }
+  function tsGotoSubmit() {
+    const inp = document.getElementById('gotoInput');
+    const st = document.getElementById('gotoStatus');
+    const pt = tsParseCoordinates(inp ? inp.value : '');
+    if (!pt) {
+      if (st) { st.style.display = 'block'; st.textContent = '⚠️ No reconozco esas coordenadas. Ejemplos: 43.3420, -3.3090 · 43°20\'31"N 3°18\'32"W · un enlace de Google Maps.'; }
+      return;
+    }
+    closeModal('gotoModal');
+    try { map.setView(pt, Math.max(map.getZoom(), 14), { animate: true }); } catch (e) {}
+    placeDestinationPin(pt[0], pt[1], true);
+  }
+  function tsGotoUseMapCenter() {
+    closeModal('gotoModal');
+    openRoutePlannerForCenter();
+  }
+
+  // ---- Ruta circular ----
+  const tsLoop = { km: 100, profile: 'trail_easy', busy: false };
+  function openLoopModal() {
+    const st = document.getElementById('loopStatus');
+    if (st) st.style.display = 'none';
+    openModal('loopModal');
+  }
+  function tsLoopSyncChips() {
+    document.querySelectorAll('#loopKmChips .ts-chip-btn').forEach(b => b.classList.toggle('sel', +b.dataset.km === tsLoop.km));
+    document.querySelectorAll('#loopProfileChips .ts-chip-btn').forEach(b => b.classList.toggle('sel', b.dataset.p === tsLoop.profile));
+  }
+  function tsLoopSetKm(km) {
+    tsLoop.km = km;
+    const c = document.getElementById('loopCustomKm'); if (c) c.value = '';
+    tsLoopSyncChips();
+  }
+  function tsLoopCustomKm(v) {
+    const n = Math.round(Number(v));
+    if (n >= 10 && n <= 400) { tsLoop.km = n; tsLoopSyncChips(); document.querySelectorAll('#loopKmChips .ts-chip-btn').forEach(b => { if (+b.dataset.km !== n) b.classList.remove('sel'); }); }
+  }
+  function tsLoopSetProfile(k) { tsLoop.profile = k; tsLoopSyncChips(); }
+
+  // Waypoints en una circunferencia que pasa por la salida; BRouter une los puntos por carretera/pista.
+  function tsLoopWaypoints(start, radiusM, dirDeg, n) {
+    const center = shiftCoordMeters(start[0], start[1], radiusM, dirDeg);
+    const pts = [start];
+    for (let k = 1; k <= n; k++) pts.push(shiftCoordMeters(center[0], center[1], radiusM, dirDeg + 180 + k * 360 / (n + 1)));
+    pts.push(start);
+    return pts;
+  }
+  async function tsBuildLoop(start, targetKm, brouterProfile, dir0, onProgress) {
+    const n = targetKm > 100 ? 4 : 3;
+    let r = targetKm * 1000 / (2 * Math.PI * 1.35);   // radio inicial suponiendo ~35 % de rodeo
+    let dir = dir0, best = null, calls = 0;
+    while (calls < 6) {
+      calls++;
+      if (onProgress) onProgress(calls);
+      const pts = tsLoopWaypoints(start, r, dir, n);
+      const lonlats = pts.map(q => `${q[1].toFixed(6)},${q[0].toFixed(6)}`).join('|');
+      const cand = await fetchBrouterCandidateMulti(lonlats, brouterProfile, 0);
+      if (!cand || !cand.distKm) { dir = (dir + 90) % 360; continue; }   // puntos inalcanzables (mar, sin vías): otra dirección
+      const err = Math.abs(cand.distKm - targetKm) / targetKm;
+      if (!best || err < best.err) best = Object.assign({}, cand, { err, dir });
+      if (err <= 0.15) break;
+      r = Math.max(2000, r * Math.min(2, Math.max(0.5, targetKm / cand.distKm)));
+    }
+    return best;
+  }
+
+  async function tsLoopGenerate() {
+    if (tsLoop.busy) return;
+    const st = document.getElementById('loopStatus');
+    const btn = document.getElementById('btnLoopGenerate');
+    const say = (t) => { if (st) { st.style.display = 'block'; st.textContent = t; } };
+    if (!navigator.onLine) return say('📵 Necesitas conexión para calcular una ruta circular.');
+    const prof = BROUTER_PROFILES[tsLoop.profile] || BROUTER_PROFILES.trail_easy;
+    const useGps = (typeof hasValidGpsFix !== 'undefined' && hasValidGpsFix);
+    const start = useGps ? [userPos[0], userPos[1]] : (() => { const c = map.getCenter(); return [c.lat, c.lng]; })();
+    tsLoop.busy = true;
+    if (btn) btn.disabled = true;
+    say(`⏳ Calculando bucle de ${tsLoop.km} km (${prof.label}) desde ${useGps ? 'tu posición' : 'el centro del mapa (aún no hay GPS)'}…`);
+    try {
+      const best = await tsBuildLoop(start, tsLoop.km, prof.brouter, Math.random() * 360,
+        (i) => say(`⏳ Calculando bucle de ${tsLoop.km} km · intento ${i}/6…`));
+      if (!best || !best.coords || best.coords.length < 2) {
+        say('⚠️ No he podido calcular un bucle desde aquí. Prueba otro tipo de ruta, otra distancia o vuelve a pulsar.');
+        return;
+      }
+      const compact = simplifyRoutePreservingTurns(best.coords, 4500);
+      const distKm = Number(best.distKm.toFixed(2));
+      let refuelStops = [];
+      if (fuelStopsEnabled && fuelIntervalKm > 0 && distKm > fuelIntervalKm) {
+        say(`⛽ Buscando gasolineras cada ${fuelIntervalKm} km a lo largo de la ruta...`);
+        refuelStops = await computeRouteRefuelStops(compact, fuelIntervalKm);
+      }
+      const title = `Circular ${tsLoop.km} km · ${prof.label}`;
+      const routeObj = {
+        id: 'rt_' + Date.now() + '_' + Math.random().toString(36).slice(2, 6),
+        title, author: userNick, color: prof.color, profileKey: tsLoop.profile,
+        distanceKm: distKm, coords: compact,
+        refuelIntervalKm: fuelStopsEnabled ? fuelIntervalKm : 0, refuelStops,
+        wayMix: best.wayMix || null, ts: Date.now()
+      };
+      applySharedGroupRoute(routeObj, true);
+      fitSharedRouteBounds();
+      recordIncident('ROUTE_CREATED', `Ruta circular generada (${prof.label} · ${distKm} km)`);
+      closeModal('loopModal');
+      const off = Math.round(best.err * 100);
+      showToast(off > 15
+        ? `🔁 Bucle de ${distKm} km (pedías ${tsLoop.km}). Pulsa otra vez para probar otra vuelta`
+        : `🔁 Ruta circular de ${distKm} km compartida con el grupo`);
+      setTimeout(() => { openRouteSummaryModal(true); }, 180);
+    } catch (e) {
+      say('⚠️ Error calculando la ruta circular: ' + (e && e.message ? e.message : 'revisa tu conexión'));
+    } finally {
+      tsLoop.busy = false;
+      if (btn) btn.disabled = false;
+    }
+  }
+
   function exportPlannedRouteAsGPX() {
     if (!plannedCoords || plannedCoords.length < 2) return showToast('No hay ruta activa para exportar');
     const title = activeSharedRoute ? activeSharedRoute.title : 'Ruta_Grupo';
@@ -7925,7 +8379,7 @@ function keepOriginalRouteAndNavigate() {
       `      <trkpt lat="${p[0].toFixed(6)}" lon="${p[1].toFixed(6)}"></trkpt>`
     ).join('\n');
     const gpx = `<?xml version="1.0" encoding="UTF-8"?>
-<gpx version="1.1" creator="TrailSync v21.2.0" xmlns="http://www.topografix.com/GPX/1/1">
+<gpx version="1.1" creator="TrailSync v21.3.0" xmlns="http://www.topografix.com/GPX/1/1">
   <metadata><name>${escapeXml(title)}</name></metadata>
 ${wptsXml ? wptsXml + '\n' : ''}  <trk><name>${escapeXml(title)}</name><trkseg>\n${trkptsXml}\n  </trkseg></trk>
 </gpx>`;
@@ -9056,7 +9510,7 @@ ${wptsXml ? wptsXml + '\n' : ''}  <trk><name>${escapeXml(title)}</name><trkseg>\
         const iconsRowHtml = `
           <div style="display:flex;flex-wrap:wrap;align-items:center;gap:5px;margin-top:6px;">
             <span style="display:inline-flex;align-items:center;gap:3px;background:${diffMeta.bg};border:1px solid ${diffMeta.border};color:${diffMeta.color};border-radius:999px;padding:2px 7px;font-size:10.5px;font-weight:800;">${diffMeta.icon} ${diffMeta.label}</span>
-            <span style="display:inline-flex;align-items:center;gap:2px;background:rgba(245,158,11,0.16);border:1px solid rgba(251,191,36,0.4);color:#fde68a;border-radius:999px;padding:2px 7px;font-size:10.5px;font-weight:800;" title="${starsVal} de 5 estrellas">${starsIcons}</span>
+            <span style="display:inline-flex;align-items:center;gap:2px;background:rgba(245,158,11,0.16);border:1px solid rgba(251,191,36,0.4);color:var(--ts-amber);border-radius:999px;padding:2px 7px;font-size:10.5px;font-weight:800;" title="${starsVal} de 5 estrellas">${starsIcons}</span>
             <span style="display:inline-flex;align-items:center;gap:3px;background:${seasonMeta.bg};border:1px solid ${seasonMeta.border};color:${seasonMeta.color};border-radius:999px;padding:2px 7px;font-size:10.5px;font-weight:800;">${seasonMeta.icon} ${seasonMeta.label}</span>
           </div>
         `;
@@ -9066,12 +9520,12 @@ ${wptsXml ? wptsXml + '\n' : ''}  <trk><name>${escapeXml(title)}</name><trkseg>\
                <div><strong style="color:var(--ts-sky);">De:</strong> ${escapeHtml(originTxt)} → <strong style="color:var(--ts-green);">A:</strong> ${escapeHtml(destTxt)}</div>
                <div><strong style="color:var(--ts-amber);">Lugares de paso:</strong> ${escapeHtml(placesList)}</div>
                <div><strong style="color:var(--ts-muted);">Distancia y puntos:</strong> ${Number(t.distanceKm || 0).toFixed(1)} km · ${ptsCount} puntos · <strong style="color:#c084fc;">Creador:</strong> ${escapeHtml(creatorTxt)}</div>
-               <div><strong style="color:#fde68a;">Terreno:</strong> ${escapeHtml(terrainTxt)}</div>
+               <div><strong style="color:var(--ts-amber);">Terreno:</strong> ${escapeHtml(terrainTxt)}</div>
              </div>`
           : '';
 
         const compactNoteHtml = !isOpen && t.terrainNote
-          ? `<div style="font-size:11.5px;color:#fde68a;background:rgba(217,119,6,0.16);border:1px solid rgba(245,158,11,0.35);border-radius:8px;padding:5px 8px;margin-top:6px;">📝 Terreno: ${escapeHtml(t.terrainNote)}</div>`
+          ? `<div style="font-size:11.5px;color:var(--ts-amber);background:rgba(217,119,6,0.16);border:1px solid rgba(245,158,11,0.35);border-radius:8px;padding:5px 8px;margin-top:6px;">📝 Terreno: ${escapeHtml(t.terrainNote)}</div>`
           : (!isOpen ? `<div style="font-size:11px;color:var(--ts-muted2);margin-top:5px;">Sin nota de terreno anotada · Creador: ${escapeHtml(creatorTxt)}</div>` : '');
 
         return `
@@ -9085,7 +9539,7 @@ ${wptsXml ? wptsXml + '\n' : ''}  <trk><name>${escapeXml(title)}</name><trkseg>\
               <div style="display:flex;gap:6px;flex:0 0 auto;">
                 <button type="button" onclick="toggleFavoriteTrackDetails('${t.id}')" style="background:${isOpen ? '#0284c7' : 'var(--ts-card)'};color:var(--ts-text);border:1px solid #38bdf8;border-radius:8px;padding:6px 9px;font-size:11.5px;font-weight:800;cursor:pointer;">${isOpen ? 'Ocultar' : 'Ver'}</button>
                 <button type="button" onclick="loadFavoriteTrackToGroup('${t.id}')" style="background:#16a34a;color:#fff;border:none;border-radius:8px;padding:6px 10px;font-size:11.5px;font-weight:800;cursor:pointer;">Cargar</button>
-                <button type="button" onclick="requestDeleteFavoriteTrack('${t.id}')" style="background:#7f1d1d;color:#fecaca;border:none;border-radius:8px;padding:6px 8px;font-size:11.5px;font-weight:700;cursor:pointer;">✕</button>
+                <button type="button" onclick="requestDeleteFavoriteTrack('${t.id}')" style="background:#7f1d1d;color:var(--ts-red);border:none;border-radius:8px;padding:6px 8px;font-size:11.5px;font-weight:700;cursor:pointer;">✕</button>
               </div>
             </div>
             ${compactNoteHtml}
@@ -9096,7 +9550,7 @@ ${wptsXml ? wptsXml + '\n' : ''}  <trk><name>${escapeXml(title)}</name><trkseg>\
     } catch (err) {
       const container = document.getElementById('savedTracksListContainer');
       if (container) {
-        container.innerHTML = `<div style="background:#7f1d1d;border:1px solid #f87171;border-radius:10px;padding:10px;font-size:12px;color:#fecaca;">No se pudo mostrar la lista: ${escapeHtml(err && err.message ? err.message : String(err))}</div>`;
+        container.innerHTML = `<div style="background:#7f1d1d;border:1px solid #f87171;border-radius:10px;padding:10px;font-size:12px;color:var(--ts-red);">No se pudo mostrar la lista: ${escapeHtml(err && err.message ? err.message : String(err))}</div>`;
       }
     }
   }
@@ -10014,6 +10468,12 @@ ${wptsXml ? wptsXml + '\n' : ''}  <trk><name>${escapeXml(title)}</name><trkseg>\
 
   async function mountSelectedMapEngine(mode, detInfo, options = {}) {
     const { silent = false } = options;
+    if (mode && mode.vectorOsm) {
+      activeMapEngineId = MAP_ENGINES.VECTOR_PMTILES;
+      activeMapEngineDetail = 'Motor Vectorial MapLibre (OpenMapTiles)';
+      baseTileLayer = L.layerGroup().addTo(map);
+      return '';
+    }
     const plan = resolveMapEngineForMode(mode, detInfo);
     activeMapEngineId = plan.engineId;
     activeMapEngineDetail = plan.detail;
@@ -10108,6 +10568,9 @@ ${wptsXml ? wptsXml + '\n' : ''}  <trk><name>${escapeXml(title)}</name><trkseg>\
     const detInfo = mode.group === 'offline' ? detectedSpainOfflineMapInfo[mode.key] : null;
     const engineLabel = await mountSelectedMapEngine(mode, detInfo, { silent });
     if (engineLabel) detectedLabel = engineLabel;
+    setTrailSyncMapLibreLayerAndTheme(mode.vectorOsm ? 'vector_osm' : 'blank', null);
+    const mlHost = document.getElementById('tsMapLibreWebglLayer');
+    if (mlHost) mlHost.style.opacity = mode.vectorOsm ? '1' : '0.92';
 
     if (baseTileLayer && typeof baseTileLayer.setOpacity === 'function') {
       try { baseTileLayer.setOpacity(1); } catch (eOp) {}
@@ -10697,6 +11160,18 @@ ${wptsXml ? wptsXml + '\n' : ''}  <trk><name>${escapeXml(title)}</name><trkseg>\
     }
     const banner = document.getElementById('noCoverageBanner');
     const bannerText = document.getElementById('noCoverageBannerText');
+    // v22: la capa vectorial no cambia de capa; usa el PMTiles local si existe
+    if (selectedLayerKey === 'vector_osm') {
+      await scanSpainOfflineMapsOnDevice();
+      refreshTrailSyncVectorSource();
+      if (banner) {
+        banner.style.display = 'inline-flex';
+        if (bannerText) bannerText.textContent = (activePmtilesMeta ? 'Sin cobertura · Mapa vectorial offline' : 'Sin cobertura · descarga tu zona en Mapas');
+      }
+      switchedToOfflineByApp = true;
+      startOnlineCoverageProbeLoop();
+      return;
+    }
     await scanDownloadedMapFolders();
     await scanSpainOfflineMapsOnDevice();
     const incMode = LAYER_MODES.find(l => l.key === 'offline_opentopo_inc');
@@ -10729,6 +11204,10 @@ ${wptsXml ? wptsXml + '\n' : ''}  <trk><name>${escapeXml(title)}</name><trkseg>\
     const banner = document.getElementById('noCoverageBanner');
     if (banner) banner.style.display = 'none';
     flushOfflineQueue();
+    if (selectedLayerKey === 'vector_osm') {
+      refreshTrailSyncVectorSource();
+      return;
+    }
 
     const effectiveRestoreKey = preOfflineSavedLayerKey || localStorage.getItem('trailsync_user_preferred_online_layer');
     const restoreKey = effectiveRestoreKey;
@@ -11958,7 +12437,7 @@ ${wptsXml ? wptsXml + '\n' : ''}  <trk><name>${escapeXml(title)}</name><trkseg>\
       : '';
     const activeRasterFallback = getPreferredDetectedOfflineFolder();
     const lines = [
-      `=== LOG MAPA OFFLINE TRAILSYNC v21.2.0 ===`,
+      `=== LOG MAPA OFFLINE TRAILSYNC v21.3.0 ===`,
       `Fecha: ${new Date().toLocaleString('es-ES')}`,
       `Online: ${navigator.onLine ? 'SI' : 'NO'} | Capa seleccionada: ${selectedLayerKey}`,
       `Motor activo: ${activeMapEngineId} (${activeMapEngineDetail})`,
@@ -12582,7 +13061,7 @@ ${wptsXml ? wptsXml + '\n' : ''}  <trk><name>${escapeXml(title)}</name><trkseg>\
     });
     initTrailSyncMapLibreEngine();
     installTwoFingerPerspectiveGestures();
-    setTrailSyncMapLibreLayerAndTheme('vector_3d', (DISPLAY_MODES.find(d => d.key === activeDisplayStyleKey) || DISPLAY_MODES[0]).mapLibreTheme || 'day');
+    setTrailSyncMapLibreLayerAndTheme(startMode.vectorOsm ? 'vector_osm' : 'blank', (DISPLAY_MODES.find(d => d.key === activeDisplayStyleKey) || DISPLAY_MODES[0]).mapLibreTheme || 'day');
     setTimeout(() => { autoMountSpainPmtilesFromTrailSyncFolder(); }, 900);
     map.on('move zoom', () => {
       try {
@@ -12593,7 +13072,7 @@ ${wptsXml ? wptsXml + '\n' : ''}  <trk><name>${escapeXml(title)}</name><trkseg>\
         syncMapLibreWithLeaflet(c, z, b, p);
       } catch (e) {}
     });
-    baseTileLayer = buildOfflineTileLayer(startMode).addTo(map);
+    baseTileLayer = startMode.vectorOsm ? L.layerGroup().addTo(map) : buildOfflineTileLayer(startMode).addTo(map);
     const offroadBasePane = map.createPane('offroadBasePane');
     offroadBasePane.style.zIndex = '360';
     offroadBasePane.style.pointerEvents = 'none';
@@ -14012,7 +14491,7 @@ ${wptsXml ? wptsXml + '\n' : ''}  <trk><name>${escapeXml(title)}</name><trkseg>\
     }).join('\n');
 
     return `<?xml version="1.0" encoding="UTF-8"?>
-<gpx version="1.1" creator="TrailSync v21.2.0" xmlns="http://www.topografix.com/GPX/1/1">
+<gpx version="1.1" creator="TrailSync v21.3.0" xmlns="http://www.topografix.com/GPX/1/1">
   <metadata><name>${escapeXml(titleText)}</name>${descTag}</metadata>
   <trk><name>${escapeXml(titleText)}</name>${descTag}<trkseg>
 ${trkpts}
@@ -14270,7 +14749,7 @@ ${trkpts}
   }
 
 
-  // ====== [v21.2.0] SECCIÓN «MAPAS» POR PROVINCIAS (estilo OffTrail) ======
+  // ====== [v21.3.0] SECCIÓN «MAPAS» POR PROVINCIAS (estilo OffTrail) ======
   const TS_PROV_COV_KEY = 'ts_prov_cov_v1';
   let tsProvCoverage = {};   // id -> { status:'ok'|'part'|'none', at }
   let tsProvProgressState = {}; // id -> {done,total}
@@ -14312,7 +14791,7 @@ ${trkpts}
     } finally { tsProvScanBusy = false; }
   }
 
-  function tsRenderProvinceList() {
+  function tsRenderProvinceListRaster() {
     const host = document.getElementById('tsProvList');
     if (!host) return;
     const q = ((document.getElementById('tsProvSearch') || {}).value || '').trim().toLowerCase()
@@ -14363,25 +14842,235 @@ ${trkpts}
     tsRenderProvinceList();
   }
 
-  function tsStartProvinceDownload(id) {
-    if (routeCorridorDownloadBusy) return;
-    downloadSelectedProvinceOffline(id);
-  }
-  function tsCancelProvinceDownload() {
-    window.__tsProvCancel = true;
-    if (typeof showToast === 'function') showToast('Cancelando…');
-  }
+  function tsStartProvinceDownload(id) { tsVecDownload(id); }
+  function tsCancelProvinceDownload() { tsVecCancel(); }
 
   function tsMapsOnOpen() {
-    const cb = document.getElementById('tsAutoRouteCacheToggle');
-    if (cb) cb.checked = tsAutoRouteCacheEnabled();
+    const inp = document.getElementById('tsVecBaseInput');
+    if (inp) inp.value = tsVecBaseUrl();
+    tsVecRefresh();
+  }
+
+  // ====== [v22] DESCARGA OFFLINE VECTORIAL: un .pmtiles por provincia (formato OpenMapTiles) ======
+  // Archivos: TrailSync/mapas/vector/<id>.pmtiles (+ <id>.ok al completar). Nunca se borran solos.
+  const TS_VEC_BASE_KEY = 'ts_vec_base_url';
+  var tsVecLocal = {};        // id -> { bytes, ok }
+  var tsVecManifest = {};     // id -> bytes (opcional, <base>/index.json)
+  var tsVecArchives = [];     // { id, archive, minZoom, maxZoom, s, w, n, e }
+  var tsVecRun = null;        // { id, ctrl, done, total }
+
+  function tsVecBaseUrl() { try { return (localStorage.getItem(TS_VEC_BASE_KEY) || '').replace(/\/+$/, ''); } catch (e) { return ''; } }
+  function tsVecSetBase(v) {
+    try { localStorage.setItem(TS_VEC_BASE_KEY, String(v || '').trim()); } catch (e) {}
+    tsVecManifest = {};
+    tsVecRefresh();
+  }
+  function tsVecFmtMb(b) { return b >= 1073741824 ? (b / 1073741824).toFixed(2).replace('.', ',') + ' GB' : Math.max(1, Math.round(b / 1048576)).toLocaleString('es-ES') + ' MB'; }
+
+  async function tsVecDir(create) {
+    const root = await ensureTrailSyncFolderReady(false);
+    if (!root) return null;
+    try {
+      const mapas = await root.getDirectoryHandle('mapas', { create: !!create });
+      return await mapas.getDirectoryHandle('vector', { create: !!create });
+    } catch (e) { return null; }
+  }
+
+  async function tsVecScan() {
+    const local = {};
+    const dir = await tsVecDir(false);
+    if (dir) {
+      const okIds = new Set();
+      const files = {};
+      for await (const [name, h] of dir.entries()) {
+        if (h.kind !== 'file') continue;
+        if (name.endsWith('.ok')) okIds.add(name.slice(0, -3));
+        else if (name.endsWith('.pmtiles')) files[name.slice(0, -8)] = h;
+      }
+      for (const id of Object.keys(files)) {
+        try { const f = await files[id].getFile(); local[id] = { bytes: f.size, ok: okIds.has(id) }; } catch (e) {}
+      }
+    }
+    tsVecLocal = local;
+  }
+
+  function tsVecRegisterProtocol() {
+    if (window.__tsVecProto || !window.maplibregl) return;
+    window.__tsVecProto = true;
+    const tile2lon = (x, z) => x / Math.pow(2, z) * 360 - 180;
+    const tile2lat = (y, z) => { const n = Math.PI - 2 * Math.PI * y / Math.pow(2, z); return 180 / Math.PI * Math.atan(0.5 * (Math.exp(n) - Math.exp(-n))); };
+    window.maplibregl.addProtocol('tspm', async (params) => {
+      const m = /tspm:\/\/(\d+)\/(\d+)\/(\d+)/.exec(params.url);
+      const empty = { data: new ArrayBuffer(0) };
+      if (!m) return empty;
+      const z = +m[1], x = +m[2], y = +m[3];
+      const west = tile2lon(x, z), east = tile2lon(x + 1, z), north = tile2lat(y, z), south = tile2lat(y + 1, z);
+      for (const a of tsVecArchives) {
+        if (z < a.minZoom || east < a.w || west > a.e || north < a.s || south > a.n) continue;
+        try {
+          const r = await a.archive.getZxy(Math.min(z, a.maxZoom), x, y);
+          if (r && r.data) return { data: r.data };
+        } catch (e) {}
+      }
+      return empty;
+    });
+  }
+
+  async function tsVecMountAll() {
+    if (typeof window.pmtiles === 'undefined' || typeof window.maplibregl === 'undefined') return;
+    tsVecRegisterProtocol();
+    const dir = await tsVecDir(false);
+    const list = [];
+    if (dir) {
+      for (const id of Object.keys(tsVecLocal)) {
+        if (!tsVecLocal[id].ok) continue;
+        try {
+          const f = await (await dir.getFileHandle(id + '.pmtiles')).getFile();
+          const archive = new window.pmtiles.PMTiles(new window.pmtiles.FileAPISource(f));
+          const h = await archive.getHeader();
+          list.push({ id, archive, minZoom: h.minZoom || 0, maxZoom: h.maxZoom || 14, s: h.minLat, w: h.minLon, n: h.maxLat, e: h.maxLon });
+        } catch (e) {}
+      }
+    }
+    tsVecArchives = list;
+    if (typeof refreshTrailSyncVectorSource === 'function') refreshTrailSyncVectorSource();
+  }
+
+  async function tsVecRefresh() {
+    try { await tsVecScan(); } catch (e) {}
     tsRenderProvinceList();
-    tsProvScanAll();
+    try {
+      const base = tsVecBaseUrl();
+      if (base && navigator.onLine && !Object.keys(tsVecManifest).length) {
+        const r = await fetch(base + '/index.json', { cache: 'no-store' });
+        if (r.ok) { tsVecManifest = await r.json() || {}; tsRenderProvinceList(); }
+      }
+    } catch (e) {}
+    tsVecMountAll();
+  }
+
+  // Países disponibles (código ISO 3166-1 alfa-2). El archivo en el servidor es <base>/<código en minúsculas>.pmtiles
+  const TS_VEC_PRIORITY = ['ES', 'PT', 'AD', 'FR'];
+  const TS_VEC_COUNTRY_CODES = ('ES PT AD FR IT DE GB IE NL BE LU CH AT LI MC SM VA MT IS NO SE FI DK EE LV LT PL CZ SK HU SI HR BA RS ME MK AL XK GR BG RO MD UA BY RU TR CY GE AM AZ ' +
+    'MA DZ TN LY EG MR SN ML NE NG GH CI CM ET KE TZ UG ZA NA BW MZ MG ' +
+    'US CA MX GT CR PA CO VE EC PE BO CL AR UY PY BR CU DO PR ' +
+    'IL JO LB SA AE OM KZ UZ KG TJ MN IN NP LK TH VN KH LA MY ID PH JP KR CN TW AU NZ').split(' ');
+  const tsVecCountryName = (() => {
+    let dn = null;
+    try { dn = new Intl.DisplayNames(['es'], { type: 'region' }); } catch (e) {}
+    return (cc) => { try { return (dn && dn.of(cc)) || cc; } catch (e) { return cc; } };
+  })();
+  const tsVecFlag = cc => String.fromCodePoint(...[...cc].map(ch => 0x1F1E6 + ch.charCodeAt(0) - 65));
+
+  function tsRenderProvinceList() {
+    const host = document.getElementById('tsProvList');
+    if (!host) return;
+    const norm = t => String(t).toLowerCase().normalize('NFD').replace(/[̀-ͯ]/g, '');
+    const q = norm((document.getElementById('tsProvSearch') || {}).value || '').trim();
+    const items = TS_VEC_COUNTRY_CODES.map(cc => ({ id: cc.toLowerCase(), cc, name: tsVecCountryName(cc) }))
+      .filter(p => !q || norm(p.name).includes(q))
+      .sort((a, b) => {
+        const pa = TS_VEC_PRIORITY.indexOf(a.cc), pb = TS_VEC_PRIORITY.indexOf(b.cc);
+        if (pa >= 0 || pb >= 0) return (pa < 0 ? 99 : pa) - (pb < 0 ? 99 : pb);
+        return a.name.localeCompare(b.name, 'es');
+      });
+    const stOf = p => (tsVecRun && tsVecRun.id === p.id) ? 'run' : (tsVecLocal[p.id] ? (tsVecLocal[p.id].ok ? 'ok' : 'part') : 'none');
+    const row = p => {
+      const st = stOf(p);
+      const total = (tsVecRun && tsVecRun.id === p.id && tsVecRun.total) || tsVecManifest[p.id] || 0;
+      const pct = st === 'run' && tsVecRun.total ? Math.round(tsVecRun.done / tsVecRun.total * 100) : 0;
+      const meta = st === 'ok' ? 'Descargado · ' + tsVecFmtMb(tsVecLocal[p.id].bytes)
+        : st === 'run' ? `Descargando · ${pct}%`
+        : st === 'part' ? 'Descarga incompleta · ' + tsVecFmtMb(tsVecLocal[p.id].bytes)
+        : 'No descargado' + (total ? ' · ~' + tsVecFmtMb(total) : '');
+      let btn;
+      if (st === 'run') btn = '<button type="button" class="ts-prov-btn ghost" onclick="tsVecCancel()">Pausar</button>';
+      else if (st === 'ok') btn = `<button type="button" class="ts-prov-btn ghost" onclick="tsVecDelete('${p.id}')">Eliminar</button>`;
+      else btn = `<button type="button" class="ts-prov-btn" ${tsVecRun ? 'disabled' : ''} onclick="tsVecDownload('${p.id}')">${st === 'part' ? 'Reanudar' : 'Descargar'}</button>`;
+      const bar = st === 'run' ? `<div class="ts-prov-bar"><div style="width:${pct}%"></div></div>` : '';
+      return `<div class="ts-prov-row" data-prov="${p.id}"><div class="ts-prov-main"><div class="ts-prov-name">${tsVecFlag(p.cc)} ${p.name}</div><div class="ts-prov-meta">${meta}</div>${bar}</div>${btn}</div>`;
+    };
+    const mine = items.filter(p => stOf(p) !== 'none'), rest = items.filter(p => stOf(p) === 'none');
+    let out = '';
+    if (mine.length) out += '<div class="ts-maps-group">En este dispositivo</div>' + mine.map(row).join('');
+    if (rest.length) out += (mine.length ? '<div class="ts-maps-group">Disponibles</div>' : '') + rest.map(row).join('');
+    if (!items.length) out = '<div class="ts-maps-note">Ningún país coincide con la búsqueda.</div>';
+    host.innerHTML = out;
+  }
+  function tsVecCancel() { if (tsVecRun) tsVecRun.ctrl.abort(); }
+
+  async function tsVecDownload(id) {
+    if (tsVecRun) return;
+    const toast = (m) => { if (typeof showToast === 'function') showToast(m); };
+    const base = tsVecBaseUrl();
+    if (!base) { toast('Indica primero la URL del servidor de mapas'); const i = document.getElementById('tsVecBaseInput'); if (i) i.focus(); return; }
+    if (!navigator.onLine) return toast('📵 Necesitas conexión para descargar');
+    const dir = await tsVecDir(true);
+    if (!dir) return toast('⚠️ Elige la carpeta TrailSync para guardar los mapas');
+    try { if (navigator.storage && navigator.storage.persist) await navigator.storage.persist(); } catch (e) {}
+    const ctrl = new AbortController();
+    tsVecRun = { id, ctrl, done: 0, total: tsVecManifest[id] || 0 };
+    tsRenderProvinceList();
+    let writer = null;
+    try {
+      const fh = await dir.getFileHandle(id + '.pmtiles', { create: true });
+      const existing = (await fh.getFile()).size;
+      await dir.removeEntry(id + '.ok').catch(() => {});
+      const resp = await fetch(`${base}/${id}.pmtiles`, { headers: existing ? { Range: 'bytes=' + existing + '-' } : {}, signal: ctrl.signal });
+      let start = 0, total = 0;
+      if (resp.status === 206) {
+        start = existing;
+        const m = /\/(\d+)\s*$/.exec(resp.headers.get('Content-Range') || '');
+        total = m ? +m[1] : start + (+resp.headers.get('Content-Length') || 0);
+      } else if (resp.status === 416) {
+        start = existing; total = existing;
+      } else if (resp.ok) {
+        total = +resp.headers.get('Content-Length') || 0;
+      } else throw new Error('HTTP ' + resp.status);
+      tsVecRun.total = total; tsVecRun.done = start;
+      if (resp.status !== 416) {
+        writer = await fh.createWritable({ keepExistingData: start > 0 });
+        if (start > 0) await writer.seek(start);
+        const reader = resp.body.getReader();
+        let last = 0;
+        for (;;) {
+          const { done, value } = await reader.read();
+          if (done) break;
+          await writer.write(value);
+          tsVecRun.done += value.length;
+          if (Date.now() - last > 400) { last = Date.now(); tsRenderProvinceList(); }
+        }
+        await writer.close(); writer = null;
+      }
+      const size = (await fh.getFile()).size;
+      if (total && size !== total) throw new Error('Descarga incompleta');
+      const okh = await dir.getFileHandle(id + '.ok', { create: true });
+      const ow = await okh.createWritable(); await ow.write(JSON.stringify({ bytes: size, at: Date.now() })); await ow.close();
+      toast('✅ País descargado');
+    } catch (e) {
+      if (!(e && e.name === 'AbortError')) toast('⚠️ Descarga interrumpida: ' + (e && e.message ? e.message : 'error') + ' (se puede reanudar)');
+      else toast('⏸️ Descarga en pausa. Lo guardado se conserva.');
+    } finally {
+      if (writer) { try { await writer.close(); } catch (e) {} }
+      tsVecRun = null;
+      await tsVecRefresh();
+    }
+  }
+
+  setTimeout(() => { tsVecScan().then(tsVecMountAll).catch(() => {}); }, 2500);
+
+  async function tsVecDelete(id) {
+    if (!confirm('¿Eliminar este mapa del dispositivo? Tendrás que volver a descargarlo.')) return;
+    const dir = await tsVecDir(false);
+    if (!dir) return;
+    await dir.removeEntry(id + '.ok').catch(() => {});
+    await dir.removeEntry(id + '.pmtiles').catch(() => {});
+    await tsVecRefresh();
   }
 
   // ---- Guardado automático del mapa alrededor de la ruta ----
   function tsAutoRouteCacheEnabled() {
-    try { return localStorage.getItem('ts_auto_route_cache') !== '0'; } catch (e) { return true; }
+    return false;   // v22: el guardado automático ráster está desactivado (los mapas offline son vectoriales)
   }
   function tsSetAutoRouteCache(on) {
     try { localStorage.setItem('ts_auto_route_cache', on ? '1' : '0'); } catch (e) {}
@@ -14398,6 +15087,7 @@ ${trkpts}
     try {
       if (!tsAutoRouteCacheEnabled() || routeCorridorDownloadBusy || !navigator.onLine) return;
       const sig = tsRouteSignature();
+      if (sig && (!(await ensureTrailSyncFolderReady(false)))) return;   // sin carpeta TrailSync no se guarda nada (sin avisos de error)
       if (!sig || (!force && sig === tsLastAutoRouteSig)) return;
       tsLastAutoRouteSig = sig;
       if (typeof showToast === 'function') showToast('🧭 Guardando el mapa de la ruta para usarlo sin cobertura…');
@@ -17372,7 +18062,7 @@ if (btn) {
       <button type="button" class="solid-btn" style="background:#0284c7;color:#ffffff;width:100%;" onclick="copyUnifiedLogClipboard()">
         📋 Copiar log completo
       </button>
-      <button type="button" class="solid-btn" style="background:var(--ts-border);color:#ffffff;width:100%;" onclick="downloadUnifiedLogFile()">
+      <button type="button" class="solid-btn" style="background:var(--ts-border);color:var(--ts-text);width:100%;" onclick="downloadUnifiedLogFile()">
         💾 Descargar archivo único (.txt)
       </button>
     </div>
@@ -17451,7 +18141,7 @@ if (btn) {
       <input id="routeTerrainNoteInput" type="text" placeholder="Ej: Pista rápida con algún charco tras lluvia..." style="width:100%;padding:9px 11px;border-radius:10px;border:1px solid var(--ts-border);background:var(--ts-bg);color:var(--ts-text);font-size:12.5px;margin-bottom:8px;" />
       <div style="display:flex;gap:8px;">
         <button type="button" onclick="openSaveFavoritePromptFromQuickMenu()" style="flex:1;background:#16a34a;color:#fff;border:none;border-radius:10px;padding:9px 12px;font-size:12.5px;font-weight:800;cursor:pointer;">⭐ Guardar track y nota</button>
-        <button type="button" onclick="closeQuickMenu();checkActiveRouteLegality(true)" style="background:var(--ts-card);color:#fde68a;border:1px solid #d97706;border-radius:10px;padding:9px 12px;font-size:12.5px;font-weight:800;cursor:pointer;">⚖️ Viabilidad</button>
+        <button type="button" onclick="closeQuickMenu();checkActiveRouteLegality(true)" style="background:var(--ts-card);color:var(--ts-amber);border:1px solid #d97706;border-radius:10px;padding:9px 12px;font-size:12.5px;font-weight:800;cursor:pointer;">⚖️ Viabilidad</button>
       </div>
     </div>
     <!-- [BLOCK-2: FAVORITE-TRACKS-TERRAIN-END] -->
@@ -17566,7 +18256,7 @@ if (btn) {
       💾 Guardar ruta activa actual en favoritos
     </button>
     <div id="saveFavoriteFormBox" style="display:none;background:var(--ts-bg);border:1.5px solid #22c55e;border-radius:12px;padding:11px 12px;margin-bottom:10px;">
-      <div style="font-size:12.5px;font-weight:800;color:#86efac;margin-bottom:8px;">📋 Ficha del track antes de guardar</div>
+      <div style="font-size:12.5px;font-weight:800;color:var(--ts-green);margin-bottom:8px;">📋 Ficha del track antes de guardar</div>
       <div style="margin-bottom:8px;">
         <div style="font-size:11px;font-weight:700;color:var(--ts-muted);margin-bottom:4px;">Dificultad</div>
         <div id="favDiffPicker" style="display:grid;grid-template-columns:repeat(4,1fr);gap:5px;">
@@ -17603,7 +18293,7 @@ if (btn) {
       </div>
     </div>
     <div id="savedTrackDeleteConfirmBox" style="display:none;background:#450a0a;border:1.5px solid #f87171;border-radius:12px;padding:11px 12px;margin-bottom:10px;">
-      <div id="savedTrackDeleteConfirmText" style="font-size:12.5px;font-weight:800;color:#fecaca;margin-bottom:8px;">¿Seguro que quieres borrar este track guardado?</div>
+      <div id="savedTrackDeleteConfirmText" style="font-size:12.5px;font-weight:800;color:var(--ts-red);margin-bottom:8px;">¿Seguro que quieres borrar este track guardado?</div>
       <div style="display:flex;gap:8px;justify-content:flex-end;">
         <button type="button" onclick="cancelDeleteFavoriteTrack()" style="background:var(--ts-border);color:var(--ts-text);border:none;border-radius:8px;padding:6px 12px;font-size:12px;font-weight:700;cursor:pointer;">Cancelar</button>
         <button type="button" id="btnConfirmDeleteFavoriteTrack" onclick="confirmDeleteFavoriteTrack()" style="background:#dc2626;color:#fff;border:none;border-radius:8px;padding:6px 12px;font-size:12px;font-weight:800;cursor:pointer;">Sí, borrar</button>

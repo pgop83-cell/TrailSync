@@ -1,3 +1,28 @@
+# TrailSync v22.0.0 - Notas de version
+
+## Cambios en v22.0.0 (mapa vectorial y descarga offline por paises)
+- **Mapa vectorial** (capa por defecto): estilo OpenMapTiles sobre OpenFreeMap con paletas dia, contraste, noche y contraste noche; edificios, picos con altitud y etiquetas.
+- **Pistas por nivel**: `tracktype` (grado 1 verde claro, 2 marron, 3 naranja, 4-5 rojo) y `sac_scale` en senderos; senderos en linea continua. OpenFreeMap no trae esos atributos: ver `tools/planetiler/` para generar teselas propias.
+- **Descarga offline por paises** en PMTiles (reanudable, guardada en el dispositivo, sin borrado automatico). Requiere alojar `<iso2>.pmtiles` (o extraerlos del planeta en la fase APK).
+- Capas raster (OpenTopoMap, IGN, satelite) solo online; descarga raster oculta.
+- **Boton POIs** propio (fuera del menu rapido) con selector de categorias.
+- Inclinacion maxima 45 grados, lienzo inclinado mas grande y horizonte difuminado.
+- Service worker: cache de tipografias y teselas vistas de OpenFreeMap (max. 3000).
+- Versionado: 22.0.0 en `index.html`, `manifest.json` y `sw.js` (`trailsync-app-shell-v22-0-0`).
+
+## Cambios en v21.3.0 (anterior)
+
+## Cambios en v21.3.0 (ir a ubicacion, rutas circulares y pulido del tema crema)
+
+- **Ir a ubicacion** (menu rapido): destino por coordenadas (decimales, con coma, grados/minutos/segundos con N/S/E/W/O) o enlace de Google Maps; tambien «Buscar un lugar» y «Centro del mapa». Luego se elige el tipo de ruta como siempre. Sin conexion se dibuja una linea recta de orientacion.
+- **Ruta circular** (menu rapido): bucle que sale y vuelve a tu posicion de 50/100/150/200 km o a medida (10-400 km), con los 6 perfiles. Se generan puntos intermedios en una circunferencia y BRouter los une; la distancia se ajusta hasta ~15 % o se informa de la real. Cada pulsacion da una vuelta distinta.
+- **Tema crema**: revision de todos los modales; corregidos textos con poco contraste, botones secundarios y colores de acento.
+- **Correccion**: `isDefaultStartCoords` no estaba definida y rompia la alerta de separacion del lider y la desviacion de companeros; ahora existe.
+- El guardado automatico del mapa de la ruta ya no muestra un error si no hay carpeta TrailSync configurada.
+- **Versionado**: 21.3.0 en `index.html`, `manifest.json` y `sw.js` (`trailsync-app-shell-v21-3-0`).
+
+---
+
 # TrailSync v21.2.0 - Notas de version
 
 ## Cambios en v21.2.0 (seccion «Mapas» por provincias + gestos de dos dedos)

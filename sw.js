@@ -1,5 +1,7 @@
-// TrailSync Service Worker v21.2.0
-const APP_CACHE = 'trailsync-app-shell-v21-2-0';
+// TrailSync Service Worker v22.0.0
+const APP_CACHE = 'trailsync-app-shell-v22-0-0';
+const OFM_CACHE = 'trailsync-ofm-v1';
+const OFM_MAX_TILES = 3000; // límite de la licencia de OpenFreeMap para uso offline de teselas
 const APP_ASSETS = [
   './',
   './index.html',
@@ -30,7 +32,7 @@ self.addEventListener('message', event => {
 self.addEventListener('activate', event => {
   event.waitUntil(
     caches.keys().then(keys =>
-      Promise.all(keys.filter(k => k !== APP_CACHE).map(k => caches.delete(k)))
+      Promise.all(keys.filter(k => k !== APP_CACHE && k !== OFM_CACHE && k !== 'trailsync-shared-gpx-v1').map(k => caches.delete(k)))
     )
   );
   self.clients.claim();
@@ -65,6 +67,35 @@ self.addEventListener('fetch', event => {
     event.respondWith(
       fetch(event.request, { cache: 'no-store' }).catch(() => caches.match('./manifest.json'))
     );
+    return;
+  }
+
+  // OpenFreeMap: tipografías y teselas ya vistas (cache-first, máx. OFM_MAX_TILES); TileJSON/estilo red primero
+  if (url.startsWith('https://tiles.openfreemap.org/')) {
+    event.respondWith((async () => {
+      const cache = await caches.open(OFM_CACHE);
+      const isFont = url.includes('/fonts/');
+      const isTile = /\/planet\/[^/]+\/\d+\/\d+\/\d+/.test(url) || /\.(pbf|mvt)(\?|$)/.test(url);
+      if (isFont || isTile) {
+        const hit = await cache.match(event.request);
+        if (hit) return hit;
+      }
+      try {
+        const resp = await fetch(event.request);
+        if (resp && resp.ok) {
+          if (isTile) {
+            const keys = await cache.keys();
+            if (keys.length >= OFM_MAX_TILES) await cache.delete(keys[0]);
+          }
+          await cache.put(event.request, resp.clone());
+        }
+        return resp;
+      } catch (e) {
+        const hit = await cache.match(event.request);
+        if (hit) return hit;
+        throw e;
+      }
+    })());
     return;
   }
 

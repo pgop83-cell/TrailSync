@@ -1,0 +1,48 @@
+schema_name: TrailSync Trails
+schema_description: Capa overlay con pistas y senderos de OSM y sus atributos de dificultad (tracktype, surface, smoothness, sac_scale, mtb:scale)
+attribution: <a href="https://www.openstreetmap.org/copyright" target="_blank">&copy; OpenStreetMap contributors</a>
+version: 1.0.0
+is_overlay: true
+args:
+  area:
+    description: Area de Geofabrik a procesar (ej. spain, portugal, france, andorra)
+    default: andorra
+  osm_local_path: '${ args.area + ".osm.pbf" }'
+sources:
+  osm:
+    type: osm
+    url: '${ "geofabrik:" + args.area }'
+    local_path: '${ args.osm_local_path }'
+layers:
+- id: trails
+  features:
+  - source: osm
+    geometry: line
+    min_zoom:
+      default_value: 12
+      overrides:
+        10:
+          highway: track
+    include_when:
+      highway:
+      - track
+      - path
+      - bridleway
+      - cycleway
+      - footway
+    attributes:
+    - key: highway
+    - key: tracktype
+    - key: surface
+    - key: smoothness
+    - key: sac_scale
+    - key: mtb_scale
+      tag_value: mtb:scale
+    - key: access
+    - key: name
+      min_zoom: 14
+    tile_post_process:
+      merge_line_strings:
+        min_length: 0
+        tolerance: 0.5
+        buffer: 4
