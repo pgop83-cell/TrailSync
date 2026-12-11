@@ -2,14 +2,14 @@
   "id": "./",
   "name": "TrailSync",
   "short_name": "TrailSync",
-  "version": "21.0.9",
+  "version": "21.2.0",
   "description": "App trail con capa topo Trail / Pistas descargable offline, rutas BRouter, telemetría GPX y bloqueo lluvia.",
   "start_url": "./",
   "scope": "./",
   "display": "standalone",
   "orientation": "any",
-  "background_color": "#161b26",
-  "theme_color": "#161b26",
+  "background_color": "#F5F2EB",
+  "theme_color": "#F5F2EB",
   "icons": [
     {
       "src": "./icon-192.png",

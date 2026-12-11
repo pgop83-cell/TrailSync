@@ -1,3 +1,26 @@
+# TrailSync v21.2.0 - Notas de version
+
+## Cambios en v21.2.0 (seccion «Mapas» por provincias + gestos de dos dedos)
+
+- **Seccion «Mapas»** (antes modal de descarga): lista de provincias de España con buscador, tamaño estimado, estado (Descargada / Parcial, calculado comprobando una muestra de teselas guardadas), progreso por provincia y boton Cancelar. Se mantienen «Mapa de la ruta activa» y «Alrededor de mí».
+- **Guardado automatico del mapa de la ruta** (activado por defecto): al cargar una ruta con conexion se descarga su corredor de 500 m.
+- **Gestos tipo Google Maps / OffTrail**: pellizco = zoom, giro con dos dedos = rotar, arrastrar dos dedos arriba/abajo = inclinar (3D, max. 55°). Un dedo = desplazar teniendo en cuenta giro e inclinacion, con inercia. La brujula restablece norte/vista plana. Los marcadores y popups se mantienen erguidos. En escritorio: Ctrl/Alt + arrastrar gira e inclina.
+- Leaflet deja de gestionar el arrastre y el pellizco tactiles (`map.dragging` y `map.touchZoom` desactivados); los gestiona `installTwoFingerPerspectiveGestures()`.
+- **Versionado**: 21.2.0 en `index.html`, `manifest.json` y `sw.js` (`trailsync-app-shell-v21-2-0`).
+
+---
+
+# TrailSync v21.1.0 - Notas de version
+
+## Cambios en v21.1.0 (tema crema estilo OffTrail + portada nueva)
+
+- **Tema claro crema por defecto (`#F5F2EB`)** con tema oscuro conservado: los colores de superficies, bordes y textos pasan a variables CSS (`--ts-*`). Se alterna desde el boton "Tema" de la portada y se guarda en `localStorage` (`ts_theme`).
+- **Portada nueva**: titular grande con parte en cursiva, fila de datos (Offline / GPX / BRouter / En vivo) y pasos 01-03.
+- `manifest.json`: `background_color` y `theme_color` en crema.
+- **Versionado**: 21.1.0 en `index.html`, `manifest.json` y `sw.js` (`trailsync-app-shell-v21-1-0`).
+
+---
+
 # TrailSync v19.1.21 - Notas de version
 
 ## Cambios en v19.1.21 (icono rapido para silenciar voz de avisos manteniendo activa la alerta sonora de parada)
