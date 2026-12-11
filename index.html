@@ -11,7 +11,7 @@
   <link rel="manifest" href="manifest.json" />
   <link rel="icon" type="image/png" sizes="192x192" href="icon-192.png" />
   <link rel="apple-touch-icon" sizes="192x192" href="icon-192.png" />
-  <title>TrailSync v22.0.0 — Mapa vectorial OpenFreeMap + descarga offline por países</title>
+  <title>TrailSync v23.0.0 — Mapa vectorial OpenFreeMap + descarga offline por países</title>
 
   <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/leaflet@1.9.4/dist/leaflet.css" integrity="sha384-sHL9NAb7lN7rfvG5lfHpm643Xkcjzp4jFvuavGOndn6pjVqS6ny56CAt3nsEVT4H" crossorigin="anonymous"
         onerror="this.onerror=null;this.href='https://unpkg.com/leaflet@1.9.4/dist/leaflet.css';" />
@@ -1787,12 +1787,13 @@
       transition: transform 0.12s ease, border-color 0.15s ease, background 0.15s ease;
     }
     .profile-card-btn:active { transform: scale(0.95); }
-    .profile-card-btn.road-opt:hover, .profile-card-btn.road-opt.active {
+    .profile-card-btn.road-opt:hover, .profile-card-btn.road-opt.active, .profile-card-btn.road-opt.sel {
       border-color: #38bdf8; background: rgba(2,132,199,0.18);
     }
-    .profile-card-btn.offroad-opt:hover, .profile-card-btn.offroad-opt.active {
+    .profile-card-btn.offroad-opt:hover, .profile-card-btn.offroad-opt.active, .profile-card-btn.offroad-opt.sel {
       border-color: #f97316; background: rgba(249,115,22,0.18);
     }
+    .profile-card-btn.sel { box-shadow: 0 0 0 2px currentColor inset; }
     .prof-emoji { font-size: 22px; margin-bottom: 4px; }
     .prof-badge-img {
       width: 68px; height: 68px; border-radius: 50%; object-fit: cover;
@@ -2640,7 +2641,7 @@
       html body #turnByTurnHudCard.tbt-v2 {
         top: calc(env(safe-area-inset-top, 0px) + 66px) !important;
         bottom: auto !important;
-        left: 50% !important;
+        left: var(--ts-tbt-x, 50%) !important;
         right: auto !important;
         transform: translateX(-50%) !important;
         width: auto !important;
@@ -2660,11 +2661,11 @@
       html body .menu-popover-card.menu-popover-card { left: calc(var(--ts-btn) + 12px) !important; }
       html body .display-style-popover.display-style-popover { left: calc(var(--ts-btn) + 10px) !important; }
       html body .telemetry-bar.telemetry-bar { left: calc(1.4vw + var(--ts-btn) + 8px) !important; }
-      /* Tarjeta de giro arriba, centrada en la pantalla */
+      /* Tarjeta de giro arriba, centrada sobre el panel de telemetría */
       html body #turnByTurnHudCard.tbt-v2 {
         top: 1.5dvh !important;
         bottom: auto !important;
-        left: 50% !important;
+        left: var(--ts-tbt-x, 50%) !important;
         right: auto !important;
         transform: translateX(-50%) !important;
         width: auto !important;
@@ -2848,7 +2849,7 @@
 <div id="lobby-screen">
   <div>
     <div style="display:flex;align-items:center;justify-content:space-between;margin-bottom:14px;">
-      <div class="ts-brand">🧭 TrailSync <span class="free-pill">v22.0.0</span></div>
+      <div class="ts-brand">🧭 TrailSync <span class="free-pill">v23.0.0</span></div>
     </div>
 
     <div id="inviteBanner" class="invite-banner">
@@ -2917,7 +2918,7 @@
       </button>
     </div>
     <div style="text-align:center;font-size:11px;color:var(--ts-muted2);margin-top:8px;">
-      Versión 22.0.0 · Mapa vectorial + descarga por países · Norte/Rumbo + Resumen superficies/elevación + Progreso lateral + Giro rápido
+      Versión 23.0.0 · Mapa vectorial + descarga por países · Norte/Rumbo + Resumen superficies/elevación + Progreso lateral + Giro rápido
     </div>
   </div>
 </div>
@@ -3495,26 +3496,68 @@
     <div class="nav-step on" id="navStep1">
       <h2>🧭 Navegar</h2>
       <p class="ts-sheet-sub">Elige el tipo de ruta y cada cuántos km quieres repostar.</p>
-      <div class="ts-sheet-label">Tipo de ruta</div>
-      <div class="ts-chip-row" id="navProfileChips">
-        <button type="button" class="ts-chip-btn" data-p="road_fast" onclick="tsNavSetProfile('road_fast')">Carretera rápida</button>
-        <button type="button" class="ts-chip-btn" data-p="road_fun" onclick="tsNavSetProfile('road_fun')">Carretera divertida</button>
-        <button type="button" class="ts-chip-btn" data-p="road_curvy" onclick="tsNavSetProfile('road_curvy')">Con curvas</button>
-        <button type="button" class="ts-chip-btn" data-p="trail_easy" onclick="tsNavSetProfile('trail_easy')">Trail fácil</button>
-        <button type="button" class="ts-chip-btn" data-p="trail_medium" onclick="tsNavSetProfile('trail_medium')">Trail medio</button>
-        <button type="button" class="ts-chip-btn" data-p="trail_hard" onclick="tsNavSetProfile('trail_hard')">Trail difícil</button>
+
+      <div class="fuel-planner-card disabled-km" id="navFuelCard">
+        <div class="fuel-planner-top">
+          <img src="./badge_fuel_stop.png" alt="Gasolinera" class="fuel-planner-badge" />
+          <div class="fuel-planner-info">
+            <div class="fuel-planner-title">
+              <span>⛽ Repostaje del grupo (km)</span>
+              <label class="fuel-toggle-switch">
+                <input type="checkbox" id="navFuelChk" onchange="toggleFuelStopsPlanner(this.checked)" />
+                <span>Activar</span>
+              </label>
+            </div>
+            <div class="fuel-planner-sub" id="navFuelSummary">Sin paradas forzadas · Gasolineras siempre visibles en el mapa.</div>
+          </div>
+        </div>
+        <div class="fuel-km-chips" id="navFuelChips">
+          <button type="button" class="fuel-km-chip" data-km="100" onclick="selectFuelIntervalKm(100)">100 km</button>
+          <button type="button" class="fuel-km-chip" data-km="150" onclick="selectFuelIntervalKm(150)">150 km</button>
+          <button type="button" class="fuel-km-chip" data-km="200" onclick="selectFuelIntervalKm(200)">200 km</button>
+          <button type="button" class="fuel-km-chip" data-km="250" onclick="selectFuelIntervalKm(250)">250 km</button>
+          <button type="button" class="fuel-km-chip" data-km="300" onclick="selectFuelIntervalKm(300)">300 km</button>
+        </div>
       </div>
-      <div class="ts-sheet-label">⛽ Km hasta repostar</div>
-      <div class="ts-chip-row" id="navFuelChips">
-        <button type="button" class="ts-chip-btn" data-km="0" onclick="tsNavSetFuel(0)">No repostar</button>
-        <button type="button" class="ts-chip-btn" data-km="100" onclick="tsNavSetFuel(100)">100 km</button>
-        <button type="button" class="ts-chip-btn" data-km="150" onclick="tsNavSetFuel(150)">150 km</button>
-        <button type="button" class="ts-chip-btn" data-km="200" onclick="tsNavSetFuel(200)">200 km</button>
-        <button type="button" class="ts-chip-btn" data-km="250" onclick="tsNavSetFuel(250)">250 km</button>
-        <button type="button" class="ts-chip-btn" data-km="300" onclick="tsNavSetFuel(300)">300 km</button>
+
+      <div class="route-section-badge badge-road">🛣️ Carretera (Asfalto)</div>
+      <div class="profile-grid" id="navProfileGrid">
+        <button type="button" class="profile-card-btn road-opt" data-p="road_fast" onclick="tsNavSetProfile('road_fast')">
+          <img src="./badge_road_fast.png" alt="Rápida" class="prof-badge-img" />
+          <span class="prof-name">Rápida</span>
+          <span class="prof-sub">Autovías y vías rápidas</span>
+        </button>
+        <button type="button" class="profile-card-btn road-opt" data-p="road_fun" onclick="tsNavSetProfile('road_fun')">
+          <img src="./badge_road_fun.png" alt="Divertida" class="prof-badge-img" />
+          <span class="prof-name">Divertida</span>
+          <span class="prof-sub">Carreteras secundarias sin autovía</span>
+        </button>
+        <button type="button" class="profile-card-btn road-opt" data-p="road_curvy" onclick="tsNavSetProfile('road_curvy')">
+          <img src="./badge_road_curvy.png" alt="Con más curvas" class="prof-badge-img" />
+          <span class="prof-name">Con más curvas</span>
+          <span class="prof-sub">Puertos de montaña y curvas cerradas</span>
+        </button>
+      </div>
+
+      <div class="route-section-badge badge-offroad">⛰️ Off-Road (Pistas y Caminos)</div>
+      <div class="profile-grid">
+        <button type="button" class="profile-card-btn offroad-opt" data-p="trail_easy" onclick="tsNavSetProfile('trail_easy')">
+          <img src="./badge_trail_easy.png" alt="Trail Fácil" class="prof-badge-img" />
+          <span class="prof-name">Trail Fácil</span>
+          <span class="prof-sub">Pista de grava y pistas anchas</span>
+        </button>
+        <button type="button" class="profile-card-btn offroad-opt" data-p="trail_medium" onclick="tsNavSetProfile('trail_medium')">
+          <img src="./badge_trail_medium.png" alt="Trail Medio" class="prof-badge-img" />
+          <span class="prof-name">Trail Medio</span>
+          <span class="prof-sub">Pista rota / pedregosa y desnivel</span>
+        </button>
+        <button type="button" class="profile-card-btn offroad-opt" data-p="trail_hard" onclick="tsNavSetProfile('trail_hard')">
+          <img src="./badge_trail_hard.png" alt="Trail Difícil" class="prof-badge-img" />
+          <span class="prof-name">Trail Difícil</span>
+          <span class="prof-sub">Sendero de montaña y tramo técnico</span>
+        </button>
       </div>
       <button type="button" class="primary-cta" style="margin-top:16px;" onclick="tsNavStep(2)">Continuar</button>
-      <div style="text-align:center;margin-top:6px;"><button class="ts-sheet-close" onclick="closeModal('navWizardModal')">Cerrar</button></div>
     </div>
 
     <div class="nav-step" id="navStep2">
@@ -3896,7 +3939,7 @@
     <h2>Ajustes de ruta y App</h2>
     <div style="background:var(--ts-deep);padding:10px 12px;border-radius:12px;margin-bottom:12px;border:1px solid var(--ts-border);display:flex;align-items:center;justify-content:space-between;gap:8px;">
       <div>
-        <div style="font-size:12px;font-weight:800;color:var(--ts-text);">Versión instalada: <span id="installedVerLabel">22.0.0</span></div>
+        <div style="font-size:12px;font-weight:800;color:var(--ts-text);">Versión instalada: <span id="installedVerLabel">23.0.0</span></div>
         <div style="font-size:11px;color:var(--ts-muted);" id="webVerStatusLabel">Comprobando actualizaciones en la web...</div>
       </div>
       <button class="solid-btn" style="flex:0 0 auto;background:#16a34a;color:#fff;padding:8px 12px;font-size:12px;" onclick="manualCheckForUpdates()">🔄 Buscar / Actualizar</button>
@@ -4036,7 +4079,7 @@
     localStorage.removeItem('trailsync_mapbox_token');
     localStorage.setItem('trailsync_offline_prefer_mapbox', '0');
   } catch (e) {}
-  const APP_VERSION = '22.0.0';
+  const APP_VERSION = '23.0.0';
   let swWaitingWorker = null;
   let remoteVersionFound = null;
 
@@ -4187,8 +4230,8 @@
       const r = cont.getBoundingClientRect();
       const W = r.width, H = r.height;
       const landscape = W > H * 1.15;
-      const sx = r.left + W * (landscape ? 0.66 : 0.5);
-      const sy = r.top + H * (landscape ? 0.7 : 0.72);
+      const sx = r.left + W * (landscape ? 0.64 : 0.5);
+      const sy = r.top + H * (landscape ? 0.86 : 0.78);
       const a = tsScreenToLocal(sx, sy);
       const c = tsScreenToLocal(r.left + W / 2, r.top + H / 2);
       const z = (typeof zoom === 'number') ? zoom : map.getZoom();
@@ -5123,12 +5166,29 @@
     if (!inertia) map.fire('moveend');
   }
 
+  // Con ruta activa y cámara siguiendo al usuario, el giro/zoom con dos dedos pivota sobre la flecha GPS (no sobre el centro)
+  function tsNavPivot() {
+    try {
+      if (userExploringMap || !Array.isArray(plannedCoords) || plannedCoords.length < 2) return null;
+      const cont = document.getElementById('map-container');
+      const r = cont.getBoundingClientRect();
+      const W = r.width, H = r.height;
+      const landscape = W > H * 1.15;
+      return {
+        x: r.left + W * (landscape ? 0.64 : 0.5),
+        y: r.top + H * (landscape ? 0.86 : 0.78),
+        ll: L.latLng(userPos[0], userPos[1])
+      };
+    } catch (e) { return null; }
+  }
+
   // ---- Dos dedos: pellizco (zoom), giro e inclinación ----
   function tsBeginTwo(p0, p1) {
     const prev = tsGesture;
     const mx = (p0.x + p1.x) / 2, my = (p0.y + p1.y) / 2;
+    const pivot = (prev && prev.motion) ? null : tsNavPivot();
     tsGesture = {
-      mode: 'two', ids: [p0.id, p1.id],
+      mode: 'two', ids: [p0.id, p1.id], pivot,
       dist0: Math.max(1, Math.hypot(p1.x - p0.x, p1.y - p0.y)),
       angPrev: Math.atan2(p1.y - p0.y, p1.x - p0.x) * 180 / Math.PI, angAcc: 0,
       mid0: { x: mx, y: my }, bearing0: tsView.bearing, pitch0: tsView.pitch,
@@ -5139,7 +5199,7 @@
     isTwoFingerGesturing = true;
     tsSetView(tsView.bearing, tsView.pitch);          // sobredimensiona el lienzo antes de empezar
     map._stop();
-    tsGesture.anchor = map.containerPointToLatLng(tsScreenToLocal(mx, my));
+    tsGesture.anchor = tsGesture.pivot ? tsGesture.pivot.ll : map.containerPointToLatLng(tsScreenToLocal(mx, my));
     tsGesture.center = map.getCenter();
     tsGesture.zoom = tsGesture.zoom0 = map.getZoom();
   }
@@ -5171,7 +5231,7 @@
     let zoom = map.getScaleZoom(dist / g.dist0, g.zoom0);
     zoom = Math.max(map.getMinZoom(), Math.min(map.getMaxZoom(), zoom));
     const half = map.getSize().divideBy(2);
-    const midLocal = tsScreenToLocal(mx, my);
+    const midLocal = g.pivot ? tsScreenToLocal(g.pivot.x, g.pivot.y) : tsScreenToLocal(mx, my);
     g.center = map.unproject(map.project(g.anchor, zoom).subtract(midLocal.subtract(half)), zoom);
     g.zoom = zoom;
     if (!g.moved) { g.moved = true; tsStartMotion(true); }
@@ -7000,23 +7060,27 @@
   const fuelBboxCache = new Map();
 
   function syncFuelPlannerUI() {
-    const card = document.getElementById('fuelPlannerCard');
-    const chk = document.getElementById('fuelStopsEnabledChk');
     const summary = document.getElementById('fuelPlannerSummaryText');
-    if (chk) chk.checked = fuelStopsEnabled;
-    if (card) {
+    ['fuelPlannerCard', 'navFuelCard'].forEach(id => {
+      const card = document.getElementById(id);
+      if (!card) return;
       card.classList.toggle('active', fuelStopsEnabled);
       card.classList.toggle('disabled-km', !fuelStopsEnabled);
-    }
-    document.querySelectorAll('#fuelKmChipsRow .fuel-km-chip').forEach(btn => {
+    });
+    ['fuelStopsEnabledChk', 'navFuelChk'].forEach(id => {
+      const chk = document.getElementById(id);
+      if (chk) chk.checked = fuelStopsEnabled;
+    });
+    document.querySelectorAll('#fuelKmChipsRow .fuel-km-chip, #navFuelChips .fuel-km-chip').forEach(btn => {
       const km = Number(btn.getAttribute('data-km'));
       btn.classList.toggle('selected', km === fuelIntervalKm);
     });
-    if (summary) {
-      summary.textContent = fuelStopsEnabled
-        ? `Paradas automáticas cada ${fuelIntervalKm} km (autonomía mínima del grupo · sin avisos).`
-        : 'Sin paradas forzadas · Gasolineras siempre visibles en el mapa.';
-    }
+    const txt = fuelStopsEnabled
+      ? `Paradas automáticas cada ${fuelIntervalKm} km (autonomía mínima del grupo · sin avisos).`
+      : 'Sin paradas forzadas · Gasolineras siempre visibles en el mapa.';
+    if (summary) summary.textContent = txt;
+    const navSum = document.getElementById('navFuelSummary');
+    if (navSum) navSum.textContent = txt;
   }
 
   function toggleFuelStopsPlanner(enabled) {
@@ -8699,6 +8763,18 @@ function keepOriginalRouteAndNavigate() {
       ? '© OpenMapTiles © OpenStreetMap contributors'
       : '© OpenStreetMap contributors · IGN España · OpenTopoMap';
   }
+  // Centra horizontalmente la tarjeta de giro sobre el panel de telemetría
+  function tsAlignTbt() {
+    const bar = document.querySelector('.telemetry-bar');
+    if (!bar) return;
+    const r = bar.getBoundingClientRect();
+    if (r.width < 20) return;
+    document.documentElement.style.setProperty('--ts-tbt-x', Math.round(r.left + r.width / 2) + 'px');
+  }
+  window.addEventListener('resize', tsAlignTbt);
+  window.addEventListener('orientationchange', () => setTimeout(tsAlignTbt, 300));
+  setInterval(tsAlignTbt, 1000);
+  setTimeout(tsAlignTbt, 300);
   setInterval(tsUpdateAttrib, 2000);
   const tsNav = { profile: 'trail_easy', mode: 'dest', pts: [], picking: false, busy: false, layer: null, timer: null };
   const TS_NAV_MAX_LOOP_PTS = 10;
@@ -8711,9 +8787,8 @@ function keepOriginalRouteAndNavigate() {
     st.textContent = t || '';
   }
   function tsNavSyncChips() {
-    document.querySelectorAll('#navProfileChips .ts-chip-btn').forEach(b => b.classList.toggle('sel', b.dataset.p === tsNav.profile));
-    const cur = fuelStopsEnabled ? fuelIntervalKm : 0;
-    document.querySelectorAll('#navFuelChips .ts-chip-btn').forEach(b => b.classList.toggle('sel', +b.dataset.km === cur));
+    document.querySelectorAll('#navStep1 .profile-card-btn').forEach(b => b.classList.toggle('sel', b.dataset.p === tsNav.profile));
+    syncFuelPlannerUI();
   }
   function tsNavSetProfile(k) { tsNav.profile = k; tsNavSyncChips(); }
   function tsNavSetFuel(km) {
