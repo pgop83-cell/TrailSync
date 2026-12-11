@@ -1,3 +1,9 @@
+# TrailSync v23.1.0 - Notas de version
+
+## Cambios en v23.1.0 (priorizacion off-road por dificultad y actualizacion incremental)
+- **Priorizacion off-road frente a carretera segun dificultad**: en perfiles `trail_easy`, `trail_medium` y `trail_hard` (`calculateBrouterRoute`, `tsLoopGenerate` y `tsNav`), se evaluan alternativas de BRouter priorizando segmentos off-road (`offroadMeters`) frente a asfalto (`pavedMeters`) y penalizando tramos que superen el nivel de dificultad (`tracktype`, `sac_scale`, `mtb:scale`, `smoothness`, `highway=steps`) del perfil seleccionado (`tsSegmentDifficultyExcess` y `tsScoreOffroadCandidate`).
+- **Actualizacion incremental de version (`v23.1.0`)**: version actualizada a `23.1.0` en `index.html`, `manifest.json`, `sw.js` (`trailsync-app-shell-v23-1-0`) y `LÉAME.md`, entregando exclusivamente los ficheros modificados.
+
 # TrailSync v22.0.0 - Notas de version
 
 ## Cambios en v22.0.0 (mapa vectorial y descarga offline por paises)

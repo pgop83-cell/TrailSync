@@ -11,7 +11,7 @@
   <link rel="manifest" href="manifest.json" />
   <link rel="icon" type="image/png" sizes="192x192" href="icon-192.png" />
   <link rel="apple-touch-icon" sizes="192x192" href="icon-192.png" />
-  <title>TrailSync v23.0.0 — Mapa vectorial OpenFreeMap + descarga offline por países</title>
+  <title>TrailSync v23.1.0 — Mapa vectorial OpenFreeMap + descarga offline por países</title>
 
   <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/leaflet@1.9.4/dist/leaflet.css" integrity="sha384-sHL9NAb7lN7rfvG5lfHpm643Xkcjzp4jFvuavGOndn6pjVqS6ny56CAt3nsEVT4H" crossorigin="anonymous"
         onerror="this.onerror=null;this.href='https://unpkg.com/leaflet@1.9.4/dist/leaflet.css';" />
@@ -2849,7 +2849,7 @@
 <div id="lobby-screen">
   <div>
     <div style="display:flex;align-items:center;justify-content:space-between;margin-bottom:14px;">
-      <div class="ts-brand">🧭 TrailSync <span class="free-pill">v23.0.0</span></div>
+      <div class="ts-brand">🧭 TrailSync <span class="free-pill">v23.1.0</span></div>
     </div>
 
     <div id="inviteBanner" class="invite-banner">
@@ -2918,7 +2918,7 @@
       </button>
     </div>
     <div style="text-align:center;font-size:11px;color:var(--ts-muted2);margin-top:8px;">
-      Versión 23.0.0 · Mapa vectorial + descarga por países · Norte/Rumbo + Resumen superficies/elevación + Progreso lateral + Giro rápido
+      Versión 23.1.0 · Mapa vectorial + descarga por países · Norte/Rumbo + Resumen superficies/elevación + Progreso lateral + Giro rápido
     </div>
   </div>
 </div>
@@ -3939,7 +3939,7 @@
     <h2>Ajustes de ruta y App</h2>
     <div style="background:var(--ts-deep);padding:10px 12px;border-radius:12px;margin-bottom:12px;border:1px solid var(--ts-border);display:flex;align-items:center;justify-content:space-between;gap:8px;">
       <div>
-        <div style="font-size:12px;font-weight:800;color:var(--ts-text);">Versión instalada: <span id="installedVerLabel">23.0.0</span></div>
+        <div style="font-size:12px;font-weight:800;color:var(--ts-text);">Versión instalada: <span id="installedVerLabel">23.1.0</span></div>
         <div style="font-size:11px;color:var(--ts-muted);" id="webVerStatusLabel">Comprobando actualizaciones en la web...</div>
       </div>
       <button class="solid-btn" style="flex:0 0 auto;background:#16a34a;color:#fff;padding:8px 12px;font-size:12px;" onclick="manualCheckForUpdates()">🔄 Buscar / Actualizar</button>
@@ -4079,7 +4079,7 @@
     localStorage.removeItem('trailsync_mapbox_token');
     localStorage.setItem('trailsync_offline_prefer_mapbox', '0');
   } catch (e) {}
-  const APP_VERSION = '23.0.0';
+  const APP_VERSION = '23.1.0';
   let swWaitingWorker = null;
   let remoteVersionFound = null;
 
@@ -8495,20 +8495,96 @@ function keepOriginalRouteAndNavigate() {
         const last = surfSegs[surfSegs.length - 1];
         if (last && last[1] === kind) last[0] += segLen; else surfSegs.push([segLen, kind]);
       }
-      return { coords, distKm: lengthM / 1000, motorwayPenaltyM, wayMix, surfSegs };
+      let offroadMeters = 0;
+      let pavedMeters = 0;
+      const segDetails = [];
+      for (let i = 1; i < messages.length; i++) {
+        const row = messages[i];
+        const segLen = Number(row[3]) || 0;
+        if (segLen <= 0) continue;
+        const wayTags = String(row[9] || '').toLowerCase();
+        const isPaved = tsIsPavedWayTags(wayTags);
+        if (isPaved) pavedMeters += segLen;
+        else offroadMeters += segLen;
+        segDetails.push({ len: segLen, tags: wayTags, paved: isPaved });
+      }
+      return { coords, distKm: lengthM / 1000, motorwayPenaltyM, wayMix, surfSegs, offroadMeters, pavedMeters, segDetails };
     } catch (e) {
       return null;
     }
   }
 
+
+  function tsSegmentDifficultyExcess(tags, profileKey) {
+    if (!tags) return 0;
+    const isEasy = profileKey === 'trail_easy';
+    const isMed = profileKey === 'trail_medium';
+    let excess = 0;
+    if (/\bhighway=steps\b/.test(tags)) excess += isEasy ? 4.0 : (isMed ? 2.5 : 1.5);
+    const tt = /\btracktype=grade([1-5])\b/.exec(tags);
+    if (tt) {
+      const g = Number(tt[1]);
+      if (isEasy) {
+        if (g === 3) excess += 1.2;
+        else if (g === 4) excess += 2.8;
+        else if (g >= 5) excess += 4.5;
+      } else if (isMed) {
+        if (g === 4) excess += 1.0;
+        else if (g >= 5) excess += 2.8;
+      }
+    }
+    if (/\bsac_scale=/.test(tags)) {
+      if (/sac_scale=(demanding_mountain_hiking|alpine_hiking|demanding_alpine_hiking|difficult_alpine_hiking)/.test(tags)) {
+        excess += isEasy ? 3.5 : (isMed ? 2.2 : 0.8);
+      } else if (/sac_scale=mountain_hiking/.test(tags)) {
+        excess += isEasy ? 2.0 : (isMed ? 0.6 : 0);
+      }
+    }
+    const mtb = /\bmtb:scale=([0-6])\b/.exec(tags);
+    if (mtb) {
+      const s = Number(mtb[1]);
+      if (isEasy && s >= 2) excess += (s - 1) * 1.4;
+      else if (isMed && s >= 3) excess += (s - 2) * 1.6;
+    }
+    if (/\bsmoothness=(very_bad|horrible|very_horrible|impassable)\b/.test(tags)) {
+      const imp = /\bsmoothness=impassable\b/.test(tags);
+      if (isEasy) excess += imp ? 5.0 : 2.2;
+      else if (isMed) excess += imp ? 4.5 : 1.0;
+      else if (imp) excess += 3.5;
+    }
+    return excess;
+  }
+
+  function tsScoreOffroadCandidate(cand, profileKey) {
+    if (!cand || !Array.isArray(cand.coords) || cand.coords.length < 2) return Number.POSITIVE_INFINITY;
+    const totalM = Math.max(1, (cand.distKm || 0) * 1000);
+    const offM = Number(cand.offroadMeters || 0);
+    const pavedM = Number(cand.pavedMeters || 0);
+    let penaltyM = 0;
+    if (Array.isArray(cand.segDetails) && cand.segDetails.length) {
+      for (const s of cand.segDetails) {
+        const ex = tsSegmentDifficultyExcess(s.tags, profileKey);
+        if (ex > 0) penaltyM += s.len * ex;
+      }
+    }
+    // Prioriza tramos off-road sobre asfalto, penaliza exceso de dificultad según perfil y desempata por distancia
+    const offroadBonus = offM * 1.35;
+    const pavedCost = pavedM * 1.15;
+    const diffCost = penaltyM * 2.2;
+    return pavedCost + diffCost - offroadBonus + totalM * 0.12;
+  }
+
   async function calculateBrouterRoute(profileKey) {
     if (!pendingDestCoords) return;
     const prof = BROUTER_PROFILES[profileKey] || BROUTER_PROFILES.trail_medium;
+    const isOffroadProf = String(profileKey || '').startsWith('trail_');
     const statusEl = document.getElementById('routeCalcStatus');
     statusEl.style.display = 'block';
     statusEl.textContent = prof.avoidMotorwaysStrict
       ? `⏳ Calculando ruta "${prof.label}" evitando autovías y autopistas...`
-      : `⏳ Calculando ruta "${prof.label}" con BRouter...`;
+      : (isOffroadProf
+        ? `⏳ Calculando ruta "${prof.label}" priorizando pistas y caminos dentro del nivel...`
+        : `⏳ Calculando ruta "${prof.label}" con BRouter...`);
 
     const startLon = userPos[1].toFixed(6), startLat = userPos[0].toFixed(6);
     const endLon = pendingDestCoords[1].toFixed(6), endLat = pendingDestCoords[0].toFixed(6);
@@ -8530,6 +8606,15 @@ function keepOriginalRouteAndNavigate() {
       }
       if (candidates.length > 0) {
         candidates.sort((a, b) => (a.motorwayPenaltyM - b.motorwayPenaltyM) || (a.distKm - b.distKm));
+        chosenCand = candidates[0];
+      }
+    } else if (isOffroadProf) {
+      const candidates = [];
+      if (primaryCand) candidates.push(primaryCand);
+      const altCand = await fetchBrouterCandidate(startLon, startLat, endLon, endLat, prof.brouter, 1);
+      if (altCand) candidates.push(altCand);
+      if (candidates.length > 0) {
+        candidates.sort((a, b) => tsScoreOffroadCandidate(a, profileKey) - tsScoreOffroadCandidate(b, profileKey));
         chosenCand = candidates[0];
       }
     }
@@ -8694,7 +8779,14 @@ function keepOriginalRouteAndNavigate() {
       if (onProgress) onProgress(calls);
       const pts = tsLoopWaypoints(start, r, dir, n);
       const lonlats = pts.map(q => `${q[1].toFixed(6)},${q[0].toFixed(6)}`).join('|');
-      const cand = await fetchBrouterCandidateMulti(lonlats, brouterProfile, 0);
+      let cand = await fetchBrouterCandidateMulti(lonlats, brouterProfile, 0);
+      if (cand && cand.distKm && String(brouterProfile || '').match(/gravel|trekking|mtb/)) {
+        const alt = await fetchBrouterCandidateMulti(lonlats, brouterProfile, 1);
+        const profKey = brouterProfile === 'gravel' ? 'trail_easy' : (brouterProfile === 'mtb' ? 'trail_hard' : 'trail_medium');
+        if (alt && alt.distKm && tsScoreOffroadCandidate(alt, profKey) < tsScoreOffroadCandidate(cand, profKey)) {
+          cand = alt;
+        }
+      }
       if (!cand || !cand.distKm) { dir = (dir + 90) % 360; continue; }   // puntos inalcanzables (mar, sin vías): otra dirección
       const err = Math.abs(cand.distKm - targetKm) / targetKm;
       if (!best || err < best.err) best = Object.assign({}, cand, { err, dir });
@@ -8963,6 +9055,10 @@ function keepOriginalRouteAndNavigate() {
       if (prof.avoidMotorwaysStrict) {
         if (prof.fallbackBrouter) { const fb = await fetchBrouterCandidateMulti(lonlats, prof.fallbackBrouter, 0); if (fb) cands.push(fb); }
         cands.sort((a, b) => (a.motorwayPenaltyM - b.motorwayPenaltyM) || (a.distKm - b.distKm));
+      } else if (String(tsNav.profile || '').startsWith('trail_')) {
+        const c1 = await fetchBrouterCandidateMulti(lonlats, prof.brouter, 1);
+        if (c1) cands.push(c1);
+        cands.sort((a, b) => tsScoreOffroadCandidate(a, tsNav.profile) - tsScoreOffroadCandidate(b, tsNav.profile));
       }
       const best = cands[0];
       if (!best || !best.coords || best.coords.length < 2) {

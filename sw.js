@@ -1,5 +1,5 @@
-// TrailSync Service Worker v23.0.0
-const APP_CACHE = 'trailsync-app-shell-v23-0-0';
+// TrailSync Service Worker v23.1.0
+const APP_CACHE = 'trailsync-app-shell-v23-1-0';
 const OFM_CACHE = 'trailsync-ofm-v1';
 const OFM_MAX_TILES = 3000; // límite de la licencia de OpenFreeMap para uso offline de teselas
 const APP_ASSETS = [
