@@ -1,3 +1,16 @@
+# TrailSync v23.1.1 - Notas de la versión
+
+## Novedades en v23.1.1
+
+1. **Centro de giro fijado en la flecha GPS en Rumbo arriba y 3D:**
+   - Al girar o inclinar la vista en modo Rumbo arriba o 3D (tanto en movimiento como al girar el dispositivo con la brújula), se reancla la cámara con `tsReanchorCameraOnRider` y `tsCenterForUser` para que la flecha de posición actúe como centro de giro en lugar del centro de la pantalla.
+2. **Giro libre controlado por los dedos al explorar:**
+   - Cuando el usuario explora manualmente el mapa con los dedos (`userExploringMap`), el pivote de giro y zoom pasa al punto medio entre los dedos.
+3. **Restauración de la flecha como centro de giro al pulsar Centrar:**
+   - `recenterUser()` limpia estados de exploración/gesto manual y devuelve el pivote de giro y vista a la flecha de posición del usuario.
+
+---
+
 # TrailSync v23.1.0 - Notas de version
 
 ## Cambios en v23.1.0 (priorizacion off-road por dificultad y actualizacion incremental)

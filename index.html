@@ -11,7 +11,7 @@
   <link rel="manifest" href="manifest.json" />
   <link rel="icon" type="image/png" sizes="192x192" href="icon-192.png" />
   <link rel="apple-touch-icon" sizes="192x192" href="icon-192.png" />
-  <title>TrailSync v23.1.0 — Mapa vectorial OpenFreeMap + descarga offline por países</title>
+  <title>TrailSync v23.1.1 — Mapa vectorial OpenFreeMap + descarga offline por países</title>
 
   <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/leaflet@1.9.4/dist/leaflet.css" integrity="sha384-sHL9NAb7lN7rfvG5lfHpm643Xkcjzp4jFvuavGOndn6pjVqS6ny56CAt3nsEVT4H" crossorigin="anonymous"
         onerror="this.onerror=null;this.href='https://unpkg.com/leaflet@1.9.4/dist/leaflet.css';" />
@@ -2849,7 +2849,7 @@
 <div id="lobby-screen">
   <div>
     <div style="display:flex;align-items:center;justify-content:space-between;margin-bottom:14px;">
-      <div class="ts-brand">🧭 TrailSync <span class="free-pill">v23.1.0</span></div>
+      <div class="ts-brand">🧭 TrailSync <span class="free-pill">v23.1.1</span></div>
     </div>
 
     <div id="inviteBanner" class="invite-banner">
@@ -2918,7 +2918,7 @@
       </button>
     </div>
     <div style="text-align:center;font-size:11px;color:var(--ts-muted2);margin-top:8px;">
-      Versión 23.1.0 · Mapa vectorial + descarga por países · Norte/Rumbo + Resumen superficies/elevación + Progreso lateral + Giro rápido
+      Versión 23.1.1 · Mapa vectorial + descarga por países · Norte/Rumbo + Resumen superficies/elevación + Progreso lateral + Giro rápido
     </div>
   </div>
 </div>
@@ -3939,7 +3939,7 @@
     <h2>Ajustes de ruta y App</h2>
     <div style="background:var(--ts-deep);padding:10px 12px;border-radius:12px;margin-bottom:12px;border:1px solid var(--ts-border);display:flex;align-items:center;justify-content:space-between;gap:8px;">
       <div>
-        <div style="font-size:12px;font-weight:800;color:var(--ts-text);">Versión instalada: <span id="installedVerLabel">23.1.0</span></div>
+        <div style="font-size:12px;font-weight:800;color:var(--ts-text);">Versión instalada: <span id="installedVerLabel">23.1.1</span></div>
         <div style="font-size:11px;color:var(--ts-muted);" id="webVerStatusLabel">Comprobando actualizaciones en la web...</div>
       </div>
       <button class="solid-btn" style="flex:0 0 auto;background:#16a34a;color:#fff;padding:8px 12px;font-size:12px;" onclick="manualCheckForUpdates()">🔄 Buscar / Actualizar</button>
@@ -4079,7 +4079,7 @@
     localStorage.removeItem('trailsync_mapbox_token');
     localStorage.setItem('trailsync_offline_prefer_mapbox', '0');
   } catch (e) {}
-  const APP_VERSION = '23.1.0';
+  const APP_VERSION = '23.1.1';
   let swWaitingWorker = null;
   let remoteVersionFound = null;
 
@@ -4221,24 +4221,52 @@
     return 0;
   }
 
-  // Con ruta activa, el usuario se coloca en la zona baja de la pantalla (abajo-derecha en horizontal) para ver más mapa por delante;
-  // sin ruta, queda en el centro.
+  // En vista de rumbo/3D o con ruta activa, el pivote de la flecha se sitúa en la zona baja de la pantalla
+  // (abajo-derecha en horizontal) para abrir visión por delante y rotar sobre la flecha, no sobre el centro.
+  function tsRiderScreenAnchorPoint() {
+    const cont = document.getElementById('map-container');
+    if (!cont) return null;
+    const r = cont.getBoundingClientRect();
+    const W = r.width, H = r.height;
+    const landscape = W > H * 1.15;
+    return {
+      x: r.left + W * (landscape ? 0.64 : 0.5),
+      y: r.top + H * (landscape ? 0.86 : 0.78)
+    };
+  }
+
   function tsCenterForUser(latlng, zoom) {
     try {
-      if (!map || !Array.isArray(plannedCoords) || plannedCoords.length < 2) return latlng;
+      const hasRoute = Array.isArray(plannedCoords) && plannedCoords.length >= 2;
+      const angledOr3d = Boolean(courseUpMode) || (typeof tsView !== 'undefined' && (Math.abs((tsView.bearing || 0) % 360) > 0.5 || (tsView.pitch || 0) > 0.5));
+      if (!map || (!hasRoute && !angledOr3d)) return latlng;
       const cont = document.getElementById('map-container');
       const r = cont.getBoundingClientRect();
       const W = r.width, H = r.height;
-      const landscape = W > H * 1.15;
-      const sx = r.left + W * (landscape ? 0.64 : 0.5);
-      const sy = r.top + H * (landscape ? 0.86 : 0.78);
-      const a = tsScreenToLocal(sx, sy);
+      const anchorPt = tsRiderScreenAnchorPoint();
+      if (!anchorPt) return latlng;
+      const a = tsScreenToLocal(anchorPt.x, anchorPt.y);
       const c = tsScreenToLocal(r.left + W / 2, r.top + H / 2);
       const z = (typeof zoom === 'number') ? zoom : map.getZoom();
       const ll = L.latLng(latlng[0] !== undefined ? latlng : [latlng.lat, latlng.lng]);
       const p = map.project(ll, z).subtract(a.subtract(c));
       return map.unproject(p, z);
     } catch (e) { return latlng; }
+  }
+
+  // Reancla el centro de cámara tras un giro/inclinación para que la flecha GPS siga siendo el eje de rotación
+  function tsReanchorCameraOnRider(zoom) {
+    try {
+      if (!map || isFamilySpectator || userExploringMap || isUserDraggingMap || isTwoFingerGesturing) return;
+      if (map._animatingZoom) return;
+      const z = (typeof zoom === 'number') ? zoom : map.getZoom();
+      const pos = (typeof renderCameraLat === 'number' && typeof renderCameraLon === 'number' && navIsMoving)
+        ? [renderCameraLat, renderCameraLon]
+        : userPos;
+      if (!Array.isArray(pos) || pos.length < 2) return;
+      const targetCenter = tsCenterForUser(pos, z);
+      map.setView(targetCenter, z, { animate: false, reset: false });
+    } catch (e) {}
   }
 
   function getNavigationCameraCenter(zoomLevel = null) {
@@ -5166,18 +5194,23 @@
     if (!inertia) map.fire('moveend');
   }
 
-  // Con ruta activa y cámara siguiendo al usuario, el giro/zoom con dos dedos pivota sobre la flecha GPS (no sobre el centro)
+  // Cuando la cámara sigue al usuario y no está en exploración manual con dedos,
+  // el giro/zoom pivota sobre la flecha GPS (no sobre el centro de la pantalla).
   function tsNavPivot() {
     try {
-      if (userExploringMap || !Array.isArray(plannedCoords) || plannedCoords.length < 2) return null;
-      const cont = document.getElementById('map-container');
-      const r = cont.getBoundingClientRect();
-      const W = r.width, H = r.height;
-      const landscape = W > H * 1.15;
+      if (userExploringMap || isFamilySpectator) return null;
+      const hasRoute = Array.isArray(plannedCoords) && plannedCoords.length < 2 ? false : (Array.isArray(plannedCoords) && plannedCoords.length >= 2);
+      const angledOr3d = Boolean(courseUpMode) || (Math.abs((tsView.bearing || 0) % 360) > 0.5 || (tsView.pitch || 0) > 0.5);
+      if (!hasRoute && !angledOr3d) return null;
+      const pt = tsRiderScreenAnchorPoint();
+      if (!pt) return null;
+      const pos = (typeof renderCameraLat === 'number' && typeof renderCameraLon === 'number' && navIsMoving)
+        ? [renderCameraLat, renderCameraLon]
+        : userPos;
       return {
-        x: r.left + W * (landscape ? 0.64 : 0.5),
-        y: r.top + H * (landscape ? 0.86 : 0.78),
-        ll: L.latLng(userPos[0], userPos[1])
+        x: pt.x,
+        y: pt.y,
+        ll: L.latLng(pos[0], pos[1])
       };
     } catch (e) { return null; }
   }
@@ -11117,6 +11150,8 @@ ${wptsXml ? wptsXml + '\n' : ''}  <trk><name>${escapeXml(title)}</name><trkseg>\
 
   function applyMapOrientation() {
     if (tsGesture || isTwoFingerGesturing) return;
+    const prevBearing = tsView.bearing;
+    const prevPitch = tsView.pitch;
     const needle = document.getElementById('gmapsCompassNeedle');
     const btn = document.getElementById('gmapsCompassBtn');
     const badge = document.getElementById('compassModeBadge');
@@ -11129,6 +11164,9 @@ ${wptsXml ? wptsXml + '\n' : ''}  <trk><name>${escapeXml(title)}</name><trkseg>\
     } else if (!(courseUpMode && exploring)) {
       // Norte arriba (o la orientación que el usuario fijó con dos dedos); en rumbo+exploración se congela la vista
       tsSetView(tsManualBearingDeg, tsManualPitchDeg, { smooth: true });
+    }
+    if (!exploring && !isFamilySpectator && (Math.abs(tsView.bearing - prevBearing) > 0.05 || Math.abs(tsView.pitch - prevPitch) > 0.05)) {
+      tsReanchorCameraOnRider();
     }
 
     // La orientación de los marcadores ya la gestionan tsSetView y las variables CSS --ts-*
@@ -17776,6 +17814,9 @@ if (btn) {
 
   function recenterUser() {
     userExploringMap = false;
+    isUserDraggingMap = false;
+    isTwoFingerGesturing = false;
+    tsGesture = null;
     manualZoomOverrideUntil = 0;
     if (isFamilySpectator) {
       fitAllGroupMembers();
@@ -17789,7 +17830,7 @@ if (btn) {
       const targetZ = dynamicSpeedZoomEnabled ? getTargetZoomForSpeed(smoothedSpeedKmh) : Math.max(map.getZoom(), 16.5);
       const camCenter = getNavigationCameraCenter(targetZ);
       map.setView(camCenter, targetZ, { animate: true, duration: 0.55 });
-      showToast('🧭 Navegación centrada en rumbo (vista adelantada)');
+      showToast('🧭 Navegación centrada en rumbo (flecha como centro de giro)');
     } else if (Object.keys(peers).length > 0) {
       fitAllGroupMembers();
     } else {
