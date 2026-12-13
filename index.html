@@ -11,7 +11,7 @@
   <link rel="manifest" href="manifest.json" />
   <link rel="icon" type="image/png" sizes="192x192" href="icon-192.png" />
   <link rel="apple-touch-icon" sizes="192x192" href="icon-192.png" />
-  <title>TrailSync v23.1.1 — Mapa vectorial OpenFreeMap + descarga offline por países</title>
+  <title>TrailSync v23.1.2 — Mapa vectorial OpenFreeMap + descarga offline por países</title>
 
   <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/leaflet@1.9.4/dist/leaflet.css" integrity="sha384-sHL9NAb7lN7rfvG5lfHpm643Xkcjzp4jFvuavGOndn6pjVqS6ny56CAt3nsEVT4H" crossorigin="anonymous"
         onerror="this.onerror=null;this.href='https://unpkg.com/leaflet@1.9.4/dist/leaflet.css';" />
@@ -2849,7 +2849,7 @@
 <div id="lobby-screen">
   <div>
     <div style="display:flex;align-items:center;justify-content:space-between;margin-bottom:14px;">
-      <div class="ts-brand">🧭 TrailSync <span class="free-pill">v23.1.1</span></div>
+      <div class="ts-brand">🧭 TrailSync <span class="free-pill">v23.1.2</span></div>
     </div>
 
     <div id="inviteBanner" class="invite-banner">
@@ -2918,7 +2918,7 @@
       </button>
     </div>
     <div style="text-align:center;font-size:11px;color:var(--ts-muted2);margin-top:8px;">
-      Versión 23.1.1 · Mapa vectorial + descarga por países · Norte/Rumbo + Resumen superficies/elevación + Progreso lateral + Giro rápido
+      Versión 23.1.2 · Mapa vectorial + descarga por países · Norte/Rumbo + Resumen superficies/elevación + Progreso lateral + Giro rápido
     </div>
   </div>
 </div>
@@ -3939,7 +3939,7 @@
     <h2>Ajustes de ruta y App</h2>
     <div style="background:var(--ts-deep);padding:10px 12px;border-radius:12px;margin-bottom:12px;border:1px solid var(--ts-border);display:flex;align-items:center;justify-content:space-between;gap:8px;">
       <div>
-        <div style="font-size:12px;font-weight:800;color:var(--ts-text);">Versión instalada: <span id="installedVerLabel">23.1.1</span></div>
+        <div style="font-size:12px;font-weight:800;color:var(--ts-text);">Versión instalada: <span id="installedVerLabel">23.1.2</span></div>
         <div style="font-size:11px;color:var(--ts-muted);" id="webVerStatusLabel">Comprobando actualizaciones en la web...</div>
       </div>
       <button class="solid-btn" style="flex:0 0 auto;background:#16a34a;color:#fff;padding:8px 12px;font-size:12px;" onclick="manualCheckForUpdates()">🔄 Buscar / Actualizar</button>
@@ -4079,7 +4079,7 @@
     localStorage.removeItem('trailsync_mapbox_token');
     localStorage.setItem('trailsync_offline_prefer_mapbox', '0');
   } catch (e) {}
-  const APP_VERSION = '23.1.1';
+  const APP_VERSION = '23.1.2';
   let swWaitingWorker = null;
   let remoteVersionFound = null;
 

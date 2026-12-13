@@ -1,3 +1,13 @@
+# TrailSync v23.1.2 - Notas de la version
+
+## Novedades en v23.1.2
+
+1. **Incremento de version y empaquetado (`v23.1.2`):**
+   - Version incrementada de `v23.1.1` a `v23.1.2` en `index.html`, `manifest.json`, el cache del Service Worker (`trailsync-app-shell-v23-1-2`) en `sw.js` y `LÉAME.md`.
+   - Verificacion integral de sintaxis, orden de inicializacion, activos y flujos principales sin modificaciones funcionales pendientes.
+
+---
+
 # TrailSync v23.1.1 - Notas de la versión
 
 ## Novedades en v23.1.1
