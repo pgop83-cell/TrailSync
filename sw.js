@@ -1,6 +1,9 @@
-// TrailSync Service Worker v23.1.2
-const APP_CACHE = 'trailsync-app-shell-v23-1-2';
+// TrailSync Service Worker v23.1.3
+const APP_CACHE = 'trailsync-app-shell-v23-1-3';
 const OFM_CACHE = 'trailsync-ofm-v1';
+const OFM_FONT_CACHE = 'trailsync-ofm-fonts-v1'; // aparte: el recorte de teselas no debe borrar las tipografías
+const OFM_TRIM_BATCH = 100;
+let ofmTileCount = null; // se cuenta una vez por vida del service worker, no en cada tesela
 const OFM_MAX_TILES = 3000; // límite de la licencia de OpenFreeMap para uso offline de teselas
 const APP_ASSETS = [
   './',
@@ -18,6 +21,17 @@ const APP_ASSETS = [
   './badge_fuel_stop.png'
 ];
 
+// Mantiene la caché de teselas por debajo de OFM_MAX_TILES borrando las más antiguas por lotes
+async function trimOfmTiles(cache) {
+  if (ofmTileCount === null) ofmTileCount = (await cache.keys()).length;
+  else ofmTileCount++;
+  if (ofmTileCount <= OFM_MAX_TILES) return;
+  const keys = await cache.keys();
+  const excess = keys.length - OFM_MAX_TILES + OFM_TRIM_BATCH;
+  if (excess > 0) await Promise.all(keys.slice(0, excess).map(k => cache.delete(k)));
+  ofmTileCount = keys.length - Math.max(0, excess);
+}
+
 self.addEventListener('install', event => {
   event.waitUntil(caches.open(APP_CACHE).then(cache => cache.addAll(APP_ASSETS)));
   self.skipWaiting();
@@ -32,7 +46,7 @@ self.addEventListener('message', event => {
 self.addEventListener('activate', event => {
   event.waitUntil(
     caches.keys().then(keys =>
-      Promise.all(keys.filter(k => k !== APP_CACHE && k !== OFM_CACHE && k !== 'trailsync-shared-gpx-v1').map(k => caches.delete(k)))
+      Promise.all(keys.filter(k => k !== APP_CACHE && k !== OFM_CACHE && k !== OFM_FONT_CACHE && k !== 'trailsync-shared-gpx-v1').map(k => caches.delete(k)))
     )
   );
   self.clients.claim();
@@ -73,9 +87,9 @@ self.addEventListener('fetch', event => {
   // OpenFreeMap: tipografías y teselas ya vistas (cache-first, máx. OFM_MAX_TILES); TileJSON/estilo red primero
   if (url.startsWith('https://tiles.openfreemap.org/')) {
     event.respondWith((async () => {
-      const cache = await caches.open(OFM_CACHE);
       const isFont = url.includes('/fonts/');
       const isTile = /\/planet\/[^/]+\/\d+\/\d+\/\d+/.test(url) || /\.(pbf|mvt)(\?|$)/.test(url);
+      const cache = await caches.open(isFont ? OFM_FONT_CACHE : OFM_CACHE);
       if (isFont || isTile) {
         const hit = await cache.match(event.request);
         if (hit) return hit;
@@ -83,11 +97,8 @@ self.addEventListener('fetch', event => {
       try {
         const resp = await fetch(event.request);
         if (resp && resp.ok) {
-          if (isTile) {
-            const keys = await cache.keys();
-            if (keys.length >= OFM_MAX_TILES) await cache.delete(keys[0]);
-          }
           await cache.put(event.request, resp.clone());
+          if (isTile) event.waitUntil(trimOfmTiles(cache));
         }
         return resp;
       } catch (e) {

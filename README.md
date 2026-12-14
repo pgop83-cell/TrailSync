@@ -1,3 +1,16 @@
+# TrailSync v23.1.3 - Notas de la version
+
+## Correcciones en v23.1.3
+
+1. **Mapas PMTiles del dispositivo (modo offline):** el puente Leaflet-MapLibre (`maplibre-gl-leaflet`) se cargaba en el `<head>` antes que Leaflet y fallaba al arrancar, asi que abrir un `.pmtiles` siempre daba error. Ahora se carga en `ensureLibraries()` despues de Leaflet, con su hash SRI.
+2. **Seguridad del grupo:** los puntos compartidos (`WAYPOINT`) que llegan de otros miembros se escapan antes de pintarlos en el mapa y se validan sus coordenadas; antes se insertaba su texto como HTML.
+3. **Descarga por paises reanudable:** se guarda la huella del fichero (ETag, Last-Modified, tamaño). Si al reanudar el servidor tiene otra version, se descarta lo guardado y se descarga entero, en vez de mezclar trozos de dos versiones.
+4. **Service worker:** las tipografias de OpenFreeMap van en su propia cache (`trailsync-ofm-fonts-v1`) y ya no se borran al recortar teselas; el recorte se hace por lotes en vez de leer toda la cache en cada tesela.
+5. Eliminados `app.js` y `styles.css`, que eran de otra aplicacion y no se usaban.
+6. **Versionado**: 23.1.3 en `index.html`, `manifest.json` y `sw.js` (`trailsync-app-shell-v23-1-3`).
+
+---
+
 # TrailSync v22.0.0 - Notas de version
 
 ## Cambios en v22.0.0 (mapa vectorial y descarga offline por paises)
