@@ -20,28 +20,28 @@ concurrency:
 
 env:
   HF_REPO: ${{ vars.HF_REPO }}            # p. ej. usuario/trailsync-mapas
-  PLANETILER_VERSION: "0.11.2"
+  PT_JAR_VERSION: "0.11.2"
 
 jobs:
   generar:
     runs-on: ubuntu-latest
     timeout-minutes: 340
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v5
 
       - name: Liberar espacio en disco
         run: |
           sudo rm -rf /usr/share/dotnet /usr/local/lib/android /opt/ghc /opt/hostedtoolcache/CodeQL
           df -h /
 
-      - uses: actions/setup-java@v4
+      - uses: actions/setup-java@v5
         with:
           distribution: temurin
           java-version: "25"
 
       - name: Descargar Planetiler y pmtiles
         run: |
-          curl -fsSL -o planetiler.jar "https://github.com/onthegomap/planetiler/releases/download/v${PLANETILER_VERSION}/planetiler.jar"
+          curl -fsSL -o planetiler.jar "https://github.com/onthegomap/planetiler/releases/download/v${PT_JAR_VERSION}/planetiler.jar"
           curl -fsSL "https://github.com/protomaps/go-pmtiles/releases/download/v1.31.2/go-pmtiles_1.31.2_Linux_x86_64.tar.gz" | tar xz pmtiles
 
       - name: Generar mapas
