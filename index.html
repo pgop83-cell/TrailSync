@@ -15803,7 +15803,13 @@ ${trkpts}
   var tsVecArchives = [];     // { id, archive, minZoom, maxZoom, s, w, n, e }
   var tsVecRun = null;        // { id, ctrl, done, total }
 
-  function tsVecBaseUrl() { try { return (localStorage.getItem(TS_VEC_BASE_KEY) || '').replace(/\/+$/, ''); } catch (e) { return ''; } }
+  // Servidor de mapas de TrailSync (Hugging Face). Si el usuario pone otro en «Mapas», se usa el suyo.
+  const TS_VEC_DEFAULT_BASE = '';
+  function tsVecBaseUrl() {
+    let v = '';
+    try { v = localStorage.getItem(TS_VEC_BASE_KEY) || ''; } catch (e) {}
+    return (v || TS_VEC_DEFAULT_BASE).replace(/\/+$/, '');
+  }
   function tsVecSetBase(v) {
     try { localStorage.setItem(TS_VEC_BASE_KEY, String(v || '').trim()); } catch (e) {}
     tsVecManifest = {};
@@ -15895,10 +15901,8 @@ ${trkpts}
 
   // Países disponibles (código ISO 3166-1 alfa-2). El archivo en el servidor es <base>/<código en minúsculas>.pmtiles
   const TS_VEC_PRIORITY = ['ES', 'PT', 'AD', 'FR'];
-  const TS_VEC_COUNTRY_CODES = ('ES PT AD FR IT DE GB IE NL BE LU CH AT LI MC SM VA MT IS NO SE FI DK EE LV LT PL CZ SK HU SI HR BA RS ME MK AL XK GR BG RO MD UA BY RU TR CY GE AM AZ ' +
-    'MA DZ TN LY EG MR SN ML NE NG GH CI CM ET KE TZ UG ZA NA BW MZ MG ' +
-    'US CA MX GT CR PA CO VE EC PE BO CL AR UY PY BR CU DO PR ' +
-    'IL JO LB SA AE OM KZ UZ KG TJ MN IN NP LK TH VN KH LA MY ID PH JP KR CN TW AU NZ').split(' ');
+  // Países con mapa publicado en el servidor de TrailSync (ver .github/workflows/mapas.yml)
+  const TS_VEC_COUNTRY_CODES = ['ES', 'PT', 'AD'];
   const tsVecCountryName = (() => {
     let dn = null;
     try { dn = new Intl.DisplayNames(['es'], { type: 'region' }); } catch (e) {}

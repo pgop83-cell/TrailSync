@@ -1,0 +1,78 @@
+# Genera los mapas offline por países (esquema OpenMapTiles, formato PMTiles) con Planetiler
+# a partir de OpenStreetMap y los sube a Hugging Face, de donde los descarga TrailSync.
+name: Mapas offline por países
+
+on:
+  workflow_dispatch:
+    inputs:
+      paises:
+        description: "Países: codigo=area-de-geofabrik separados por espacios"
+        default: "es=spain pt=portugal ad=andorra"
+  schedule:
+    - cron: "17 3 5 * *"   # día 5 de cada mes: mapas actualizados
+  push:
+    branches: ["claude/**"]
+    paths: [".github/workflows/mapas.yml", "tools/mapas/**"]
+
+concurrency:
+  group: mapas-offline
+  cancel-in-progress: false
+
+env:
+  HF_REPO: ${{ vars.HF_REPO }}            # p. ej. usuario/trailsync-mapas
+  PLANETILER_VERSION: "0.11.2"
+
+jobs:
+  generar:
+    runs-on: ubuntu-latest
+    timeout-minutes: 340
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Liberar espacio en disco
+        run: |
+          sudo rm -rf /usr/share/dotnet /usr/local/lib/android /opt/ghc /opt/hostedtoolcache/CodeQL
+          df -h /
+
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: "25"
+
+      - name: Descargar Planetiler y pmtiles
+        run: |
+          curl -fsSL -o planetiler.jar "https://github.com/onthegomap/planetiler/releases/download/v${PLANETILER_VERSION}/planetiler.jar"
+          curl -fsSL "https://github.com/protomaps/go-pmtiles/releases/download/v1.31.2/go-pmtiles_1.31.2_Linux_x86_64.tar.gz" | tar xz pmtiles
+
+      - name: Generar mapas
+        env:
+          # En una prueba (push a una rama) solo se genera Andorra, que es pequeño
+          PAISES: ${{ github.event_name == 'push' && 'ad=andorra' || inputs.paises || 'es=spain pt=portugal ad=andorra' }}
+        run: |
+          mkdir -p salida
+          for par in $PAISES; do
+            id="${par%%=*}"; area="${par#*=}"
+            echo "::group::$id ($area)"
+            java -Xmx12g -jar planetiler.jar --download --area="$area" \
+              --exclude-layers=housenumber --output="salida/$id.pmtiles" --force
+            # Borrar el .osm.pbf del país ya procesado para no llenar el disco
+            find data/sources -name '*.osm.pbf' -delete
+            ./pmtiles show "salida/$id.pmtiles" | tee info.txt
+            ./pmtiles show "salida/$id.pmtiles" --metadata > meta.json
+            grep -q '"transportation"' meta.json || { echo "::error::$id no tiene la capa transportation"; exit 1; }
+            grep -q 'tile type: mvt' info.txt || { echo "::error::$id no es vectorial"; exit 1; }
+            echo "::endgroup::"
+          done
+          ls -la salida
+
+      - name: Subir a Hugging Face
+        if: github.event_name != 'push'
+        env:
+          HF_TOKEN: ${{ secrets.HF_TOKEN }}
+        run: |
+          if [ -z "$HF_TOKEN" ] || [ -z "$HF_REPO" ]; then
+            echo "::error::Falta el secreto HF_TOKEN o la variable HF_REPO en Settings → Secrets and variables → Actions"
+            exit 1
+          fi
+          pip install --quiet "huggingface_hub>=0.30"
+          python tools/mapas/subir_hf.py "$HF_REPO" salida
