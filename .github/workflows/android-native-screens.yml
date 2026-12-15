@@ -2,10 +2,8 @@ name: Capturas de la app nativa
 
 # Compila la app nativa con soporte x86_64, la abre en un emulador Android y publica
 # capturas de las pantallas principales en la release "nativa-capturas".
+# Solo bajo demanda (ya no se lanza en cada cambio).
 on:
-  push:
-    branches: [main, 'claude/**']
-    paths: ['android-native/**', '.github/workflows/android-native-screens.yml', '.github/scripts/native-screens.sh']
   workflow_dispatch:
 
 permissions:
