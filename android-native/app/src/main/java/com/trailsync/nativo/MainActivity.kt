@@ -376,8 +376,32 @@ class MainActivity : ComponentActivity() {
         }
         handleIncoming(intent)
 
+        val showSplash = savedInstanceState == null
         setContent {
-            TrailSyncTheme { Screen() }
+            TrailSyncTheme {
+                Box(Modifier.fillMaxSize()) {
+                    Screen()
+                    // Pantalla de inicio con la imagen de TrailSync (2,5 s y fundido)
+                    var splash by remember { mutableStateOf(showSplash) }
+                    LaunchedEffect(Unit) { delay(2500); splash = false }
+                    androidx.compose.animation.AnimatedVisibility(
+                        visible = splash,
+                        enter = androidx.compose.animation.EnterTransition.None,
+                        exit = androidx.compose.animation.fadeOut(androidx.compose.animation.core.tween(600)),
+                    ) {
+                        androidx.compose.foundation.layout.BoxWithConstraints(
+                            Modifier.fillMaxSize().background(Color.Black).pointerInput(Unit) { detectTapGestures { splash = false } },
+                            contentAlignment = Alignment.Center,
+                        ) {
+                            Image(
+                                painterResource(R.drawable.splash_trailsync), "TrailSync",
+                                Modifier.fillMaxSize(),
+                                contentScale = if (maxWidth > maxHeight) androidx.compose.ui.layout.ContentScale.Fit else androidx.compose.ui.layout.ContentScale.Crop,
+                            )
+                        }
+                    }
+                }
+            }
         }
 
         lifecycleScope.launch {
