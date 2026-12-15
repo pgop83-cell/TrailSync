@@ -2677,6 +2677,7 @@ class MainActivity : ComponentActivity() {
                                 when {
                                     !MapServer.configured -> "⚪ El servidor de mapas del grupo aún no está configurado."
                                     st == null -> "⏳ Comprobando el servidor de mapas del grupo…"
+                                    st.isEmpty() && MapServer.lastCode == 404 -> "🔴 El servidor de mapas no acepta la clave de esta versión de la app."
                                     st.isEmpty() -> "🔴 El ordenador de mapas está apagado o sin conexión. Vuelve a intentarlo cuando esté encendido."
                                     else -> "🟢 Servidor de mapas del grupo disponible"
                                 }, Modifier.padding(10.dp), fontSize = 13.sp, fontWeight = FontWeight.Bold, color = Ts.text,

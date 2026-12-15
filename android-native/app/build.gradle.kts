@@ -15,6 +15,11 @@ fun obf(v: String): String = Base64.getEncoder().encodeToString(
     v.toByteArray().mapIndexed { i, b -> (b.toInt() xor mapsMask[i % mapsMask.size].toInt()).toByte() }.toByteArray()
 )
 fun q(v: String) = "\"" + v + "\""
+val mapsUrl = (env("TRAILSYNC_MAPS_URL") ?: "").replace(Regex("\\s"), "").trimEnd('/')
+val mapsKey = (env("TRAILSYNC_MAPS_KEY") ?: "").replace(Regex("\\s"), "")
+if (mapsUrl.isEmpty() || mapsKey.isEmpty()) {
+    logger.warn("TrailSync: servidor de mapas sin configurar (URL ${if (mapsUrl.isEmpty()) "vacía" else "ok"}, clave ${if (mapsKey.isEmpty()) "vacía" else "ok"}); la descarga queda oculta")
+}
 
 // Versión de la app nativa: 0.<fase>.<n>. versionCode = fase * 1000 + n
 val nativeVersionName = "0.6.4"
@@ -35,8 +40,8 @@ android {
         versionCode = nativeVersionCode
         versionName = nativeVersionName
         testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"
-        buildConfigField("String", "MAPS_URL", q(obf(env("TRAILSYNC_MAPS_URL") ?: "")))
-        buildConfigField("String", "MAPS_KEY", q(obf(env("TRAILSYNC_MAPS_KEY") ?: "")))
+        buildConfigField("String", "MAPS_URL", q(obf(if (mapsKey.isEmpty()) "" else mapsUrl)))
+        buildConfigField("String", "MAPS_KEY", q(obf(mapsKey)))
         buildConfigField("String", "MAPS_FILES", q(env("TRAILSYNC_MAPS_FILES") ?: "ES=es,IC=ic,FR=fr,PT=pt,AD=ad,MA=ma"))
         // Solo móviles ARM: el APK pasa de ~60 MB a ~30 MB (sin x86, que solo usan los emuladores)
         ndk {

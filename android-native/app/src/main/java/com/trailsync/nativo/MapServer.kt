@@ -36,7 +36,11 @@ object MapServer {
     fun headers(): Map<String, String> = if (key.isNotEmpty()) mapOf(HEADER to key) else emptyMap()
 
     /** index.json del servidor (código -> bytes), o null si el PC no responde. Bloquea. */
+    /** Último código HTTP de index.json (0 si no hubo respuesta: PC apagado o sin red). */
+    @Volatile var lastCode = 0
+
     fun index(): Map<String, Long>? {
+        lastCode = 0
         if (!configured) return null
         return runCatching {
             val c = (URL("$baseUrl/index.json").openConnection() as HttpURLConnection).apply {
@@ -44,7 +48,8 @@ object MapServer {
                 headers().forEach { (k, v) -> setRequestProperty(k, v) }
             }
             try {
-                if (c.responseCode !in 200..299) return@runCatching null
+                lastCode = c.responseCode
+                if (lastCode !in 200..299) return@runCatching null
                 val j = org.json.JSONObject(c.inputStream.use { it.readBytes().toString(Charsets.UTF_8) })
                 val src = j.optJSONObject("files") ?: j
                 buildMap<String, Long> {

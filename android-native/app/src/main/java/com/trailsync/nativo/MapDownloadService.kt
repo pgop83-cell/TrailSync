@@ -84,7 +84,7 @@ class MapDownloadService : Service() {
             val e = r.exceptionOrNull()
             val msg = e?.message.orEmpty()
             if (MapDownloads.cancel) continue
-            if (msg.startsWith("HTTP 404")) { MapDownloads._status.value = "El mapa de $label no está disponible en el servidor del grupo."; break }
+            if (msg.startsWith("HTTP 404")) { MapDownloads._status.value = "El servidor no da el mapa de $label (no existe o la clave de la app no coincide)."; break }
             // Corte de red o PC apagado: reintenta con espera creciente; lo descargado se conserva
             attempt++
             if (attempt > 30) { MapDownloads._status.value = "El ordenador de mapas no responde. Lo descargado se guarda: pulsa Descargar para continuar."; break }
