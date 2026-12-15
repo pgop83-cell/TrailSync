@@ -133,6 +133,18 @@ class MainActivity : ComponentActivity() {
     private var rerouting = false
     private val announced = HashSet<String>()
     private val showGroup = mutableStateOf(false)
+    private val showOffline = mutableStateOf(false)
+    private val offlineFile = mutableStateOf<File?>(null)
+    private val offlineStatus = mutableStateOf<String?>(null)
+    private val zones = mutableStateOf<List<SavedZone>>(emptyList())
+    private val pmtiles = mutableStateOf<List<File>>(emptyList())
+    @Volatile private var cancelDownload = false
+    private val zoneAlerts = mutableStateOf(true)
+    private var lastZoneCheck: Pair<Double, Double>? = null
+    private var lastZoneCheckTs = 0L
+    private var zoneCheckRunning = false
+    private var lastZoneAlert = ""
+    private var lastZoneAlertTs = 0L
     private val pendingInvite = mutableStateOf<Pair<String, String>?>(null)
     private var tts: TextToSpeech? = null
     private var ttsReady = false
@@ -144,6 +156,23 @@ class MainActivity : ComponentActivity() {
             onLocationPermission()
         } else {
             toast(getString(R.string.need_location))
+        }
+    }
+
+    private val openPmtiles = registerForActivityResult(ActivityResultContracts.OpenDocument()) { uri ->
+        uri ?: return@registerForActivityResult
+        offlineStatus.value = "Copiando el mapa…"
+        lifecycleScope.launch(Dispatchers.IO) {
+            val r = runCatching {
+                val name = (displayName(uri) ?: "mapa.pmtiles").replace(Regex("[^A-Za-z0-9._-]"), "_").let { if (it.endsWith(".pmtiles")) it else "$it.pmtiles" }
+                val dest = File(OfflineMaps.pmtilesDir(this@MainActivity), name)
+                contentResolver.openInputStream(uri)!!.use { i -> dest.outputStream().use { o -> i.copyTo(o, 1 shl 20) } }
+                dest
+            }
+            withContext(Dispatchers.Main) {
+                r.onSuccess { offlineStatus.value = "Mapa importado: ${it.name}"; refreshOffline() }
+                    .onFailure { offlineStatus.value = "No se pudo importar: ${it.message}" }
+            }
         }
     }
 
@@ -185,6 +214,8 @@ class MainActivity : ComponentActivity() {
         }
         applyKeepScreenOn()
         refreshRoutes()
+        refreshOffline()
+        lifecycleScope.launch(Dispatchers.IO) { BaseLayer.VECTOR.styleUrl()?.let { OfflineMaps.cacheVectorStyle(this@MainActivity, it) } }
         tts = TextToSpeech(this) { status ->
             if (status == TextToSpeech.SUCCESS) {
                 tts?.language = Locale("es", "ES")
@@ -205,7 +236,7 @@ class MainActivity : ComponentActivity() {
                     map?.locationComponent?.takeIf { it.isLocationComponentActivated }?.forceLocationUpdate(loc)
                 }
                 updateTrackLine(s.points)
-                s.location?.let { onNavLocation(it); GroupManager.onLocation(it) }
+                s.location?.let { onNavLocation(it); GroupManager.onLocation(it); checkZone(it, s.recording) }
             }
         }
         lifecycleScope.launch {
@@ -273,9 +304,26 @@ class MainActivity : ComponentActivity() {
     // ---------- Mapa ----------
 
     private fun loadStyle() {
-        val m = map ?: return
+        val off = offlineFile.value
+        if (off != null) {
+            lifecycleScope.launch {
+                val json = withContext(Dispatchers.IO) {
+                    runCatching { OfflineMaps.pmtilesStyleJson(this@MainActivity, off, BaseLayer.VECTOR.styleUrl()!!) }
+                }
+                json.onSuccess { applyStyle(Style.Builder().fromJson(it)) }.onFailure {
+                    toast("No se pudo montar el mapa offline: ${it.message}. Abre el mapa una vez con conexión.")
+                    offlineFile.value = null
+                    loadStyle()
+                }
+            }
+            return
+        }
         val layer = baseLayer.value
-        val builder = layer.styleUrl()?.let { Style.Builder().fromUri(it) } ?: Style.Builder().fromJson(layer.styleJson()!!)
+        applyStyle(layer.styleUrl()?.let { Style.Builder().fromUri(it) } ?: Style.Builder().fromJson(layer.styleJson()!!))
+    }
+
+    private fun applyStyle(builder: Style.Builder) {
+        val m = map ?: return
         m.setStyle(builder) { st ->
             style = st
             st.addSource(GeoJsonSource(SRC_GPX))
@@ -410,6 +458,91 @@ class MainActivity : ComponentActivity() {
             map?.locationComponent?.takeIf { it.isLocationComponentActivated }?.cameraMode = CameraMode.NONE
             val bounds = LatLngBounds.Builder().includes(all.map { LatLng(it.lat, it.lon) }).build()
             map?.animateCamera(CameraUpdateFactory.newLatLngBounds(bounds, 80), 800)
+        }
+    }
+
+    // ---------- Mapas offline ----------
+
+    private fun refreshOffline() {
+        pmtiles.value = OfflineMaps.pmtilesFiles(this)
+        OfflineMaps.listZones(this) { zones.value = it }
+    }
+
+    private val offlineListener = object : OfflineMaps.Listener {
+        override fun onProgress(done: Long, required: Long) {
+            runOnUiThread { offlineStatus.value = "Guardando mapa: ${if (required > 0) done * 100 / required else 0} %" }
+        }
+        override fun onFinished() = runOnUiThread { offlineStatus.value = "Mapa guardado. Ya puedes usarlo sin conexión."; refreshOffline() }
+        override fun onFailed(message: String) = runOnUiThread { offlineStatus.value = "Error al guardar el mapa: $message"; refreshOffline() }
+    }
+
+    private fun activeRoutePoints(): Pair<List<TrackPoint>, String>? =
+        nav.value?.let { it.points to navTitle.value }
+            ?: loadedGpx.value?.let { it.allPoints to (it.name ?: "Ruta GPX") }
+            ?: GroupManager.state.value.route?.let { it.points to it.title }
+
+    private fun saveRouteOffline() {
+        val (pts, title) = activeRoutePoints() ?: run { offlineStatus.value = "Carga o calcula una ruta primero."; return }
+        offlineStatus.value = "Calculando el tamaño…"
+        lifecycleScope.launch {
+            val err = withContext(Dispatchers.Default) { OfflineMaps.routeMaxZoom(pts) }
+            if (err == null) { offlineStatus.value = "La ruta es demasiado larga para guardarla entera. Guarda tramos con «Zona que ves»."; return@launch }
+            OfflineMaps.saveRoute(this@MainActivity, BaseLayer.VECTOR.styleUrl()!!, pts, title, offlineListener)?.let { offlineStatus.value = it }
+        }
+    }
+
+    private fun saveVisibleOffline() {
+        val m = map ?: return
+        val bounds = m.projection.visibleRegion.latLngBounds
+        val name = "Zona " + SimpleDateFormat("dd/MM HH:mm", Locale.ROOT).format(Date())
+        OfflineMaps.saveBounds(this, BaseLayer.VECTOR.styleUrl()!!, bounds, m.cameraPosition.zoom, name, offlineListener)?.let { offlineStatus.value = it }
+    }
+
+    private fun downloadPmtiles(url: String) {
+        cancelDownload = false
+        offlineStatus.value = "Descargando…"
+        lifecycleScope.launch(Dispatchers.IO) {
+            val r = runCatching {
+                OfflineMaps.downloadPmtiles(this@MainActivity, url.trim(), { done, total ->
+                    runOnUiThread {
+                        offlineStatus.value = "Descargando: ${done / 1_048_576} MB" + if (total > 0) " de ${total / 1_048_576} MB" else ""
+                    }
+                }, { cancelDownload })
+            }
+            withContext(Dispatchers.Main) {
+                r.onSuccess { offlineStatus.value = "Mapa descargado: ${it.name}"; refreshOffline() }
+                    .onFailure { offlineStatus.value = "Descarga detenida: ${it.message}. Vuelve a pulsar para continuar." }
+            }
+        }
+    }
+
+    // ---------- Zonas prohibidas ----------
+
+    /** Como en la PWA: solo mientras se graba, cada 120 m o 20 s, y sin repetir el mismo aviso en 45 s. */
+    private fun checkZone(loc: android.location.Location, recording: Boolean) {
+        if (!zoneAlerts.value || !recording || zoneCheckRunning) return
+        val now = System.currentTimeMillis()
+        val moved = lastZoneCheck?.let { Geo.distanceM(it.first, it.second, loc.latitude, loc.longitude) } ?: Double.MAX_VALUE
+        if (moved < 120 && now - lastZoneCheckTs < 20_000) return
+        lastZoneCheck = loc.latitude to loc.longitude
+        lastZoneCheckTs = now
+        zoneCheckRunning = true
+        lifecycleScope.launch {
+            val v = runCatching { Zones.check(loc.latitude, loc.longitude) }.getOrNull()
+            zoneCheckRunning = false
+            if (v == null || v.level == ZoneLevel.GREEN) return@launch
+            val key = "${v.level}|${v.reason}"
+            if (key == lastZoneAlert && System.currentTimeMillis() - lastZoneAlertTs < 45_000) return@launch
+            lastZoneAlert = key
+            lastZoneAlertTs = System.currentTimeMillis()
+            if (v.level == ZoneLevel.RED) {
+                toast("Zona prohibida o restringida: ${v.reason}")
+                speakAlert("Atención, zona restringida: ${v.reason}")
+                GroupManager.sendZoneAlert(v.reason)
+            } else {
+                toast("Precaución: ${v.reason}")
+                speakAlert("Precaución, ${v.reason}")
+            }
         }
     }
 
@@ -754,6 +887,7 @@ class MainActivity : ComponentActivity() {
             ) {
                 MapButton("Capas") { showLayers.value = true }
                 MapButton("Rutas") { refreshRoutes(); showRoutes.value = true }
+                MapButton(if (offlineFile.value != null) "Mapas (offline)" else "Mapas") { refreshOffline(); showOffline.value = true }
                 val gs by GroupManager.state.collectAsStateWithLifecycle()
                 MapButton(if (gs.code != null) "Grupo (${gs.peers.size + 1})" else "Grupo") { showGroup.value = true }
                 if (gs.code != null) MapButton(if (gs.stopIsMine) "Cancelar parada" else "Parar") {
@@ -838,6 +972,7 @@ class MainActivity : ComponentActivity() {
 
         if (showNav.value) NavDialog()
         if (showGroup.value) GroupDialog()
+        if (showOffline.value) OfflineDialog()
 
         if (showLayers.value) {
             AlertDialog(
@@ -849,7 +984,7 @@ class MainActivity : ComponentActivity() {
                             Text(
                                 (if (l == baseLayer.value) "● " else "○ ") + l.label,
                                 Modifier.fillMaxWidth().clickable {
-                                    baseLayer.value = l; showLayers.value = false; loadStyle()
+                                    baseLayer.value = l; offlineFile.value = null; showLayers.value = false; loadStyle()
                                 }.padding(vertical = 12.dp),
                                 fontSize = 17.sp,
                             )
@@ -906,6 +1041,57 @@ class MainActivity : ComponentActivity() {
                 },
             )
         }
+    }
+
+    @Composable
+    private fun OfflineDialog() {
+        var url by remember { mutableStateOf("") }
+        AlertDialog(
+            onDismissRequest = { showOffline.value = false },
+            title = { Text("Mapas sin conexión") },
+            text = {
+                Column(Modifier.verticalScroll(rememberScrollState())) {
+                    offlineStatus.value?.let { Text(it, color = Color(0xFF9A3412), fontSize = 13.sp); Spacer(Modifier.height(8.dp)) }
+                    Text("Guardar el mapa vectorial", fontWeight = FontWeight.SemiBold)
+                    Text("Se guarda con detalle hasta zoom 14 (máximo ${OfflineMaps.MAX_TILES} teselas por zona).", fontSize = 13.sp)
+                    Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                        FilledTonalButton(onClick = { saveRouteOffline() }, enabled = activeRoutePoints() != null) { Text("Alrededor de la ruta") }
+                        FilledTonalButton(onClick = { saveVisibleOffline() }) { Text("Zona que ves") }
+                    }
+                    zones.value.forEach { z ->
+                        Row(verticalAlignment = Alignment.CenterVertically) {
+                            Text("${z.name} · ${z.sizeBytes / 1_048_576} MB" + if (!z.complete) " (incompleto)" else "", Modifier.weight(1f), fontSize = 13.sp)
+                            TextButton(onClick = { OfflineMaps.deleteZone(z) { runOnUiThread { refreshOffline() } } }) { Text("Borrar", color = Color(0xFFDC2626)) }
+                        }
+                    }
+                    Spacer(Modifier.height(12.dp))
+                    Text("Mapas completos (.pmtiles)", fontWeight = FontWeight.SemiBold)
+                    Text("Archivos de un país o provincia en formato OpenMapTiles, como los de la versión web.", fontSize = 13.sp)
+                    FilledTonalButton(onClick = { openPmtiles.launch(arrayOf("*/*")) }) { Text("Importar archivo") }
+                    OutlinedTextField(url, { url = it }, label = { Text("Enlace de descarga (.pmtiles)") }, singleLine = true)
+                    Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                        FilledTonalButton(onClick = { downloadPmtiles(url) }, enabled = url.startsWith("http")) { Text("Descargar") }
+                        TextButton(onClick = { cancelDownload = true }) { Text("Pausar") }
+                    }
+                    pmtiles.value.forEach { f ->
+                        val active = offlineFile.value?.absolutePath == f.absolutePath
+                        Row(verticalAlignment = Alignment.CenterVertically) {
+                            Text("${f.nameWithoutExtension} · ${f.length() / 1_048_576} MB", Modifier.weight(1f), fontSize = 13.sp, fontWeight = if (active) FontWeight.Bold else FontWeight.Normal)
+                            TextButton(onClick = {
+                                offlineFile.value = if (active) null else f
+                                showOffline.value = false
+                                loadStyle()
+                            }) { Text(if (active) "Dejar de usar" else "Usar") }
+                            TextButton(onClick = {
+                                if (active) { offlineFile.value = null; loadStyle() }
+                                f.delete(); refreshOffline()
+                            }) { Text("Borrar", color = Color(0xFFDC2626)) }
+                        }
+                    }
+                }
+            },
+            confirmButton = { TextButton(onClick = { showOffline.value = false }) { Text("Cerrar") } },
+        )
     }
 
     @Composable

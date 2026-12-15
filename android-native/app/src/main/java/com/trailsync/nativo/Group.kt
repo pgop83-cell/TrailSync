@@ -277,6 +277,8 @@ object GroupManager {
 
     fun sendSos() = publishState("SOS")
 
+    fun sendZoneAlert(reason: String) = publishState("ZONE_ALERT") { it.put("zoneLevel", "red").put("zoneReason", reason) }
+
     fun dismissSos() = _state.update { it.copy(sosFrom = null) }
 
     fun sendWaypoint(label: String) {
