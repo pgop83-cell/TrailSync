@@ -51,6 +51,7 @@ import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.size
@@ -180,6 +181,9 @@ class MainActivity : ComponentActivity() {
     private val plannerDest = mutableStateOf<Pair<Double, Double>?>(null)
     private val plannerBusy = mutableStateOf<String?>(null)
     private var lastSelfHeading = 0.0
+    private val navAlongM = mutableStateOf(0.0)
+    private var userZoomAt = 0L
+    private var selfLabelKey = ""
     private val showSettings = mutableStateOf(false)
     private val darkPanels = mutableStateOf(false)
     private val showLobby = mutableStateOf(true)
@@ -299,8 +303,22 @@ class MainActivity : ComponentActivity() {
         mapView.onCreate(savedInstanceState)
         mapView.getMapAsync { m ->
             map = m
-            m.uiSettings.isCompassEnabled = true
+            m.uiSettings.isCompassEnabled = false
             m.uiSettings.isAttributionEnabled = true
+            // Táctil más estable: sin inclinar con dos dedos (el 3D va con el botón), sin giros al hacer zoom
+            // y sin inercia en zoom/giro, que hacía que el mapa "patinara" o pareciera bloqueado.
+            m.uiSettings.isTiltGesturesEnabled = false
+            m.uiSettings.setDisableRotateWhenScaling(true)
+            m.uiSettings.setIncreaseRotateThresholdWhenScaling(true)
+            m.uiSettings.isScaleVelocityAnimationEnabled = false
+            m.uiSettings.isRotateVelocityAnimationEnabled = false
+            m.uiSettings.isQuickZoomGesturesEnabled = true
+            m.addOnScaleListener(object : MapLibreMap.OnScaleListener {
+                override fun onScaleBegin(detector: org.maplibre.android.gestures.StandardScaleGestureDetector) { userZoomAt = System.currentTimeMillis() }
+                override fun onScale(detector: org.maplibre.android.gestures.StandardScaleGestureDetector) { userZoomAt = System.currentTimeMillis() }
+                override fun onScaleEnd(detector: org.maplibre.android.gestures.StandardScaleGestureDetector) { userZoomAt = System.currentTimeMillis() }
+            })
+            mapView.addOnLayoutChangeListener { _, l, t, r, b, ol, ot, or, ob -> if (r - l != or - ol || b - t != ob - ot) applyTrackingPadding() }
             m.addOnCameraMoveListener { bearing.value = m.cameraPosition.bearing.toFloat() }
             m.addOnMapClickListener { p ->
                 if (pickingOnMap.value) {
@@ -468,8 +486,8 @@ class MainActivity : ComponentActivity() {
             st.addSource(GeoJsonSource(SRC_ROUTE))
             st.addLayer(
                 LineLayer(LAYER_ROUTE_CASE, SRC_ROUTE).withProperties(
-                    PropertyFactory.lineColor(AColor.WHITE),
-                    PropertyFactory.lineWidth(9f),
+                    PropertyFactory.lineColor(AColor.parseColor("#0B1F12")),
+                    PropertyFactory.lineWidth(10f),
                     PropertyFactory.lineCap(Property.LINE_CAP_ROUND),
                     PropertyFactory.lineJoin(Property.LINE_JOIN_ROUND),
                 )
@@ -559,17 +577,15 @@ class MainActivity : ComponentActivity() {
                     PropertyFactory.iconSize(1.15f),
                 )
             )
+            // Píldora "● Nombre (tú)" de la PWA, dibujada como imagen
+            selfLabelKey = ""
             st.addLayer(
                 SymbolLayer(LAYER_SELF_LABEL, SRC_SELF).withProperties(
-                    PropertyFactory.textField(Expression.get("label")),
-                    PropertyFactory.textFont(arrayOf("Noto Sans Bold")),
-                    PropertyFactory.textSize(14f),
-                    PropertyFactory.textOffset(arrayOf(1.8f, 0f)),
-                    PropertyFactory.textAnchor(Property.TEXT_ANCHOR_LEFT),
-                    PropertyFactory.textColor(AColor.parseColor("#1C2230")),
-                    PropertyFactory.textHaloColor(AColor.parseColor("#FFFFFF")),
-                    PropertyFactory.textHaloWidth(2.5f),
-                    PropertyFactory.textAllowOverlap(true),
+                    PropertyFactory.iconImage("self-label"),
+                    PropertyFactory.iconAnchor(Property.ICON_ANCHOR_LEFT),
+                    PropertyFactory.iconOffset(arrayOf(26f, 0f)),
+                    PropertyFactory.iconAllowOverlap(true),
+                    PropertyFactory.iconIgnorePlacement(true),
                 )
             )
             TrackRepository.state.value.location?.let { updateSelfLabel(it) }
@@ -593,7 +609,9 @@ class MainActivity : ComponentActivity() {
                 .foregroundDrawable(R.drawable.ts_transparent).gpsDrawable(R.drawable.ts_transparent)
                 .backgroundDrawable(R.drawable.ts_transparent).bearingDrawable(R.drawable.ts_transparent)
                 .foregroundDrawableStale(R.drawable.ts_transparent).backgroundDrawableStale(R.drawable.ts_transparent)
-                .accuracyAlpha(0f).build()
+                .accuracyAlpha(0f)
+                .trackingGesturesManagement(true)
+                .build()
             lc.activateLocationComponent(
                 LocationComponentActivationOptions.builder(this, st).useDefaultLocationEngine(false).locationComponentOptions(opts).build()
             )
@@ -617,9 +635,29 @@ class MainActivity : ComponentActivity() {
         lc.zoomWhileTracking(16.0)
         lc.tiltWhileTracking(compassTilt())
         if (compassMode.value == 0) map?.animateCamera(CameraUpdateFactory.bearingTo(0.0), 500)
+        applyTrackingPadding()
     }
 
     // ---------- Brújula: NORTE -> RUMBO -> 3D (tsCompassTap de la PWA) ----------
+
+    /** Como tsRiderScreenAnchorPoint de la PWA: con ruta o en rumbo/3D tu moto va abajo
+     *  (abajo a la derecha en horizontal) para ver más camino por delante. */
+    private fun applyTrackingPadding() {
+        val m = map ?: return
+        val w = mapView.width.toDouble(); val h = mapView.height.toDouble()
+        if (w <= 0 || h <= 0) return
+        val land = w > h * 1.15
+        val anchored = nav.value != null || compassMode.value != 0
+        val ax = if (!anchored) 0.5 else if (land) 0.64 else 0.5
+        val ay = if (!anchored) 0.5 else if (land) 0.86 else 0.78
+        val pad = doubleArrayOf(
+            ((2 * ax - 1) * w).coerceAtLeast(0.0), ((2 * ay - 1) * h).coerceAtLeast(0.0),
+            ((1 - 2 * ax) * w).coerceAtLeast(0.0), ((1 - 2 * ay) * h).coerceAtLeast(0.0),
+        )
+        val lc = m.locationComponent
+        if (lc.isLocationComponentActivated && following.value) lc.paddingWhileTracking(pad, 500)
+        else if (!anchored) m.moveCamera(CameraUpdateFactory.paddingTo(0.0, 0.0, 0.0, 0.0))
+    }
 
     private fun trackingCameraMode() = if (compassMode.value == 0) CameraMode.TRACKING else CameraMode.TRACKING_GPS
     private fun compassTilt() = if (compassMode.value == 2) 45.0 else 0.0
@@ -638,6 +676,7 @@ class MainActivity : ComponentActivity() {
     private fun applyCompassMode() {
         val m = map ?: return
         val lc = m.locationComponent
+        applyTrackingPadding()
         val active = lc.isLocationComponentActivated && TrackRepository.state.value.location != null
         if (active && compassMode.value != 0 && !following.value) following.value = true
         if (active && following.value) {
@@ -938,9 +977,33 @@ class MainActivity : ComponentActivity() {
         return bmp
     }
 
+    private fun selfLabelBitmap(text: String): android.graphics.Bitmap {
+        val d = resources.displayMetrics.density
+        val tp = android.graphics.Paint(android.graphics.Paint.ANTI_ALIAS_FLAG).apply {
+            textSize = 15f * d; typeface = android.graphics.Typeface.DEFAULT_BOLD; color = AColor.parseColor("#1C2230")
+        }
+        val dot = "● "
+        val padH = 12f * d; val hgt = 30f * d
+        val wid = padH * 2 + tp.measureText(text)
+        val bmp = android.graphics.Bitmap.createBitmap(wid.toInt() + 4, hgt.toInt() + 4, android.graphics.Bitmap.Config.ARGB_8888)
+        val c = android.graphics.Canvas(bmp)
+        val r = android.graphics.RectF(2f, 2f, wid + 2f, hgt + 2f)
+        val bg = android.graphics.Paint(android.graphics.Paint.ANTI_ALIAS_FLAG).apply { color = AColor.argb(242, 255, 252, 246) }
+        c.drawRoundRect(r, hgt / 2, hgt / 2, bg)
+        bg.style = android.graphics.Paint.Style.STROKE; bg.strokeWidth = 2f * d; bg.color = AColor.parseColor("#F59E0B")
+        c.drawRoundRect(r, hgt / 2, hgt / 2, bg)
+        val y = r.centerY() - (tp.descent() + tp.ascent()) / 2
+        val dp = android.graphics.Paint(tp).apply { color = AColor.parseColor("#F59E0B") }
+        c.drawText(dot, r.left + padH, y, dp)
+        c.drawText(text.removePrefix(dot), r.left + padH + tp.measureText(dot), y, tp)
+        return bmp
+    }
+
     private fun updateSelfLabel(loc: android.location.Location) {
         val nick = GroupManager.savedNick().ifBlank { "Tú" }
         if (loc.hasBearing() && (!loc.hasSpeed() || loc.speed > 0.8f)) lastSelfHeading = loc.bearing.toDouble()
+        val key = "$nick|${Ts.dark}"
+        if (key != selfLabelKey) style?.let { st -> selfLabelKey = key; st.addImage("self-label", selfLabelBitmap("● $nick (tú)")) }
         style?.getSourceAs<GeoJsonSource>(SRC_SELF)?.setGeoJson(
             Feature.fromGeometry(Point.fromLngLat(loc.longitude, loc.latitude)).apply {
                 addStringProperty("label", " ● $nick (tú) ")
@@ -1061,6 +1124,8 @@ class MainActivity : ComponentActivity() {
         val route = NavRoute(points)
         nav.value = route
         NavState.start(points, title, color)
+        navAlongM.value = 0.0
+        mapView.post { applyTrackingPadding() }
         navTitle.value = title
         navColor.value = color
         navStops = pendingStops
@@ -1080,6 +1145,8 @@ class MainActivity : ComponentActivity() {
     private fun stopNavigation() {
         nav.value = null
         NavState.stop()
+        navAlongM.value = 0.0
+        applyTrackingPadding()
         navInfo.value = null
         navStops = emptyList()
         style?.getSourceAs<GeoJsonSource>(SRC_ROUTE)?.setGeoJson(FeatureCollection.fromFeatures(emptyList()))
@@ -1089,6 +1156,7 @@ class MainActivity : ComponentActivity() {
         val route = nav.value ?: return
         val prog = route.project(loc.latitude, loc.longitude, lastSegment)
         lastSegment = prog.segment
+        navAlongM.value = prog.alongM
         val remaining = (route.lengthM - prog.alongM).coerceAtLeast(0.0)
         val turn = route.nextTurn(prog.alongM)
         val toTurn = turn?.let { (it.atM - prog.alongM).coerceAtLeast(0.0) }
@@ -1450,6 +1518,7 @@ class MainActivity : ComponentActivity() {
     /** Zoom según la velocidad, como un navegador off-road. */
     private fun dynamicZoom(loc: android.location.Location) {
         if (!dynZoom.value || !following.value) return
+        if (System.currentTimeMillis() - userZoomAt < 30_000) return // respeta el zoom que pongas con los dedos
         val kmh = if (loc.hasSpeed()) loc.speed * 3.6 else 0.0
         val z = when { kmh > 90 -> 13.5; kmh > 55 -> 14.5; kmh > 25 -> 15.5; else -> 16.5 }
         if (z != lastAutoZoom) { lastAutoZoom = z; map?.locationComponent?.takeIf { it.isLocationComponentActivated }?.zoomWhileTracking(z, 1200) }
@@ -1526,7 +1595,8 @@ class MainActivity : ComponentActivity() {
         val ring = if (gloveMode.value && nav.value != null) 68.dp else 60.dp
         Box(Modifier.fillMaxSize().background(Ts.bg)) {
             Column(Modifier.fillMaxSize()) {
-                if (!fullscreen.value) TopBar(gs)
+                val landscape = androidx.compose.ui.platform.LocalConfiguration.current.orientation == android.content.res.Configuration.ORIENTATION_LANDSCAPE
+                if (!fullscreen.value && !(landscape && nav.value != null)) TopBar(gs)
                 Box(Modifier.weight(1f).fillMaxWidth()) {
                     AndroidView(factory = { mapView }, modifier = Modifier.fillMaxSize())
                     if (fullscreen.value) Box(Modifier.statusBarsPadding())
@@ -1548,94 +1618,8 @@ class MainActivity : ComponentActivity() {
                         }
                     }
 
-                    navInfo.value?.let { info -> TbtHud(info, Modifier.align(Alignment.TopStart).padding(top = if (gs.stopAlert != null) 62.dp else 12.dp, start = ring + 24.dp, end = 100.dp)) }
                     SosAlert(gs, Modifier.align(Alignment.Center).padding(24.dp))
-
-                    // Arriba a la izquierda: pantalla completa
-                    RingButton(Ts.ringSky, Modifier.align(Alignment.TopStart).padding(12.dp), size = ring, onClick = { toggleFullscreen() }) {
-                        Ico(R.drawable.ic_fullscreen, 26.dp, Ts.text)
-                    }
-
-                    // Columna derecha: norte, día/noche, bloqueo, POIs
-                    Column(
-                        Modifier.align(Alignment.TopEnd).padding(top = 12.dp, end = 12.dp),
-                        verticalArrangement = Arrangement.spacedBy(12.dp),
-                        horizontalAlignment = Alignment.CenterHorizontally,
-                    ) {
-                        Column(horizontalAlignment = Alignment.CenterHorizontally) {
-                            Surface(
-                                onClick = { cycleCompass() },
-                                shape = CircleShape, color = Color(0xFFBAE6FD), shadowElevation = 6.dp, modifier = Modifier.size(62.dp),
-                            ) {
-                                Box(contentAlignment = Alignment.Center) {
-                                    Box(Modifier.size(34.dp).background(Color.White, CircleShape), contentAlignment = Alignment.Center) {
-                                        Ico(R.drawable.ic_compass, 22.dp, modifier = Modifier.rotate(-bearing.value))
-                                    }
-                                }
-                            }
-                            Surface(shape = RoundedCornerShape(6.dp), color = Color.White, modifier = Modifier.offset(y = (-8).dp)) {
-                                Text(listOf("NORTE", "RUMBO", "3D")[compassMode.value], Modifier.padding(horizontal = 6.dp), fontSize = 10.sp, fontWeight = FontWeight.ExtraBold, color = Color(0xFF0284C7))
-                            }
-                        }
-                        SideButton(currentDisplay().icon, currentDisplay().label, active = showDisplayMenu.value) { showDisplayMenu.value = !showDisplayMenu.value }
-                        SideIconButton(R.drawable.ic_lock, "BLOQ") { rainLock.value = true }
-                        SideIconButton(R.drawable.ic_poi, "POIs") { showPois.value = true }
-                    }
-
-                    Column(Modifier.align(Alignment.BottomCenter).fillMaxWidth().padding(horizontal = 12.dp).padding(bottom = 12.dp)) {
-                        Row(verticalAlignment = Alignment.Bottom) {
-                            Column(verticalArrangement = Arrangement.spacedBy(14.dp)) {
-                                RingButton(Ts.ringPurple, size = ring, onClick = { recenter() }) { Ico(R.drawable.ic_center, 26.dp, Ts.purple) }
-                                Box(Modifier.size(ring).pointerInput(gs.stopIsMine, gs.stopAlert) {
-                                    detectTapGestures(
-                                        onTap = {
-                                            if (gs.stopAlert != null) GroupManager.clearStop(gs.stopIsMine)
-                                            else { val t = GroupManager.requestStop(); speakAlert(t) }
-                                        },
-                                        onLongPress = { showStopReasons.value = true },
-                                    )
-                                }) {
-                                    Surface(Modifier.fillMaxSize(), shape = CircleShape, color = if (gs.stopAlert != null) Color(0xFFFEE2E2) else Ts.panel,
-                                        border = BorderStroke(3.dp, Ts.ringRed), shadowElevation = 6.dp) {
-                                        Box(contentAlignment = Alignment.Center) {
-                                            Ico(R.drawable.ic_stop, 34.dp)
-                                            Text("STOP", color = Color.White, fontSize = 8.sp, fontWeight = FontWeight.Black)
-                                        }
-                                    }
-                                }
-                            }
-                            Spacer(Modifier.weight(1f))
-                            Surface(shape = RoundedCornerShape(22.dp), color = Ts.panel, contentColor = Ts.text, shadowElevation = 6.dp, border = BorderStroke(1.dp, Ts.border)) {
-                                Column(Modifier.width(62.dp)) {
-                                    Text("+", Modifier.fillMaxWidth().clickable { map?.animateCamera(CameraUpdateFactory.zoomIn()) }.padding(vertical = 10.dp), fontSize = 32.sp, fontWeight = FontWeight.Bold, textAlign = TextAlign.Center, color = Ts.text)
-                                    Box(Modifier.fillMaxWidth().height(1.dp).background(Ts.border))
-                                    Text("−", Modifier.fillMaxWidth().clickable { map?.animateCamera(CameraUpdateFactory.zoomOut()) }.padding(vertical = 10.dp), fontSize = 32.sp, fontWeight = FontWeight.Bold, textAlign = TextAlign.Center, color = Ts.text)
-                                }
-                            }
-                        }
-                        Spacer(Modifier.height(14.dp))
-                        InfoStrip(gs)
-                        Row(verticalAlignment = Alignment.CenterVertically) {
-                            RingButton(Ts.ringOrange, Modifier.semantics { contentDescription = "Menú" }, filled = showMenu.value, size = ring, onClick = { showMenu.value = !showMenu.value }) {
-                                Ico(R.drawable.ic_menu, 26.dp, if (showMenu.value) Color.White else Ts.text)
-                            }
-                            Spacer(Modifier.width(12.dp))
-                            Surface(
-                                onClick = { showTelemetry.value = true },
-                                modifier = Modifier.weight(1f).height(64.dp), shape = RoundedCornerShape(32.dp), color = Ts.panel, contentColor = Ts.text,
-                                shadowElevation = 6.dp, border = BorderStroke(1.dp, Ts.border),
-                            ) {
-                                val speedKmh = (s.location?.takeIf { it.hasSpeed() }?.speed ?: 0f) * 3.6f
-                                Row(Modifier.padding(horizontal = 6.dp), verticalAlignment = Alignment.CenterVertically) {
-                                    TeleCell(R.drawable.ic_tele_speed, speedKmh.toInt().toString(), "km/h", Modifier.weight(1f))
-                                    Box(Modifier.width(1.dp).height(34.dp).background(Ts.border))
-                                    TeleCell(R.drawable.ic_tele_alt, s.location?.takeIf { it.hasAltitude() }?.altitude?.let { "${it.toInt()}m" } ?: "--m", "+${s.elevationGainM.toInt()}m", Modifier.weight(1f))
-                                    Box(Modifier.width(1.dp).height(34.dp).background(Ts.border))
-                                    TeleCell(R.drawable.ic_tele_dist, String.format(Locale.ROOT, "%.1f km", s.distanceM / 1000.0), s.startedAt?.let { Geo.formatDuration(now - it) } ?: "00:00", Modifier.weight(1f))
-                                }
-                            }
-                        }
-                    }
+                    MapOverlay(s, gs, now)
 
                     if (showMenu.value) QuickMenu(gs)
                 }
@@ -1722,10 +1706,270 @@ class MainActivity : ComponentActivity() {
         }
     }
 
+    /** Botones, tarjeta de giro y telemetría sobre el mapa, con la disposición de la PWA ([v22]):
+     *  tamaño de botón según la pantalla; en horizontal todo en una columna a la izquierda,
+     *  telemetría 2x2, perfil de la ruta a la derecha y zoom abajo a la derecha. */
+    @Composable
+    private fun MapOverlay(s: TrackState, gs: GroupState, now: Long) {
+        androidx.compose.foundation.layout.BoxWithConstraints(Modifier.fillMaxSize()) {
+            val land = maxWidth > maxHeight * 1.15f
+            val navigating = nav.value != null
+            val btn = if (land) (maxHeight * 0.102f).coerceIn(38.dp, 60.dp)
+                else (minOf(maxWidth, maxHeight) * 0.125f).coerceIn(44.dp, 60.dp).let { if (gloveMode.value && navigating) it + 8.dp else it }
+            val gap = if (land) (maxHeight * 0.022f).coerceIn(5.dp, 14.dp) else 12.dp
+            val edge = if (land) 10.dp else 12.dp
+            val topPad = if (gs.stopAlert != null) 56.dp else 0.dp
+            val speedKmh = (s.location?.takeIf { it.hasSpeed() }?.speed ?: 0f) * 3.6f
+
+            val compass: @Composable () -> Unit = {
+                Column(horizontalAlignment = Alignment.CenterHorizontally) {
+                    Surface(onClick = { cycleCompass() }, shape = CircleShape, color = Color(0xFFBAE6FD), shadowElevation = 6.dp, modifier = Modifier.size(btn)) {
+                        Box(contentAlignment = Alignment.Center) {
+                            Box(Modifier.size(btn * 0.56f).background(Color.White, CircleShape), contentAlignment = Alignment.Center) {
+                                Ico(R.drawable.ic_compass, btn * 0.36f, modifier = Modifier.rotate(-bearing.value))
+                            }
+                        }
+                    }
+                    Surface(shape = RoundedCornerShape(6.dp), color = Color.White, modifier = Modifier.offset(y = (-7).dp)) {
+                        Text(listOf("NORTE", "RUMBO", "3D")[compassMode.value], Modifier.padding(horizontal = 5.dp), fontSize = (btn.value * 0.17f).sp, fontWeight = FontWeight.ExtraBold, color = Color(0xFF0284C7))
+                    }
+                }
+            }
+            val display: @Composable () -> Unit = {
+                Surface(onClick = { showDisplayMenu.value = !showDisplayMenu.value }, modifier = Modifier.size(btn), shape = CircleShape,
+                    color = if (showDisplayMenu.value) Ts.amber.copy(alpha = 0.25f) else Ts.panel, border = BorderStroke(1.dp, Ts.border), shadowElevation = 6.dp) {
+                    Column(horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.Center) {
+                        Text(currentDisplay().icon, fontSize = (btn.value * 0.32f).sp, lineHeight = (btn.value * 0.36f).sp)
+                        Text(currentDisplay().label, fontSize = (btn.value * 0.16f).sp, fontWeight = FontWeight.ExtraBold, color = Ts.text2, maxLines = 1)
+                    }
+                }
+            }
+            val iconBtn: @Composable (Int, String, () -> Unit) -> Unit = { res, label, click ->
+                Surface(onClick = click, modifier = Modifier.size(btn), shape = CircleShape, color = Ts.panel, border = BorderStroke(1.dp, Ts.border), shadowElevation = 6.dp) {
+                    Column(horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.Center) {
+                        Ico(res, btn * 0.34f)
+                        Text(label, fontSize = (btn.value * 0.17f).sp, fontWeight = FontWeight.ExtraBold, color = Ts.text2, maxLines = 1)
+                    }
+                }
+            }
+            val fullscreenBtn: @Composable () -> Unit = {
+                RingButton(Ts.ringSky, size = btn, onClick = { toggleFullscreen() }) { Ico(R.drawable.ic_fullscreen, btn * 0.46f, Ts.text) }
+            }
+            val centerBtn: @Composable () -> Unit = {
+                RingButton(Ts.ringPurple, size = btn, onClick = { recenter() }) { Ico(R.drawable.ic_center, btn * 0.46f, Ts.purple) }
+            }
+            val stopBtn: @Composable () -> Unit = {
+                Box(Modifier.size(btn).pointerInput(gs.stopIsMine, gs.stopAlert) {
+                    detectTapGestures(
+                        onTap = {
+                            if (gs.stopAlert != null) GroupManager.clearStop(gs.stopIsMine)
+                            else { val t = GroupManager.requestStop(); speakAlert(t) }
+                        },
+                        onLongPress = { showStopReasons.value = true },
+                    )
+                }) {
+                    Surface(Modifier.fillMaxSize(), shape = CircleShape, color = if (gs.stopAlert != null) Color(0xFFFEE2E2) else Ts.panel,
+                        border = BorderStroke(3.dp, Ts.ringRed), shadowElevation = 6.dp) {
+                        Box(contentAlignment = Alignment.Center) {
+                            Ico(R.drawable.ic_stop, btn * 0.56f)
+                            Text("STOP", color = Color.White, fontSize = (btn.value * 0.13f).sp, fontWeight = FontWeight.Black)
+                        }
+                    }
+                }
+            }
+            val menuBtn: @Composable () -> Unit = {
+                RingButton(Ts.ringOrange, Modifier.semantics { contentDescription = "Menú" }, filled = showMenu.value, size = btn, onClick = { showMenu.value = !showMenu.value }) {
+                    Ico(R.drawable.ic_menu, btn * 0.46f, if (showMenu.value) Color.White else Ts.text)
+                }
+            }
+            val zoomIn = { map?.animateCamera(CameraUpdateFactory.zoomIn(), 250); userZoomAt = System.currentTimeMillis() }
+            val zoomOut = { map?.animateCamera(CameraUpdateFactory.zoomOut(), 250); userZoomAt = System.currentTimeMillis() }
+
+            if (land) {
+                // Columna izquierda única
+                Column(
+                    Modifier.align(Alignment.TopStart).fillMaxHeight().padding(start = edge, top = edge + topPad, bottom = edge),
+                    verticalArrangement = Arrangement.spacedBy(gap), horizontalAlignment = Alignment.CenterHorizontally,
+                ) {
+                    fullscreenBtn(); display()
+                    iconBtn(R.drawable.ic_lock, "BLOQ") { rainLock.value = true }
+                    iconBtn(R.drawable.ic_poi, "POIs") { showPois.value = true }
+                    Spacer(Modifier.weight(1f))
+                    centerBtn(); stopBtn(); menuBtn()
+                }
+                // Brújula y perfil de la ruta a la derecha
+                Column(
+                    Modifier.align(Alignment.TopEnd).padding(end = edge, top = edge + topPad, bottom = btn + edge * 2),
+                    horizontalAlignment = Alignment.CenterHorizontally,
+                ) {
+                    compass()
+                    nav.value?.let { r -> Spacer(Modifier.height(4.dp)); RouteRail(r, Modifier.weight(1f, fill = false).heightIn(max = maxHeight * 0.62f)) }
+                }
+                // Zoom horizontal abajo a la derecha
+                Surface(Modifier.align(Alignment.BottomEnd).padding(end = edge, bottom = edge), shape = RoundedCornerShape(btn * 0.32f),
+                    color = Ts.panel, contentColor = Ts.text, shadowElevation = 6.dp, border = BorderStroke(1.dp, Ts.border)) {
+                    Row(Modifier.height(btn * 0.9f), verticalAlignment = Alignment.CenterVertically) {
+                        Text("+", Modifier.width(btn).clickable { zoomIn() }, fontSize = (btn.value * 0.5f).sp, fontWeight = FontWeight.Bold, textAlign = TextAlign.Center)
+                        Box(Modifier.width(1.dp).fillMaxHeight().background(Ts.border))
+                        Text("−", Modifier.width(btn).clickable { zoomOut() }, fontSize = (btn.value * 0.5f).sp, fontWeight = FontWeight.Bold, textAlign = TextAlign.Center)
+                    }
+                }
+                // Telemetría y tarjeta de giro centrada encima
+                val teleLeft = edge + btn + 8.dp
+                Column(
+                    Modifier.align(Alignment.BottomStart).padding(start = teleLeft, bottom = edge),
+                    horizontalAlignment = Alignment.CenterHorizontally,
+                ) {
+                    if (navigating) NavTelemetryGrid(s, speedKmh, Modifier.width((maxWidth * 0.27f).coerceIn(220.dp, 300.dp)))
+                    else TelemetryPill(s, now, speedKmh, Modifier.width((maxWidth * 0.42f).coerceIn(260.dp, 420.dp)).height(56.dp))
+                }
+                navInfo.value?.let { info ->
+                    TbtHud(info, Modifier.align(Alignment.TopStart).padding(top = edge + topPad, start = teleLeft + ((maxWidth * 0.27f).coerceIn(220.dp, 300.dp) - (maxHeight * 0.30f).coerceIn(100.dp, 140.dp)) / 2),
+                        (maxHeight * 0.30f).coerceIn(100.dp, 140.dp))
+                }
+                // Avisos de ruta (desvío, cálculo) sin tapar el mapa
+                if (!navigating) Box(Modifier.align(Alignment.BottomCenter).padding(start = teleLeft + (maxWidth * 0.42f).coerceIn(260.dp, 420.dp) + 8.dp, end = btn * 2 + edge * 2, bottom = edge)) { InfoStrip(gs) }
+                else navBusy.value?.let { b -> Surface(Modifier.align(Alignment.TopCenter).padding(top = edge), shape = RoundedCornerShape(50), color = Ts.panel) { Text("⏳ $b", Modifier.padding(horizontal = 14.dp, vertical = 6.dp), color = Ts.accent, fontWeight = FontWeight.Bold) } }
+            } else {
+                // Vertical: pantalla completa arriba a la izquierda, columna derecha, acciones abajo a la izquierda
+                Box(Modifier.align(Alignment.TopStart).padding(start = edge, top = edge + topPad)) { fullscreenBtn() }
+                Column(
+                    Modifier.align(Alignment.TopEnd).padding(top = edge + topPad, end = edge),
+                    verticalArrangement = Arrangement.spacedBy(gap), horizontalAlignment = Alignment.CenterHorizontally,
+                ) {
+                    compass(); display()
+                    iconBtn(R.drawable.ic_lock, "BLOQ") { rainLock.value = true }
+                    iconBtn(R.drawable.ic_poi, "POIs") { showPois.value = true }
+                }
+                navInfo.value?.let { info ->
+                    TbtHud(info, Modifier.align(Alignment.TopCenter).padding(top = edge + topPad), (maxWidth * 0.30f).coerceIn(104.dp, 132.dp))
+                }
+                Column(Modifier.align(Alignment.BottomCenter).fillMaxWidth().padding(horizontal = edge).padding(bottom = edge)) {
+                    Row(verticalAlignment = Alignment.Bottom) {
+                        Column(verticalArrangement = Arrangement.spacedBy(gap)) { centerBtn(); stopBtn() }
+                        Spacer(Modifier.weight(1f))
+                        Surface(shape = RoundedCornerShape(btn * 0.32f), color = Ts.panel, contentColor = Ts.text, shadowElevation = 6.dp, border = BorderStroke(1.dp, Ts.border)) {
+                            Column(Modifier.width(btn)) {
+                                Text("+", Modifier.fillMaxWidth().clickable { zoomIn() }.padding(vertical = 6.dp), fontSize = (btn.value * 0.5f).sp, fontWeight = FontWeight.Bold, textAlign = TextAlign.Center)
+                                Box(Modifier.fillMaxWidth().height(1.dp).background(Ts.border))
+                                Text("−", Modifier.fillMaxWidth().clickable { zoomOut() }.padding(vertical = 6.dp), fontSize = (btn.value * 0.5f).sp, fontWeight = FontWeight.Bold, textAlign = TextAlign.Center)
+                            }
+                        }
+                    }
+                    Spacer(Modifier.height(gap))
+                    if (!navigating) InfoStrip(gs)
+                    else navBusy.value?.let { b -> InfoStrip(gs) }
+                    Row(verticalAlignment = Alignment.Bottom) {
+                        menuBtn()
+                        Spacer(Modifier.width(10.dp))
+                        if (navigating) NavTelemetryGrid(s, speedKmh, Modifier.weight(1f))
+                        else TelemetryPill(s, now, speedKmh, Modifier.weight(1f).height(btn + 4.dp))
+                    }
+                }
+            }
+        }
+    }
+
+    @Composable
+    private fun TelemetryPill(s: TrackState, now: Long, speedKmh: Float, modifier: Modifier) {
+        Surface(
+            onClick = { showTelemetry.value = true }, modifier = modifier, shape = RoundedCornerShape(32.dp), color = Ts.panel, contentColor = Ts.text,
+            shadowElevation = 6.dp, border = BorderStroke(1.dp, Ts.border),
+        ) {
+            Row(Modifier.padding(horizontal = 6.dp), verticalAlignment = Alignment.CenterVertically) {
+                TeleCell(R.drawable.ic_tele_speed, speedKmh.toInt().toString(), "km/h", Modifier.weight(1f))
+                Box(Modifier.width(1.dp).height(30.dp).background(Ts.border))
+                TeleCell(R.drawable.ic_tele_alt, s.location?.takeIf { it.hasAltitude() }?.altitude?.let { "${it.toInt()}m" } ?: "--m", "+${s.elevationGainM.toInt()}m", Modifier.weight(1f))
+                Box(Modifier.width(1.dp).height(30.dp).background(Ts.border))
+                TeleCell(R.drawable.ic_tele_dist, String.format(Locale.ROOT, "%.1f km", s.distanceM / 1000.0), s.startedAt?.let { Geo.formatDuration(now - it) } ?: "00:00", Modifier.weight(1f))
+            }
+        }
+    }
+
+    /** Telemetría 2x2 durante la navegación: desnivel, llegada estimada, velocidad y km que quedan. */
+    @Composable
+    private fun NavTelemetryGrid(s: TrackState, speedKmh: Float, modifier: Modifier) {
+        val remM = navInfo.value?.remainingM ?: nav.value?.let { it.lengthM - navAlongM.value } ?: 0.0
+        val eff = if (speedKmh > 12) speedKmh.toDouble() else 42.0
+        val mins = maxOf(1, Math.round(remM / 1000.0 / eff * 60).toInt())
+        val eta = if (mins >= 60) "~${mins / 60}h ${String.format(Locale.ROOT, "%02d", mins % 60)}m" else "~$mins min"
+        val rem = if (remM < 1000) "${remM.toInt()} m" else String.format(Locale.ROOT, "%.1f", remM / 1000)
+        Surface(onClick = { showTelemetry.value = true }, modifier = modifier, shape = RoundedCornerShape(18.dp), color = Ts.panel, contentColor = Ts.text,
+            shadowElevation = 6.dp, border = BorderStroke(1.dp, Ts.border)) {
+            Column(Modifier.padding(8.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
+                Row(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+                    GridCell(R.drawable.ic_tele_alt, "+${s.elevationGainM.toInt()}m", Color(0xFF16A34A), Modifier.weight(1f))
+                    GridCell(R.drawable.ic_tele_time, eta, Color(0xFFEA580C), Modifier.weight(1f))
+                }
+                Row(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+                    GridCell(R.drawable.ic_tele_speed, "${speedKmh.toInt()}", Color(0xFF16A34A), Modifier.weight(1f))
+                    GridCell(R.drawable.ic_tele_dist, rem, Color(0xFF0369A1), Modifier.weight(1f))
+                }
+            }
+        }
+    }
+
+    @Composable
+    private fun GridCell(res: Int, value: String, valueColor: Color, modifier: Modifier) {
+        Surface(modifier.height(36.dp), shape = RoundedCornerShape(12.dp), color = Ts.card, border = BorderStroke(1.dp, Ts.border)) {
+            Row(Modifier.padding(horizontal = 10.dp), verticalAlignment = Alignment.CenterVertically) {
+                Ico(res, 18.dp)
+                Spacer(Modifier.weight(1f))
+                Text(value, color = valueColor, fontSize = 17.sp, fontWeight = FontWeight.Black, maxLines = 1)
+            }
+        }
+    }
+
+    /** Barra vertical con el perfil de la ruta: % hecho arriba, longitud abajo y tu posición. */
+    @Composable
+    private fun RouteRail(r: NavRoute, modifier: Modifier) {
+        val pts = r.points
+        val segs = remember(r) {
+            // 40 tramos con su pendiente media
+            val n = 40
+            val cum = DoubleArray(pts.size)
+            for (i in 1 until pts.size) cum[i] = cum[i - 1] + Geo.distanceM(pts[i - 1].lat, pts[i - 1].lon, pts[i].lat, pts[i].lon)
+            val total = cum.lastOrNull()?.takeIf { it > 0 } ?: 1.0
+            (0 until n).map { k ->
+                val a = total * k / n; val b = total * (k + 1) / n
+                val ia = cum.indexOfFirst { it >= a }.coerceAtLeast(0); val ib = cum.indexOfFirst { it >= b }.let { if (it < 0) pts.lastIndex else it }
+                val ea = pts[ia].ele; val eb = pts[ib].ele
+                if (ea != null && eb != null && b > a) (eb - ea) / (b - a) * 100 else 0.0
+            }
+        }
+        val frac = (navAlongM.value / r.lengthM.coerceAtLeast(1.0)).toFloat().coerceIn(0f, 1f)
+        Column(modifier, horizontalAlignment = Alignment.CenterHorizontally) {
+            Surface(shape = RoundedCornerShape(8.dp), color = Ts.panel, border = BorderStroke(1.dp, Ts.border)) {
+                Text("${(frac * 100).toInt()}%", Modifier.padding(horizontal = 5.dp, vertical = 1.dp), fontSize = 11.sp, fontWeight = FontWeight.Black, color = Ts.text)
+            }
+            Spacer(Modifier.height(4.dp))
+            Canvas(Modifier.width(18.dp).weight(1f, fill = false).heightIn(min = 120.dp).fillMaxHeight()) {
+                val w = size.width; val h = size.height
+                drawRoundRect(Color(0xFF1C2230), size = size, cornerRadius = androidx.compose.ui.geometry.CornerRadius(w / 2))
+                val inner = 3.dp.toPx()
+                val ih = h - inner * 2
+                segs.forEachIndexed { k, g ->
+                    // de abajo (salida) hacia arriba (llegada)
+                    val y1 = inner + ih * (1 - (k + 1f) / segs.size); val y0 = inner + ih * (1 - k.toFloat() / segs.size)
+                    val c = when { g > 6 -> Color(0xFFB45309); g > 2 -> Color(0xFFD6A15B); g < -2 -> Color(0xFF94A3B8); else -> Color(0xFFC9B48A) }
+                    drawRect(c, topLeft = androidx.compose.ui.geometry.Offset(inner, y1), size = androidx.compose.ui.geometry.Size(w - inner * 2, y0 - y1))
+                }
+                val py = inner + ih * (1 - frac)
+                drawRect(Color(0x66000000), topLeft = androidx.compose.ui.geometry.Offset(inner, py), size = androidx.compose.ui.geometry.Size(w - inner * 2, h - inner - py))
+                drawCircle(Color(0xFFF97316), radius = w / 2.2f, center = androidx.compose.ui.geometry.Offset(w / 2, py))
+                drawCircle(Color.White, radius = w / 2.2f, center = androidx.compose.ui.geometry.Offset(w / 2, py), style = Stroke(2.dp.toPx()))
+            }
+            Spacer(Modifier.height(4.dp))
+            Surface(shape = RoundedCornerShape(8.dp), color = Ts.panel, border = BorderStroke(1.dp, Ts.border)) {
+                Text(String.format(Locale.ROOT, "%.1fk", r.lengthM / 1000), Modifier.padding(horizontal = 5.dp, vertical = 1.dp), fontSize = 11.sp, fontWeight = FontWeight.Black, color = Ts.text)
+            }
+        }
+    }
+
     /** HUD de navegación paso a paso (tbt-v2 de la PWA): tarjeta oscura con borde ámbar,
      *  flecha naranja grande y la distancia en grande con la unidad pequeña. */
     @Composable
-    private fun TbtHud(info: NavInfo, modifier: Modifier) {
+    private fun TbtHud(info: NavInfo, modifier: Modifier, width: androidx.compose.ui.unit.Dp = 120.dp) {
         if (info.offRoute) {
             val off = currentPos()?.let { (la, lo) -> nav.value?.points?.minOfOrNull { Geo.distanceM(la, lo, it.lat, it.lon) } }
             Surface(onClick = { recenter() }, modifier = modifier, shape = RoundedCornerShape(50), color = Color(0xFFDC2626), shadowElevation = 8.dp) {
@@ -1748,23 +1992,19 @@ class MainActivity : ComponentActivity() {
         val unit = dist.substringAfterLast(' ', "")
         Surface(
             onClick = { info.turn?.let { speak("${NavRoute.spokenDistance(info.toTurnM ?: 0.0)}, ${it.text}") } },
-            modifier = modifier, shape = RoundedCornerShape(18.dp), color = Color(0xFF141917),
+            modifier = modifier.width(width), shape = RoundedCornerShape(18.dp), color = Color(0xFF141917),
             border = BorderStroke(3.dp, if (arrive) Color(0xFF22C55E) else Color(0xFFE8A33D)), shadowElevation = 12.dp,
         ) {
-            Column(Modifier.border(1.dp, Color(0x33E8A33D), RoundedCornerShape(15.dp)).padding(horizontal = 14.dp, vertical = 10.dp)) {
-                Row(verticalAlignment = Alignment.CenterVertically) {
-                    Ico(icon, 64.dp, if (arrive) Color(0xFF22C55E) else Color(0xFFFF6A3D))
-                    Spacer(Modifier.width(10.dp))
-                    Row(verticalAlignment = Alignment.Bottom) {
-                        Text(num, color = Color.White, fontSize = 40.sp, fontWeight = FontWeight.Black, lineHeight = 42.sp)
-                        Spacer(Modifier.width(4.dp))
-                        Text(unit, Modifier.padding(bottom = 6.dp), color = Color(0xFFAEB4B1), fontSize = 16.sp, fontWeight = FontWeight.Bold)
-                    }
+            Column(
+                Modifier.border(1.dp, Color(0x33E8A33D), RoundedCornerShape(15.dp)).padding(vertical = 8.dp),
+                horizontalAlignment = Alignment.CenterHorizontally,
+            ) {
+                Ico(icon, width * 0.5f, if (arrive) Color(0xFF22C55E) else Color(0xFFFF6A3D))
+                Row(verticalAlignment = Alignment.Bottom) {
+                    Text(num, color = Color.White, fontSize = (width.value * 0.32f).sp, fontWeight = FontWeight.Black, lineHeight = (width.value * 0.34f).sp, maxLines = 1)
+                    Spacer(Modifier.width(3.dp))
+                    Text(unit, Modifier.padding(bottom = 4.dp), color = Color(0xFFAEB4B1), fontSize = (width.value * 0.13f).sp, fontWeight = FontWeight.Bold)
                 }
-                Text(
-                    (info.turn?.text?.replaceFirstChar { it.uppercase() } ?: "Sigue el track") + " · quedan " + Geo.formatDistance(info.remainingM),
-                    color = Color(0xFFAEB4B1), fontSize = 12.sp, fontWeight = FontWeight.Bold, maxLines = 1,
-                )
             }
         }
     }
@@ -1802,6 +2042,19 @@ class MainActivity : ComponentActivity() {
             ) {
                 Column(Modifier.padding(12.dp).verticalScroll(rememberScrollState()), verticalArrangement = Arrangement.spacedBy(10.dp)) {
                     fun go(a: () -> Unit) { showMenu.value = false; a() }
+                    if (nav.value != null) {
+                        Surface(shape = RoundedCornerShape(18.dp), color = Ts.card, border = BorderStroke(1.5.dp, Ts.accent.copy(alpha = 0.5f))) {
+                            Column(Modifier.padding(12.dp)) {
+                                Text("🧭 ${navTitle.value}", fontWeight = FontWeight.ExtraBold, fontSize = 15.sp, color = Ts.text, maxLines = 1)
+                                Text("Navegación activa", fontSize = 12.sp, color = Ts.muted)
+                                Spacer(Modifier.height(8.dp))
+                                Row(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+                                    MiniPill("Ver ruta") { go { openSummary() } }
+                                    MiniPill("Terminar", Ts.red) { go { stopNavigation() } }
+                                }
+                            }
+                        }
+                    }
                     gs.route?.let { r ->
                         Surface(shape = RoundedCornerShape(18.dp), color = Ts.card, border = BorderStroke(1.5.dp, Ts.purple.copy(alpha = 0.5f))) {
                             Column(Modifier.padding(12.dp)) {
