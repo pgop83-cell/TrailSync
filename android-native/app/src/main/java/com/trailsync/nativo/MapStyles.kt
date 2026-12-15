@@ -27,7 +27,7 @@ enum class BaseLayer(val label: String) {
     private fun raster(tiles: List<String>, maxZoom: Int, attribution: String): String {
         val tilesJson = tiles.joinToString(",") { "\"$it\"" }
         return """
-            {"version":8,
+            {"version":8,"glyphs":"https://tiles.openfreemap.org/fonts/{fontstack}/{range}.pbf",
              "sources":{"base":{"type":"raster","tiles":[$tilesJson],"tileSize":256,"maxzoom":$maxZoom,"attribution":"$attribution"}},
              "layers":[{"id":"base","type":"raster","source":"base"}]}
         """.trimIndent()

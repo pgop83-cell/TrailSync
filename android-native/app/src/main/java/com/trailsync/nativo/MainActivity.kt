@@ -11,6 +11,8 @@ import android.os.Bundle
 import android.provider.OpenableColumns
 import android.speech.tts.TextToSpeech
 import android.view.WindowManager
+import android.os.VibrationEffect
+import android.os.Vibrator
 import android.widget.Toast
 import androidx.activity.ComponentActivity
 import androidx.activity.compose.setContent
@@ -86,6 +88,8 @@ import org.maplibre.android.maps.MapView
 import org.maplibre.android.maps.Style
 import org.maplibre.android.style.layers.CircleLayer
 import org.maplibre.android.style.layers.LineLayer
+import org.maplibre.android.style.layers.SymbolLayer
+import org.maplibre.android.style.expressions.Expression
 import org.maplibre.android.style.layers.Property
 import org.maplibre.android.style.layers.PropertyFactory
 import org.maplibre.android.style.sources.GeoJsonSource
@@ -128,6 +132,8 @@ class MainActivity : ComponentActivity() {
     private var offRouteCount = 0
     private var rerouting = false
     private val announced = HashSet<String>()
+    private val showGroup = mutableStateOf(false)
+    private val pendingInvite = mutableStateOf<Pair<String, String>?>(null)
     private var tts: TextToSpeech? = null
     private var ttsReady = false
 
@@ -159,6 +165,7 @@ class MainActivity : ComponentActivity() {
         super.onCreate(savedInstanceState)
         enableEdgeToEdge()
         TrackRepository.init(this)
+        GroupManager.init(this)
         MapLibre.getInstance(this)
         mapView = MapView(this)
         mapView.onCreate(savedInstanceState)
@@ -198,8 +205,17 @@ class MainActivity : ComponentActivity() {
                     map?.locationComponent?.takeIf { it.isLocationComponentActivated }?.forceLocationUpdate(loc)
                 }
                 updateTrackLine(s.points)
-                s.location?.let { onNavLocation(it) }
+                s.location?.let { onNavLocation(it); GroupManager.onLocation(it) }
             }
+        }
+        lifecycleScope.launch {
+            GroupManager.events.collect { e ->
+                toast(e.text)
+                if (e.speak) speakAlert(e.text)
+            }
+        }
+        lifecycleScope.launch {
+            GroupManager.state.collectLatest { g -> updateGroupLayers(g) }
         }
     }
 
@@ -298,6 +314,37 @@ class MainActivity : ComponentActivity() {
                     PropertyFactory.circleStrokeWidth(3f),
                 )
             )
+            st.addSource(GeoJsonSource(SRC_GROUP_ROUTE))
+            st.addLayer(
+                LineLayer(LAYER_GROUP_ROUTE, SRC_GROUP_ROUTE).withProperties(
+                    PropertyFactory.lineColor(Expression.get("color")),
+                    PropertyFactory.lineWidth(5f),
+                    PropertyFactory.lineOpacity(0.8f),
+                    PropertyFactory.lineDasharray(arrayOf(2f, 1f)),
+                )
+            )
+            st.addSource(GeoJsonSource(SRC_GROUP))
+            st.addLayer(
+                CircleLayer(LAYER_GROUP, SRC_GROUP).withProperties(
+                    PropertyFactory.circleRadius(9f),
+                    PropertyFactory.circleColor(Expression.get("color")),
+                    PropertyFactory.circleStrokeColor(AColor.WHITE),
+                    PropertyFactory.circleStrokeWidth(3f),
+                )
+            )
+            st.addLayer(
+                SymbolLayer(LAYER_GROUP_LABEL, SRC_GROUP).withProperties(
+                    PropertyFactory.textField(Expression.get("label")),
+                    PropertyFactory.textFont(arrayOf("Noto Sans Regular")),
+                    PropertyFactory.textSize(13f),
+                    PropertyFactory.textOffset(arrayOf(0f, 1.4f)),
+                    PropertyFactory.textAnchor(Property.TEXT_ANCHOR_TOP),
+                    PropertyFactory.textColor(AColor.parseColor("#111827")),
+                    PropertyFactory.textHaloColor(AColor.WHITE),
+                    PropertyFactory.textHaloWidth(2f),
+                    PropertyFactory.textAllowOverlap(true),
+                )
+            )
             st.addSource(GeoJsonSource(SRC_TRACK))
             st.addLayer(
                 LineLayer(LAYER_TRACK, SRC_TRACK).withProperties(
@@ -311,6 +358,7 @@ class MainActivity : ComponentActivity() {
             updateTrackLine(TrackRepository.state.value.points)
             nav.value?.let { showRouteLine(it.points) }
             updateStopsLayer()
+            updateGroupLayers(GroupManager.state.value)
             if (hasLocationPermission()) enableLocationComponent(st)
         }
     }
@@ -363,6 +411,56 @@ class MainActivity : ComponentActivity() {
             val bounds = LatLngBounds.Builder().includes(all.map { LatLng(it.lat, it.lon) }).build()
             map?.animateCamera(CameraUpdateFactory.newLatLngBounds(bounds, 80), 800)
         }
+    }
+
+    // ---------- Grupo ----------
+
+    private fun updateGroupLayers(g: GroupState) {
+        val st = style ?: return
+        val now = System.currentTimeMillis()
+        val features = g.peers.values.map { p ->
+            val stale = now - p.lastSeen > 120_000
+            Feature.fromGeometry(Point.fromLngLat(p.lon, p.lat)).apply {
+                addStringProperty("label", if (p.speedKmh > 2) "${p.nick} · ${p.speedKmh} km/h" else p.nick)
+                addStringProperty("color", when { p.sos -> "#DC2626"; stale -> "#9CA3AF"; else -> "#7C3AED" })
+            }
+        } + g.waypoints.map { w ->
+            Feature.fromGeometry(Point.fromLngLat(w.lon, w.lat)).apply {
+                addStringProperty("label", "${w.label} (${w.author})")
+                addStringProperty("color", "#F59E0B")
+            }
+        }
+        st.getSourceAs<GeoJsonSource>(SRC_GROUP)?.setGeoJson(FeatureCollection.fromFeatures(features))
+        val route = g.route
+        val rf = if (route == null) FeatureCollection.fromFeatures(emptyList())
+        else FeatureCollection.fromFeature(
+            Feature.fromGeometry(LineString.fromLngLats(route.points.map { Point.fromLngLat(it.lon, it.lat) }))
+                .apply { addStringProperty("color", route.color) }
+        )
+        st.getSourceAs<GeoJsonSource>(SRC_GROUP_ROUTE)?.setGeoJson(rf)
+    }
+
+    /** Avisos del grupo: voz aunque la guía por voz de la ruta esté apagada, y vibración. */
+    private fun speakAlert(text: String) {
+        if (ttsReady) tts?.speak(text, TextToSpeech.QUEUE_ADD, null, "ts-g-" + System.nanoTime())
+        runCatching {
+            @Suppress("DEPRECATION")
+            val v = getSystemService(VIBRATOR_SERVICE) as Vibrator
+            v.vibrate(VibrationEffect.createWaveform(longArrayOf(0, 300, 150, 300), -1))
+        }
+    }
+
+    private fun shareText(text: String) {
+        startActivity(Intent.createChooser(Intent(Intent.ACTION_SEND).setType("text/plain").putExtra(Intent.EXTRA_TEXT, text), null))
+    }
+
+    private fun fitGroup() {
+        val g = GroupManager.state.value
+        val pts = g.peers.values.map { LatLng(it.lat, it.lon) } + listOfNotNull(currentPos()?.let { LatLng(it.first, it.second) })
+        if (pts.size < 2) return
+        following.value = false
+        map?.locationComponent?.takeIf { it.isLocationComponentActivated }?.cameraMode = CameraMode.NONE
+        map?.animateCamera(CameraUpdateFactory.newLatLngBounds(LatLngBounds.Builder().includes(pts).build(), 120), 800)
     }
 
     // ---------- Navegación ----------
@@ -522,6 +620,15 @@ class MainActivity : ComponentActivity() {
     // ---------- GPX ----------
 
     private fun handleIncoming(intent: Intent?) {
+        val data = intent?.data
+        if (intent?.action == Intent.ACTION_VIEW && data != null && (data.scheme == "https" || data.scheme == "http")) {
+            GroupManager.parseInvite(data.toString())?.let { (code, name) ->
+                pendingInvite.value = code to name
+                showGroup.value = true
+            }
+            intent?.action = Intent.ACTION_MAIN
+            return
+        }
         val uri: Uri? = when (intent?.action) {
             Intent.ACTION_VIEW -> intent.data
             Intent.ACTION_SEND -> streamUri(intent)
@@ -638,6 +745,7 @@ class MainActivity : ComponentActivity() {
             AndroidView(factory = { mapView }, modifier = Modifier.fillMaxSize())
 
             navInfo.value?.let { info -> NavBanner(info, Modifier.align(Alignment.TopStart).statusBarsPadding().padding(10.dp)) }
+            GroupAlerts(Modifier.align(Alignment.Center).padding(24.dp))
 
             Column(
                 Modifier.align(Alignment.TopEnd).statusBarsPadding().padding(10.dp),
@@ -646,6 +754,11 @@ class MainActivity : ComponentActivity() {
             ) {
                 MapButton("Capas") { showLayers.value = true }
                 MapButton("Rutas") { refreshRoutes(); showRoutes.value = true }
+                val gs by GroupManager.state.collectAsStateWithLifecycle()
+                MapButton(if (gs.code != null) "Grupo (${gs.peers.size + 1})" else "Grupo") { showGroup.value = true }
+                if (gs.code != null) MapButton(if (gs.stopIsMine) "Cancelar parada" else "Parar") {
+                    if (gs.stopIsMine) GroupManager.clearStop(true) else { GroupManager.requestStop(); speakAlert(getString(R.string.stop_requested)) }
+                }
                 MapButton(if (keepScreenOn.value) "Pantalla: sí" else "Pantalla: no") {
                     keepScreenOn.value = !keepScreenOn.value; applyKeepScreenOn()
                 }
@@ -685,6 +798,15 @@ class MainActivity : ComponentActivity() {
                             TextButton(onClick = { stopNavigation() }) { Text("Terminar", color = Color(0xFFDC2626)) }
                         }
                     }
+                    val groupRoute = GroupManager.state.collectAsStateWithLifecycle().value.route
+                    if (groupRoute != null) {
+                        Spacer(Modifier.height(6.dp))
+                        Row(verticalAlignment = Alignment.CenterVertically) {
+                            Text("Ruta del grupo: ${groupRoute.title}", Modifier.weight(1f), fontSize = 13.sp, color = Color(0xFF6D28D9))
+                            TextButton(onClick = { startNavigation(groupRoute.points, groupRoute.title, groupRoute.color, emptyList(), fit = false); recenter() }) { Text("Seguir") }
+                            TextButton(onClick = { GroupManager.clearRoute() }) { Text("Ocultar") }
+                        }
+                    }
                     if (stops.isNotEmpty() && nav.value == null) {
                         Spacer(Modifier.height(6.dp))
                         Row(verticalAlignment = Alignment.CenterVertically) {
@@ -715,6 +837,7 @@ class MainActivity : ComponentActivity() {
         }
 
         if (showNav.value) NavDialog()
+        if (showGroup.value) GroupDialog()
 
         if (showLayers.value) {
             AlertDialog(
@@ -783,6 +906,148 @@ class MainActivity : ComponentActivity() {
                 },
             )
         }
+    }
+
+    @Composable
+    private fun GroupAlerts(modifier: Modifier) {
+        val g by GroupManager.state.collectAsStateWithLifecycle()
+        Column(modifier, verticalArrangement = Arrangement.spacedBy(10.dp)) {
+            g.sosFrom?.let { who ->
+                Surface(shape = RoundedCornerShape(16.dp), color = Color(0xF2B91C1C), shadowElevation = 8.dp) {
+                    Column(Modifier.padding(16.dp), horizontalAlignment = Alignment.CenterHorizontally) {
+                        Text("S.O.S. de $who", color = Color.White, fontSize = 24.sp, fontWeight = FontWeight.Bold)
+                        g.peers.values.firstOrNull { it.nick == who }?.let { p ->
+                            val d = currentPos()?.let { Geo.formatDistance(Geo.distanceM(it.first, it.second, p.lat, p.lon)) }
+                            Text(listOfNotNull(d?.let { "A $it" }, String.format(Locale.ROOT, "%.5f, %.5f", p.lat, p.lon)).joinToString(" · "), color = Color.White)
+                            TextButton(onClick = {
+                                stops.clear(); stops += p.lat to p.lon; updateStopsLayer(); computeRouteToStops()
+                            }) { Text("Ir hasta ahí", color = Color.White) }
+                        }
+                        TextButton(onClick = { GroupManager.dismissSos() }) { Text("Entendido", color = Color.White) }
+                    }
+                }
+            }
+            g.stopAlert?.let { text ->
+                Surface(shape = RoundedCornerShape(16.dp), color = Color(0xF2DC2626), shadowElevation = 8.dp) {
+                    Column(Modifier.padding(16.dp), horizontalAlignment = Alignment.CenterHorizontally) {
+                        Text("PARADA", color = Color.White, fontSize = 22.sp, fontWeight = FontWeight.Bold)
+                        Text(text, color = Color.White, textAlign = TextAlign.Center)
+                        TextButton(onClick = { GroupManager.clearStop(g.stopIsMine) }) {
+                            Text(if (g.stopIsMine) "Cancelar mi parada" else "Entendido", color = Color.White)
+                        }
+                    }
+                }
+            }
+        }
+    }
+
+    @Composable
+    private fun GroupDialog() {
+        val g by GroupManager.state.collectAsStateWithLifecycle()
+        var nick by remember { mutableStateOf(g.nick) }
+        var name by remember { mutableStateOf("") }
+        var codeText by remember { mutableStateOf(pendingInvite.value?.first ?: "") }
+        var confirmSos by remember { mutableStateOf(false) }
+        var error by remember { mutableStateOf<String?>(null) }
+        AlertDialog(
+            onDismissRequest = { showGroup.value = false; pendingInvite.value = null },
+            title = { Text(if (g.code == null) "Grupo" else g.name.ifBlank { "Grupo" }) },
+            text = {
+                Column(Modifier.verticalScroll(rememberScrollState())) {
+                    if (g.code == null) {
+                        Text("Las posiciones, paradas y S.O.S. van cifrados y funcionan con quien use la versión web.", fontSize = 13.sp)
+                        Spacer(Modifier.height(8.dp))
+                        OutlinedTextField(nick, { nick = it.take(40) }, label = { Text("Tu nombre") }, singleLine = true)
+                        Spacer(Modifier.height(12.dp))
+                        Text("Unirme a un grupo", fontWeight = FontWeight.SemiBold)
+                        OutlinedTextField(codeText, { codeText = it }, label = { Text("Código o enlace de invitación") }, singleLine = true)
+                        Button(onClick = {
+                            val inv = GroupManager.parseInvite(codeText)
+                            when {
+                                nick.isBlank() -> error = "Escribe tu nombre"
+                                inv == null -> error = "El código no es válido"
+                                else -> {
+                                    GroupManager.join(inv.first, inv.second.ifBlank { pendingInvite.value?.second ?: "" }, nick.trim())
+                                    pendingInvite.value = null; error = null
+                                }
+                            }
+                        }) { Text("Unirme") }
+                        Spacer(Modifier.height(12.dp))
+                        Text("Crear un grupo nuevo", fontWeight = FontWeight.SemiBold)
+                        OutlinedTextField(name, { name = it.take(40) }, label = { Text("Nombre del grupo") }, singleLine = true)
+                        Button(onClick = {
+                            if (nick.isBlank()) error = "Escribe tu nombre" else { GroupManager.create(name.trim(), nick.trim()); error = null }
+                        }) { Text("Crear grupo") }
+                        error?.let { Text(it, color = Color(0xFFDC2626)) }
+                    } else {
+                        Text("Código: ${g.code}", fontWeight = FontWeight.Bold, fontSize = 18.sp)
+                        Text(
+                            when {
+                                !g.ready -> "Preparando el cifrado…"
+                                g.brokersOnline == 0 -> "Sin conexión con el grupo" + if (g.pendingQueue > 0) " (${g.pendingQueue} mensajes pendientes)" else ""
+                                else -> "Conectado (${g.brokersOnline} de 2 servidores)"
+                            },
+                            fontSize = 13.sp,
+                        )
+                        Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                            FilledTonalButton(onClick = {
+                                GroupManager.inviteUrl()?.let { shareText("Únete a mi grupo \"${g.name}\" en TrailSync (código ${g.code}): $it") }
+                            }) { Text("Invitar") }
+                            FilledTonalButton(onClick = { showGroup.value = false; fitGroup() }) { Text("Ver a todos") }
+                        }
+                        Spacer(Modifier.height(10.dp))
+                        Text("En el grupo", fontWeight = FontWeight.SemiBold)
+                        Text("${g.nick} (tú)")
+                        val me = currentPos()
+                        g.peers.values.sortedBy { it.nick }.forEach { p ->
+                            val dist = me?.let { " · " + Geo.formatDistance(Geo.distanceM(it.first, it.second, p.lat, p.lon)) } ?: ""
+                            val ago = (System.currentTimeMillis() - p.lastSeen) / 60_000
+                            Text("${p.nick}$dist · ${p.status}" + if (ago >= 2) " · hace $ago min" else "", color = if (p.sos) Color(0xFFDC2626) else Color.Unspecified)
+                        }
+                        Spacer(Modifier.height(10.dp))
+                        Text("Marcar un punto para el grupo", fontWeight = FontWeight.SemiBold)
+                        Row(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+                            listOf("Peligro", "Gasolinera", "Agua", "Foto").forEach { l ->
+                                Surface(onClick = { GroupManager.sendWaypoint(l) }, shape = RoundedCornerShape(10.dp), color = Color(0xFFFDE68A)) {
+                                    Text(l, Modifier.padding(horizontal = 8.dp, vertical = 6.dp), fontSize = 13.sp)
+                                }
+                            }
+                        }
+                        nav.value?.let { r ->
+                            Spacer(Modifier.height(8.dp))
+                            FilledTonalButton(onClick = { GroupManager.shareRoute(r.points, navTitle.value, navColor.value); toast(getString(R.string.route_shared)) }) {
+                                Text("Compartir mi ruta con el grupo")
+                            }
+                        }
+                        Spacer(Modifier.height(10.dp))
+                        Text("Seguimiento familiar", fontWeight = FontWeight.SemiBold)
+                        Text("Tu familia te ve en el mapa desde el navegador, sin instalar nada, y recibe tus S.O.S.", fontSize = 13.sp)
+                        Row(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+                            listOf(4, 12, 24).forEach { h ->
+                                TextButton(onClick = {
+                                    GroupManager.familyUrl(h)?.let { shareText("Sigue mi ruta en vivo (${g.nick}) durante $h horas: $it") }
+                                }) { Text("$h h") }
+                            }
+                        }
+                        Spacer(Modifier.height(10.dp))
+                        if (!confirmSos) {
+                            Button(onClick = { confirmSos = true }, colors = ButtonDefaults.buttonColors(containerColor = Color(0xFFB91C1C))) { Text("S.O.S.") }
+                        } else {
+                            Text("¿Enviar un S.O.S. con tu posición a todo el grupo y a tu familia?", color = Color(0xFFB91C1C))
+                            Row {
+                                Button(onClick = {
+                                    GroupManager.sendSos(); confirmSos = false; speakAlert(getString(R.string.sos_sent)); toast(getString(R.string.sos_sent))
+                                }, colors = ButtonDefaults.buttonColors(containerColor = Color(0xFFB91C1C))) { Text("Enviar S.O.S.") }
+                                TextButton(onClick = { confirmSos = false }) { Text("No") }
+                            }
+                        }
+                        Spacer(Modifier.height(10.dp))
+                        TextButton(onClick = { GroupManager.leave() }) { Text("Salir del grupo", color = Color(0xFFDC2626)) }
+                    }
+                }
+            },
+            confirmButton = { TextButton(onClick = { showGroup.value = false; pendingInvite.value = null }) { Text("Cerrar") } },
+        )
     }
 
     @Composable
@@ -883,6 +1148,11 @@ class MainActivity : ComponentActivity() {
         private const val SRC_STOPS = "ts-stops"
         private const val LAYER_STOPS = "ts-stops-circle"
         private const val OFF_ROUTE_M = 60.0
+        private const val SRC_GROUP = "ts-group"
+        private const val LAYER_GROUP = "ts-group-circle"
+        private const val LAYER_GROUP_LABEL = "ts-group-label"
+        private const val SRC_GROUP_ROUTE = "ts-group-route"
+        private const val LAYER_GROUP_ROUTE = "ts-group-route-line"
         private const val SRC_GPX = "ts-gpx"
         private const val LAYER_GPX = "ts-gpx-line"
     }

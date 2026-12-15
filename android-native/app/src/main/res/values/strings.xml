@@ -22,4 +22,7 @@
     <string name="arrived">Has llegado al destino</string>
     <string name="off_route">Te has salido de la ruta</string>
     <string name="rerouted">Ruta recalculada</string>
+    <string name="stop_requested">Has pedido parar al grupo</string>
+    <string name="sos_sent">Alerta S O S enviada al grupo</string>
+    <string name="route_shared">Ruta compartida con el grupo</string>
 </resources>
