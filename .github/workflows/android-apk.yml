@@ -21,25 +21,24 @@ jobs:
   build:
     runs-on: ubuntu-latest
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v5
 
-      - uses: actions/setup-node@v4
+      - uses: actions/setup-node@v5
         with:
           node-version: 24
           cache: npm
 
-      - uses: actions/setup-java@v4
+      - uses: actions/setup-java@v5
         with:
           distribution: temurin
           java-version: 21
 
       - uses: android-actions/setup-android@v3
 
-      - name: Dependencias
-        run: npm ci
-
-      - name: Copiar la web al proyecto Android
-        run: npm run sync
+      - name: Dependencias y copia de la web al proyecto Android
+        run: |
+          set -o pipefail
+          { npm ci && npm run sync; } 2>&1 | tee -a "$RUNNER_TEMP/build.log"
 
       - name: Clave de firma (secretos, si están configurados)
         env:
@@ -57,8 +56,9 @@ jobs:
           TRAILSYNC_KEY_ALIAS: ${{ secrets.TRAILSYNC_KEY_ALIAS }}
           TRAILSYNC_KEY_PASSWORD: ${{ secrets.TRAILSYNC_KEY_PASSWORD }}
         run: |
+          set -o pipefail
           chmod +x gradlew
-          ./gradlew --no-daemon assembleRelease
+          ./gradlew --no-daemon --stacktrace assembleRelease 2>&1 | tee -a "$RUNNER_TEMP/build.log"
           VERSION=$(node -p "require('../package.json').version")
           cp app/build/outputs/apk/release/app-release.apk "$RUNNER_TEMP/TrailSync-$VERSION.apk"
           cp app/build/outputs/apk/release/app-release.apk "$RUNNER_TEMP/TrailSync.apk"
@@ -83,3 +83,13 @@ jobs:
             gh release create "$TAG" --title "TrailSync ${VERSION} (Android)" --notes "$NOTES" --target "$GITHUB_SHA" $PRE
           fi
           gh release upload "$TAG" "$RUNNER_TEMP/TrailSync.apk" "$RUNNER_TEMP/TrailSync-${VERSION}.apk" --clobber
+
+      - name: Guardar el registro si falla (release apk-build-log)
+        if: failure()
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          touch "$RUNNER_TEMP/build.log"
+          tail -c 900000 "$RUNNER_TEMP/build.log" > "$RUNNER_TEMP/build-log.txt"
+          gh release view apk-build-log >/dev/null 2>&1 || gh release create apk-build-log --prerelease --title "Registro de la última compilación fallida del APK" --notes "Se sobrescribe en cada fallo."
+          gh release upload apk-build-log "$RUNNER_TEMP/build-log.txt" --clobber
