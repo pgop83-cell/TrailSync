@@ -1,3 +1,5 @@
+import java.util.Base64
+
 plugins {
     alias(libs.plugins.android.application)
     alias(libs.plugins.compose.compiler)
@@ -9,7 +11,7 @@ fun env(name: String): String? = System.getenv(name)?.takeIf { it.isNotEmpty() }
 // Servidor de mapas del grupo: llega por secretos de GitHub Actions (nunca en el repositorio)
 // y se guarda ofuscado en el APK para que no aparezca en texto plano.
 val mapsMask = "TrailSync-mapas-2026".toByteArray()
-fun obf(v: String): String = java.util.Base64.getEncoder().encodeToString(
+fun obf(v: String): String = Base64.getEncoder().encodeToString(
     v.toByteArray().mapIndexed { i, b -> (b.toInt() xor mapsMask[i % mapsMask.size].toInt()).toByte() }.toByteArray()
 )
 fun q(v: String) = "\"" + v + "\""
