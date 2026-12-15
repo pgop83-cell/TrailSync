@@ -181,6 +181,9 @@ class MainActivity : ComponentActivity() {
     private val plannerDest = mutableStateOf<Pair<Double, Double>?>(null)
     private val plannerBusy = mutableStateOf<String?>(null)
     private var lastSelfHeading = 0.0
+    private var lastSelfLoc: android.location.Location? = null
+    private var lastCompassDraw = 0L
+    private var compassHooked = false
     private val navAlongM = mutableStateOf(0.0)
     private var userZoomAt = 0L
     private var selfLabelKey = ""
@@ -624,6 +627,19 @@ class MainActivity : ComponentActivity() {
         }
         lc.isLocationComponentEnabled = true
         lc.renderMode = RenderMode.GPS
+        if (!compassHooked) lc.compassEngine?.addCompassListener(object : org.maplibre.android.location.CompassListener {
+            override fun onCompassChanged(userHeading: Float) {
+                // Parado o despacio: la moto apunta hacia donde mira el móvil/manillar
+                val loc = lastSelfLoc ?: return
+                if (loc.hasSpeed() && loc.speed > 3f && loc.hasBearing()) return
+                val now = System.currentTimeMillis()
+                if (now - lastCompassDraw < 100) return
+                lastCompassDraw = now
+                lastSelfHeading = userHeading.toDouble()
+                drawSelf(loc)
+            }
+            override fun onCompassAccuracyChange(compassStatus: Int) {}
+        }).also { compassHooked = true }
         if (following.value) { lc.cameraMode = trackingCameraMode(); lc.tiltWhileTracking(compassTilt()) }
         TrackRepository.state.value.location?.let { lc.forceLocationUpdate(it) }
     }
@@ -660,7 +676,8 @@ class MainActivity : ComponentActivity() {
         else if (!anchored) m.moveCamera(CameraUpdateFactory.paddingTo(0.0, 0.0, 0.0, 0.0))
     }
 
-    private fun trackingCameraMode() = if (compassMode.value == 0) CameraMode.TRACKING else CameraMode.TRACKING_GPS
+    // RUMBO y 3D giran el mapa con la brújula/giroscopio del móvil (como la PWA con deviceorientation)
+    private fun trackingCameraMode() = if (compassMode.value == 0) CameraMode.TRACKING else CameraMode.TRACKING_COMPASS
     private fun compassTilt() = if (compassMode.value == 2) 45.0 else 0.0
 
     private fun cycleCompass() {
@@ -1002,7 +1019,13 @@ class MainActivity : ComponentActivity() {
 
     private fun updateSelfLabel(loc: android.location.Location) {
         val nick = GroupManager.savedNick().ifBlank { "Tú" }
-        if (loc.hasBearing() && (!loc.hasSpeed() || loc.speed > 0.8f)) lastSelfHeading = loc.bearing.toDouble()
+        lastSelfLoc = loc
+        if (loc.hasBearing() && loc.hasSpeed() && loc.speed > 3f) lastSelfHeading = loc.bearing.toDouble()
+        drawSelf(loc)
+    }
+
+    private fun drawSelf(loc: android.location.Location) {
+        val nick = GroupManager.savedNick().ifBlank { "Tú" }
         val key = "$nick|${Ts.dark}"
         if (key != selfLabelKey) style?.let { st -> selfLabelKey = key; st.addImage("self-label", selfLabelBitmap("● $nick (tú)")) }
         style?.getSourceAs<GeoJsonSource>(SRC_SELF)?.setGeoJson(
