@@ -15,15 +15,20 @@ fun obf(v: String): String = Base64.getEncoder().encodeToString(
     v.toByteArray().mapIndexed { i, b -> (b.toInt() xor mapsMask[i % mapsMask.size].toInt()).toByte() }.toByteArray()
 )
 fun q(v: String) = "\"" + v + "\""
-val mapsUrl = (env("TRAILSYNC_MAPS_URL") ?: "").replace(Regex("\\s"), "").trimEnd('/')
+val mapsUrlRaw = (env("TRAILSYNC_MAPS_URL") ?: "").replace(Regex("\\s"), "").trimEnd('/')
+val mapsUrlOk = mapsUrlRaw.startsWith("https://") && '.' in mapsUrlRaw.removePrefix("https://").substringBefore('/')
+if (mapsUrlRaw.isNotEmpty() && !mapsUrlOk) {
+    logger.warn("TrailSync: TRAILSYNC_MAPS_URL no es válida (debe empezar por https:// y el servidor llevar un punto; tiene ${mapsUrlRaw.length} caracteres). Se compila sin servidor de mapas.")
+}
+val mapsUrl = if (mapsUrlOk) mapsUrlRaw else ""
 val mapsKey = (env("TRAILSYNC_MAPS_KEY") ?: "").replace(Regex("\\s"), "")
 if (mapsUrl.isEmpty() || mapsKey.isEmpty()) {
     logger.warn("TrailSync: servidor de mapas sin configurar (URL ${if (mapsUrl.isEmpty()) "vacía" else "ok"}, clave ${if (mapsKey.isEmpty()) "vacía" else "ok"}); la descarga queda oculta")
 }
 
 // Versión de la app nativa: 0.<fase>.<n>. versionCode = fase * 1000 + n
-val nativeVersionName = "0.6.6"
-val nativeVersionCode = 6060
+val nativeVersionName = "0.6.7"
+val nativeVersionCode = 6070
 
 android {
     namespace = "com.trailsync.nativo"

@@ -2721,14 +2721,22 @@ class MainActivity : ComponentActivity() {
                         Spacer(Modifier.height(10.dp))
                         // Estado del servidor de mapas del grupo (la dirección nunca se muestra)
                         val st = serverIndex
-                        if (MapServer.configured) Surface(shape = RoundedCornerShape(12.dp), color = when { st == null -> Ts.card2; st.isEmpty() -> Color(0x22DC2626); else -> Color(0x2216A34A) },
+                        if (MapServer.configured || MapServer.hasKey) Surface(shape = RoundedCornerShape(12.dp), color = when { st == null -> Ts.card2; st.isEmpty() -> Color(0x22DC2626); else -> Color(0x2216A34A) },
                             border = BorderStroke(1.dp, Ts.border), modifier = Modifier.fillMaxWidth().pointerInput(Unit) { detectTapGestures(onLongPress = { showServerEdit = true }) }) {
                             Text(
                                 when {
-                                    !MapServer.configured -> "⚪ El servidor de mapas del grupo aún no está configurado."
+                                    !MapServer.configured -> "⚪ Falta la dirección del servidor de mapas. Mantén pulsado aquí para escribirla."
                                     st == null -> "⏳ Comprobando el servidor de mapas del grupo…"
-                                    st.isEmpty() && MapServer.lastCode == 404 -> "🔴 El servidor de mapas no acepta la clave de esta versión de la app."
-                                    st.isEmpty() -> "🔴 El ordenador de mapas está apagado o sin conexión. Vuelve a intentarlo cuando esté encendido."
+                                    st.isEmpty() -> "🔴 " + when (MapServer.lastError) {
+                                        "HTTP" -> if (MapServer.lastCode == 404) "El servidor responde pero no acepta la clave de esta versión de la app (404)." else "El servidor responde con error ${MapServer.lastCode}."
+                                        "DNS" -> "No se encuentra el servidor: la dirección está mal o incompleta."
+                                        "TIEMPO" -> "El servidor no contesta a tiempo: el ordenador de mapas puede estar apagado."
+                                        "CONEXION" -> "Conexión rechazada: el ordenador de mapas está apagado o sin internet."
+                                        "TLS" -> "Fallo del certificado seguro (https) con el servidor."
+                                        "DATOS" -> "El servidor contesta, pero no con la lista de mapas esperada."
+                                        "" -> "Sin respuesta del servidor de mapas."
+                                        else -> "Error de conexión (${MapServer.lastError})."
+                                    } + "\n(" + MapServer.describe() + ". Mantén pulsado aquí para cambiarla.)"
                                     else -> "🟢 Servidor de mapas del grupo disponible"
                                 }, Modifier.padding(10.dp), fontSize = 13.sp, fontWeight = FontWeight.Bold, color = Ts.text,
                             )
