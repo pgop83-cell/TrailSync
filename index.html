@@ -16495,7 +16495,7 @@ ${trkptsXml}
 
   function startFamilyShare(durationLabel, hours) {
     familyExpireAt = Date.now() + hours * 3600 * 1000;
-    familyShareUrl = `${window.location.origin}${window.location.pathname}?familia=${groupCode}&exp=${familyExpireAt}&rider=${encodeURIComponent(userNick)}`;
+    familyShareUrl = `${getPublicAppBaseUrl()}?familia=${groupCode}&exp=${familyExpireAt}&rider=${encodeURIComponent(userNick)}`;
     navigator.clipboard?.writeText(familyShareUrl);
     document.getElementById('familyShareBox').style.display = 'block';
     document.getElementById('familyShareStatus').textContent = `✅ Enlace activo (${durationLabel}) y copiado.`;
@@ -18149,8 +18149,14 @@ if (btn) {
     }
   }
 
+  // En la app Android la página se sirve desde https://localhost; los enlaces para otros deben ir a la web pública
+  function getPublicAppBaseUrl() {
+    if (window.TRAILSYNC_NATIVE && window.TRAILSYNC_PUBLIC_URL) return window.TRAILSYNC_PUBLIC_URL;
+    return `${window.location.origin}${window.location.pathname}`;
+  }
+
   function buildInviteUrl() {
-    return `${window.location.origin}${window.location.pathname}?grupo=${groupCode}&nombre=${encodeURIComponent(groupName)}`;
+    return `${getPublicAppBaseUrl()}?grupo=${groupCode}&nombre=${encodeURIComponent(groupName)}`;
   }
 
   function copyInviteLink() {
@@ -18685,6 +18691,20 @@ if (btn) {
         window.history.replaceState({}, '', window.location.pathname);
       }
     } catch (e) {}
+
+    // 1b. App Android (APK): GPX recibidos por "Abrir con" / "Compartir" llegan desde trailsync-native.js
+    if (!window.__trailsyncGpxReady) {
+      window.__trailsyncGpxReady = true;
+      window.addEventListener('trailsync-native-gpx', ev => {
+        const d = ev && ev.detail;
+        if (d && d.text) importGpxTextDirectly(d.text, d.name || 'ruta.gpx');
+      });
+      const pendingNativeGpx = window.__trailsyncPendingGpx;
+      window.__trailsyncPendingGpx = null;
+      if (pendingNativeGpx && pendingNativeGpx.text) {
+        importGpxTextDirectly(pendingNativeGpx.text, pendingNativeGpx.name || 'ruta.gpx');
+      }
+    }
 
     // 2. Check File Handling API (`window.launchQueue`) when user selects TrailSync in Android "Abrir con"
     if ('launchQueue' in window && window.launchQueue && typeof window.launchQueue.setConsumer === 'function') {
