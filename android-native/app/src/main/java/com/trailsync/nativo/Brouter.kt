@@ -1,0 +1,94 @@
+package com.trailsync.nativo
+
+import java.net.HttpURLConnection
+import java.net.URL
+import java.util.Locale
+import kotlin.math.PI
+import kotlin.math.abs
+import org.json.JSONObject
+
+/** Los 6 perfiles de la PWA, con el perfil de BRouter que usa cada uno. */
+enum class RouteProfile(val label: String, val brouter: String, val color: String) {
+    ROAD_FAST("Carretera · Rápida", "car-fast", "#0284C7"),
+    ROAD_FUN("Carretera · Divertida", "moped", "#0EA5E9"),
+    ROAD_CURVY("Carretera · Con más curvas", "moped", "#6366F1"),
+    TRAIL_EASY("Off-Road · Trail fácil", "gravel", "#22C55E"),
+    TRAIL_MEDIUM("Off-Road · Trail medio", "trekking", "#F97316"),
+    TRAIL_HARD("Off-Road · Trail difícil", "mtb", "#DC2626"),
+}
+
+data class RouteResult(val points: List<TrackPoint>, val lengthM: Double, val ascendM: Double, val timeS: Double)
+
+object Brouter {
+    private const val BASE = "https://brouter.de/brouter"
+
+    /** Ruta que pasa por [stops] (lat, lon) en orden. Bloquea: llamar fuera del hilo principal. */
+    fun route(stops: List<Pair<Double, Double>>, profile: RouteProfile, alternative: Int = 0): RouteResult {
+        require(stops.size >= 2) { "Hacen falta al menos dos puntos" }
+        val lonlats = stops.joinToString("|") { (lat, lon) -> String.format(Locale.ROOT, "%.6f,%.6f", lon, lat) }
+        val url = URL("$BASE?lonlats=$lonlats&profile=${profile.brouter}&alternativeidx=$alternative&format=geojson")
+        val conn = (url.openConnection() as HttpURLConnection).apply {
+            connectTimeout = 15_000
+            readTimeout = 60_000
+            setRequestProperty("User-Agent", "TrailSync-Android")
+        }
+        try {
+            val code = conn.responseCode
+            val body = (if (code in 200..299) conn.inputStream else conn.errorStream)?.use { it.readBytes().toString(Charsets.UTF_8) } ?: ""
+            if (code !in 200..299) error(body.lineSequence().firstOrNull()?.take(160)?.ifBlank { null } ?: "BRouter respondió $code")
+            return parse(body)
+        } finally {
+            conn.disconnect()
+        }
+    }
+
+    fun parse(geojson: String): RouteResult {
+        val feat = JSONObject(geojson).getJSONArray("features").getJSONObject(0)
+        val coords = feat.getJSONObject("geometry").getJSONArray("coordinates")
+        val pts = ArrayList<TrackPoint>(coords.length())
+        for (i in 0 until coords.length()) {
+            val c = coords.getJSONArray(i)
+            pts += TrackPoint(c.getDouble(1), c.getDouble(0), if (c.length() > 2) c.optDouble(2).takeIf { !it.isNaN() } else null)
+        }
+        val props = feat.optJSONObject("properties")
+        fun num(k: String) = props?.optString(k)?.toDoubleOrNull()
+        return RouteResult(
+            points = pts,
+            lengthM = num("track-length") ?: Geo.lengthM(pts),
+            ascendM = num("filtered ascend") ?: Geo.elevationGainM(pts),
+            timeS = num("total-time") ?: 0.0,
+        )
+    }
+
+    /** Puntos de paso de una ruta circular: circunferencia que pasa por la salida. */
+    fun loopWaypoints(lat: Double, lon: Double, radiusM: Double, dirDeg: Double, n: Int): List<Pair<Double, Double>> {
+        val center = GeoExt.destination(lat, lon, radiusM, dirDeg)
+        val pts = mutableListOf(lat to lon)
+        for (k in 1..n) pts += GeoExt.destination(center.first, center.second, radiusM, dirDeg + 180 + k * 360.0 / (n + 1))
+        pts += lat to lon
+        return pts
+    }
+
+    /**
+     * Ruta circular de unos [targetKm] km: prueba radios y direcciones hasta quedar a ±15 %,
+     * como hace la PWA. [onTry] recibe el número de intento.
+     */
+    fun loop(lat: Double, lon: Double, targetKm: Int, profile: RouteProfile, startDir: Double, onTry: (Int) -> Unit = {}): RouteResult? {
+        val n = if (targetKm > 100) 4 else 3
+        var r = targetKm * 1000.0 / (2 * PI * 1.35)
+        var dir = startDir
+        var best: RouteResult? = null
+        var bestErr = Double.MAX_VALUE
+        for (attempt in 1..6) {
+            onTry(attempt)
+            val cand = try { route(loopWaypoints(lat, lon, r, dir, n), profile) } catch (_: Exception) { null }
+            if (cand == null || cand.lengthM <= 0) { dir = (dir + 90) % 360; continue }
+            val km = cand.lengthM / 1000
+            val err = abs(km - targetKm) / targetKm
+            if (err < bestErr) { best = cand; bestErr = err }
+            if (err <= 0.15) break
+            r = maxOf(2000.0, r * (targetKm / km).coerceIn(0.5, 2.0))
+        }
+        return best
+    }
+}

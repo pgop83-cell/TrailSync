@@ -10,4 +10,16 @@
     <string name="gpx_error">No se pudo abrir el GPX: %1$s</string>
     <string name="track_too_short">La grabación es demasiado corta para guardarla.</string>
     <string name="saved_as">Ruta guardada: %1$s</string>
+    <string name="stop_added">Parada %1$d marcada</string>
+    <string name="no_gps_yet">Aún no hay posición GPS</string>
+    <string name="no_stops">Mantén pulsado el mapa para marcar el destino</string>
+    <string name="calculating">Calculando la ruta…</string>
+    <string name="route_error">No se pudo calcular la ruta: %1$s</string>
+    <string name="calculating_loop">Calculando una ruta circular de %1$d km…</string>
+    <string name="calculating_loop_try">Calculando una ruta circular de %1$d km · intento %2$d de 6…</string>
+    <string name="loop_error">No he podido calcular una ruta circular desde aquí. Prueba otra distancia u otro tipo de ruta.</string>
+    <string name="nav_started">Ruta de %1$s. Empezamos.</string>
+    <string name="arrived">Has llegado al destino</string>
+    <string name="off_route">Te has salido de la ruta</string>
+    <string name="rerouted">Ruta recalculada</string>
 </resources>

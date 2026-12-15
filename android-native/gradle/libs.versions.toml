@@ -14,6 +14,7 @@ lifecycle-service = "androidx.lifecycle:lifecycle-service:2.11.1"
 kotlinx-coroutines-android = "org.jetbrains.kotlinx:kotlinx-coroutines-android:1.11.0"
 maplibre = { module = "org.maplibre.gl:android-sdk", version.ref = "maplibre" }
 junit = "junit:junit:4.13.2"
+json = "org.json:json:20240303"
 
 [plugins]
 android-application = { id = "com.android.application", version.ref = "agp" }

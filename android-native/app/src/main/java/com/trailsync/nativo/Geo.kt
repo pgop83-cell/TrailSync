@@ -64,3 +64,37 @@ object Geo {
         return String.format(java.util.Locale.ROOT, "%d:%02d:%02d", s / 3600, (s / 60) % 60, s % 60)
     }
 }
+
+/** Utilidades de rumbo y desplazamiento, compartidas por la navegación y las rutas circulares. */
+object GeoExt {
+    private const val R = 6_371_000.0
+
+    /** Rumbo inicial en grados (0 = norte, sentido horario) de a hacia b. */
+    fun bearingDeg(lat1: Double, lon1: Double, lat2: Double, lon2: Double): Double {
+        val p1 = Math.toRadians(lat1)
+        val p2 = Math.toRadians(lat2)
+        val dl = Math.toRadians(lon2 - lon1)
+        val y = sin(dl) * cos(p2)
+        val x = cos(p1) * sin(p2) - sin(p1) * cos(p2) * cos(dl)
+        return (Math.toDegrees(kotlin.math.atan2(y, x)) + 360.0) % 360.0
+    }
+
+    /** Punto a [distM] metros de (lat, lon) con rumbo [bearingDeg]. */
+    fun destination(lat: Double, lon: Double, distM: Double, bearingDeg: Double): Pair<Double, Double> {
+        val d = distM / R
+        val b = Math.toRadians(bearingDeg)
+        val p1 = Math.toRadians(lat)
+        val l1 = Math.toRadians(lon)
+        val p2 = asin(sin(p1) * cos(d) + cos(p1) * sin(d) * cos(b))
+        val l2 = l1 + kotlin.math.atan2(sin(b) * sin(d) * cos(p1), cos(d) - sin(p1) * sin(p2))
+        return Math.toDegrees(p2) to ((Math.toDegrees(l2) + 540.0) % 360.0 - 180.0)
+    }
+
+    /** Diferencia de rumbo normalizada a (-180, 180]: positivo = giro a la derecha. */
+    fun turnAngle(inDeg: Double, outDeg: Double): Double {
+        var d = (outDeg - inDeg) % 360.0
+        if (d > 180) d -= 360
+        if (d <= -180) d += 360
+        return d
+    }
+}

@@ -9,6 +9,7 @@ import android.net.Uri
 import android.os.Build
 import android.os.Bundle
 import android.provider.OpenableColumns
+import android.speech.tts.TextToSpeech
 import android.view.WindowManager
 import android.widget.Toast
 import androidx.activity.ComponentActivity
@@ -28,6 +29,9 @@ import androidx.compose.foundation.layout.navigationBarsPadding
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.statusBarsPadding
 import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.layout.wrapContentWidth
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.verticalScroll
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.shape.RoundedCornerShape
@@ -44,6 +48,7 @@ import androidx.compose.material3.lightColorScheme
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateListOf
 import androidx.compose.runtime.mutableLongStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
@@ -79,6 +84,7 @@ import org.maplibre.android.location.modes.RenderMode
 import org.maplibre.android.maps.MapLibreMap
 import org.maplibre.android.maps.MapView
 import org.maplibre.android.maps.Style
+import org.maplibre.android.style.layers.CircleLayer
 import org.maplibre.android.style.layers.LineLayer
 import org.maplibre.android.style.layers.Property
 import org.maplibre.android.style.layers.PropertyFactory
@@ -87,6 +93,8 @@ import org.maplibre.geojson.Feature
 import org.maplibre.geojson.FeatureCollection
 import org.maplibre.geojson.LineString
 import org.maplibre.geojson.Point
+
+data class NavInfo(val turn: Turn?, val toTurnM: Double?, val remainingM: Double, val offRoute: Boolean)
 
 class MainActivity : ComponentActivity() {
 
@@ -103,6 +111,25 @@ class MainActivity : ComponentActivity() {
     private val showLayers = mutableStateOf(false)
     private val pendingSaveName = mutableStateOf<String?>(null)
     private var lastRecorded: List<TrackPoint> = emptyList()
+
+    // ---- Navegación ----
+    private val stops = mutableStateListOf<Pair<Double, Double>>()
+    private val profile = mutableStateOf(RouteProfile.TRAIL_EASY)
+    private val loopKm = mutableStateOf(100)
+    private val showNav = mutableStateOf(false)
+    private val navBusy = mutableStateOf<String?>(null)
+    private val nav = mutableStateOf<NavRoute?>(null)
+    private val navTitle = mutableStateOf("")
+    private val navColor = mutableStateOf("#F97316")
+    private val navInfo = mutableStateOf<NavInfo?>(null)
+    private val voiceOn = mutableStateOf(true)
+    private var navStops: List<Pair<Double, Double>> = emptyList() // paradas pendientes, para recalcular
+    private var lastSegment: Int? = null
+    private var offRouteCount = 0
+    private var rerouting = false
+    private val announced = HashSet<String>()
+    private var tts: TextToSpeech? = null
+    private var ttsReady = false
 
     private val routesDir by lazy { File(filesDir, "rutas").apply { mkdirs() } }
 
@@ -139,12 +166,24 @@ class MainActivity : ComponentActivity() {
             map = m
             m.uiSettings.isCompassEnabled = true
             m.uiSettings.isAttributionEnabled = true
+            m.addOnMapLongClickListener { p ->
+                stops += p.latitude to p.longitude
+                updateStopsLayer()
+                toast(getString(R.string.stop_added, stops.size))
+                true
+            }
             m.cameraPosition = org.maplibre.android.camera.CameraPosition.Builder()
                 .target(LatLng(40.4168, -3.7038)).zoom(5.0).build()
             loadStyle()
         }
         applyKeepScreenOn()
         refreshRoutes()
+        tts = TextToSpeech(this) { status ->
+            if (status == TextToSpeech.SUCCESS) {
+                tts?.language = Locale("es", "ES")
+                ttsReady = true
+            }
+        }
         handleIncoming(intent)
 
         setContent {
@@ -159,6 +198,7 @@ class MainActivity : ComponentActivity() {
                     map?.locationComponent?.takeIf { it.isLocationComponentActivated }?.forceLocationUpdate(loc)
                 }
                 updateTrackLine(s.points)
+                s.location?.let { onNavLocation(it) }
             }
         }
     }
@@ -202,7 +242,11 @@ class MainActivity : ComponentActivity() {
     }
 
     override fun onLowMemory() { super.onLowMemory(); mapView.onLowMemory() }
-    override fun onDestroy() { mapView.onDestroy(); super.onDestroy() }
+    override fun onDestroy() {
+        tts?.shutdown()
+        mapView.onDestroy()
+        super.onDestroy()
+    }
     override fun onSaveInstanceState(outState: Bundle) { super.onSaveInstanceState(outState); mapView.onSaveInstanceState(outState) }
 
     private fun applyKeepScreenOn() {
@@ -228,6 +272,32 @@ class MainActivity : ComponentActivity() {
                     PropertyFactory.lineJoin(Property.LINE_JOIN_ROUND),
                 )
             )
+            st.addSource(GeoJsonSource(SRC_ROUTE))
+            st.addLayer(
+                LineLayer(LAYER_ROUTE_CASE, SRC_ROUTE).withProperties(
+                    PropertyFactory.lineColor(AColor.WHITE),
+                    PropertyFactory.lineWidth(9f),
+                    PropertyFactory.lineCap(Property.LINE_CAP_ROUND),
+                    PropertyFactory.lineJoin(Property.LINE_JOIN_ROUND),
+                )
+            )
+            st.addLayer(
+                LineLayer(LAYER_ROUTE, SRC_ROUTE).withProperties(
+                    PropertyFactory.lineColor(AColor.parseColor(navColor.value)),
+                    PropertyFactory.lineWidth(6f),
+                    PropertyFactory.lineCap(Property.LINE_CAP_ROUND),
+                    PropertyFactory.lineJoin(Property.LINE_JOIN_ROUND),
+                )
+            )
+            st.addSource(GeoJsonSource(SRC_STOPS))
+            st.addLayer(
+                CircleLayer(LAYER_STOPS, SRC_STOPS).withProperties(
+                    PropertyFactory.circleRadius(8f),
+                    PropertyFactory.circleColor(AColor.parseColor("#1D4ED8")),
+                    PropertyFactory.circleStrokeColor(AColor.WHITE),
+                    PropertyFactory.circleStrokeWidth(3f),
+                )
+            )
             st.addSource(GeoJsonSource(SRC_TRACK))
             st.addLayer(
                 LineLayer(LAYER_TRACK, SRC_TRACK).withProperties(
@@ -239,6 +309,8 @@ class MainActivity : ComponentActivity() {
             )
             loadedGpx.value?.let { showGpxOnMap(it, fit = false) }
             updateTrackLine(TrackRepository.state.value.points)
+            nav.value?.let { showRouteLine(it.points) }
+            updateStopsLayer()
             if (hasLocationPermission()) enableLocationComponent(st)
         }
     }
@@ -291,6 +363,160 @@ class MainActivity : ComponentActivity() {
             val bounds = LatLngBounds.Builder().includes(all.map { LatLng(it.lat, it.lon) }).build()
             map?.animateCamera(CameraUpdateFactory.newLatLngBounds(bounds, 80), 800)
         }
+    }
+
+    // ---------- Navegación ----------
+
+    private fun showRouteLine(points: List<TrackPoint>) {
+        val st = style ?: return
+        st.getSourceAs<GeoJsonSource>(SRC_ROUTE)?.setGeoJson(lineFeature(points))
+        st.getLayerAs<LineLayer>(LAYER_ROUTE)?.setProperties(PropertyFactory.lineColor(AColor.parseColor(navColor.value)))
+    }
+
+    private fun updateStopsLayer() {
+        val features = stops.map { (lat, lon) -> Feature.fromGeometry(Point.fromLngLat(lon, lat)) }
+        style?.getSourceAs<GeoJsonSource>(SRC_STOPS)?.setGeoJson(FeatureCollection.fromFeatures(features))
+    }
+
+    private fun currentPos(): Pair<Double, Double>? =
+        TrackRepository.state.value.location?.let { it.latitude to it.longitude }
+
+    private fun mapCenter(): Pair<Double, Double>? = map?.cameraPosition?.target?.let { it.latitude to it.longitude }
+
+    /** Calcula con BRouter la ruta desde tu posición pasando por las paradas marcadas. */
+    private fun computeRouteToStops() {
+        val from = currentPos() ?: run { toast(getString(R.string.no_gps_yet)); return }
+        if (stops.isEmpty()) { toast(getString(R.string.no_stops)); return }
+        val prof = profile.value
+        val pending = stops.toList()
+        navBusy.value = getString(R.string.calculating)
+        lifecycleScope.launch {
+            val r = withContext(Dispatchers.IO) { runCatching { Brouter.route(listOf(from) + pending, prof) } }
+            navBusy.value = null
+            r.onSuccess { res ->
+                showNav.value = false
+                startNavigation(res.points, "${prof.label} · ${Geo.formatDistance(res.lengthM)}", prof.color, pending, fit = true)
+            }.onFailure { toast(getString(R.string.route_error, it.message ?: "")) }
+        }
+    }
+
+    private fun computeLoop() {
+        val from = currentPos() ?: mapCenter() ?: return
+        val prof = profile.value
+        val km = loopKm.value
+        navBusy.value = getString(R.string.calculating_loop, km)
+        lifecycleScope.launch {
+            val res = withContext(Dispatchers.IO) {
+                Brouter.loop(from.first, from.second, km, prof, Math.random() * 360) { i ->
+                    runOnUiThread { navBusy.value = getString(R.string.calculating_loop_try, km, i) }
+                }
+            }
+            navBusy.value = null
+            if (res == null || res.points.size < 2) { toast(getString(R.string.loop_error)); return@launch }
+            showNav.value = false
+            startNavigation(res.points, "Circular ${Geo.formatDistance(res.lengthM)} · ${prof.label}", prof.color, emptyList(), fit = true)
+            // Se guarda como ruta para poder repetirla o compartirla
+            val name = "Circular ${km} km " + SimpleDateFormat("yyyy-MM-dd HH.mm", Locale.ROOT).format(Date())
+            withContext(Dispatchers.IO) { File(routesDir, safeFileName(name) + ".gpx").writeText(Gpx.write(name, res.points)) }
+            refreshRoutes()
+        }
+    }
+
+    private fun startNavigation(points: List<TrackPoint>, title: String, color: String, pendingStops: List<Pair<Double, Double>>, fit: Boolean) {
+        val route = NavRoute(points)
+        nav.value = route
+        navTitle.value = title
+        navColor.value = color
+        navStops = pendingStops
+        lastSegment = null
+        offRouteCount = 0
+        announced.clear()
+        showRouteLine(points)
+        if (fit && points.size >= 2) {
+            val bounds = LatLngBounds.Builder().includes(points.map { LatLng(it.lat, it.lon) }).build()
+            map?.animateCamera(CameraUpdateFactory.newLatLngBounds(bounds, 100), 800)
+            following.value = false
+        }
+        speak(getString(R.string.nav_started, Geo.formatDistance(route.lengthM)))
+        TrackRepository.state.value.location?.let { onNavLocation(it) }
+    }
+
+    private fun stopNavigation() {
+        nav.value = null
+        navInfo.value = null
+        navStops = emptyList()
+        style?.getSourceAs<GeoJsonSource>(SRC_ROUTE)?.setGeoJson(FeatureCollection.fromFeatures(emptyList()))
+    }
+
+    private fun onNavLocation(loc: android.location.Location) {
+        val route = nav.value ?: return
+        val prog = route.project(loc.latitude, loc.longitude, lastSegment)
+        lastSegment = prog.segment
+        val remaining = (route.lengthM - prog.alongM).coerceAtLeast(0.0)
+        val turn = route.nextTurn(prog.alongM)
+        val toTurn = turn?.let { (it.atM - prog.alongM).coerceAtLeast(0.0) }
+
+        // Paradas ya alcanzadas (para recalcular solo hacia las que faltan)
+        if (navStops.isNotEmpty() && Geo.distanceM(loc.latitude, loc.longitude, navStops[0].first, navStops[0].second) < 60) {
+            navStops = navStops.drop(1)
+        }
+
+        val off = prog.offRouteM > OFF_ROUTE_M && (!loc.hasAccuracy() || loc.accuracy < 40f)
+        offRouteCount = if (off) offRouteCount + 1 else 0
+        navInfo.value = NavInfo(turn, toTurn, remaining, offRouteCount >= 3)
+
+        if (remaining < 30) {
+            speak(getString(R.string.arrived))
+            toast(getString(R.string.arrived))
+            stopNavigation()
+            return
+        }
+        if (offRouteCount == 3) {
+            speakOnce("off-${prog.segment / 50}", getString(R.string.off_route))
+            if (navStops.isNotEmpty()) reroute(loc)
+        }
+        if (turn != null && toTurn != null && offRouteCount < 3) {
+            val speedKmh = if (loc.hasSpeed()) loc.speed * 3.6 else 0.0
+            val far = if (speedKmh > 70) 1000.0 else 400.0
+            val near = if (speedKmh > 70) 300.0 else 120.0
+            val stage = when {
+                toTurn <= 35 -> "now"
+                toTurn <= near -> "near"
+                toTurn <= far -> "far"
+                else -> null
+            }
+            if (stage != null) {
+                val text = if (turn.kind == TurnKind.ARRIVE) "${NavRoute.spokenDistance(toTurn)}, ${turn.text}"
+                else "${NavRoute.spokenDistance(toTurn)}, ${turn.text}"
+                speakOnce("${turn.index}-$stage", text)
+            }
+        }
+    }
+
+    private fun reroute(loc: android.location.Location) {
+        if (rerouting) return
+        rerouting = true
+        val pending = navStops
+        val prof = profile.value
+        lifecycleScope.launch {
+            val r = withContext(Dispatchers.IO) { runCatching { Brouter.route(listOf(loc.latitude to loc.longitude) + pending, prof) } }
+            rerouting = false
+            r.onSuccess { res ->
+                if (nav.value != null) {
+                    startNavigation(res.points, navTitle.value, navColor.value, pending, fit = false)
+                    speak(getString(R.string.rerouted))
+                }
+            }
+        }
+    }
+
+    private fun speakOnce(key: String, text: String) {
+        if (announced.add(key)) speak(text)
+    }
+
+    private fun speak(text: String) {
+        if (!voiceOn.value || !ttsReady) return
+        tts?.speak(text, TextToSpeech.QUEUE_FLUSH, null, "ts-" + System.nanoTime())
     }
 
     // ---------- GPX ----------
@@ -411,6 +637,8 @@ class MainActivity : ComponentActivity() {
         Box(Modifier.fillMaxSize()) {
             AndroidView(factory = { mapView }, modifier = Modifier.fillMaxSize())
 
+            navInfo.value?.let { info -> NavBanner(info, Modifier.align(Alignment.TopStart).statusBarsPadding().padding(10.dp)) }
+
             Column(
                 Modifier.align(Alignment.TopEnd).statusBarsPadding().padding(10.dp),
                 verticalArrangement = Arrangement.spacedBy(8.dp),
@@ -446,7 +674,24 @@ class MainActivity : ComponentActivity() {
                             modifier = Modifier.weight(1f),
                             colors = ButtonDefaults.buttonColors(containerColor = if (s.recording) Color(0xFFDC2626) else Color(0xFFEA580C)),
                         ) { Text(if (s.recording) "Parar grabación" else "Grabar ruta") }
-                        FilledTonalButton(onClick = { openGpx.launch(arrayOf("*/*")) }) { Text("Abrir GPX") }
+                        FilledTonalButton(onClick = { showNav.value = true }) { Text("Navegar") }
+                        FilledTonalButton(onClick = { openGpx.launch(arrayOf("*/*")) }) { Text("GPX") }
+                    }
+                    if (nav.value != null) {
+                        Spacer(Modifier.height(6.dp))
+                        Row(verticalAlignment = Alignment.CenterVertically) {
+                            Text(navTitle.value, Modifier.weight(1f), fontSize = 13.sp, color = Color(0xFF9A3412))
+                            TextButton(onClick = { voiceOn.value = !voiceOn.value }) { Text(if (voiceOn.value) "Voz: sí" else "Voz: no") }
+                            TextButton(onClick = { stopNavigation() }) { Text("Terminar", color = Color(0xFFDC2626)) }
+                        }
+                    }
+                    if (stops.isNotEmpty() && nav.value == null) {
+                        Spacer(Modifier.height(6.dp))
+                        Row(verticalAlignment = Alignment.CenterVertically) {
+                            Text("${stops.size} parada(s) marcadas", Modifier.weight(1f), fontSize = 13.sp, color = Color(0xFF1D4ED8))
+                            TextButton(onClick = { showNav.value = true }) { Text("Calcular") }
+                            TextButton(onClick = { stops.clear(); updateStopsLayer() }) { Text("Borrar") }
+                        }
                     }
                     loadedGpx.value?.let { g ->
                         Spacer(Modifier.height(6.dp))
@@ -456,6 +701,10 @@ class MainActivity : ComponentActivity() {
                                 Modifier.weight(1f), fontSize = 13.sp, color = Color(0xFF1E3A8A),
                             )
                             TextButton(onClick = {
+                                startNavigation(g.allPoints, g.name ?: "Ruta GPX", "#2563EB", emptyList(), fit = false)
+                                recenter()
+                            }) { Text("Seguir") }
+                            TextButton(onClick = {
                                 loadedGpx.value = null
                                 style?.getSourceAs<GeoJsonSource>(SRC_GPX)?.setGeoJson(FeatureCollection.fromFeatures(emptyList()))
                             }) { Text("Quitar") }
@@ -464,6 +713,8 @@ class MainActivity : ComponentActivity() {
                 }
             }
         }
+
+        if (showNav.value) NavDialog()
 
         if (showLayers.value) {
             AlertDialog(
@@ -535,6 +786,75 @@ class MainActivity : ComponentActivity() {
     }
 
     @Composable
+    private fun NavDialog() {
+        AlertDialog(
+            onDismissRequest = { if (navBusy.value == null) showNav.value = false },
+            title = { Text("Navegar") },
+            text = {
+                Column(Modifier.verticalScroll(rememberScrollState())) {
+                    Text("Tipo de ruta", fontWeight = FontWeight.SemiBold)
+                    RouteProfile.entries.forEach { p ->
+                        Text(
+                            (if (p == profile.value) "● " else "○ ") + p.label,
+                            Modifier.fillMaxWidth().clickable { profile.value = p }.padding(vertical = 6.dp),
+                        )
+                    }
+                    Spacer(Modifier.height(12.dp))
+                    Text("A un destino", fontWeight = FontWeight.SemiBold)
+                    Text(
+                        if (stops.isEmpty()) "Mantén pulsado el mapa para marcar el destino y hasta 10 paradas."
+                        else "${stops.size} parada(s). La ruta sale de tu posición y pasa por ellas en orden.",
+                        fontSize = 13.sp,
+                    )
+                    Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                        Button(onClick = { computeRouteToStops() }, enabled = stops.isNotEmpty() && navBusy.value == null) { Text("Calcular ruta") }
+                        if (stops.isNotEmpty()) TextButton(onClick = { stops.removeAt(stops.size - 1); updateStopsLayer() }) { Text("Quitar última") }
+                    }
+                    Spacer(Modifier.height(12.dp))
+                    Text("Ruta circular", fontWeight = FontWeight.SemiBold)
+                    Row(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+                        listOf(50, 100, 150, 200).forEach { km ->
+                            val sel = loopKm.value == km
+                            Surface(
+                                onClick = { loopKm.value = km },
+                                shape = RoundedCornerShape(10.dp),
+                                color = if (sel) Color(0xFFEA580C) else Color(0xFFE5E7EB),
+                            ) { Text("$km km", Modifier.padding(horizontal = 10.dp, vertical = 6.dp), color = if (sel) Color.White else Color(0xFF111827)) }
+                        }
+                    }
+                    Spacer(Modifier.height(6.dp))
+                    Button(onClick = { computeLoop() }, enabled = navBusy.value == null) { Text("Crear ruta circular") }
+                    navBusy.value?.let {
+                        Spacer(Modifier.height(8.dp))
+                        Text(it, fontSize = 13.sp, color = Color(0xFF9A3412))
+                    }
+                }
+            },
+            confirmButton = { TextButton(onClick = { showNav.value = false }, enabled = navBusy.value == null) { Text("Cerrar") } },
+        )
+    }
+
+    @Composable
+    private fun NavBanner(info: NavInfo, modifier: Modifier) {
+        Surface(modifier.wrapContentWidth(), shape = RoundedCornerShape(14.dp), color = if (info.offRoute) Color(0xF2B91C1C) else Color(0xF2065F46), shadowElevation = 6.dp) {
+            Row(Modifier.padding(horizontal = 14.dp, vertical = 10.dp), verticalAlignment = Alignment.CenterVertically) {
+                if (info.offRoute) {
+                    Text("Fuera de ruta", color = Color.White, fontWeight = FontWeight.Bold, fontSize = 18.sp)
+                } else {
+                    Text(info.turn?.arrow ?: "↑", color = Color.White, fontSize = 34.sp, fontWeight = FontWeight.Bold)
+                    Spacer(Modifier.width(10.dp))
+                    Column {
+                        Text(info.toTurnM?.let { Geo.formatDistance(it) } ?: "", color = Color.White, fontSize = 20.sp, fontWeight = FontWeight.Bold)
+                        Text(info.turn?.text?.replaceFirstChar { it.uppercase() } ?: "Sigue la ruta", color = Color.White, fontSize = 13.sp)
+                    }
+                }
+                Spacer(Modifier.width(12.dp))
+                Text("Quedan\n${Geo.formatDistance(info.remainingM)}", color = Color(0xFFD1FAE5), fontSize = 12.sp, textAlign = TextAlign.End)
+            }
+        }
+    }
+
+    @Composable
     private fun MapButton(label: String, onClick: () -> Unit) {
         Surface(
             onClick = onClick,
@@ -557,6 +877,12 @@ class MainActivity : ComponentActivity() {
     companion object {
         private const val SRC_TRACK = "ts-track"
         private const val LAYER_TRACK = "ts-track-line"
+        private const val SRC_ROUTE = "ts-route"
+        private const val LAYER_ROUTE = "ts-route-line"
+        private const val LAYER_ROUTE_CASE = "ts-route-case"
+        private const val SRC_STOPS = "ts-stops"
+        private const val LAYER_STOPS = "ts-stops-circle"
+        private const val OFF_ROUTE_M = 60.0
         private const val SRC_GPX = "ts-gpx"
         private const val LAYER_GPX = "ts-gpx-line"
     }
