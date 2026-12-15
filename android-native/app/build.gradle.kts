@@ -7,8 +7,8 @@ plugins {
 fun env(name: String): String? = System.getenv(name)?.takeIf { it.isNotEmpty() }
 
 // Versión de la app nativa: 0.<fase>.<n>. versionCode = fase * 1000 + n
-val nativeVersionName = "0.6.1"
-val nativeVersionCode = 6010
+val nativeVersionName = "0.6.2"
+val nativeVersionCode = 6020
 
 android {
     namespace = "com.trailsync.nativo"
