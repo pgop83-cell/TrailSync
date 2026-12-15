@@ -3,6 +3,9 @@ plugins {
     alias(libs.plugins.compose.compiler)
 }
 
+// Variable de entorno no vacía (los secretos que no existen llegan como cadena vacía)
+fun env(name: String): String? = System.getenv(name)?.takeIf { it.isNotEmpty() }
+
 // Versión de la app nativa: 0.<fase>.<n>. versionCode = fase * 1000 + n
 val nativeVersionName = "0.1.0"
 val nativeVersionCode = 1000
@@ -27,10 +30,10 @@ android {
     // Misma clave que el APK de Capacitor (ver ANDROID.md): secretos si existen, si no la del repositorio
     signingConfigs {
         create("trailsync") {
-            storeFile = file(System.getenv("TRAILSYNC_KEYSTORE") ?: "../../android/trailsync-sideload.keystore")
-            storePassword = System.getenv("TRAILSYNC_KEYSTORE_PASSWORD") ?: "trailsync"
-            keyAlias = System.getenv("TRAILSYNC_KEY_ALIAS") ?: "trailsync"
-            keyPassword = System.getenv("TRAILSYNC_KEY_PASSWORD") ?: "trailsync"
+            storeFile = file(env("TRAILSYNC_KEYSTORE") ?: "../../android/trailsync-sideload.keystore")
+            storePassword = env("TRAILSYNC_KEYSTORE_PASSWORD") ?: "trailsync"
+            keyAlias = env("TRAILSYNC_KEY_ALIAS") ?: "trailsync"
+            keyPassword = env("TRAILSYNC_KEY_PASSWORD") ?: "trailsync"
         }
     }
 
