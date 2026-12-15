@@ -9,7 +9,7 @@ val nativeVersionCode = 1000
 
 android {
     namespace = "com.trailsync.nativo"
-    compileSdk = 36
+    compileSdk = 37
 
     defaultConfig {
         applicationId = "com.trailsync.nativo"
