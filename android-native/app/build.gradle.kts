@@ -17,8 +17,8 @@ fun obf(v: String): String = Base64.getEncoder().encodeToString(
 fun q(v: String) = "\"" + v + "\""
 
 // Versión de la app nativa: 0.<fase>.<n>. versionCode = fase * 1000 + n
-val nativeVersionName = "0.6.3"
-val nativeVersionCode = 6030
+val nativeVersionName = "0.6.4"
+val nativeVersionCode = 6040
 
 android {
     namespace = "com.trailsync.nativo"

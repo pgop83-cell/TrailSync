@@ -357,6 +357,8 @@ class MainActivity : ComponentActivity() {
         familySos.value = prefs.getString("sosFamilia", "5min") ?: "5min"
         vecBase.value = prefs.getString("servidorMapas", "") ?: ""
         MapServer.override = vecBase.value
+        lifecycleScope.launch { MapDownloads.status.collect { st -> if (st != null) offlineStatus.value = st } }
+        lifecycleScope.launch { MapDownloads.finished.collect { if (it > 0) refreshOffline() } }
         fuelOn.value = prefs.getBoolean("repostaje", false)
         fuelKm.value = prefs.getInt("repostajeKm", 150)
         activePois.value = prefs.getStringSet("pois", null)?.mapNotNull { n -> PoiCategory.entries.firstOrNull { it.name == n } }?.toSet()
@@ -2669,7 +2671,7 @@ class MainActivity : ComponentActivity() {
                         Spacer(Modifier.height(10.dp))
                         // Estado del servidor de mapas del grupo (la dirección nunca se muestra)
                         val st = serverIndex
-                        Surface(shape = RoundedCornerShape(12.dp), color = when { st == null -> Ts.card2; st.isEmpty() -> Color(0x22DC2626); else -> Color(0x2216A34A) },
+                        if (MapServer.configured) Surface(shape = RoundedCornerShape(12.dp), color = when { st == null -> Ts.card2; st.isEmpty() -> Color(0x22DC2626); else -> Color(0x2216A34A) },
                             border = BorderStroke(1.dp, Ts.border), modifier = Modifier.fillMaxWidth().pointerInput(Unit) { detectTapGestures(onLongPress = { showServerEdit = true }) }) {
                             Text(
                                 when {
@@ -2702,7 +2704,7 @@ class MainActivity : ComponentActivity() {
                         Spacer(Modifier.height(10.dp))
                         Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                             OutlineAction("📂 Importar .pmtiles", Ts.sky, Modifier.weight(1f)) { openPmtiles.launch(arrayOf("*/*")) }
-                            OutlineAction("⏸ Pausar", Ts.muted, Modifier.weight(1f)) { cancelDownload = true }
+                            OutlineAction("⏸ Pausar", Ts.muted, Modifier.weight(1f)) { cancelDownload = true; MapDownloads.pause() }
                         }
                         Spacer(Modifier.height(12.dp))
                         SectionLabel("Zonas guardadas del mapa vectorial")
@@ -2723,9 +2725,9 @@ class MainActivity : ComponentActivity() {
                             }
                         }
                         Spacer(Modifier.height(12.dp))
-                        SectionLabel("Países del grupo")
+                        if (MapServer.configured) SectionLabel("Países del grupo")
                     }
-                    items(MapServer.countries, key = { it.first }) { (cc, file) ->
+                    items(if (MapServer.configured) MapServer.countries else emptyList(), key = { it.first }) { (cc, file) ->
                         val f = pmtiles.value.firstOrNull { it.name == MapServer.fileName(file) }
                         val active = f != null && offlineFile.value?.absolutePath == f.absolutePath
                         val name = if (cc == "IC") "Canarias" else countryName(cc)
@@ -2736,7 +2738,7 @@ class MainActivity : ComponentActivity() {
                                 f != null -> { offlineFile.value = if (active) null else f; showOffline.value = false; loadStyle() }
                                 !MapServer.configured -> toast("El servidor de mapas del grupo aún no está configurado")
                                 serverIndex?.isEmpty() == true -> toast("El ordenador de mapas está apagado. Inténtalo cuando esté encendido.")
-                                else -> downloadPmtiles(MapServer.urlFor(file), MapServer.headers())
+                                else -> { MapDownloads.start(this@MainActivity, file, name); offlineStatus.value = "Descarga de $name iniciada: sigue aunque apagues la pantalla." }
                             }
                         }
                     }
