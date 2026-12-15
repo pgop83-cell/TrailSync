@@ -180,6 +180,17 @@ class MainActivity : ComponentActivity() {
         }
     }
 
+    private val askMic = registerForActivityResult(ActivityResultContracts.RequestPermission()) { ok ->
+        if (ok) VoiceChat.setMode(pendingVoiceMode) else toast("Sin permiso de micrófono no puedes hablar por el intercomunicador")
+    }
+    private var pendingVoiceMode = VoiceMode.OPEN
+
+    private fun startVoice(mode: VoiceMode) {
+        if (mode == VoiceMode.OPEN && checkSelfPermission(android.Manifest.permission.RECORD_AUDIO) != android.content.pm.PackageManager.PERMISSION_GRANTED) {
+            pendingVoiceMode = mode; askMic.launch(android.Manifest.permission.RECORD_AUDIO)
+        } else VoiceChat.setMode(mode)
+    }
+
     private val openPmtiles = registerForActivityResult(ActivityResultContracts.OpenDocument()) { uri ->
         uri ?: return@registerForActivityResult
         offlineStatus.value = "Copiando el mapa…"
@@ -216,6 +227,7 @@ class MainActivity : ComponentActivity() {
         enableEdgeToEdge()
         TrackRepository.init(this)
         GroupManager.init(this)
+        VoiceChat.init(this)
         MapLibre.getInstance(this)
         mapView = MapView(this)
         mapView.onCreate(savedInstanceState)
@@ -1440,6 +1452,22 @@ class MainActivity : ComponentActivity() {
                             Text("${p.nick}$dist · ${p.status}" + if (ago >= 2) " · hace $ago min" else "", color = if (p.sos) Color(0xFFDC2626) else Color.Unspecified)
                         }
                         Spacer(Modifier.height(10.dp))
+                        val v by VoiceChat.state.collectAsStateWithLifecycle()
+                        Text("Intercomunicador", fontWeight = FontWeight.SemiBold)
+                        Text(
+                            when (v.mode) {
+                                VoiceMode.OFF -> "Apagado. Habla con el grupo como un walkie, compatible con la web."
+                                else -> (if (v.mode == VoiceMode.OPEN) "Hablando y escuchando" else "Solo escuchando") +
+                                    " · " + (if (v.connected.isEmpty()) "esperando a otros" else v.connected.mapNotNull { g.peers[it]?.nick ?: it }.joinToString())
+                            },
+                            fontSize = 13.sp,
+                        )
+                        Row(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+                            FilledTonalButton(onClick = { startVoice(VoiceMode.OPEN) }, enabled = v.mode != VoiceMode.OPEN) { Text("Hablar") }
+                            FilledTonalButton(onClick = { startVoice(VoiceMode.MUTED) }, enabled = v.mode != VoiceMode.MUTED) { Text("Escuchar") }
+                            TextButton(onClick = { VoiceChat.setMode(VoiceMode.OFF) }, enabled = v.mode != VoiceMode.OFF) { Text("Apagar") }
+                        }
+                        Spacer(Modifier.height(10.dp))
                         Text("Marcar un punto para el grupo", fontWeight = FontWeight.SemiBold)
                         Row(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
                             listOf("Peligro", "Gasolinera", "Agua", "Foto").forEach { l ->
@@ -1477,7 +1505,7 @@ class MainActivity : ComponentActivity() {
                             }
                         }
                         Spacer(Modifier.height(10.dp))
-                        TextButton(onClick = { GroupManager.leave() }) { Text("Salir del grupo", color = Color(0xFFDC2626)) }
+                        TextButton(onClick = { VoiceChat.setMode(VoiceMode.OFF); GroupManager.leave() }) { Text("Salir del grupo", color = Color(0xFFDC2626)) }
                     }
                 }
             },

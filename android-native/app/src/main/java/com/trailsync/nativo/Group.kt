@@ -243,7 +243,7 @@ object GroupManager {
     private fun publishState(kind: String, extra: (JSONObject) -> Unit = {}) {
         val c = crypto ?: return
         if (!_state.value.ready) return
-        if (lastLocation == null && kind !in setOf("STOP", "STOP_CLEAR", "LEAVE_GROUP")) return
+        if (lastLocation == null && kind !in setOf("STOP", "STOP_CLEAR", "LEAVE_GROUP", "VOICE_SIG")) return
         val msg = baseMessage(kind).also(extra)
         scope.launch {
             val enc = c.encrypt(msg)
@@ -284,6 +284,9 @@ object GroupManager {
     }
 
     fun sendSos() = publishState("SOS")
+
+    /** Señalización del intercomunicador (mensajes VOICE_SIG, igual que la PWA). */
+    fun sendVoiceSignal(extra: (JSONObject) -> Unit) = publishState("VOICE_SIG", extra)
 
     fun sendZoneAlert(reason: String) = publishState("ZONE_ALERT") { it.put("zoneLevel", "red").put("zoneReason", reason) }
 
@@ -362,7 +365,7 @@ object GroupManager {
                 if (!mine) emit("${wp.author} marcó ${wp.label}")
                 return
             }
-            "VOICE_SIG" -> return
+            "VOICE_SIG" -> { VoiceChat.onSignal(msg); return }
         }
         if (mine || msg.optBoolean("spectatorOnly")) return
 
@@ -394,6 +397,7 @@ object GroupManager {
             emit("Atención, $nick ha entrado en zona restringida: ${msg.optString("zoneReason")}")
         }
         if (isNew) {
+            VoiceChat.onPeerSeen(from)
             emit("$nick ha entrado al grupo")
             publishState("POS")
             _state.value.route?.takeIf { it.author == _state.value.nick }?.let { publishRoute(it) }

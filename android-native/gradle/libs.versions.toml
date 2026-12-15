@@ -15,6 +15,7 @@ kotlinx-coroutines-android = "org.jetbrains.kotlinx:kotlinx-coroutines-android:1
 maplibre = { module = "org.maplibre.gl:android-sdk", version.ref = "maplibre" }
 junit = "junit:junit:4.13.2"
 json = "org.json:json:20240303"
+stream-webrtc = "io.getstream:stream-webrtc-android:1.3.10"
 paho = "org.eclipse.paho:org.eclipse.paho.client.mqttv3:1.2.5"
 
 [plugins]
