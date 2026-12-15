@@ -6,9 +6,17 @@ plugins {
 // Variable de entorno no vacía (los secretos que no existen llegan como cadena vacía)
 fun env(name: String): String? = System.getenv(name)?.takeIf { it.isNotEmpty() }
 
+// Servidor de mapas del grupo: llega por secretos de GitHub Actions (nunca en el repositorio)
+// y se guarda ofuscado en el APK para que no aparezca en texto plano.
+val mapsMask = "TrailSync-mapas-2026".toByteArray()
+fun obf(v: String): String = java.util.Base64.getEncoder().encodeToString(
+    v.toByteArray().mapIndexed { i, b -> (b.toInt() xor mapsMask[i % mapsMask.size].toInt()).toByte() }.toByteArray()
+)
+fun q(v: String) = "\"" + v + "\""
+
 // Versión de la app nativa: 0.<fase>.<n>. versionCode = fase * 1000 + n
-val nativeVersionName = "0.6.2"
-val nativeVersionCode = 6020
+val nativeVersionName = "0.6.3"
+val nativeVersionCode = 6030
 
 android {
     namespace = "com.trailsync.nativo"
@@ -25,6 +33,9 @@ android {
         versionCode = nativeVersionCode
         versionName = nativeVersionName
         testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"
+        buildConfigField("String", "MAPS_URL", q(obf(env("TRAILSYNC_MAPS_URL") ?: "")))
+        buildConfigField("String", "MAPS_KEY", q(obf(env("TRAILSYNC_MAPS_KEY") ?: "")))
+        buildConfigField("String", "MAPS_FILES", q(env("TRAILSYNC_MAPS_FILES") ?: "ES=es,IC=ic,FR=fr,PT=pt,AD=ad,MA=ma"))
         // Solo móviles ARM: el APK pasa de ~60 MB a ~30 MB (sin x86, que solo usan los emuladores)
         ndk {
             abiFilters += listOf("arm64-v8a", "armeabi-v7a")

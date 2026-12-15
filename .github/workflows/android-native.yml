@@ -45,6 +45,9 @@ jobs:
           TRAILSYNC_KEYSTORE_PASSWORD: ${{ secrets.TRAILSYNC_KEYSTORE_PASSWORD }}
           TRAILSYNC_KEY_ALIAS: ${{ secrets.TRAILSYNC_KEY_ALIAS }}
           TRAILSYNC_KEY_PASSWORD: ${{ secrets.TRAILSYNC_KEY_PASSWORD }}
+          TRAILSYNC_MAPS_URL: ${{ secrets.TRAILSYNC_MAPS_URL }}
+          TRAILSYNC_MAPS_KEY: ${{ secrets.TRAILSYNC_MAPS_KEY }}
+          TRAILSYNC_MAPS_FILES: ${{ secrets.TRAILSYNC_MAPS_FILES }}
         run: |
           set -o pipefail
           echo "run ${GITHUB_RUN_ID} ${GITHUB_SHA}" > "$RUNNER_TEMP/build.log"

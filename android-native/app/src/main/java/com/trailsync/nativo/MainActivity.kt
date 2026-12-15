@@ -356,6 +356,7 @@ class MainActivity : ComponentActivity() {
         tbtOn.value = prefs.getBoolean("pasoAPaso", true)
         familySos.value = prefs.getString("sosFamilia", "5min") ?: "5min"
         vecBase.value = prefs.getString("servidorMapas", "") ?: ""
+        MapServer.override = vecBase.value
         fuelOn.value = prefs.getBoolean("repostaje", false)
         fuelKm.value = prefs.getInt("repostajeKm", 150)
         activePois.value = prefs.getStringSet("pois", null)?.mapNotNull { n -> PoiCategory.entries.firstOrNull { it.name == n } }?.toSet()
@@ -882,7 +883,7 @@ class MainActivity : ComponentActivity() {
         OfflineMaps.saveBounds(this, BaseLayer.VECTOR.styleUrl()!!, bounds, m.cameraPosition.zoom, name, offlineListener)?.let { offlineStatus.value = it }
     }
 
-    private fun downloadPmtiles(url: String) {
+    private fun downloadPmtiles(url: String, headers: Map<String, String> = emptyMap()) {
         cancelDownload = false
         offlineStatus.value = "Descargando…"
         lifecycleScope.launch(Dispatchers.IO) {
@@ -891,11 +892,19 @@ class MainActivity : ComponentActivity() {
                     runOnUiThread {
                         offlineStatus.value = "Descargando: ${done / 1_048_576} MB" + if (total > 0) " de ${total / 1_048_576} MB" else ""
                     }
-                }, { cancelDownload })
+                }, { cancelDownload }, headers)
             }
             withContext(Dispatchers.Main) {
                 r.onSuccess { offlineStatus.value = "Mapa descargado: ${it.name}"; refreshOffline() }
-                    .onFailure { offlineStatus.value = "Descarga detenida: ${it.message}. Vuelve a pulsar para continuar." }
+                    .onFailure {
+                        val msg = it.message.orEmpty()
+                        offlineStatus.value = when {
+                            it is java.net.ConnectException || it is java.net.SocketTimeoutException || it is java.net.UnknownHostException ->
+                                "El ordenador de mapas no responde (¿apagado?). Lo ya descargado se guarda: vuelve a pulsar cuando esté encendido."
+                            msg.contains("404") -> "Ese mapa no está disponible en el servidor del grupo."
+                            else -> "Descarga detenida: $msg. Vuelve a pulsar para continuar."
+                        }
+                    }
             }
         }
     }
@@ -2629,6 +2638,13 @@ class MainActivity : ComponentActivity() {
 
     @Composable
     private fun OfflineDialog() {
+        var refreshKey by remember { mutableStateOf(0) }
+        var serverIndex by remember { mutableStateOf<Map<String, Long>?>(null) }
+        var showServerEdit by remember { mutableStateOf(false) }
+        LaunchedEffect(refreshKey) {
+            serverIndex = null
+            serverIndex = withContext(Dispatchers.IO) { MapServer.index() } ?: emptyMap()
+        }
         var q by remember { mutableStateOf("") }
         val prio = listOf("ES", "PT", "AD", "FR")
         val list = remember(q) {
@@ -2651,8 +2667,33 @@ class MainActivity : ComponentActivity() {
                             }, color = Ts.text2,
                         )
                         Spacer(Modifier.height(10.dp))
-                        Text("Servidor de mapas (URL base; archivos .pmtiles, p. ej. es.pmtiles)", fontSize = 12.sp, color = Ts.muted)
-                        OutlinedTextField(vecBase.value, { vecBase.value = it.trim(); savePrefs() }, Modifier.fillMaxWidth(), placeholder = { Text("https://mi-servidor/pmtiles") }, singleLine = true, shape = RoundedCornerShape(14.dp))
+                        // Estado del servidor de mapas del grupo (la dirección nunca se muestra)
+                        val st = serverIndex
+                        Surface(shape = RoundedCornerShape(12.dp), color = when { st == null -> Ts.card2; st.isEmpty() -> Color(0x22DC2626); else -> Color(0x2216A34A) },
+                            border = BorderStroke(1.dp, Ts.border), modifier = Modifier.fillMaxWidth().pointerInput(Unit) { detectTapGestures(onLongPress = { showServerEdit = true }) }) {
+                            Text(
+                                when {
+                                    !MapServer.configured -> "⚪ El servidor de mapas del grupo aún no está configurado."
+                                    st == null -> "⏳ Comprobando el servidor de mapas del grupo…"
+                                    st.isEmpty() -> "🔴 El ordenador de mapas está apagado o sin conexión. Vuelve a intentarlo cuando esté encendido."
+                                    else -> "🟢 Servidor de mapas del grupo disponible"
+                                }, Modifier.padding(10.dp), fontSize = 13.sp, fontWeight = FontWeight.Bold, color = Ts.text,
+                            )
+                        }
+                        if (showServerEdit) {
+                            var nu by remember { mutableStateOf("") }
+                            OutlinedTextField(nu, { nu = it.trim() }, Modifier.fillMaxWidth().padding(top = 6.dp), placeholder = { Text("Nueva dirección del servidor") },
+                                singleLine = true, shape = RoundedCornerShape(14.dp),
+                                visualTransformation = androidx.compose.ui.text.input.PasswordVisualTransformation())
+                            Row(horizontalArrangement = Arrangement.spacedBy(8.dp), modifier = Modifier.padding(top = 4.dp)) {
+                                OutlineAction("Guardar", Ts.accent, Modifier.weight(1f)) {
+                                    vecBase.value = nu; MapServer.override = nu; savePrefs(); showServerEdit = false; refreshKey++
+                                }
+                                OutlineAction("Por defecto", Ts.muted, Modifier.weight(1f)) {
+                                    vecBase.value = ""; MapServer.override = ""; savePrefs(); showServerEdit = false; refreshKey++
+                                }
+                            }
+                        }
                         Spacer(Modifier.height(6.dp))
                         Surface(shape = RoundedCornerShape(10.dp), color = Ts.card2, border = BorderStroke(1.dp, Ts.border)) {
                             Text("Carpeta del dispositivo: TrailSync/mapas/vector/ (dentro de la app).", Modifier.padding(8.dp).fillMaxWidth(), fontSize = 12.sp, color = Ts.text2)
@@ -2675,25 +2716,27 @@ class MainActivity : ComponentActivity() {
                                 OfflineMaps.deleteZone(z) { runOnUiThread { refreshOffline() } }
                             }
                         }
-                        pmtiles.value.filter { f -> countryCodes.none { f.name == it.lowercase() + ".pmtiles" } }.forEach { f ->
+                        pmtiles.value.filter { f -> MapServer.countries.none { f.name == MapServer.fileName(it.second) } }.forEach { f ->
                             val active = offlineFile.value?.absolutePath == f.absolutePath
                             CountryRow("🗂️", f.nameWithoutExtension, "${f.length() / 1_048_576} MB" + if (active) " · en uso" else "", if (active) "Quitar" else "Usar", Ts.orange) {
                                 offlineFile.value = if (active) null else f; showOffline.value = false; loadStyle()
                             }
                         }
                         Spacer(Modifier.height(12.dp))
-                        SectionLabel("Países")
-                        OutlinedTextField(q, { q = it }, Modifier.fillMaxWidth().padding(vertical = 6.dp), placeholder = { Text("Buscar países…") }, singleLine = true, shape = RoundedCornerShape(14.dp))
+                        SectionLabel("Países del grupo")
                     }
-                    items(list, key = { it.first }) { (cc, name) ->
-                        val f = pmtiles.value.firstOrNull { it.name == cc.lowercase() + ".pmtiles" }
+                    items(MapServer.countries, key = { it.first }) { (cc, file) ->
+                        val f = pmtiles.value.firstOrNull { it.name == MapServer.fileName(file) }
                         val active = f != null && offlineFile.value?.absolutePath == f.absolutePath
-                        CountryRow(countryFlag(cc), name, f?.let { "${it.length() / 1_048_576} MB" + if (active) " · en uso" else "" } ?: "No descargado",
+                        val name = if (cc == "IC") "Canarias" else countryName(cc)
+                        val remote = serverIndex?.get(file.lowercase())?.takeIf { it > 0 }?.let { " · ${it / 1_048_576} MB" } ?: ""
+                        CountryRow(countryFlag(cc), name, f?.let { "${it.length() / 1_048_576} MB" + if (active) " · en uso" else "" } ?: "No descargado$remote",
                             when { f == null -> "Descargar"; active -> "Quitar"; else -> "Usar" }, Ts.orange) {
                             when {
-                                f == null -> if (vecBase.value.startsWith("http")) downloadPmtiles(vecBase.value.trimEnd('/') + "/" + cc.lowercase() + ".pmtiles")
-                                    else toast("Indica primero la URL del servidor de mapas")
-                                else -> { offlineFile.value = if (active) null else f; showOffline.value = false; loadStyle() }
+                                f != null -> { offlineFile.value = if (active) null else f; showOffline.value = false; loadStyle() }
+                                !MapServer.configured -> toast("El servidor de mapas del grupo aún no está configurado")
+                                serverIndex?.isEmpty() == true -> toast("El ordenador de mapas está apagado. Inténtalo cuando esté encendido.")
+                                else -> downloadPmtiles(MapServer.urlFor(file), MapServer.headers())
                             }
                         }
                     }

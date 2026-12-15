@@ -234,7 +234,7 @@ object OfflineMaps {
      * Descarga un .pmtiles por HTTP, reanudable (cabecera Range). Si el servidor tiene otra versión
      * del archivo (ETag distinto), empieza de cero. Bloquea: llamar fuera del hilo principal.
      */
-    fun downloadPmtiles(ctx: Context, url: String, onProgress: (Long, Long) -> Unit, isCancelled: () -> Boolean): File {
+    fun downloadPmtiles(ctx: Context, url: String, onProgress: (Long, Long) -> Unit, isCancelled: () -> Boolean, headers: Map<String, String> = emptyMap()): File {
         val name = url.substringAfterLast('/').substringBefore('?').ifBlank { "mapa.pmtiles" }
             .replace(Regex("[^A-Za-z0-9._-]"), "_").let { if (it.endsWith(".pmtiles")) it else "$it.pmtiles" }
         val dest = File(pmtilesDir(ctx), name)
@@ -243,6 +243,7 @@ object OfflineMaps {
         var have = if (part.exists()) part.length() else 0L
         val conn = (URL(url).openConnection() as HttpURLConnection).apply {
             connectTimeout = 15_000; readTimeout = 60_000
+            headers.forEach { (k, v) -> setRequestProperty(k, v) }
             if (have > 0) {
                 setRequestProperty("Range", "bytes=$have-")
                 if (tagFile.exists()) setRequestProperty("If-Range", tagFile.readText())
