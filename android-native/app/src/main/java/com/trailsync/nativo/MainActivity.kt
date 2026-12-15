@@ -1712,11 +1712,12 @@ class MainActivity : ComponentActivity() {
     @Composable
     private fun MapOverlay(s: TrackState, gs: GroupState, now: Long) {
         androidx.compose.foundation.layout.BoxWithConstraints(Modifier.fillMaxSize()) {
-            val land = maxWidth > maxHeight * 1.15f
+            val W = maxWidth; val H = maxHeight
+            val land = W > H * 1.15f
             val navigating = nav.value != null
-            val btn = if (land) (maxHeight * 0.102f).coerceIn(38.dp, 60.dp)
-                else (minOf(maxWidth, maxHeight) * 0.125f).coerceIn(44.dp, 60.dp).let { if (gloveMode.value && navigating) it + 8.dp else it }
-            val gap = if (land) (maxHeight * 0.022f).coerceIn(5.dp, 14.dp) else 12.dp
+            val btn = if (land) (H * 0.102f).coerceIn(38.dp, 60.dp)
+                else (minOf(W, H) * 0.125f).coerceIn(44.dp, 60.dp).let { if (gloveMode.value && navigating) it + 8.dp else it }
+            val gap = if (land) (H * 0.022f).coerceIn(5.dp, 14.dp) else 12.dp
             val edge = if (land) 10.dp else 12.dp
             val topPad = if (gs.stopAlert != null) 56.dp else 0.dp
             val speedKmh = (s.location?.takeIf { it.hasSpeed() }?.speed ?: 0f) * 3.6f
@@ -1803,7 +1804,7 @@ class MainActivity : ComponentActivity() {
                     horizontalAlignment = Alignment.CenterHorizontally,
                 ) {
                     compass()
-                    nav.value?.let { r -> Spacer(Modifier.height(4.dp)); RouteRail(r, Modifier.weight(1f, fill = false).heightIn(max = maxHeight * 0.62f)) }
+                    nav.value?.let { r -> Spacer(Modifier.height(4.dp)); RouteRail(r, Modifier.weight(1f, fill = false).heightIn(max = H * 0.62f)) }
                 }
                 // Zoom horizontal abajo a la derecha
                 Surface(Modifier.align(Alignment.BottomEnd).padding(end = edge, bottom = edge), shape = RoundedCornerShape(btn * 0.32f),
@@ -1820,15 +1821,15 @@ class MainActivity : ComponentActivity() {
                     Modifier.align(Alignment.BottomStart).padding(start = teleLeft, bottom = edge),
                     horizontalAlignment = Alignment.CenterHorizontally,
                 ) {
-                    if (navigating) NavTelemetryGrid(s, speedKmh, Modifier.width((maxWidth * 0.27f).coerceIn(220.dp, 300.dp)))
-                    else TelemetryPill(s, now, speedKmh, Modifier.width((maxWidth * 0.42f).coerceIn(260.dp, 420.dp)).height(56.dp))
+                    if (navigating) NavTelemetryGrid(s, speedKmh, Modifier.width((W * 0.27f).coerceIn(220.dp, 300.dp)))
+                    else TelemetryPill(s, now, speedKmh, Modifier.width((W * 0.42f).coerceIn(260.dp, 420.dp)).height(56.dp))
                 }
                 navInfo.value?.let { info ->
-                    TbtHud(info, Modifier.align(Alignment.TopStart).padding(top = edge + topPad, start = teleLeft + ((maxWidth * 0.27f).coerceIn(220.dp, 300.dp) - (maxHeight * 0.30f).coerceIn(100.dp, 140.dp)) / 2),
-                        (maxHeight * 0.30f).coerceIn(100.dp, 140.dp))
+                    TbtHud(info, Modifier.align(Alignment.TopStart).padding(top = edge + topPad, start = teleLeft + ((W * 0.27f).coerceIn(220.dp, 300.dp) - (H * 0.30f).coerceIn(100.dp, 140.dp)) / 2),
+                        (H * 0.30f).coerceIn(100.dp, 140.dp))
                 }
                 // Avisos de ruta (desvío, cálculo) sin tapar el mapa
-                if (!navigating) Box(Modifier.align(Alignment.BottomCenter).padding(start = teleLeft + (maxWidth * 0.42f).coerceIn(260.dp, 420.dp) + 8.dp, end = btn * 2 + edge * 2, bottom = edge)) { InfoStrip(gs) }
+                if (!navigating) Box(Modifier.align(Alignment.BottomCenter).padding(start = teleLeft + (W * 0.42f).coerceIn(260.dp, 420.dp) + 8.dp, end = btn * 2 + edge * 2, bottom = edge)) { InfoStrip(gs) }
                 else navBusy.value?.let { b -> Surface(Modifier.align(Alignment.TopCenter).padding(top = edge), shape = RoundedCornerShape(50), color = Ts.panel) { Text("⏳ $b", Modifier.padding(horizontal = 14.dp, vertical = 6.dp), color = Ts.accent, fontWeight = FontWeight.Bold) } }
             } else {
                 // Vertical: pantalla completa arriba a la izquierda, columna derecha, acciones abajo a la izquierda
@@ -1842,7 +1843,7 @@ class MainActivity : ComponentActivity() {
                     iconBtn(R.drawable.ic_poi, "POIs") { showPois.value = true }
                 }
                 navInfo.value?.let { info ->
-                    TbtHud(info, Modifier.align(Alignment.TopCenter).padding(top = edge + topPad), (maxWidth * 0.30f).coerceIn(104.dp, 132.dp))
+                    TbtHud(info, Modifier.align(Alignment.TopCenter).padding(top = edge + topPad), (W * 0.30f).coerceIn(104.dp, 132.dp))
                 }
                 Column(Modifier.align(Alignment.BottomCenter).fillMaxWidth().padding(horizontal = edge).padding(bottom = edge)) {
                     Row(verticalAlignment = Alignment.Bottom) {
