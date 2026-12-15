@@ -57,12 +57,14 @@ object Gpx {
         return GpxData(name, segments, waypoints)
     }
 
-    fun write(name: String, points: List<TrackPoint>, creator: String = "TrailSync"): String {
+    fun write(name: String, points: List<TrackPoint>, creator: String = "TrailSync", desc: String = ""): String {
         val sb = StringBuilder()
         sb.append("<?xml version=\"1.0\" encoding=\"UTF-8\"?>\n")
         sb.append("<gpx version=\"1.1\" creator=\"").append(esc(creator))
             .append("\" xmlns=\"http://www.topografix.com/GPX/1/1\">\n")
-        sb.append("  <metadata><name>").append(esc(name)).append("</name></metadata>\n")
+        sb.append("  <metadata><name>").append(esc(name)).append("</name>")
+        if (desc.isNotBlank()) sb.append("<desc>").append(esc(desc)).append("</desc>")
+        sb.append("</metadata>\n")
         sb.append("  <trk><name>").append(esc(name)).append("</name><trkseg>\n")
         val iso = isoFormat()
         for (p in points) {

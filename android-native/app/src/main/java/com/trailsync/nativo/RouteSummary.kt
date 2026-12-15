@@ -40,6 +40,10 @@ object RouteSummary {
         return out
     }
 
+    /** Perfil de altura de un track que ya trae altitudes (sin pedirlas a internet). */
+    fun profileOf(points: List<TrackPoint>): List<ProfileSample> =
+        sample(points).filter { it.first.ele != null }.map { ProfileSample(it.second, it.first.ele!!) }
+
     fun compute(samples: List<ProfileSample>, distanceKm: Double, estimated: Boolean): RouteStats {
         var ascent = 0.0; var descent = 0.0; var maxUp = 0.0; var maxDown = 0.0
         val climbs = mutableListOf<Climb>(); val descents = mutableListOf<Climb>()

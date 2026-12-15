@@ -2,6 +2,14 @@ package com.trailsync.nativo
 
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.border
+import androidx.compose.foundation.Image
+import androidx.compose.foundation.background
+import androidx.compose.foundation.clickable
+import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.navigationBarsPadding
+import androidx.compose.ui.graphics.ColorFilter
+import androidx.compose.ui.res.painterResource
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -94,37 +102,210 @@ fun TrailSyncTheme(content: @Composable () -> Unit) {
 /**
  * Sustituye al AlertDialog de Material en toda la app: tarjeta crema redondeada,
  * título grande en negrita y botón redondo de cierre, como los modales de la PWA.
+ * Con [sheet] sale desde abajo con el asa, como los paneles "sheet-mode" de la PWA.
  */
 @Composable
 fun AlertDialog(
     onDismissRequest: () -> Unit,
     title: @Composable () -> Unit,
     text: @Composable () -> Unit,
-    confirmButton: @Composable () -> Unit,
+    confirmButton: @Composable () -> Unit = {},
     dismissButton: @Composable () -> Unit = {},
+    sheet: Boolean = false,
+    borderColor: Color? = null,
 ) {
     Dialog(onDismissRequest = onDismissRequest, properties = DialogProperties(usePlatformDefaultWidth = false)) {
-        Surface(
-            Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 24.dp),
-            shape = RoundedCornerShape(28.dp),
-            color = Ts.panel,
-            contentColor = Ts.text,
-            border = BorderStroke(1.dp, Ts.border),
-            shadowElevation = 12.dp,
-        ) {
-            Column(Modifier.padding(start = 22.dp, end = 18.dp, top = 18.dp, bottom = 12.dp)) {
-                Row(verticalAlignment = Alignment.CenterVertically) {
-                    Box(Modifier.weight(1f)) {
-                        ProvideTextStyle(TextStyle(fontSize = 23.sp, fontWeight = FontWeight.ExtraBold, color = Ts.text)) { title() }
+        Box(Modifier.fillMaxSize(), contentAlignment = if (sheet) Alignment.BottomCenter else Alignment.Center) {
+            Surface(
+                Modifier.fillMaxWidth().padding(horizontal = if (sheet) 0.dp else 16.dp, vertical = if (sheet) 0.dp else 24.dp),
+                shape = if (sheet) RoundedCornerShape(topStart = 28.dp, topEnd = 28.dp) else RoundedCornerShape(28.dp),
+                color = Ts.panel,
+                contentColor = Ts.text,
+                border = BorderStroke(if (borderColor != null) 2.dp else 1.dp, borderColor ?: Ts.border),
+                shadowElevation = 12.dp,
+            ) {
+                Column(Modifier.padding(start = 22.dp, end = 18.dp, top = if (sheet) 8.dp else 18.dp, bottom = 12.dp).let { if (sheet) it.navigationBarsPadding() else it }) {
+                    if (sheet) Box(Modifier.fillMaxWidth().padding(bottom = 6.dp), contentAlignment = Alignment.Center) {
+                        Box(Modifier.width(40.dp).height(5.dp).background(Ts.muted.copy(alpha = 0.6f), RoundedCornerShape(3.dp)).clickable { onDismissRequest() })
                     }
-                    Surface(onClick = onDismissRequest, shape = CircleShape, color = Ts.card2, border = BorderStroke(1.dp, Ts.border), modifier = Modifier.size(40.dp)) {
-                        Box(contentAlignment = Alignment.Center) { Text("✕", fontSize = 17.sp, fontWeight = FontWeight.Bold, color = Ts.text) }
+                    Row(verticalAlignment = Alignment.Top) {
+                        Box(Modifier.weight(1f).padding(top = 6.dp)) {
+                            ProvideTextStyle(TextStyle(fontSize = 23.sp, fontWeight = FontWeight.ExtraBold, color = Ts.text, lineHeight = 27.sp)) { title() }
+                        }
+                        Surface(onClick = onDismissRequest, shape = CircleShape, color = Ts.card2, border = BorderStroke(1.dp, Ts.border), modifier = Modifier.size(42.dp)) {
+                            Box(contentAlignment = Alignment.Center) { Text("✕", fontSize = 17.sp, fontWeight = FontWeight.Bold, color = Ts.text) }
+                        }
+                    }
+                    Spacer(Modifier.size(8.dp))
+                    Box(Modifier.weight(1f, fill = false)) {
+                        ProvideTextStyle(TextStyle(fontSize = 15.sp, color = Ts.text2, lineHeight = 21.sp)) { text() }
+                    }
+                    Row(Modifier.fillMaxWidth().padding(top = 4.dp), horizontalArrangement = Arrangement.End, verticalAlignment = Alignment.CenterVertically) {
+                        dismissButton(); confirmButton()
                     }
                 }
-                Spacer(Modifier.size(12.dp))
-                Box(Modifier.weight(1f, fill = false)) { text() }
-                Row(Modifier.fillMaxWidth().padding(top = 8.dp), horizontalArrangement = Arrangement.End, verticalAlignment = Alignment.CenterVertically) {
-                    dismissButton(); confirmButton()
+            }
+        }
+    }
+}
+
+/** Subtítulo gris de los paneles (.ts-sheet-sub). */
+@Composable
+fun SheetSub(text: String) {
+    Text(text, fontSize = 14.sp, color = Ts.muted, lineHeight = 19.sp, modifier = Modifier.padding(bottom = 10.dp))
+}
+
+/** Icono vectorial o PNG copiado de la PWA. [tint] solo para los iconos de un color (currentColor). */
+@Composable
+fun Ico(res: Int, size: Dp = 22.dp, tint: Color? = null, modifier: Modifier = Modifier) {
+    Image(painterResource(res), null, modifier.size(size), colorFilter = tint?.let { ColorFilter.tint(it) })
+}
+
+/** Chip redondeado: naranja cuando está elegido (chips de km y de tipo de ruta). */
+@Composable
+fun TsChip(text: String, selected: Boolean, modifier: Modifier = Modifier, onClick: () -> Unit) {
+    Surface(
+        onClick = onClick, modifier = modifier, shape = RoundedCornerShape(50),
+        color = if (selected) Ts.orange else Ts.card,
+        border = BorderStroke(1.dp, if (selected) Ts.orange else Ts.border),
+    ) {
+        Text(text, Modifier.padding(horizontal = 14.dp, vertical = 8.dp), fontSize = 14.sp, fontWeight = FontWeight.Bold,
+            color = if (selected) Color.White else Ts.text2, maxLines = 1)
+    }
+}
+
+/** Botón blanco con borde y texto de color (opciones de "Pedir parada", "Durante 2 horas"…). */
+@Composable
+fun OutlineAction(text: String, color: Color, modifier: Modifier = Modifier, onClick: () -> Unit) {
+    Surface(
+        onClick = onClick, modifier = modifier.fillMaxWidth().heightIn(min = 48.dp), shape = RoundedCornerShape(50),
+        color = Ts.card, border = BorderStroke(1.5.dp, Ts.text2.copy(alpha = 0.6f)),
+    ) {
+        Box(contentAlignment = Alignment.Center, modifier = Modifier.padding(horizontal = 12.dp, vertical = 10.dp)) {
+            Text(text, color = color, fontWeight = FontWeight.Bold, fontSize = 16.sp, textAlign = TextAlign.Center)
+        }
+    }
+}
+
+/** Tarjeta de perfil de ruta con la insignia de la PWA. */
+@Composable
+fun ProfileCard(badge: Int, name: String, sub: String, selected: Boolean, modifier: Modifier = Modifier, onClick: () -> Unit) {
+    Surface(
+        onClick = onClick, modifier = modifier, shape = RoundedCornerShape(18.dp),
+        color = if (selected) Color(0xFFE0F2FE) else Ts.card,
+        border = BorderStroke(if (selected) 2.dp else 1.dp, if (selected) Color(0xFF38BDF8) else Ts.border),
+    ) {
+        Column(Modifier.padding(horizontal = 6.dp, vertical = 10.dp), horizontalAlignment = Alignment.CenterHorizontally) {
+            Image(painterResource(badge), name, Modifier.size(70.dp))
+            Spacer(Modifier.size(4.dp))
+            Text(name, fontWeight = FontWeight.ExtraBold, fontSize = 14.sp, color = if (selected) Color(0xFF1C2230) else Ts.text, textAlign = TextAlign.Center, maxLines = 1)
+            Text(sub, fontSize = 11.sp, color = if (selected) Color(0xFF3F4654) else Ts.muted, textAlign = TextAlign.Center, lineHeight = 13.sp)
+        }
+    }
+}
+
+/** Etiqueta de sección con fondo de color (🛣️ CARRETERA (ASFALTO)). */
+@Composable
+fun SectionBadge(text: String, fg: Color, bg: Color) {
+    Surface(shape = RoundedCornerShape(8.dp), color = bg, border = BorderStroke(1.dp, fg.copy(alpha = 0.35f)), modifier = Modifier.padding(vertical = 8.dp)) {
+        Text(text.uppercase(), Modifier.padding(horizontal = 10.dp, vertical = 4.dp), color = fg, fontWeight = FontWeight.ExtraBold, fontSize = 12.sp, letterSpacing = 0.8.sp)
+    }
+}
+
+/** Opción con círculo de radio, título, etiquetas y descripción (capas del mapa, familia). */
+@Composable
+fun RadioOption(title: String, desc: String?, selected: Boolean, tags: List<Pair<String, Color>> = emptyList(), onClick: () -> Unit) {
+    Row(Modifier.fillMaxWidth().clickable { onClick() }.padding(vertical = 8.dp), verticalAlignment = Alignment.Top) {
+        Box(
+            Modifier.padding(top = 2.dp).size(24.dp).border(2.dp, if (selected) Color(0xFFDC2626) else Ts.muted, CircleShape).padding(5.dp)
+                .background(if (selected) Color(0xFFDC2626) else Color.Transparent, CircleShape)
+        )
+        Spacer(Modifier.width(12.dp))
+        Column(Modifier.weight(1f)) {
+            Row(verticalAlignment = Alignment.CenterVertically) {
+                Text(title, fontSize = 17.sp, fontWeight = FontWeight.SemiBold, color = Ts.text, modifier = Modifier.weight(1f, fill = false))
+                tags.forEach { (t, c) ->
+                    Spacer(Modifier.width(6.dp))
+                    Surface(shape = RoundedCornerShape(6.dp), color = c.copy(alpha = 0.15f), border = BorderStroke(1.dp, c.copy(alpha = 0.5f))) {
+                        Text(t, Modifier.padding(horizontal = 6.dp, vertical = 1.dp), color = c, fontSize = 10.sp, fontWeight = FontWeight.ExtraBold)
+                    }
+                }
+            }
+            desc?.let { Text(it, fontSize = 13.sp, color = Ts.muted, lineHeight = 17.sp) }
+        }
+    }
+}
+
+/** Casilla con fondo naranja claro (selector de POIs). */
+@Composable
+fun CheckTile(text: String, checked: Boolean, modifier: Modifier = Modifier, onClick: () -> Unit) {
+    Surface(
+        onClick = onClick, modifier = modifier.heightIn(min = 44.dp), shape = RoundedCornerShape(12.dp),
+        color = if (checked) Color(0xFFFFEDD5).copy(alpha = if (Ts.dark) 0.15f else 1f) else Ts.card,
+        border = BorderStroke(1.dp, if (checked) Ts.orange.copy(alpha = 0.6f) else Ts.border),
+    ) {
+        Row(Modifier.padding(horizontal = 10.dp, vertical = 8.dp), verticalAlignment = Alignment.CenterVertically) {
+            CheckMark(checked)
+            Spacer(Modifier.width(8.dp))
+            Text(text, fontSize = 13.sp, fontWeight = FontWeight.Bold, color = Ts.text, lineHeight = 15.sp)
+        }
+    }
+}
+
+@Composable
+fun CheckMark(checked: Boolean) {
+    Box(
+        Modifier.size(20.dp).background(if (checked) Ts.orange else Ts.card, RoundedCornerShape(5.dp))
+            .border(1.5.dp, if (checked) Ts.orange else Ts.muted, RoundedCornerShape(5.dp)),
+        contentAlignment = Alignment.Center,
+    ) { if (checked) Text("✓", color = Color.White, fontSize = 13.sp, fontWeight = FontWeight.Black) }
+}
+
+/** Fila de ajuste con casilla azul, como los checkbox de Ajustes de la PWA. */
+@Composable
+fun CheckRow(text: String, checked: Boolean, onChange: (Boolean) -> Unit) {
+    Row(Modifier.fillMaxWidth().clickable { onChange(!checked) }.padding(vertical = 7.dp), verticalAlignment = Alignment.CenterVertically) {
+        Box(
+            Modifier.size(22.dp).background(if (checked) Color(0xFF1A73E8) else Ts.card, RoundedCornerShape(4.dp))
+                .border(1.5.dp, if (checked) Color(0xFF1A73E8) else Ts.muted, RoundedCornerShape(4.dp)),
+            contentAlignment = Alignment.Center,
+        ) { if (checked) Text("✓", color = Color.White, fontSize = 14.sp, fontWeight = FontWeight.Black) }
+        Spacer(Modifier.width(12.dp))
+        Text(text, fontSize = 16.sp, color = Ts.text, lineHeight = 21.sp)
+    }
+}
+
+/** Casilla de la telemetría (KILOMETRAJE 0.00 km). */
+@Composable
+fun StatTile(label: String, value: String, color: Color, modifier: Modifier = Modifier) {
+    Surface(modifier, shape = RoundedCornerShape(12.dp), color = Ts.card, border = BorderStroke(1.dp, Ts.border)) {
+        Column(Modifier.padding(horizontal = 10.dp, vertical = 8.dp)) {
+            Text(label.uppercase(), fontSize = 10.sp, fontWeight = FontWeight.ExtraBold, color = Ts.muted, lineHeight = 12.sp)
+            Text(value, fontSize = 18.sp, fontWeight = FontWeight.Black, color = color, maxLines = 1)
+        }
+    }
+}
+
+/** Los 5 colores de línea de ruta de la PWA. */
+val ROUTE_COLORS = listOf("VERDE" to "#22C55E", "ROSA" to "#FF0A9C", "CIAN" to "#00E5FF", "NARANJA" to "#FF5A00", "AMARILLO" to "#FFE600")
+
+@Composable
+fun RouteColorPicker(selected: String, onPick: (String) -> Unit) {
+    Surface(Modifier.fillMaxWidth(), shape = RoundedCornerShape(16.dp), color = Ts.panel, border = BorderStroke(1.dp, Ts.border)) {
+        Column(Modifier.padding(12.dp)) {
+            Row(verticalAlignment = Alignment.CenterVertically) {
+                Text("🎨 COLOR DE LÍNEA DE RUTA", Modifier.weight(1f), fontSize = 12.sp, fontWeight = FontWeight.ExtraBold, color = Ts.text2)
+                Text(ROUTE_COLORS.firstOrNull { it.second.equals(selected, true) }?.first ?: "", fontSize = 12.sp, fontWeight = FontWeight.ExtraBold, color = Ts.green)
+            }
+            Spacer(Modifier.size(8.dp))
+            Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceEvenly) {
+                ROUTE_COLORS.forEach { (_, hex) ->
+                    val c = Color(android.graphics.Color.parseColor(hex))
+                    val sel = hex.equals(selected, true)
+                    Box(
+                        Modifier.size(40.dp).background(c, CircleShape).border(if (sel) 3.dp else 0.dp, if (sel) Color.White else Color.Transparent, CircleShape)
+                            .clickable { onPick(hex) }
+                    )
                 }
             }
         }

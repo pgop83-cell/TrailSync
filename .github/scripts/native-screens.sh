@@ -31,29 +31,39 @@ PY
   if [ -s /tmp/xy ]; then adb shell input tap $(cat /tmp/xy); else echo "No encuentro: $1"; fi
 }
 
+back() { adb shell input keyevent KEYCODE_BACK; sleep 1; }
+
 adb shell am start -n $PKG/.MainActivity
-shot 01-portada 12
-adb shell input swipe 540 1800 540 600 300
+sleep 12
+tap "Escribe tu nombre"; sleep 1; adb shell input text Pablo; adb shell input keyevent KEYCODE_BACK
+shot 01-portada 2
+adb shell input swipe 540 1800 540 500 300
 shot 02-portada-abajo 2
 tap "Ir al mapa sin grupo"
 for i in 1 2 3; do adb emu geo fix -3.9850 40.7810 1400; sleep 2; done
 shot 03-mapa 15
-tap "≡"
-shot 04-menu 3
-tap "Navegar"
-shot 05-navegar 3
-adb shell input keyevent KEYCODE_BACK
-tap "≡"; sleep 1; tap "Grupo"
-shot 06-grupo 3
-adb shell input keyevent KEYCODE_BACK
-tap "⚙"
-shot 07-ajustes 3
-adb shell input keyevent KEYCODE_BACK
-tap "POIs"
-shot 08-pois 3
-adb shell input keyevent KEYCODE_BACK
-tap "DÍA"
-shot 09-mapa-oscuro 6
-tap "≡"
-shot 10-menu-oscuro 3
+tap "Menú"; shot 04-menu 3
+tap "Navegar"; shot 05-navegar 3
+adb shell input swipe 540 1800 540 700 300; shot 05b-navegar-abajo 2
+back
+tap "Menú"; sleep 1; tap "Track y GPX"; shot 06-track-gpx 3; back
+tap "Menú"; sleep 1; tap "Descarga de mapas"; shot 07-mapas 3; back
+tap "Ajustes"; shot 08-ajustes 3; back
+tap "Capas"; shot 09-capas 3; back
+tap "POIs"; shot 10-pois 3; back
+tap "KM/H"; shot 11-telemetria 3; back
+tap "Familia"; shot 12-familia 3; back
+tap "Buscar"; shot 13-buscar 3; back
+tap "BLOQ"; shot 14-bloqueo 3
+adb shell input swipe 540 2050 540 2051 2000; sleep 1
+tap "DÍA"; shot 15-mapa-oscuro 6
+tap "Menú"; shot 16-menu-oscuro 3; back
+tap "NOCHE"; sleep 2
+tap "Atrás"; sleep 3
+shot 17-tras-salir 2
+tap "No guardar"; sleep 2
+tap "Crear nuevo grupo en vivo"; sleep 8
+shot 18-mapa-grupo 6
+tap "#"; shot 19-grupo 3; back
+tap "Menú"; sleep 1; tap "Grupo"; shot 20-qr 3; back
 ls -la "$OUT"

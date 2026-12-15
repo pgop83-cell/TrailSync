@@ -271,11 +271,13 @@ object GroupManager {
         }
     }
 
-    fun requestStop() {
+    /** Igual que registerStop/requestDirectStop de la PWA: "X ha pedido parar (motivo)". */
+    fun requestStop(reason: String = ""): String {
         val nick = _state.value.nick.ifBlank { "Un compañero" }
-        val text = "$nick ha pedido parar"
+        val text = if (reason.isNotBlank() && !reason.contains("ha pedido parar")) "$nick ha pedido parar ($reason)" else "$nick ha pedido parar"
         _state.update { it.copy(stopAlert = text, stopIsMine = true) }
         publishState("STOP") { it.put("reason", text).put("requester", nick).put("directStop", true) }
+        return text
     }
 
     fun clearStop(broadcast: Boolean) {

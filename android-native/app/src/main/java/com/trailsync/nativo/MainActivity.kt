@@ -19,6 +19,17 @@ import androidx.activity.compose.setContent
 import androidx.activity.enableEdgeToEdge
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.foundation.Canvas
+import androidx.compose.foundation.Image
+import androidx.compose.foundation.border
+import androidx.compose.foundation.layout.heightIn
+import androidx.compose.foundation.layout.offset
+import androidx.compose.ui.draw.rotate
+import androidx.compose.ui.graphics.asImageBitmap
+import androidx.compose.ui.res.painterResource
+import com.journeyapps.barcodescanner.ScanContract
+import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.semantics
+import com.journeyapps.barcodescanner.ScanOptions
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.ui.text.SpanStyle
@@ -167,6 +178,38 @@ class MainActivity : ComponentActivity() {
     private val darkPanels = mutableStateOf(false)
     private val showLobby = mutableStateOf(true)
     private val showMenu = mutableStateOf(false)
+    private val showLeave = mutableStateOf(false)
+    private val showStopReasons = mutableStateOf(false)
+    private val showSosSent = mutableStateOf(false)
+    private val showFamily = mutableStateOf(false)
+    private val showQr = mutableStateOf(false)
+    private val showPlaceSearch = mutableStateOf(false)
+    private val showGoto = mutableStateOf(false)
+    private val showTelemetry = mutableStateOf(false)
+    private val showLog = mutableStateOf(false)
+    private val showWaypoint = mutableStateOf(false)
+    private val showLoop = mutableStateOf(false)
+    private val gpxJoin = mutableStateOf<GpxData?>(null)
+    private val navStep = mutableStateOf(1)
+    private val navMode = mutableStateOf("dest")
+    private val navPts = mutableStateListOf<NavPoint>()
+    private val pickingOnMap = mutableStateOf(false)
+    private val fuelOn = mutableStateOf(false)
+    private val fuelKm = mutableStateOf(150)
+    private var fuelNotified = 0
+    private val routeColor = mutableStateOf("#22C55E")
+    private val lagAlert = mutableStateOf(true)
+    private val dynZoom = mutableStateOf(true)
+    private val gloveMode = mutableStateOf(true)
+    private val offRouteAlert = mutableStateOf(true)
+    private val tbtOn = mutableStateOf(true)
+    private val familySos = mutableStateOf("5min")
+    private val vecBase = mutableStateOf("")
+    private val bearing = mutableStateOf(0f)
+    private val fullscreen = mutableStateOf(false)
+    private var afterSaveGoLobby = false
+    private val lagWarned = HashSet<String>()
+    private var lastAutoZoom = 0.0
     private val poiOriginalFilters = HashMap<String, Expression?>()
     private var lastZoneCheck: Pair<Double, Double>? = null
     private var lastZoneCheckTs = 0L
@@ -191,6 +234,15 @@ class MainActivity : ComponentActivity() {
         if (ok) VoiceChat.setMode(pendingVoiceMode) else toast("Sin permiso de micrófono no puedes hablar por el intercomunicador")
     }
     private var pendingVoiceMode = VoiceMode.OPEN
+    private val askMicOnly = registerForActivityResult(ActivityResultContracts.RequestPermission()) { }
+    private var lobbyNick = ""
+    private val scanQr = registerForActivityResult(ScanContract()) { r ->
+        val inv = r.contents?.let { GroupManager.parseInvite(it) }
+        if (inv == null) { if (r.contents != null) toast("Ese QR no es de un grupo de TrailSync"); return@registerForActivityResult }
+        GroupManager.join(inv.first, inv.second, lobbyNick)
+        showLobby.value = false
+        startRideIfNeeded()
+    }
 
     private fun startVoice(mode: VoiceMode) {
         if (mode == VoiceMode.OPEN && checkSelfPermission(android.Manifest.permission.RECORD_AUDIO) != android.content.pm.PackageManager.PERMISSION_GRANTED) {
@@ -243,6 +295,16 @@ class MainActivity : ComponentActivity() {
             map = m
             m.uiSettings.isCompassEnabled = true
             m.uiSettings.isAttributionEnabled = true
+            m.addOnCameraMoveListener { bearing.value = m.cameraPosition.bearing.toFloat() }
+            m.addOnMapClickListener { p ->
+                if (pickingOnMap.value) {
+                    pickingOnMap.value = false
+                    navPts += NavPoint(p.latitude, p.longitude, String.format(Locale.ROOT, "%.4f, %.4f", p.latitude, p.longitude))
+                    if (navMode.value == "dest") while (navPts.size > 1) navPts.removeAt(0)
+                    showNav.value = true
+                    true
+                } else false
+            }
             m.addOnMapLongClickListener { p ->
                 stops += p.latitude to p.longitude
                 updateStopsLayer()
@@ -258,6 +320,16 @@ class MainActivity : ComponentActivity() {
         zoneAlerts.value = prefs.getBoolean("zonas", true)
         darkPanels.value = prefs.getBoolean("oscuro", false)
         Ts.dark = darkPanels.value
+        routeColor.value = prefs.getString("colorRuta", "#22C55E") ?: "#22C55E"
+        lagAlert.value = prefs.getBoolean("retraso", true)
+        dynZoom.value = prefs.getBoolean("zoomDinamico", true)
+        gloveMode.value = prefs.getBoolean("guante", true)
+        offRouteAlert.value = prefs.getBoolean("desvio", true)
+        tbtOn.value = prefs.getBoolean("pasoAPaso", true)
+        familySos.value = prefs.getString("sosFamilia", "5min") ?: "5min"
+        vecBase.value = prefs.getString("servidorMapas", "") ?: ""
+        fuelOn.value = prefs.getBoolean("repostaje", false)
+        fuelKm.value = prefs.getInt("repostajeKm", 150)
         activePois.value = prefs.getStringSet("pois", null)?.mapNotNull { n -> PoiCategory.entries.firstOrNull { it.name == n } }?.toSet()
             ?: PoiCategory.entries.toSet()
         AppLog.log("app", "Inicio TrailSync Nativa ${BuildConfig.VERSION_NAME} · Android ${Build.VERSION.RELEASE} · ${Build.MANUFACTURER} ${Build.MODEL}")
@@ -283,7 +355,8 @@ class MainActivity : ComponentActivity() {
                     map?.locationComponent?.takeIf { it.isLocationComponentActivated }?.forceLocationUpdate(loc)
                 }
                 updateTrackLine(s.points)
-                s.location?.let { onNavLocation(it); GroupManager.onLocation(it); checkZone(it, s.recording) }
+                s.location?.let { onNavLocation(it); GroupManager.onLocation(it); checkZone(it, s.recording); dynamicZoom(it); updateSelfLabel(it) }
+                if (s.recording) checkFuel(s.distanceM)
             }
         }
         lifecycleScope.launch {
@@ -293,7 +366,7 @@ class MainActivity : ComponentActivity() {
             }
         }
         lifecycleScope.launch {
-            GroupManager.state.collectLatest { g -> updateGroupLayers(g) }
+            GroupManager.state.collectLatest { g -> updateGroupLayers(g); checkLaggards(g) }
         }
     }
 
@@ -316,6 +389,7 @@ class MainActivity : ComponentActivity() {
 
     private fun onLocationPermission() {
         TrackingService.start(this)
+        if (!showLobby.value && !TrackRepository.state.value.recording && TrackRepository.state.value.points.isEmpty()) startRideIfNeeded()
         style?.let { enableLocationComponent(it) }
     }
 
@@ -418,6 +492,10 @@ class MainActivity : ComponentActivity() {
                     PropertyFactory.lineDasharray(arrayOf(2f, 1f)),
                 )
             )
+            // Motos del grupo: la flecha de la PWA (buildGoogleMapsMotoSvg) en el color de cada compañero
+            RIDER_PALETTE.forEach { hex -> st.addImage("rider-$hex", riderBitmap(hex)) }
+            st.addImage("rider-stale", riderBitmap("#9CA3AF"))
+            st.addImage("rider-sos", riderBitmap("#DC2626"))
             st.addSource(GeoJsonSource(SRC_GROUP))
             st.addLayer(
                 CircleLayer(LAYER_GROUP, SRC_GROUP).withProperties(
@@ -425,18 +503,43 @@ class MainActivity : ComponentActivity() {
                     PropertyFactory.circleColor(Expression.get("color")),
                     PropertyFactory.circleStrokeColor(AColor.WHITE),
                     PropertyFactory.circleStrokeWidth(3f),
-                )
+                ).withFilter(Expression.eq(Expression.get("kind"), Expression.literal("wp")))
+            )
+            st.addLayer(
+                SymbolLayer(LAYER_GROUP_RIDERS, SRC_GROUP).withProperties(
+                    PropertyFactory.iconImage(Expression.get("icon")),
+                    PropertyFactory.iconRotate(Expression.get("heading")),
+                    PropertyFactory.iconRotationAlignment(Property.ICON_ROTATION_ALIGNMENT_MAP),
+                    PropertyFactory.iconAllowOverlap(true),
+                    PropertyFactory.iconIgnorePlacement(true),
+                    PropertyFactory.iconSize(0.9f),
+                ).withFilter(Expression.eq(Expression.get("kind"), Expression.literal("rider")))
             )
             st.addLayer(
                 SymbolLayer(LAYER_GROUP_LABEL, SRC_GROUP).withProperties(
                     PropertyFactory.textField(Expression.get("label")),
-                    PropertyFactory.textFont(arrayOf("Noto Sans Regular")),
+                    PropertyFactory.textFont(arrayOf("Noto Sans Bold")),
                     PropertyFactory.textSize(13f),
-                    PropertyFactory.textOffset(arrayOf(0f, 1.4f)),
-                    PropertyFactory.textAnchor(Property.TEXT_ANCHOR_TOP),
-                    PropertyFactory.textColor(AColor.parseColor("#111827")),
-                    PropertyFactory.textHaloColor(AColor.WHITE),
-                    PropertyFactory.textHaloWidth(2f),
+                    PropertyFactory.textOffset(arrayOf(1.6f, 0f)),
+                    PropertyFactory.textAnchor(Property.TEXT_ANCHOR_LEFT),
+                    PropertyFactory.textColor(AColor.parseColor("#1C2230")),
+                    PropertyFactory.textHaloColor(AColor.parseColor("#FFFCF6")),
+                    PropertyFactory.textHaloWidth(3f),
+                    PropertyFactory.textAllowOverlap(true),
+                )
+            )
+            // Etiqueta "Nombre (tú)" junto a tu flecha, como en la PWA
+            st.addSource(GeoJsonSource(SRC_SELF))
+            st.addLayer(
+                SymbolLayer(LAYER_SELF_LABEL, SRC_SELF).withProperties(
+                    PropertyFactory.textField(Expression.get("label")),
+                    PropertyFactory.textFont(arrayOf("Noto Sans Bold")),
+                    PropertyFactory.textSize(14f),
+                    PropertyFactory.textOffset(arrayOf(1.8f, 0f)),
+                    PropertyFactory.textAnchor(Property.TEXT_ANCHOR_LEFT),
+                    PropertyFactory.textColor(AColor.parseColor("#1C2230")),
+                    PropertyFactory.textHaloColor(AColor.parseColor("#FBBF24")),
+                    PropertyFactory.textHaloWidth(1.2f),
                     PropertyFactory.textAllowOverlap(true),
                 )
             )
@@ -465,8 +568,12 @@ class MainActivity : ComponentActivity() {
         val m = map ?: return
         val lc = m.locationComponent
         if (!lc.isLocationComponentActivated) {
+            val opts = org.maplibre.android.location.LocationComponentOptions.builder(this)
+                .foregroundDrawable(R.drawable.ic_rider_arrow).gpsDrawable(R.drawable.ic_rider_arrow)
+                .backgroundTintColor(AColor.TRANSPARENT).foregroundStaleTintColor(AColor.parseColor("#9CA3AF"))
+                .accuracyAlpha(0.12f).build()
             lc.activateLocationComponent(
-                LocationComponentActivationOptions.builder(this, st).useDefaultLocationEngine(false).build()
+                LocationComponentActivationOptions.builder(this, st).useDefaultLocationEngine(false).locationComponentOptions(opts).build()
             )
             lc.addOnCameraTrackingChangedListener(object : OnCameraTrackingChangedListener {
                 override fun onCameraTrackingDismissed() { following.value = false }
@@ -604,7 +711,11 @@ class MainActivity : ComponentActivity() {
 
     private fun savePrefs() {
         prefs.edit().putBoolean("pantalla", keepScreenOn.value).putBoolean("voz", voiceOn.value).putBoolean("zonas", zoneAlerts.value)
-            .putBoolean("oscuro", darkPanels.value).putStringSet("pois", activePois.value.map { it.name }.toSet()).apply()
+            .putBoolean("oscuro", darkPanels.value)
+            .putString("colorRuta", routeColor.value).putBoolean("retraso", lagAlert.value).putBoolean("zoomDinamico", dynZoom.value)
+            .putBoolean("guante", gloveMode.value).putBoolean("desvio", offRouteAlert.value).putBoolean("pasoAPaso", tbtOn.value)
+            .putString("sosFamilia", familySos.value).putString("servidorMapas", vecBase.value)
+            .putBoolean("repostaje", fuelOn.value).putInt("repostajeKm", fuelKm.value).putStringSet("pois", activePois.value.map { it.name }.toSet()).apply()
     }
 
     // ---------- Zonas prohibidas ----------
@@ -639,17 +750,44 @@ class MainActivity : ComponentActivity() {
 
     // ---------- Grupo ----------
 
+    private fun riderColor(peerId: String): String = RIDER_PALETTE[Math.abs(peerId.hashCode() % RIDER_PALETTE.size)]
+
+    /** La flecha de moto de la PWA (buildGoogleMapsMotoSvg, viewBox 64) en el color pedido. */
+    private fun riderBitmap(hex: String): android.graphics.Bitmap {
+        val size = (42 * resources.displayMetrics.density).toInt()
+        val bmp = android.graphics.Bitmap.createBitmap(size, size, android.graphics.Bitmap.Config.ARGB_8888)
+        val c = android.graphics.Canvas(bmp)
+        c.scale(size / 64f, size / 64f)
+        val body = android.graphics.Path().apply { moveTo(32f, 6f); lineTo(53f, 54f); lineTo(32f, 42f); lineTo(11f, 54f); close() }
+        val shine = android.graphics.Path().apply { moveTo(32f, 12f); lineTo(46f, 46f); lineTo(32f, 39f); close() }
+        val p = android.graphics.Paint(android.graphics.Paint.ANTI_ALIAS_FLAG)
+        p.style = android.graphics.Paint.Style.FILL; p.color = AColor.parseColor(hex); c.drawPath(body, p)
+        p.style = android.graphics.Paint.Style.STROKE; p.color = AColor.WHITE; p.strokeWidth = 4f; p.strokeJoin = android.graphics.Paint.Join.ROUND; c.drawPath(body, p)
+        p.style = android.graphics.Paint.Style.FILL; p.color = AColor.argb(61, 255, 255, 255); c.drawPath(shine, p)
+        return bmp
+    }
+
+    private fun updateSelfLabel(loc: android.location.Location) {
+        val nick = GroupManager.savedNick().ifBlank { "Tú" }
+        style?.getSourceAs<GeoJsonSource>(SRC_SELF)?.setGeoJson(
+            Feature.fromGeometry(Point.fromLngLat(loc.longitude, loc.latitude)).apply { addStringProperty("label", " ● $nick (tú) ") }
+        )
+    }
+
     private fun updateGroupLayers(g: GroupState) {
         val st = style ?: return
         val now = System.currentTimeMillis()
         val features = g.peers.values.map { p ->
             val stale = now - p.lastSeen > 120_000
             Feature.fromGeometry(Point.fromLngLat(p.lon, p.lat)).apply {
+                addStringProperty("kind", "rider")
                 addStringProperty("label", if (p.speedKmh > 2) "${p.nick} · ${p.speedKmh} km/h" else p.nick)
-                addStringProperty("color", when { p.sos -> "#DC2626"; stale -> "#9CA3AF"; else -> "#7C3AED" })
+                addStringProperty("icon", when { p.sos -> "rider-sos"; stale -> "rider-stale"; else -> "rider-" + riderColor(p.peerId) })
+                addNumberProperty("heading", p.heading)
             }
         } + g.waypoints.map { w ->
             Feature.fromGeometry(Point.fromLngLat(w.lon, w.lat)).apply {
+                addStringProperty("kind", "wp")
                 addStringProperty("label", "${w.label} (${w.author})")
                 addStringProperty("color", "#F59E0B")
             }
@@ -794,10 +932,10 @@ class MainActivity : ComponentActivity() {
             return
         }
         if (offRouteCount == 3) {
-            speakOnce("off-${prog.segment / 50}", getString(R.string.off_route))
+            if (offRouteAlert.value) speakOnce("off-${prog.segment / 50}", getString(R.string.off_route))
             if (navStops.isNotEmpty()) reroute(loc)
         }
-        if (turn != null && toTurn != null && offRouteCount < 3) {
+        if (tbtOn.value && turn != null && toTurn != null && offRouteCount < 3) {
             val speedKmh = if (loc.hasSpeed()) loc.speed * 3.6 else 0.0
             val far = if (speedKmh > 70) 1000.0 else 400.0
             val near = if (speedKmh > 70) 300.0 else 120.0
@@ -889,6 +1027,7 @@ class MainActivity : ComponentActivity() {
                 loadedGpx.value = gpx
                 showGpxOnMap(gpx, fit = true)
                 refreshRoutes()
+                gpxJoin.value = gpx
                 toast(getString(R.string.gpx_loaded, gpx.name ?: "", Geo.formatDistance(Geo.lengthM(gpx.allPoints))))
             }.onFailure { toast(getString(R.string.gpx_error, it.message ?: "")) }
         }
@@ -900,6 +1039,7 @@ class MainActivity : ComponentActivity() {
             if (gpx == null) { toast(getString(R.string.gpx_error, f.name)); return@launch }
             loadedGpx.value = gpx.copy(name = gpx.name ?: f.nameWithoutExtension)
             showGpxOnMap(gpx, fit = true)
+            gpxJoin.value = loadedGpx.value
         }
     }
 
@@ -927,11 +1067,11 @@ class MainActivity : ComponentActivity() {
         }
     }
 
-    private fun saveRecorded(name: String) {
+    private fun saveRecorded(name: String, desc: String = "") {
         val pts = lastRecorded
         val file = File(routesDir, safeFileName(name) + ".gpx")
         lifecycleScope.launch(Dispatchers.IO) {
-            file.writeText(Gpx.write(name, pts))
+            file.writeText(Gpx.write(name, pts, desc = desc))
             withContext(Dispatchers.Main) {
                 refreshRoutes()
                 TrackRepository.clearTrack()
@@ -957,50 +1097,285 @@ class MainActivity : ComponentActivity() {
 
     private fun toast(msg: String) = Toast.makeText(this, msg, Toast.LENGTH_LONG).show()
 
-    // ---------- Interfaz ----------
+    // ---------- Pantallas copiadas de la PWA: lógica de apoyo ----------
+
+    data class NavPoint(val lat: Double, val lon: Double, val name: String)
+    data class PlaceHit(val name: String, val lat: Double, val lon: Double)
+
+    /** Al entrar al mapa se graba sola, como en la PWA ("Grabación activa"). */
+    private fun startRideIfNeeded() {
+        if (TrackRepository.state.value.recording) return
+        if (!hasLocationPermission()) { requestPermissions(); return }
+        fuelNotified = 0
+        TrackRepository.startRecording()
+        TrackingService.start(this)
+        recenter()
+    }
+
+    /** Termina la salida: para la grabación y, si hay recorrido, pregunta si se guarda. */
+    private fun finishRide(thenLobby: Boolean) {
+        val pts = if (TrackRepository.state.value.recording) TrackRepository.stopRecording() else TrackRepository.state.value.points
+        TrackingService.start(this)
+        if (pts.size >= 5 || Geo.lengthM(pts) >= 200) {
+            lastRecorded = pts
+            afterSaveGoLobby = thenLobby
+            pendingSaveName.value = ""
+        } else {
+            TrackRepository.clearTrack()
+            if (thenLobby) showLobby.value = true
+        }
+    }
+
+    private fun onBackArrow() {
+        if (GroupManager.state.value.code != null) showLeave.value = true else finishRide(thenLobby = true)
+    }
+
+    private fun leaveGroupNow() {
+        VoiceChat.setMode(VoiceMode.OFF)
+        GroupManager.leave()
+        finishRide(thenLobby = true)
+    }
+
+    private fun toggleFullscreen() {
+        fullscreen.value = !fullscreen.value
+        val c = androidx.core.view.WindowCompat.getInsetsController(window, window.decorView)
+        if (fullscreen.value) {
+            c.systemBarsBehavior = androidx.core.view.WindowInsetsControllerCompat.BEHAVIOR_SHOW_TRANSIENT_BARS_BY_SWIPE
+            c.hide(androidx.core.view.WindowInsetsCompat.Type.systemBars())
+        } else c.show(androidx.core.view.WindowInsetsCompat.Type.systemBars())
+    }
+
+    private fun copyText(label: String, text: String) {
+        val cm = getSystemService(CLIPBOARD_SERVICE) as android.content.ClipboardManager
+        cm.setPrimaryClip(android.content.ClipData.newPlainText(label, text))
+        toast("Copiado")
+    }
+
+    /** Abre WhatsApp con el texto; si no está instalado, el menú de compartir. */
+    private fun shareWhatsApp(text: String) {
+        val wa = Intent(Intent.ACTION_SEND).setType("text/plain").putExtra(Intent.EXTRA_TEXT, text).setPackage("com.whatsapp")
+        try { startActivity(wa) } catch (_: Exception) { shareText(text) }
+    }
+
+    private fun openInGoogleMaps(lat: Double, lon: Double) {
+        val url = String.format(Locale.ROOT, "https://www.google.com/maps/search/?api=1&query=%.6f,%.6f", lat, lon)
+        startActivity(Intent(Intent.ACTION_VIEW, Uri.parse(url)))
+    }
+
+    private fun openMyPositionInGoogleMaps() {
+        val p = currentPos() ?: run { toast(getString(R.string.no_gps_yet)); return }
+        openInGoogleMaps(p.first, p.second)
+    }
+
+    /** Código QR del enlace de invitación (ZXing). */
+    private fun qrBitmap(text: String, size: Int = 720): android.graphics.Bitmap {
+        val m = com.google.zxing.qrcode.QRCodeWriter().encode(text, com.google.zxing.BarcodeFormat.QR_CODE, size, size, mapOf(com.google.zxing.EncodeHintType.MARGIN to 1))
+        val px = IntArray(size * size) { i -> if (m.get(i % size, i / size)) AColor.BLACK else AColor.WHITE }
+        return android.graphics.Bitmap.createBitmap(px, size, size, android.graphics.Bitmap.Config.ARGB_8888)
+    }
+
+    /** Búsqueda de lugares con Nominatim, como la PWA. */
+    private suspend fun searchPlaces(q: String): List<PlaceHit> = withContext(Dispatchers.IO) {
+        val url = java.net.URL("https://nominatim.openstreetmap.org/search?format=jsonv2&limit=8&accept-language=es&q=" + java.net.URLEncoder.encode(q, "UTF-8"))
+        val conn = (url.openConnection() as java.net.HttpURLConnection).apply {
+            connectTimeout = 10_000; readTimeout = 15_000; setRequestProperty("User-Agent", "TrailSync-Android")
+        }
+        conn.inputStream.use { it.readBytes().toString(Charsets.UTF_8) }.let { body ->
+            val arr = org.json.JSONArray(body)
+            (0 until arr.length()).map { i ->
+                val o = arr.getJSONObject(i)
+                PlaceHit(o.optString("display_name"), o.optString("lat").toDouble(), o.optString("lon").toDouble())
+            }
+        }
+    }
+
+    /** Coordenadas en decimal, en grados-minutos-segundos o dentro de un enlace de Google Maps. */
+    private fun parseCoords(text: String): Pair<Double, Double>? {
+        val t = text.trim()
+        Regex("@(-?\\d+\\.\\d+),(-?\\d+\\.\\d+)").find(t)?.let { return it.groupValues[1].toDouble() to it.groupValues[2].toDouble() }
+        Regex("[?&](?:q|query|ll|destination)=(-?\\d+\\.?\\d*)[ ,%2C]+(-?\\d+\\.?\\d*)").find(t)?.let { return it.groupValues[1].toDouble() to it.groupValues[2].toDouble() }
+        val dms = Regex("(\\d+)[°º]\\s*(\\d+)['′]\\s*([\\d.]+)?[\"″]?\\s*([NSns])[,\\s]+(\\d+)[°º]\\s*(\\d+)['′]\\s*([\\d.]+)?[\"″]?\\s*([EWOewo])").find(t)
+        if (dms != null) {
+            val g = dms.groupValues
+            fun v(d: String, m: String, s: String) = d.toDouble() + m.toDouble() / 60 + (s.toDoubleOrNull() ?: 0.0) / 3600
+            val lat = v(g[1], g[2], g[3]) * if (g[4].equals("S", true)) -1 else 1
+            val lon = v(g[5], g[6], g[7]) * if (g[8].uppercase() in listOf("W", "O")) -1 else 1
+            return lat to lon
+        }
+        Regex("(-?\\d{1,2}\\.\\d+)\\s*[, ;]\\s*(-?\\d{1,3}\\.\\d+)").find(t)?.let {
+            val lat = it.groupValues[1].toDouble(); val lon = it.groupValues[2].toDouble()
+            if (lat in -90.0..90.0 && lon in -180.0..180.0) return lat to lon
+        }
+        return null
+    }
+
+    /** Ruta del asistente Navegar: destino, o ida y vuelta pasando por las paradas. */
+    private fun generateWizardRoute() {
+        val from = currentPos() ?: run { toast(getString(R.string.no_gps_yet)); return }
+        val pts = navPts.toList()
+        if (pts.isEmpty()) { toast("Añade al menos un punto"); return }
+        val prof = profile.value
+        val chain = listOf(from) + pts.map { it.lat to it.lon } + if (navMode.value == "loop") listOf(from) else emptyList()
+        navBusy.value = getString(R.string.calculating)
+        lifecycleScope.launch {
+            val r = withContext(Dispatchers.IO) { runCatching { Brouter.route(chain, prof) } }
+            navBusy.value = null
+            r.onSuccess { res ->
+                showNav.value = false; navStep.value = 1
+                val title = (if (navMode.value == "loop") "Ida y vuelta" else pts.last().name.take(40)) + " · " + Geo.formatDistance(res.lengthM)
+                startNavigation(res.points, title, prof.color, chain.drop(1), fit = true)
+            }.onFailure { toast(getString(R.string.route_error, it.message ?: "")) }
+        }
+    }
+
+    /** Opciones al cargar un GPX: ir al principio, al punto más cercano o solo mostrarlo. */
+    private fun startGpxJoin(g: GpxData, mode: String) {
+        gpxJoin.value = null
+        val track = g.allPoints
+        val title = g.name ?: "Ruta GPX"
+        if (mode == "only") return
+        val from = currentPos() ?: run { startNavigation(track, title, routeColor.value, emptyList(), fit = true); return }
+        val idx = if (mode == "start") 0 else track.indices.minByOrNull { Geo.distanceM(from.first, from.second, track[it].lat, track[it].lon) } ?: 0
+        val rest = track.drop(idx)
+        navBusy.value = getString(R.string.calculating)
+        lifecycleScope.launch {
+            val link = withContext(Dispatchers.IO) { runCatching { Brouter.route(listOf(from, rest.first().lat to rest.first().lon), profile.value).points }.getOrNull() }
+            navBusy.value = null
+            val full = (link ?: listOf(TrackPoint(from.first, from.second), rest.first())) + rest
+            startNavigation(full, title, routeColor.value, emptyList(), fit = true)
+        }
+    }
+
+    /** Aviso de repostaje cada N km recorridos (planificador de la PWA). */
+    private fun checkFuel(distanceM: Double) {
+        if (!fuelOn.value) return
+        val every = fuelKm.value * 1000.0
+        val n = (distanceM / every).toInt()
+        if (n > fuelNotified) {
+            fuelNotified = n
+            speakAlert("Llevas ${n * fuelKm.value} kilómetros. Toca repostar.")
+            toast("⛽ ${n * fuelKm.value} km: toca repostar")
+        }
+    }
+
+    /** Aviso si un compañero lleva más de 2 minutos sin dar posición. */
+    private fun checkLaggards(g: GroupState) {
+        if (!lagAlert.value) return
+        val now = System.currentTimeMillis()
+        g.peers.values.forEach { p ->
+            val late = now - p.lastSeen > 120_000
+            if (late && lagWarned.add(p.peerId)) speakAlert("${p.nick} se ha retrasado")
+            if (!late) lagWarned.remove(p.peerId)
+        }
+    }
+
+    /** Zoom según la velocidad, como un navegador off-road. */
+    private fun dynamicZoom(loc: android.location.Location) {
+        if (!dynZoom.value || !following.value) return
+        val kmh = if (loc.hasSpeed()) loc.speed * 3.6 else 0.0
+        val z = when { kmh > 90 -> 13.5; kmh > 55 -> 14.5; kmh > 25 -> 15.5; else -> 16.5 }
+        if (z != lastAutoZoom) { lastAutoZoom = z; map?.locationComponent?.takeIf { it.isLocationComponentActivated }?.zoomWhileTracking(z, 1200) }
+    }
+
+    data class Telemetry(val km: Double, val totalMs: Long, val movingMs: Long, val maxKmh: Double, val avgKmh: Double,
+                         val maxEle: Double?, val minEle: Double?, val up: Double, val down: Double, val maxIncl: Double, val minIncl: Double)
+
+    private fun telemetry(s: TrackState, now: Long): Telemetry {
+        val pts = s.points
+        var moving = 0L; var up = 0.0; var down = 0.0; var maxI = 0.0; var minI = 0.0
+        for (i in 1 until pts.size) {
+            val a = pts[i - 1]; val b = pts[i]
+            val d = Geo.distanceM(a.lat, a.lon, b.lat, b.lon)
+            val dt = (b.time ?: 0L) - (a.time ?: 0L)
+            if (dt in 1..60_000 && d / (dt / 1000.0) > 1.0) moving += dt
+            if (a.ele != null && b.ele != null) {
+                val de = b.ele - a.ele
+                if (de > 0) up += de else down -= de
+                if (d > 15) { val pct = de / d * 100; if (pct > maxI) maxI = pct; if (pct < minI) minI = pct }
+            }
+        }
+        val eles = pts.mapNotNull { it.ele }
+        val total = s.startedAt?.let { now - it } ?: 0L
+        val km = s.distanceM / 1000.0
+        return Telemetry(km, total, moving, s.maxSpeedMs * 3.6, if (moving > 0) km / (moving / 3_600_000.0) else 0.0,
+            eles.maxOrNull(), eles.minOrNull(), up, down, maxI.coerceAtMost(60.0), minI.coerceAtLeast(-60.0))
+    }
+
+    private val exportLog = registerForActivityResult(ActivityResultContracts.CreateDocument("text/plain")) { uri ->
+        if (uri != null) lifecycleScope.launch(Dispatchers.IO) {
+            contentResolver.openOutputStream(uri)?.use { it.write(("TrailSync Nativa ${BuildConfig.VERSION_NAME}\n" + AppLog.dump()).toByteArray()) }
+            withContext(Dispatchers.Main) { toast(getString(R.string.exported)) }
+        }
+    }
+
+    private fun shareLogWhatsApp() {
+        val text = "TrailSync Nativa ${BuildConfig.VERSION_NAME}\n" + AppLog.dump().takeLast(60_000)
+        shareWhatsApp(text)
+    }
+
+    /** Exporta el recorrido grabado hasta ahora (con los puntos del grupo como incidencias). */
+    private fun exportCurrentTrack() {
+        val pts = TrackRepository.state.value.points
+        if (pts.size < 2) { toast(getString(R.string.track_too_short)); return }
+        lastRecorded = pts
+        exportGpx.launch(safeFileName("TrailSync " + SimpleDateFormat("yyyy-MM-dd HH.mm", Locale.ROOT).format(Date())) + ".gpx")
+    }
+
+    /** Guarda la ruta activa (navegación o GPX cargado) en Track y GPX. */
+    private fun saveActiveRouteToFavorites() {
+        val (pts, name) = activeRoutePoints() ?: run { toast("No hay ninguna ruta activa"); return }
+        val n = safeFileName(name.ifBlank { "Ruta" })
+        lifecycleScope.launch(Dispatchers.IO) {
+            File(routesDir, "$n.gpx").writeText(Gpx.write(n, pts))
+            withContext(Dispatchers.Main) { refreshRoutes(); toast(getString(R.string.saved_as, "$n.gpx")) }
+        }
+    }
+
+    private fun countryName(cc: String): String = Locale("", cc).getDisplayCountry(Locale("es", "ES")).replaceFirstChar { it.uppercase() }
+    private fun countryFlag(cc: String): String = String(Character.toChars(0x1F1E6 + cc[0].code - 65)) + String(Character.toChars(0x1F1E6 + cc[1].code - 65))
+
+
+    // ---------- Interfaz (copia de las pantallas de la PWA) ----------
 
     @Composable
     private fun Screen() {
         val s by TrackRepository.state.collectAsStateWithLifecycle()
+        val gs by GroupManager.state.collectAsStateWithLifecycle()
         var now by remember { mutableLongStateOf(System.currentTimeMillis()) }
         LaunchedEffect(Unit) {
             while (true) { delay(1000); now = System.currentTimeMillis() }
         }
-        val gs by GroupManager.state.collectAsStateWithLifecycle()
+        val ring = if (gloveMode.value && nav.value != null) 68.dp else 60.dp
         Box(Modifier.fillMaxSize().background(Ts.bg)) {
             Column(Modifier.fillMaxSize()) {
-                // ---- Barra superior, como el header de la PWA ----
-                Surface(color = Ts.bg, contentColor = Ts.text, shadowElevation = 1.dp) {
-                    Row(
-                        Modifier.fillMaxWidth().statusBarsPadding().padding(horizontal = 6.dp, vertical = 4.dp),
-                        verticalAlignment = Alignment.CenterVertically,
-                    ) {
-                        TopIcon("←") { showLobby.value = true }
-                        Spacer(Modifier.width(4.dp))
-                        if (gs.code != null) {
-                            Pill("#${gs.code}", Ts.accent, Ts.card2, Modifier.clickable { showGroup.value = true })
-                        } else {
-                            Text("TRAILSYNC", fontWeight = FontWeight.Black, fontSize = 17.sp, letterSpacing = 2.sp, color = Ts.text)
-                        }
-                        Spacer(Modifier.weight(1f))
-                        TopIcon("👥", Ts.pink) { showGroup.value = true }
-                        TopIcon(if (voiceOn.value) "🔊" else "🔇") { voiceOn.value = !voiceOn.value; savePrefs() }
-                        TopIcon("⚙", Ts.text) { showSettings.value = true }
-                        TopIcon("◈", Ts.text) { showLayers.value = true }
-                    }
-                }
+                if (!fullscreen.value) TopBar(gs)
                 Box(Modifier.weight(1f).fillMaxWidth()) {
                     AndroidView(factory = { mapView }, modifier = Modifier.fillMaxSize())
+                    if (fullscreen.value) Box(Modifier.statusBarsPadding())
 
-                    navInfo.value?.let { info -> NavBanner(info, Modifier.align(Alignment.TopCenter).padding(top = 10.dp, start = 84.dp, end = 84.dp)) }
-                    GroupAlerts(Modifier.align(Alignment.Center).padding(24.dp))
-
-                    // Arriba a la izquierda: grabar
-                    RingButton(if (s.recording) Ts.ringRed else Ts.ringSky, Modifier.align(Alignment.TopStart).padding(12.dp), onClick = { toggleRecording() }) {
-                        Column(horizontalAlignment = Alignment.CenterHorizontally) {
-                            Text(if (s.recording) "■" else "●", color = Ts.ringRed, fontSize = 18.sp, fontWeight = FontWeight.Black)
-                            Text("REC", fontSize = 10.sp, fontWeight = FontWeight.ExtraBold, color = Ts.text2)
+                    // Borde rojo y aviso fijo cuando alguien pide parar (#stopScreenGlowBorder / #stopPersistentBanner)
+                    gs.stopAlert?.let { text ->
+                        Box(Modifier.fillMaxSize().border(4.dp, Color(0xFFFF2A2A), RoundedCornerShape(26.dp)))
+                        Surface(
+                            onClick = { GroupManager.clearStop(gs.stopIsMine) },
+                            modifier = Modifier.align(Alignment.TopCenter).padding(top = 12.dp),
+                            shape = RoundedCornerShape(50), color = Ts.panel.copy(alpha = 0.96f), contentColor = Ts.text,
+                            border = BorderStroke(2.dp, Color(0xFFEF4444)), shadowElevation = 10.dp,
+                        ) {
+                            Row(Modifier.padding(horizontal = 18.dp, vertical = 9.dp), verticalAlignment = Alignment.CenterVertically) {
+                                Box(Modifier.size(12.dp).background(Color(0xFFEF4444), CircleShape))
+                                Spacer(Modifier.width(9.dp))
+                                Text(text, fontWeight = FontWeight.Black, fontSize = 14.sp, maxLines = 1)
+                            }
                         }
+                    }
+
+                    navInfo.value?.let { info -> TbtHud(info, Modifier.align(Alignment.TopCenter).padding(top = if (gs.stopAlert != null) 62.dp else 12.dp, start = 84.dp, end = 84.dp)) }
+                    SosAlert(gs, Modifier.align(Alignment.Center).padding(24.dp))
+
+                    // Arriba a la izquierda: pantalla completa
+                    RingButton(Ts.ringSky, Modifier.align(Alignment.TopStart).padding(12.dp), size = ring, onClick = { toggleFullscreen() }) {
+                        Ico(R.drawable.ic_fullscreen, 26.dp, Ts.text)
                     }
 
                     // Columna derecha: norte, día/noche, bloqueo, POIs
@@ -1009,202 +1384,311 @@ class MainActivity : ComponentActivity() {
                         verticalArrangement = Arrangement.spacedBy(12.dp),
                         horizontalAlignment = Alignment.CenterHorizontally,
                     ) {
-                        Surface(
-                            onClick = { map?.resetNorth() },
-                            shape = CircleShape, color = Color(0xFFBAE6FD), shadowElevation = 6.dp, modifier = Modifier.size(58.dp),
-                        ) {
-                            Column(horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.Center) {
-                                Text("➤", fontSize = 18.sp, color = Color(0xFF0369A1), modifier = Modifier.padding(bottom = 1.dp))
-                                Text("NORTE", fontSize = 9.sp, fontWeight = FontWeight.ExtraBold, color = Color(0xFF0369A1))
+                        Column(horizontalAlignment = Alignment.CenterHorizontally) {
+                            Surface(
+                                onClick = { map?.resetNorth() },
+                                shape = CircleShape, color = Color(0xFFBAE6FD), shadowElevation = 6.dp, modifier = Modifier.size(62.dp),
+                            ) {
+                                Box(contentAlignment = Alignment.Center) {
+                                    Box(Modifier.size(34.dp).background(Color.White, CircleShape), contentAlignment = Alignment.Center) {
+                                        Ico(R.drawable.ic_compass, 22.dp, modifier = Modifier.rotate(-bearing.value))
+                                    }
+                                }
+                            }
+                            Surface(shape = RoundedCornerShape(6.dp), color = Color.White, modifier = Modifier.offset(y = (-8).dp)) {
+                                Text("NORTE", Modifier.padding(horizontal = 6.dp), fontSize = 10.sp, fontWeight = FontWeight.ExtraBold, color = Color(0xFFBAE6FD))
                             }
                         }
                         SideButton(if (darkPanels.value) "🌙" else "☀️", if (darkPanels.value) "NOCHE" else "DÍA") {
                             darkPanels.value = !darkPanels.value; Ts.dark = darkPanels.value; savePrefs()
                         }
-                        SideButton("🔒", "BLOQ") { rainLock.value = true }
-                        SideButton("📍", "POIs") { showPois.value = true }
+                        SideIconButton(R.drawable.ic_lock, "BLOQ") { rainLock.value = true }
+                        SideIconButton(R.drawable.ic_poi, "POIs") { showPois.value = true }
                     }
 
-                    // Abajo: tira de información de ruta, botones y telemetría
                     Column(Modifier.align(Alignment.BottomCenter).fillMaxWidth().padding(horizontal = 12.dp).padding(bottom = 12.dp)) {
                         Row(verticalAlignment = Alignment.Bottom) {
-                            Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
-                                RingButton(Ts.ringPurple, onClick = { recenter() }) {
-                                    Text("◎", fontSize = 26.sp, color = Ts.ringPurple, fontWeight = FontWeight.Black)
-                                }
-                                if (gs.code != null) RingButton(Ts.ringRed, onClick = {
-                                    if (gs.stopIsMine) GroupManager.clearStop(true) else { GroupManager.requestStop(); speakAlert(getString(R.string.stop_requested)) }
+                            Column(verticalArrangement = Arrangement.spacedBy(14.dp)) {
+                                RingButton(Ts.ringPurple, size = ring, onClick = { recenter() }) { Ico(R.drawable.ic_center, 26.dp, Ts.purple) }
+                                Box(Modifier.size(ring).pointerInput(gs.stopIsMine, gs.stopAlert) {
+                                    detectTapGestures(
+                                        onTap = {
+                                            if (gs.stopAlert != null) GroupManager.clearStop(gs.stopIsMine)
+                                            else { val t = GroupManager.requestStop(); speakAlert(t) }
+                                        },
+                                        onLongPress = { showStopReasons.value = true },
+                                    )
                                 }) {
-                                    Surface(shape = RoundedCornerShape(6.dp), color = Color(0xFFDC2626)) {
-                                        Text(if (gs.stopIsMine) "✕" else "STOP", Modifier.padding(horizontal = 5.dp, vertical = 3.dp), color = Color.White, fontSize = 10.sp, fontWeight = FontWeight.Black)
+                                    Surface(Modifier.fillMaxSize(), shape = CircleShape, color = if (gs.stopAlert != null) Color(0xFFFEE2E2) else Ts.panel,
+                                        border = BorderStroke(3.dp, Ts.ringRed), shadowElevation = 6.dp) {
+                                        Box(contentAlignment = Alignment.Center) {
+                                            Ico(R.drawable.ic_stop, 34.dp)
+                                            Text("STOP", color = Color.White, fontSize = 8.sp, fontWeight = FontWeight.Black)
+                                        }
                                     }
                                 }
                             }
                             Spacer(Modifier.weight(1f))
                             Surface(shape = RoundedCornerShape(22.dp), color = Ts.panel, contentColor = Ts.text, shadowElevation = 6.dp, border = BorderStroke(1.dp, Ts.border)) {
-                                Column(Modifier.width(60.dp)) {
-                                    Text("+", Modifier.fillMaxWidth().clickable { map?.animateCamera(CameraUpdateFactory.zoomIn()) }.padding(vertical = 10.dp), fontSize = 30.sp, fontWeight = FontWeight.Bold, textAlign = TextAlign.Center, color = Ts.text)
+                                Column(Modifier.width(62.dp)) {
+                                    Text("+", Modifier.fillMaxWidth().clickable { map?.animateCamera(CameraUpdateFactory.zoomIn()) }.padding(vertical = 10.dp), fontSize = 32.sp, fontWeight = FontWeight.Bold, textAlign = TextAlign.Center, color = Ts.text)
                                     Box(Modifier.fillMaxWidth().height(1.dp).background(Ts.border))
-                                    Text("−", Modifier.fillMaxWidth().clickable { map?.animateCamera(CameraUpdateFactory.zoomOut()) }.padding(vertical = 10.dp), fontSize = 30.sp, fontWeight = FontWeight.Bold, textAlign = TextAlign.Center, color = Ts.text)
+                                    Text("−", Modifier.fillMaxWidth().clickable { map?.animateCamera(CameraUpdateFactory.zoomOut()) }.padding(vertical = 10.dp), fontSize = 32.sp, fontWeight = FontWeight.Bold, textAlign = TextAlign.Center, color = Ts.text)
                                 }
                             }
                         }
-                        Spacer(Modifier.height(12.dp))
+                        Spacer(Modifier.height(14.dp))
                         InfoStrip(gs)
                         Row(verticalAlignment = Alignment.CenterVertically) {
-                            RingButton(Ts.ringOrange, filled = showMenu.value, onClick = { showMenu.value = !showMenu.value }) {
-                                Text("≡", fontSize = 30.sp, fontWeight = FontWeight.Black, color = if (showMenu.value) Color.White else Ts.text)
+                            RingButton(Ts.ringOrange, Modifier.semantics { contentDescription = "Menú" }, filled = showMenu.value, size = ring, onClick = { showMenu.value = !showMenu.value }) {
+                                Ico(R.drawable.ic_menu, 26.dp, if (showMenu.value) Color.White else Ts.text)
                             }
-                            Spacer(Modifier.width(10.dp))
+                            Spacer(Modifier.width(12.dp))
                             Surface(
-                                Modifier.weight(1f).height(62.dp), shape = RoundedCornerShape(31.dp), color = Ts.panel, contentColor = Ts.text,
+                                onClick = { showTelemetry.value = true },
+                                modifier = Modifier.weight(1f).height(64.dp), shape = RoundedCornerShape(32.dp), color = Ts.panel, contentColor = Ts.text,
                                 shadowElevation = 6.dp, border = BorderStroke(1.dp, Ts.border),
                             ) {
                                 val speedKmh = (s.location?.takeIf { it.hasSpeed() }?.speed ?: 0f) * 3.6f
-                                Row(Modifier.padding(horizontal = 8.dp), verticalAlignment = Alignment.CenterVertically) {
-                                    TeleCell("◔", Ts.green, speedKmh.toInt().toString(), "km/h", Modifier.weight(1f))
+                                Row(Modifier.padding(horizontal = 6.dp), verticalAlignment = Alignment.CenterVertically) {
+                                    TeleCell(R.drawable.ic_tele_speed, speedKmh.toInt().toString(), "km/h", Modifier.weight(1f))
                                     Box(Modifier.width(1.dp).height(34.dp).background(Ts.border))
-                                    TeleCell("⛰", Ts.sky, s.location?.takeIf { it.hasAltitude() }?.altitude?.let { "${it.toInt()}m" } ?: "--m", "+${s.elevationGainM.toInt()}m", Modifier.weight(1f))
+                                    TeleCell(R.drawable.ic_tele_alt, s.location?.takeIf { it.hasAltitude() }?.altitude?.let { "${it.toInt()}m" } ?: "--m", "+${s.elevationGainM.toInt()}m", Modifier.weight(1f))
                                     Box(Modifier.width(1.dp).height(34.dp).background(Ts.border))
-                                    TeleCell("◷", Ts.purple, String.format(Locale.ROOT, "%.1f km", s.distanceM / 1000.0), s.startedAt?.let { Geo.formatDuration(now - it) } ?: "00:00", Modifier.weight(1f))
+                                    TeleCell(R.drawable.ic_tele_dist, String.format(Locale.ROOT, "%.1f km", s.distanceM / 1000.0), s.startedAt?.let { Geo.formatDuration(now - it) } ?: "00:00", Modifier.weight(1f))
                                 }
                             }
                         }
                     }
 
-                    if (showMenu.value) {
-                        Box(Modifier.fillMaxSize().background(Color(0x22000000)).clickable { showMenu.value = false })
-                        Surface(
-                            Modifier.align(Alignment.BottomStart).padding(start = 12.dp, end = 60.dp, bottom = 86.dp).width(320.dp),
-                            shape = RoundedCornerShape(28.dp), color = Ts.panel, contentColor = Ts.text,
-                            border = BorderStroke(1.dp, Ts.border), shadowElevation = 12.dp,
-                        ) {
-                            Column(Modifier.padding(10.dp).verticalScroll(rememberScrollState()), verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                                fun go(a: () -> Unit) { showMenu.value = false; a() }
-                                MenuCard("👥", Ts.sky, "Grupo", "QR e invitación por WhatsApp") { go { showGroup.value = true } }
-                                MenuCard("🧭", Ts.accent, "Navegar", "Destino o ida y vuelta") { go { showNav.value = true } }
-                                MenuCard("⭐", Ts.amber, "Track y GPX", "Guardados e importar") { go { refreshRoutes(); showRoutes.value = true } }
-                                MenuCard("🗺️", Ts.green, "Descarga de mapas", "Zonas sin conexión") { go { refreshOffline(); showOffline.value = true } }
-                                MenuCard("⛰️", Ts.purple, "Resumen de ruta", "Perfil de altura y subidas") { go { openSummary() } }
-                                MenuCard("📄", Ts.muted, "Log de funcionamiento", "Enviar por WhatsApp o archivo") { go { shareLog() } }
-                            }
-                        }
-                    }
+                    if (showMenu.value) QuickMenu(gs)
                 }
             }
             if (rainLock.value) RainLock(s)
             if (showLobby.value) Lobby(gs)
         }
 
-        if (showNav.value) NavDialog()
+        if (showNav.value) NavWizard()
+        if (showLoop.value) LoopDialog()
         if (showGroup.value) GroupDialog()
+        if (showQr.value) QrDialog()
+        if (showFamily.value) FamilyDialog()
+        if (showLeave.value) LeaveDialog()
+        if (showStopReasons.value) StopReasonsDialog()
+        if (showSosSent.value) SosSentDialog()
+        if (showWaypoint.value) WaypointDialog()
         if (showOffline.value) OfflineDialog()
-        if (showMore.value) MoreDialog()
         if (showSummary.value) SummaryDialog()
         if (showPois.value) PoiDialog()
         if (showSettings.value) SettingsDialog()
+        if (showLayers.value) LayersDialog()
+        if (showRoutes.value) TracksDialog()
+        if (showTelemetry.value) TelemetryDialog(s, now)
+        if (showLog.value) LogDialog()
+        if (showGoto.value) GotoDialog()
+        if (showPlaceSearch.value) PlaceSearchDialog()
+        gpxJoin.value?.let { GpxJoinDialog(it) }
+        pendingSaveName.value?.let { SaveFinishedDialog(it) }
+    }
 
-        if (showLayers.value) {
-            AlertDialog(
-                onDismissRequest = { showLayers.value = false },
-                title = { Text("Capa del mapa") },
-                text = {
-                    Column {
-                        BaseLayer.entries.forEach { l ->
-                            Text(
-                                (if (l == baseLayer.value) "● " else "○ ") + l.label,
-                                Modifier.fillMaxWidth().clickable {
-                                    baseLayer.value = l; offlineFile.value = null; showLayers.value = false; loadStyle()
-                                }.padding(vertical = 12.dp),
-                                fontSize = 17.sp,
-                            )
-                        }
-                    }
-                },
-                confirmButton = { TextButton(onClick = { showLayers.value = false }) { Text("Cerrar") } },
-            )
-        }
-
-        if (showRoutes.value) {
-            AlertDialog(
-                onDismissRequest = { showRoutes.value = false },
-                title = { Text("Track y GPX") },
-                text = {
-                    if (savedRoutes.value.isEmpty()) Text("Todavía no hay rutas. Graba una o abre un GPX.")
-                    else LazyColumn {
-                        items(savedRoutes.value, key = { it.absolutePath }) { f ->
-                            Row(Modifier.fillMaxWidth().padding(vertical = 4.dp), verticalAlignment = Alignment.CenterVertically) {
-                                Text(
-                                    f.nameWithoutExtension,
-                                    Modifier.weight(1f).clickable { showRoutes.value = false; loadSavedRoute(f) }.padding(vertical = 8.dp),
-                                )
-                                TextButton(onClick = { shareFile(f) }) { Text("Compartir") }
-                                TextButton(onClick = { f.delete(); refreshRoutes() }) { Text("Borrar", color = Color(0xFFDC2626)) }
-                            }
-                        }
-                    }
-                },
-                confirmButton = {
-                    Button(onClick = { showRoutes.value = false; openGpx.launch(arrayOf("*/*")) }) { Text("Importar GPX") }
-                },
-            )
-        }
-
-        pendingSaveName.value?.let { initial ->
-            var name by remember(initial) { mutableStateOf(initial) }
-            AlertDialog(
-                onDismissRequest = {},
-                title = { Text("Guardar la ruta grabada") },
-                text = {
-                    Column {
-                        Text("${Geo.formatDistance(Geo.lengthM(lastRecorded))} grabados.")
-                        Spacer(Modifier.height(8.dp))
-                        OutlinedTextField(value = name, onValueChange = { name = it }, label = { Text("Nombre") }, singleLine = true)
-                    }
-                },
-                confirmButton = {
-                    Row {
-                        TextButton(onClick = { exportGpx.launch(safeFileName(name) + ".gpx") }) { Text("Exportar") }
-                        TextButton(onClick = { pendingSaveName.value = null; saveRecorded(name) }) { Text("Guardar") }
-                    }
-                },
-                dismissButton = {
-                    TextButton(onClick = { pendingSaveName.value = null; TrackRepository.clearTrack() }) { Text("Descartar", color = Color(0xFFDC2626)) }
-                },
-            )
+    @Composable
+    private fun TopBar(gs: GroupState) {
+        Surface(color = Ts.bg, contentColor = Ts.text, shadowElevation = 1.dp) {
+            Row(
+                Modifier.fillMaxWidth().statusBarsPadding().padding(horizontal = 4.dp, vertical = 4.dp),
+                verticalAlignment = Alignment.CenterVertically,
+            ) {
+                TopIconRes(R.drawable.ic_back, desc = "Atrás", tint = Ts.text) { onBackArrow() }
+                Spacer(Modifier.width(4.dp))
+                if (gs.code != null) {
+                    Pill("#${gs.code}", Ts.accent, Ts.card2, Modifier.clickable { showGroup.value = true })
+                } else {
+                    Text("TRAILSYNC", fontWeight = FontWeight.Black, fontSize = 17.sp, letterSpacing = 2.sp, color = Ts.text)
+                }
+                Spacer(Modifier.weight(1f))
+                TopIconRes(R.drawable.ic_search, desc = "Buscar", tint = null) { showPlaceSearch.value = true }
+                TopIconRes(R.drawable.ic_family, desc = "Familia", tint = null) { showFamily.value = true }
+                TopIcon(if (voiceOn.value) "🔊" else "🔇") { voiceOn.value = !voiceOn.value; savePrefs() }
+                TopIconRes(R.drawable.ic_settings, desc = "Ajustes", tint = Ts.text) { showSettings.value = true }
+                TopIconRes(R.drawable.ic_layers, desc = "Capas", tint = Ts.text) { showLayers.value = true }
+            }
         }
     }
 
-    /** Tira con la ruta activa, la ruta del grupo, las paradas y el GPX cargado, sobre la telemetría. */
+    @Composable
+    private fun TopIconRes(res: Int, tint: Color?, desc: String = "", onClick: () -> Unit) {
+        Surface(onClick = onClick, shape = CircleShape, color = Color.Transparent, modifier = Modifier.size(46.dp).semantics { contentDescription = desc }) {
+            Box(contentAlignment = Alignment.Center) { Ico(res, 24.dp, tint) }
+        }
+    }
+
+    @Composable
+    private fun SideIconButton(res: Int, label: String, onClick: () -> Unit) {
+        Surface(onClick = onClick, modifier = Modifier.size(60.dp), shape = CircleShape, color = Ts.panel, border = BorderStroke(1.dp, Ts.border), shadowElevation = 6.dp) {
+            Column(horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.Center) {
+                Ico(res, 20.dp)
+                Text(label, fontSize = 11.sp, fontWeight = FontWeight.ExtraBold, color = Ts.text2, maxLines = 1)
+            }
+        }
+    }
+
+    @Composable
+    private fun TeleCell(res: Int, value: String, unit: String, modifier: Modifier = Modifier) {
+        Row(modifier, verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.Center) {
+            Ico(res, 22.dp)
+            Spacer(Modifier.width(6.dp))
+            Column {
+                Text(value, fontSize = 21.sp, fontWeight = FontWeight.Black, color = Ts.text, maxLines = 1)
+                Text(unit.uppercase(), fontSize = 10.sp, fontWeight = FontWeight.Bold, color = Ts.muted, maxLines = 1)
+            }
+        }
+    }
+
+    /** HUD de navegación paso a paso (#turnByTurnHudCard). */
+    @Composable
+    private fun TbtHud(info: NavInfo, modifier: Modifier) {
+        if (info.offRoute) {
+            Surface(onClick = { recenter() }, modifier = modifier, shape = RoundedCornerShape(50), color = Color(0xFFDC2626), shadowElevation = 8.dp) {
+                Text("🧭 Desvío de ruta", Modifier.padding(horizontal = 16.dp, vertical = 10.dp), color = Color.White, fontWeight = FontWeight.Black, fontSize = 15.sp)
+            }
+            return
+        }
+        val icon = when (info.turn?.kind) {
+            TurnKind.SLIGHT_LEFT -> R.drawable.ic_turn_slight_left
+            TurnKind.LEFT, TurnKind.SHARP_LEFT -> R.drawable.ic_turn_sharp_left
+            TurnKind.SLIGHT_RIGHT -> R.drawable.ic_turn_slight_right
+            TurnKind.RIGHT, TurnKind.SHARP_RIGHT -> R.drawable.ic_turn_sharp_right
+            TurnKind.UTURN -> R.drawable.ic_turn_uturn
+            TurnKind.ARRIVE -> R.drawable.ic_turn_finish
+            null -> R.drawable.ic_turn_straight
+        }
+        Surface(
+            onClick = { info.turn?.let { speak("${NavRoute.spokenDistance(info.toTurnM ?: 0.0)}, ${it.text}") } },
+            modifier = modifier, shape = RoundedCornerShape(22.dp), color = Color(0xFF0F172A), shadowElevation = 10.dp,
+        ) {
+            Column {
+                Row(Modifier.padding(12.dp), verticalAlignment = Alignment.CenterVertically) {
+                    Box(Modifier.size(52.dp).background(Color(0xFF16A34A), RoundedCornerShape(14.dp)), contentAlignment = Alignment.Center) {
+                        Ico(icon, 32.dp, Color.White)
+                    }
+                    Spacer(Modifier.width(12.dp))
+                    Column {
+                        Text(info.toTurnM?.let { Geo.formatDistance(it) } ?: "", color = Color.White, fontSize = 26.sp, fontWeight = FontWeight.Black)
+                        Text(info.turn?.text?.replaceFirstChar { it.uppercase() } ?: "Continúa recto por el track", color = Color(0xFFCBD5E1), fontSize = 14.sp, fontWeight = FontWeight.Bold)
+                    }
+                }
+                Box(Modifier.fillMaxWidth().background(Color(0xFF1E293B)).padding(horizontal = 14.dp, vertical = 6.dp)) {
+                    Text("Quedan ${Geo.formatDistance(info.remainingM)}", color = Color(0xFF94A3B8), fontSize = 12.sp, fontWeight = FontWeight.Bold)
+                }
+            }
+        }
+    }
+
+    @Composable
+    private fun SosAlert(g: GroupState, modifier: Modifier) {
+        val who = g.sosFrom ?: return
+        Surface(modifier, shape = RoundedCornerShape(24.dp), color = Ts.panel, contentColor = Ts.text, border = BorderStroke(2.dp, Color(0xFFEF4444)), shadowElevation = 12.dp) {
+            Column(Modifier.padding(18.dp), horizontalAlignment = Alignment.CenterHorizontally) {
+                Text("🆘 S.O.S. de $who", color = Ts.red, fontSize = 22.sp, fontWeight = FontWeight.Black)
+                g.peers.values.firstOrNull { it.nick == who }?.let { p ->
+                    val d = currentPos()?.let { Geo.formatDistance(Geo.distanceM(it.first, it.second, p.lat, p.lon)) }
+                    Text(listOfNotNull(d?.let { "A $it" }, String.format(Locale.ROOT, "%.5f, %.5f", p.lat, p.lon)).joinToString(" · "), color = Ts.text2)
+                    Spacer(Modifier.height(10.dp))
+                    SolidButton("🗺️ Ver en Google Maps", Ts.blue) { openInGoogleMaps(p.lat, p.lon) }
+                    Spacer(Modifier.height(8.dp))
+                    SolidButton("🧭 Ir hasta ahí", Ts.orange) {
+                        navPts.clear(); navPts += NavPoint(p.lat, p.lon, who); navMode.value = "dest"; generateWizardRoute()
+                    }
+                }
+                Spacer(Modifier.height(8.dp))
+                SolidButton("Entendido", Ts.card2, textColor = Ts.text) { GroupManager.dismissSos() }
+            }
+        }
+    }
+
+    /** Menú de las tres rayas (#quickMenuPopover). */
+    @Composable
+    private fun QuickMenu(gs: GroupState) {
+        Box(Modifier.fillMaxSize().background(Color(0x22000000)).clickable { showMenu.value = false }) {
+            Surface(
+                Modifier.align(Alignment.BottomStart).padding(start = 84.dp, end = 40.dp, bottom = 12.dp).width(320.dp),
+                shape = RoundedCornerShape(28.dp), color = Ts.panel, contentColor = Ts.text,
+                border = BorderStroke(1.dp, Ts.border), shadowElevation = 12.dp,
+            ) {
+                Column(Modifier.padding(12.dp).verticalScroll(rememberScrollState()), verticalArrangement = Arrangement.spacedBy(10.dp)) {
+                    fun go(a: () -> Unit) { showMenu.value = false; a() }
+                    gs.route?.let { r ->
+                        Surface(shape = RoundedCornerShape(18.dp), color = Ts.card, border = BorderStroke(1.5.dp, Ts.purple.copy(alpha = 0.5f))) {
+                            Column(Modifier.padding(12.dp)) {
+                                Text("🧭 ${r.title}", fontWeight = FontWeight.ExtraBold, fontSize = 15.sp, color = Ts.text, maxLines = 1)
+                                Text(Geo.formatDistance(Geo.lengthM(r.points)) + " · ruta compartida del grupo", fontSize = 12.sp, color = Ts.muted)
+                                Spacer(Modifier.height(8.dp))
+                                Row(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+                                    MiniPill("Ver ruta") { go { openSummaryFor(r.points, r.title) } }
+                                    MiniPill("Seguir") { go { startNavigation(r.points, r.title, r.color, emptyList(), fit = false); recenter() } }
+                                    MiniPill("Guardar") { go { saveRouteFile(r.title, r.points) } }
+                                    MiniPill("✕", Ts.red) { go { GroupManager.clearRoute() } }
+                                }
+                            }
+                        }
+                    }
+                    MenuCard("👥", Ts.sky, "Grupo", "QR e invitación por WhatsApp") { go { if (gs.code != null) showQr.value = true else showLobby.value = true } }
+                    MenuCard("🧭", Ts.accent, "Navegar", "Destino o ida y vuelta") { go { navStep.value = 1; showNav.value = true } }
+                    MenuCard("⭐", Ts.amber, "Track y GPX", "Guardados e importar") { go { refreshRoutes(); showRoutes.value = true } }
+                    MenuCard("🗺️", Ts.green, "Descarga de mapas", "Países sin conexión") { go { refreshOffline(); showOffline.value = true } }
+                }
+            }
+        }
+    }
+
+    @Composable
+    private fun MiniPill(text: String, color: Color = Ts.text, onClick: () -> Unit) {
+        Surface(onClick = onClick, shape = RoundedCornerShape(50), color = Ts.card2, border = BorderStroke(1.dp, Ts.border)) {
+            Text(text, Modifier.padding(horizontal = 10.dp, vertical = 6.dp), fontSize = 12.sp, fontWeight = FontWeight.ExtraBold, color = color)
+        }
+    }
+
+    private fun openSummaryFor(points: List<TrackPoint>, title: String) {
+        summaryTitle.value = title
+        summary.value = null
+        showSummary.value = true
+        lifecycleScope.launch { summary.value = withContext(Dispatchers.IO) { RouteSummary.build(points) } }
+    }
+
+    private fun saveRouteFile(name: String, points: List<TrackPoint>) {
+        val n = safeFileName(name)
+        lifecycleScope.launch(Dispatchers.IO) {
+            File(routesDir, "$n.gpx").writeText(Gpx.write(n, points))
+            withContext(Dispatchers.Main) { refreshRoutes(); toast(getString(R.string.saved_as, "$n.gpx")) }
+        }
+    }
+
+    /** Tira con la ruta activa y el GPX cargado, sobre la telemetría. */
     @Composable
     private fun InfoStrip(gs: GroupState) {
         val rows = mutableListOf<@Composable () -> Unit>()
         if (nav.value != null) rows += {
             StripRow("🧭 " + navTitle.value, Ts.accent) {
+                TextButton(onClick = { openSummary() }) { Text("Ver", fontWeight = FontWeight.Bold) }
                 TextButton(onClick = { stopNavigation() }) { Text("Terminar", color = Ts.red, fontWeight = FontWeight.Bold) }
             }
         }
-        gs.route?.let { r -> rows += {
-            StripRow("👥 Ruta del grupo: ${r.title}", Ts.purple) {
-                TextButton(onClick = { startNavigation(r.points, r.title, r.color, emptyList(), fit = false); recenter() }) { Text("Seguir", fontWeight = FontWeight.Bold) }
-                TextButton(onClick = { GroupManager.clearRoute() }) { Text("Ocultar", color = Ts.muted) }
-            }
-        } }
         if (stops.isNotEmpty() && nav.value == null) rows += {
             StripRow("📍 ${stops.size} parada(s) marcadas", Ts.sky) {
-                TextButton(onClick = { showNav.value = true }) { Text("Calcular", fontWeight = FontWeight.Bold) }
+                TextButton(onClick = { computeRouteToStops() }) { Text("Calcular", fontWeight = FontWeight.Bold) }
                 TextButton(onClick = { stops.clear(); updateStopsLayer() }) { Text("Borrar", color = Ts.muted) }
             }
         }
-        loadedGpx.value?.let { g -> rows += {
+        loadedGpx.value?.let { g -> if (nav.value == null) rows += {
             StripRow("⭐ ${g.name ?: "Ruta"} · ${Geo.formatDistance(Geo.lengthM(g.allPoints))}", Ts.sky) {
-                TextButton(onClick = { startNavigation(g.allPoints, g.name ?: "Ruta GPX", "#2563EB", emptyList(), fit = false); recenter() }) { Text("Seguir", fontWeight = FontWeight.Bold) }
+                TextButton(onClick = { gpxJoin.value = g }) { Text("Seguir", fontWeight = FontWeight.Bold) }
                 TextButton(onClick = {
                     loadedGpx.value = null
                     style?.getSourceAs<GeoJsonSource>(SRC_GPX)?.setGeoJson(FeatureCollection.fromFeatures(emptyList()))
                 }) { Text("Quitar", color = Ts.muted) }
             }
         } }
+        navBusy.value?.let { b -> rows += { StripRow("⏳ $b", Ts.accent) {} } }
         if (rows.isEmpty()) return
         Surface(
             Modifier.fillMaxWidth().padding(bottom = 10.dp), shape = RoundedCornerShape(22.dp), color = Ts.panel, contentColor = Ts.text,
@@ -1214,13 +1698,978 @@ class MainActivity : ComponentActivity() {
 
     @Composable
     private fun StripRow(label: String, color: Color, actions: @Composable () -> Unit) {
-        Row(verticalAlignment = Alignment.CenterVertically) {
+        Row(Modifier.heightIn(min = 44.dp), verticalAlignment = Alignment.CenterVertically) {
             Text(label, Modifier.weight(1f), fontSize = 14.sp, fontWeight = FontWeight.Bold, color = color, maxLines = 1)
             actions()
         }
     }
 
-    /** Portada, igual que el lobby de la PWA: nombre, crear grupo, unirse o ir al mapa. */
+    // ---------- Navegar (#navWizardModal) ----------
+
+    private val profileBadges = listOf(
+        Triple(RouteProfile.ROAD_FAST, R.drawable.badge_road_fast, "Rápida" to "Autovías y vías rápidas"),
+        Triple(RouteProfile.ROAD_FUN, R.drawable.badge_road_fun, "Divertida" to "Carreteras secundarias sin autovía"),
+        Triple(RouteProfile.ROAD_CURVY, R.drawable.badge_road_curvy, "Con más curvas" to "Puertos de montaña y curvas cerradas"),
+        Triple(RouteProfile.TRAIL_EASY, R.drawable.badge_trail_easy, "Trail Fácil" to "Pista de grava y pistas anchas"),
+        Triple(RouteProfile.TRAIL_MEDIUM, R.drawable.badge_trail_medium, "Trail Medio" to "Pista rota / pedregosa y desnivel"),
+        Triple(RouteProfile.TRAIL_HARD, R.drawable.badge_trail_hard, "Trail Difícil" to "Sendero de montaña y tramo técnico"),
+    )
+
+    @Composable
+    private fun FuelPlanner() {
+        Surface(shape = RoundedCornerShape(18.dp), color = Ts.panel, border = BorderStroke(1.dp, Ts.border)) {
+            Column(Modifier.padding(12.dp)) {
+                Row(verticalAlignment = Alignment.CenterVertically) {
+                    Image(painterResource(R.drawable.badge_fuel_stop), "Gasolinera", Modifier.size(62.dp))
+                    Spacer(Modifier.width(10.dp))
+                    Column(Modifier.weight(1f)) {
+                        Row(verticalAlignment = Alignment.CenterVertically) {
+                            Text("⛽ Repostaje del grupo (km)", Modifier.weight(1f), color = Ts.accent, fontWeight = FontWeight.ExtraBold, fontSize = 14.sp)
+                            Row(Modifier.clickable { fuelOn.value = !fuelOn.value; savePrefs() }, verticalAlignment = Alignment.CenterVertically) {
+                                CheckMark(fuelOn.value); Spacer(Modifier.width(4.dp)); Text("Activar", fontSize = 12.sp, fontWeight = FontWeight.Bold, color = Ts.text)
+                            }
+                        }
+                        Text(
+                            if (fuelOn.value) "Aviso por voz cada ${fuelKm.value} km · Gasolineras siempre visibles en el mapa."
+                            else "Sin paradas forzadas · Gasolineras siempre visibles en el mapa.",
+                            fontSize = 12.sp, color = Ts.muted, lineHeight = 15.sp,
+                        )
+                    }
+                }
+                Spacer(Modifier.height(8.dp))
+                Row(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+                    listOf(100, 150, 200, 250, 300).forEach { km ->
+                        val sel = fuelKm.value == km
+                        Surface(
+                            onClick = { fuelKm.value = km; fuelOn.value = true; savePrefs() }, modifier = Modifier.weight(1f),
+                            shape = RoundedCornerShape(10.dp),
+                            color = if (sel) Color(0xFFF6C99A) else Ts.card,
+                            border = BorderStroke(1.dp, if (sel) Color(0xFFF6C99A) else Ts.border),
+                        ) { Text("$km km", Modifier.padding(vertical = 7.dp), fontSize = 12.sp, textAlign = TextAlign.Center, color = if (sel) Color.White else Ts.muted, fontWeight = FontWeight.Bold) }
+                    }
+                }
+            }
+        }
+    }
+
+    @Composable
+    private fun ProfileGrid() {
+        SectionBadge("🛣️ Carretera (Asfalto)", Color(0xFF0369A1), Color(0xFFE0F2FE))
+        Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+            profileBadges.take(3).forEach { (p, badge, t) -> ProfileCard(badge, t.first, t.second, profile.value == p, Modifier.weight(1f)) { profile.value = p } }
+        }
+        SectionBadge("⛰️ Off-Road (Pistas y Caminos)", Color(0xFFC2410C), Color(0xFFFFEDD5))
+        Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+            profileBadges.drop(3).forEach { (p, badge, t) -> ProfileCard(badge, t.first, t.second, profile.value == p, Modifier.weight(1f)) { profile.value = p } }
+        }
+    }
+
+    @Composable
+    private fun NavWizard() {
+        val close = { if (navBusy.value == null) { showNav.value = false } }
+        AlertDialog(
+            onDismissRequest = close, sheet = true,
+            title = {
+                Text(when (navStep.value) { 1 -> "🧭 Navegar"; 2 -> "¿Adónde vamos?"; else -> if (navMode.value == "loop") "Ida y vuelta" else "Destino" })
+            },
+            text = {
+                Column(Modifier.verticalScroll(rememberScrollState())) {
+                    when (navStep.value) {
+                        1 -> {
+                            SheetSub("Elige el tipo de ruta y cada cuántos km quieres repostar.")
+                            FuelPlanner()
+                            ProfileGrid()
+                            Spacer(Modifier.height(16.dp))
+                            SolidButton("Continuar", Ts.orange) { navStep.value = 2 }
+                        }
+                        2 -> {
+                            SheetSub("Un destino concreto o una vuelta que sale y vuelve a tu posición pasando por los sitios que elijas.")
+                            Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
+                                NavBigButton("🏁", "Destino", "De aquí a un punto", Modifier.weight(1f)) { navMode.value = "dest"; navPts.clear(); navStep.value = 3 }
+                                NavBigButton("🔁", "Ida y vuelta", "Hasta 10 paradas", Modifier.weight(1f)) { navMode.value = "loop"; navPts.clear(); navStep.value = 3 }
+                            }
+                            Spacer(Modifier.height(10.dp))
+                            Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
+                                OutlineAction("🔁 Ruta circular", Ts.accent, Modifier.weight(1f)) { showNav.value = false; showLoop.value = true }
+                                OutlineAction("📍 Coordenadas", Ts.sky, Modifier.weight(1f)) { showNav.value = false; showGoto.value = true }
+                            }
+                            Spacer(Modifier.height(10.dp))
+                            SolidButton("Atrás", Ts.card2, textColor = Ts.text) { navStep.value = 1 }
+                        }
+                        else -> NavPointsStep()
+                    }
+                }
+            },
+        )
+    }
+
+    @Composable
+    private fun NavBigButton(icon: String, title: String, sub: String, modifier: Modifier, onClick: () -> Unit) {
+        Surface(onClick = onClick, modifier = modifier, shape = RoundedCornerShape(20.dp), color = Ts.card, border = BorderStroke(1.5.dp, Ts.border), shadowElevation = 2.dp) {
+            Column(Modifier.padding(vertical = 18.dp), horizontalAlignment = Alignment.CenterHorizontally) {
+                Text(icon, fontSize = 32.sp)
+                Text(title, fontWeight = FontWeight.ExtraBold, fontSize = 17.sp, color = Ts.text)
+                Text(sub, fontSize = 12.sp, color = Ts.muted)
+            }
+        }
+    }
+
+    @Composable
+    private fun NavPointsStep() {
+        var q by remember { mutableStateOf("") }
+        var hits by remember { mutableStateOf<List<PlaceHit>>(emptyList()) }
+        var searching by remember { mutableStateOf(false) }
+        LaunchedEffect(q) {
+            if (q.trim().length < 3) { hits = emptyList(); return@LaunchedEffect }
+            delay(600)
+            searching = true
+            hits = runCatching { searchPlaces(q.trim()) }.getOrDefault(emptyList())
+            searching = false
+        }
+        val max = if (navMode.value == "loop") 10 else 1
+        SheetSub(if (navMode.value == "loop") "Sale y vuelve a tu posición pasando por las paradas en orden (máximo 10)." else "Busca el destino o elígelo en el mapa.")
+        navPts.forEachIndexed { i, p ->
+            Surface(Modifier.fillMaxWidth().padding(vertical = 3.dp), shape = RoundedCornerShape(14.dp), color = Ts.card, border = BorderStroke(1.dp, Ts.border)) {
+                Row(Modifier.padding(horizontal = 12.dp, vertical = 8.dp), verticalAlignment = Alignment.CenterVertically) {
+                    Text("${i + 1}", Modifier.size(26.dp).background(Ts.orange, CircleShape).padding(top = 3.dp), color = Color.White, fontWeight = FontWeight.Black, textAlign = TextAlign.Center, fontSize = 13.sp)
+                    Spacer(Modifier.width(10.dp))
+                    Text(p.name, Modifier.weight(1f), fontSize = 14.sp, color = Ts.text, maxLines = 2)
+                    if (i > 0) TextButton(onClick = { navPts.add(i - 1, navPts.removeAt(i)) }) { Text("↑") }
+                    TextButton(onClick = { navPts.removeAt(i) }) { Text("✕", color = Ts.red) }
+                }
+            }
+        }
+        if (navPts.size < max) {
+            OutlinedTextField(q, { q = it }, Modifier.fillMaxWidth(), placeholder = { Text("Busca un lugar…") }, singleLine = true, shape = RoundedCornerShape(16.dp))
+            if (searching) Text("Buscando…", fontSize = 13.sp, color = Ts.muted)
+            hits.forEach { h ->
+                Text(h.name, Modifier.fillMaxWidth().clickable {
+                    navPts += NavPoint(h.lat, h.lon, h.name.substringBefore(",")); q = ""; hits = emptyList()
+                }.padding(vertical = 8.dp), fontSize = 14.sp, color = Ts.text, maxLines = 2)
+            }
+            Spacer(Modifier.height(6.dp))
+            SolidButton("📍 Seleccionar en el mapa", Ts.card2, textColor = Ts.text) {
+                pickingOnMap.value = true; showNav.value = false; toast("Toca el mapa para elegir el punto")
+            }
+        }
+        navBusy.value?.let { Text(it, Modifier.padding(top = 8.dp), color = Ts.accent, fontWeight = FontWeight.Bold) }
+        Spacer(Modifier.height(10.dp))
+        Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
+            SolidButton("Atrás", Ts.card2, Modifier.weight(1f), textColor = Ts.text) { navStep.value = 2 }
+            SolidButton("Generar ruta", Ts.orange, Modifier.weight(1f), enabled = navPts.isNotEmpty() && navBusy.value == null) { generateWizardRoute() }
+        }
+    }
+
+    /** Ruta circular (#loopModal). */
+    @Composable
+    private fun LoopDialog() {
+        var custom by remember { mutableStateOf("") }
+        AlertDialog(
+            onDismissRequest = { if (navBusy.value == null) showLoop.value = false }, sheet = true,
+            title = { Text("🔁 Ruta circular") },
+            text = {
+                Column(Modifier.verticalScroll(rememberScrollState())) {
+                    SheetSub("Un bucle que sale y vuelve a tu posición. Cada vez que lo generes saldrá una vuelta distinta.")
+                    SectionLabel("Distancia")
+                    Spacer(Modifier.height(6.dp))
+                    FlowChips(listOf(50, 100, 150, 200).map { "$it km" to (loopKm.value == it && custom.isBlank()) }) { i -> loopKm.value = listOf(50, 100, 150, 200)[i]; custom = "" }
+                    OutlinedTextField(custom, { v -> custom = v.filter { it.isDigit() }.take(3); custom.toIntOrNull()?.let { loopKm.value = it.coerceIn(10, 400) } },
+                        Modifier.width(170.dp).padding(top = 6.dp), placeholder = { Text("A medida") }, singleLine = true, shape = RoundedCornerShape(50))
+                    Spacer(Modifier.height(12.dp))
+                    SectionLabel("Tipo de ruta")
+                    Spacer(Modifier.height(6.dp))
+                    val names = listOf("Carretera rápida", "Carretera divertida", "Con curvas", "Trail fácil", "Trail medio", "Trail difícil")
+                    FlowChips(names.mapIndexed { i, n -> n to (profile.value == RouteProfile.entries[i]) }) { i -> profile.value = RouteProfile.entries[i] }
+                    Spacer(Modifier.height(14.dp))
+                    SolidButton(navBusy.value ?: "🔁 Generar ruta circular", Ts.orange, enabled = navBusy.value == null) { showLoop.value = false; computeLoop() }
+                    Spacer(Modifier.height(10.dp))
+                    Text("Necesita conexión. La distancia es aproximada: se ajusta el bucle hasta acercarse a lo pedido y se te dice la real. Puede repetir algún tramo si hay pocas vías alrededor.", fontSize = 12.sp, color = Ts.muted)
+                }
+            },
+        )
+    }
+
+    @Composable
+    private fun FlowChips(items: List<Pair<String, Boolean>>, onPick: (Int) -> Unit) {
+        // Filas de hasta 3 chips (sin FlowRow para no depender de APIs experimentales)
+        Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+            items.chunked(3).forEachIndexed { r, row ->
+                Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                    row.forEachIndexed { c, (t, sel) -> TsChip(t, sel) { onPick(r * 3 + c) } }
+                }
+            }
+        }
+    }
+
+    // ---------- Grupo ----------
+
+    @Composable
+    private fun GroupDialog() {
+        val g by GroupManager.state.collectAsStateWithLifecycle()
+        val v by VoiceChat.state.collectAsStateWithLifecycle()
+        val s by TrackRepository.state.collectAsStateWithLifecycle()
+        var confirmSos by remember { mutableStateOf(false) }
+        if (g.code == null) {
+            // Sin grupo: la portada es donde se crea o se une uno
+            LaunchedEffect(Unit) { showGroup.value = false; showLobby.value = true }
+            return
+        }
+        AlertDialog(
+            onDismissRequest = { showGroup.value = false; pendingInvite.value = null },
+            title = { Text("Grupo: ${g.name.ifBlank { g.code ?: "" }}") },
+            text = {
+                Column(Modifier.verticalScroll(rememberScrollState())) {
+                    Text(
+                        (if (s.recording) "Grabación activa" else "Grabación detenida") + " · ${s.points.size} puntos · ${g.waypoints.size} incidencias",
+                        fontSize = 15.sp, color = Ts.text2,
+                    )
+                    Text(
+                        when {
+                            !g.ready -> "Preparando el cifrado…"
+                            g.brokersOnline == 0 -> "Sin conexión con el grupo" + if (g.pendingQueue > 0) " (${g.pendingQueue} pendientes)" else ""
+                            else -> "Conectado (${g.brokersOnline} de 2 servidores)"
+                        }, fontSize = 12.sp, color = Ts.muted,
+                    )
+                    Spacer(Modifier.height(10.dp))
+                    val link = GroupManager.inviteUrl() ?: ""
+                    Surface(shape = RoundedCornerShape(16.dp), color = Ts.panel, border = BorderStroke(1.dp, Ts.border)) {
+                        Column(Modifier.padding(12.dp)) {
+                            Text("Enlace directo para que tus amigos entren sin escribir código:", fontSize = 13.sp, color = Ts.muted)
+                            Spacer(Modifier.height(6.dp))
+                            Row(verticalAlignment = Alignment.CenterVertically) {
+                                Surface(Modifier.weight(1f), shape = RoundedCornerShape(10.dp), color = Ts.card2, border = BorderStroke(1.dp, Ts.border)) {
+                                    Text(link, Modifier.padding(8.dp), fontSize = 12.sp, maxLines = 1, color = Ts.text2)
+                                }
+                                Spacer(Modifier.width(8.dp))
+                                SolidButton("Copiar", Ts.blue, Modifier.width(96.dp)) { copyText("Enlace TrailSync", link) }
+                            }
+                        }
+                    }
+                    Spacer(Modifier.height(10.dp))
+                    Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                        SolidButton("📲 WhatsApp", Color(0xFF25D366), Modifier.weight(1f)) { shareWhatsApp("Únete a mi grupo \"${g.name}\" en TrailSync (código ${g.code}): $link") }
+                        SolidButton("🗺️ Ver todos", Color(0xFF6366F1), Modifier.weight(1f)) { showGroup.value = false; fitGroup() }
+                        SolidButton("🏁 QR", Ts.card2, Modifier.weight(1f), textColor = Ts.text) { showGroup.value = false; showQr.value = true }
+                    }
+                    Spacer(Modifier.height(8.dp))
+                    Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                        SolidButton(if (v.mode == VoiceMode.OPEN) "🎙️ Canal abierto" else "🎙️ Abrir canal", Color(0xFF10B981), Modifier.weight(1f)) {
+                            if (v.mode == VoiceMode.OPEN) VoiceChat.setMode(VoiceMode.OFF) else startVoice(VoiceMode.OPEN)
+                        }
+                        SolidButton(if (v.mode == VoiceMode.MUTED) "🔈 Solo escuchar" else "🔇 Silenciar micro", Color(0xFFEF4444), Modifier.weight(1f)) {
+                            if (v.mode == VoiceMode.MUTED) VoiceChat.setMode(VoiceMode.OFF) else startVoice(VoiceMode.MUTED)
+                        }
+                    }
+                    if (v.mode != VoiceMode.OFF) Text(
+                        "Intercomunicador: " + if (v.connected.isEmpty()) "esperando a otros" else v.connected.mapNotNull { g.peers[it]?.nick ?: it }.joinToString(),
+                        fontSize = 12.sp, color = Ts.muted, modifier = Modifier.padding(top = 4.dp),
+                    )
+                    Spacer(Modifier.height(12.dp))
+                    Text("En el grupo", fontWeight = FontWeight.ExtraBold, color = Ts.text)
+                    Text("${g.nick} (tú)", color = Ts.text2)
+                    val me = currentPos()
+                    g.peers.values.sortedBy { it.nick }.forEach { p ->
+                        val dist = me?.let { " · " + Geo.formatDistance(Geo.distanceM(it.first, it.second, p.lat, p.lon)) } ?: ""
+                        val ago = (System.currentTimeMillis() - p.lastSeen) / 60_000
+                        Row(verticalAlignment = Alignment.CenterVertically) {
+                            Box(Modifier.size(10.dp).background(Color(AColor.parseColor(riderColor(p.peerId))), CircleShape))
+                            Spacer(Modifier.width(6.dp))
+                            Text("${p.nick}$dist" + if (ago >= 2) " · hace $ago min" else "", color = if (p.sos) Ts.red else Ts.text2)
+                        }
+                    }
+                    Spacer(Modifier.height(12.dp))
+                    Text("Incidencias y chinchetas registradas:", fontWeight = FontWeight.ExtraBold, color = Ts.text)
+                    if (g.waypoints.isEmpty()) Text("Todavía no hay ninguna.", fontSize = 13.sp, color = Ts.muted)
+                    g.waypoints.takeLast(12).reversed().forEach { w -> Text("• ${w.label} · ${w.author}", fontSize = 13.sp, color = Ts.text2) }
+                    Spacer(Modifier.height(8.dp))
+                    OutlineAction("📌 Marcar punto compartido", Ts.accent) { showGroup.value = false; showWaypoint.value = true }
+                    Spacer(Modifier.height(8.dp))
+                    nav.value?.let { r ->
+                        OutlineAction("🧭 Compartir mi ruta con el grupo", Ts.purple) { GroupManager.shareRoute(r.points, navTitle.value, navColor.value); toast(getString(R.string.route_shared)) }
+                        Spacer(Modifier.height(8.dp))
+                    }
+                    if (!confirmSos) {
+                        SolidButton("🆘 S.O.S.", Color(0xFFB91C1C)) { confirmSos = true }
+                    } else {
+                        Text("¿Enviar un S.O.S. con tu posición a todo el grupo y a tu familia?", color = Ts.red, fontWeight = FontWeight.Bold)
+                        Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                            SolidButton("Enviar S.O.S.", Color(0xFFB91C1C), Modifier.weight(1f)) {
+                                GroupManager.sendSos(); confirmSos = false; speakAlert(getString(R.string.sos_sent))
+                                showGroup.value = false; showSosSent.value = true
+                            }
+                            SolidButton("No", Ts.card2, Modifier.weight(1f), textColor = Ts.text) { confirmSos = false }
+                        }
+                    }
+                    Spacer(Modifier.height(8.dp))
+                    SolidButton("💾 Descargar GPX", Color(0xFFEA580C)) { exportCurrentTrack() }
+                }
+            },
+        )
+    }
+
+    /** QR del grupo (#groupQrShareModal). */
+    @Composable
+    private fun QrDialog() {
+        val g by GroupManager.state.collectAsStateWithLifecycle()
+        val link = GroupManager.inviteUrl() ?: ""
+        val bmp = remember(link) { runCatching { qrBitmap(link) }.getOrNull() }
+        AlertDialog(
+            onDismissRequest = { showQr.value = false },
+            title = { Text("🏁 QR del grupo", Modifier.fillMaxWidth(), textAlign = TextAlign.Center) },
+            text = {
+                Column(Modifier.verticalScroll(rememberScrollState()), horizontalAlignment = Alignment.CenterHorizontally) {
+                    Text("Escanea este QR desde otro móvil para entrar al grupo \"${g.name.ifBlank { "Grupo " + g.code }}\" automáticamente.", textAlign = TextAlign.Center, color = Ts.text2)
+                    Spacer(Modifier.height(12.dp))
+                    Surface(shape = RoundedCornerShape(20.dp), color = Color.White, shadowElevation = 4.dp) {
+                        bmp?.let { Image(it.asImageBitmap(), "QR", Modifier.padding(14.dp).size(230.dp)) }
+                    }
+                    Spacer(Modifier.height(12.dp))
+                    Text("${g.name.ifBlank { "Grupo " + g.code }} · #${g.code}", color = Ts.sky, fontWeight = FontWeight.Black, fontSize = 17.sp, letterSpacing = 2.sp, textAlign = TextAlign.Center)
+                    Spacer(Modifier.height(12.dp))
+                    Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
+                        SolidButton("💬 Enviar por WhatsApp", Color(0xFF25D366), Modifier.weight(1f)) { shareWhatsApp("Únete a mi grupo \"${g.name}\" en TrailSync (código ${g.code}): $link") }
+                        SolidButton("📋 Copiar enlace", Ts.blue, Modifier.weight(1f)) { copyText("Enlace TrailSync", link) }
+                    }
+                    Spacer(Modifier.height(8.dp))
+                    TextButton(onClick = { showQr.value = false; showGroup.value = true }) { Text("Ver el grupo y el intercomunicador", fontWeight = FontWeight.Bold) }
+                }
+            },
+        )
+    }
+
+    /** Compartir con la familia (#familyModal). */
+    @Composable
+    private fun FamilyDialog() {
+        val g by GroupManager.state.collectAsStateWithLifecycle()
+        AlertDialog(
+            onDismissRequest = { showFamily.value = false },
+            title = { Text("Compartir con la familia") },
+            text = {
+                Column(Modifier.verticalScroll(rememberScrollState())) {
+                    Text(
+                        buildAnnotatedString {
+                            append("Genera un enlace temporal en tiempo real que caduca automáticamente al elegir duración, o abre tu posición en ")
+                            withStyle(SpanStyle(fontWeight = FontWeight.Bold)) { append("Google Maps") }
+                            append(" al momento.")
+                        }, color = Ts.text2,
+                    )
+                    Spacer(Modifier.height(12.dp))
+                    SolidButton("🗺️ Abrir mi ubicación actual en Google Maps", Ts.blue) { openMyPositionInGoogleMaps() }
+                    Spacer(Modifier.height(12.dp))
+                    Text("Si lanzas un S.O.S., tu familia lo ve:", fontWeight = FontWeight.ExtraBold, color = Ts.text)
+                    listOf("5min" to "A los 5 minutos", "now" to "Al momento", "never" to "Nunca").forEach { (k, t) ->
+                        RadioOption(t, null, familySos.value == k) { familySos.value = k; savePrefs() }
+                    }
+                    Text("Solo si no pulsas «Estoy bien» antes: el grupo lo recibe al momento.", fontSize = 13.sp, color = Ts.muted)
+                    Spacer(Modifier.height(12.dp))
+                    if (g.code == null) Text("Para compartir tu ruta en vivo, crea o únete a un grupo primero.", color = Ts.accent, fontWeight = FontWeight.Bold)
+                    else listOf("Durante 2 horas" to 2, "Mientras esté en ruta" to 12, "Durante 24 horas" to 24).forEach { (t, h) ->
+                        OutlineAction(t, Ts.red, Modifier.padding(vertical = 4.dp)) {
+                            GroupManager.familyUrl(h)?.let { shareWhatsApp("Sigue mi ruta en vivo (${g.nick}): $it") }
+                        }
+                    }
+                    Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.End) {
+                        TextButton(onClick = { showFamily.value = false }) { Text("Cancelar", color = Ts.red, fontWeight = FontWeight.Bold, fontSize = 16.sp) }
+                    }
+                }
+            },
+        )
+    }
+
+    @Composable
+    private fun LeaveDialog() {
+        val g by GroupManager.state.collectAsStateWithLifecycle()
+        AlertDialog(
+            onDismissRequest = { showLeave.value = false },
+            title = { Text("🚪 Salir del grupo", Modifier.fillMaxWidth(), textAlign = TextAlign.Center) },
+            text = {
+                Column(horizontalAlignment = Alignment.CenterHorizontally) {
+                    Text("¿Quieres salir del grupo \"${g.name.ifBlank { g.code ?: "" }}\" (#${g.code})? Se avisará a tus compañeros y dejarán de verte en el mapa.", textAlign = TextAlign.Center)
+                    Spacer(Modifier.height(14.dp))
+                    Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
+                        SolidButton("🚪 Sí, salir ahora", Color(0xFFDC2626), Modifier.weight(1f)) { showLeave.value = false; leaveGroupNow() }
+                        SolidButton("Cancelar", Ts.card2, Modifier.weight(1f), textColor = Ts.text) { showLeave.value = false }
+                    }
+                }
+            },
+        )
+    }
+
+    /** Pedir parada al grupo (#stopModal): mantén pulsado STOP. */
+    @Composable
+    private fun StopReasonsDialog() {
+        AlertDialog(
+            onDismissRequest = { showStopReasons.value = false },
+            title = { Text("Pedir parada al grupo") },
+            text = {
+                Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
+                    Text("Envía alerta al grupo y guarda el punto en el archivo GPX.")
+                    listOf("⛽ Repostar gasolina", "🔧 Avería / Pinchazo", "🏁 Reagrupar / Descanso", "📍 Marcar peligro en pista").forEach { r ->
+                        OutlineAction(r, Color(0xFFB91C1C)) {
+                            showStopReasons.value = false
+                            val t = GroupManager.requestStop(r); speakAlert(t)
+                            if (r.startsWith("📍")) GroupManager.sendWaypoint("⚠️ Peligro")
+                        }
+                    }
+                }
+            },
+        )
+    }
+
+    @Composable
+    private fun SosSentDialog() {
+        AlertDialog(
+            onDismissRequest = { showSosSent.value = false }, borderColor = Color(0xFFEF4444),
+            title = { Text("🆘 S.O.S. ENVIADO AL GRUPO", color = Ts.red) },
+            text = {
+                Column {
+                    Text("Tu ubicación exacta y alerta sonora ya se han enviado al grupo y registrado en el GPX.")
+                    Spacer(Modifier.height(12.dp))
+                    SolidButton("🗺️ Ver en Google Maps", Ts.blue) { openMyPositionInGoogleMaps() }
+                    Spacer(Modifier.height(10.dp))
+                    SolidButton("Cerrar", Ts.card2, textColor = Ts.text) { showSosSent.value = false }
+                }
+            },
+        )
+    }
+
+    /** Marcar punto compartido en el mapa (#waypointModal). */
+    @Composable
+    private fun WaypointDialog() {
+        AlertDialog(
+            onDismissRequest = { showWaypoint.value = false }, sheet = true,
+            title = { Text("📌 Marcar punto compartido en el mapa") },
+            text = {
+                Column {
+                    SheetSub("Coloca una chincheta visible para todo el grupo en tu posición actual y guárdala en el archivo GPX.")
+                    listOf("🚧 Pista cortada", "⚠️ Barro / Peligro", "🔀 Cruce clave", "💧 Fuente / Agua", "⛽ Gasolinera", "🏁 Reagrupamiento").chunked(2).forEach { row ->
+                        Row(Modifier.padding(vertical = 4.dp), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                            row.forEach { l ->
+                                Surface(onClick = { GroupManager.sendWaypoint(l); showWaypoint.value = false; toast("Punto marcado: $l") },
+                                    modifier = Modifier.weight(1f), shape = RoundedCornerShape(14.dp), color = Ts.card, border = BorderStroke(1.dp, Ts.border)) {
+                                    Text(l, Modifier.padding(horizontal = 12.dp, vertical = 12.dp), fontWeight = FontWeight.ExtraBold, fontSize = 14.sp, color = Ts.text)
+                                }
+                            }
+                        }
+                    }
+                }
+            },
+        )
+    }
+
+    // ---------- Mapas sin conexión (#offlineModal) ----------
+
+    private val countryCodes = ("ES PT AD FR IT DE GB IE NL BE LU CH AT LI MC SM VA MT IS NO SE FI DK EE LV LT PL CZ SK HU SI HR BA RS ME MK AL XK GR BG RO MD UA BY RU TR CY GE AM AZ " +
+        "MA DZ TN LY EG MR SN ML NE NG GH CI CM ET KE TZ UG ZA NA BW MZ MG " +
+        "US CA MX GT CR PA CO VE EC PE BO CL AR UY PY BR CU DO PR " +
+        "IL JO LB SA AE OM KZ UZ KG TJ MN IN NP LK TH VN KH LA MY ID PH JP KR CN TW AU NZ").split(" ")
+
+    @Composable
+    private fun OfflineDialog() {
+        var q by remember { mutableStateOf("") }
+        val prio = listOf("ES", "PT", "AD", "FR")
+        val list = remember(q) {
+            fun norm(t: String) = java.text.Normalizer.normalize(t.lowercase(), java.text.Normalizer.Form.NFD).replace(Regex("\\p{M}"), "")
+            countryCodes.map { it to countryName(it) }.filter { q.isBlank() || norm(it.second).contains(norm(q)) }
+                .sortedWith(compareBy<Pair<String, String>> { prio.indexOf(it.first).let { i -> if (i < 0) 99 else i } }.thenBy { it.second })
+        }
+        AlertDialog(
+            onDismissRequest = { showOffline.value = false },
+            title = { Text("🗺️ Mapas") },
+            text = {
+                LazyColumn {
+                    item {
+                        Text(
+                            buildAnnotatedString {
+                                append("Mapa "); withStyle(SpanStyle(fontWeight = FontWeight.Bold)) { append("vectorial") }
+                                append(" guardado en tu dispositivo (un archivo .pmtiles por país, mucho más ligero que las teselas). Funciona sin cobertura y ")
+                                withStyle(SpanStyle(fontWeight = FontWeight.Bold)) { append("nunca se borra solo") }
+                                append(". Las capas OpenTopoMap, IGN y Satélite son solo online.")
+                            }, color = Ts.text2,
+                        )
+                        Spacer(Modifier.height(10.dp))
+                        Text("Servidor de mapas (URL base; archivos .pmtiles, p. ej. es.pmtiles)", fontSize = 12.sp, color = Ts.muted)
+                        OutlinedTextField(vecBase.value, { vecBase.value = it.trim(); savePrefs() }, Modifier.fillMaxWidth(), placeholder = { Text("https://mi-servidor/pmtiles") }, singleLine = true, shape = RoundedCornerShape(14.dp))
+                        Spacer(Modifier.height(6.dp))
+                        Surface(shape = RoundedCornerShape(10.dp), color = Ts.card2, border = BorderStroke(1.dp, Ts.border)) {
+                            Text("Carpeta del dispositivo: TrailSync/mapas/vector/ (dentro de la app).", Modifier.padding(8.dp).fillMaxWidth(), fontSize = 12.sp, color = Ts.text2)
+                        }
+                        offlineStatus.value?.let { Text(it, Modifier.padding(top = 8.dp), color = Ts.accent, fontWeight = FontWeight.Bold, fontSize = 13.sp) }
+                        Spacer(Modifier.height(10.dp))
+                        Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                            OutlineAction("📂 Importar .pmtiles", Ts.sky, Modifier.weight(1f)) { openPmtiles.launch(arrayOf("*/*")) }
+                            OutlineAction("⏸ Pausar", Ts.muted, Modifier.weight(1f)) { cancelDownload = true }
+                        }
+                        Spacer(Modifier.height(12.dp))
+                        SectionLabel("Zonas guardadas del mapa vectorial")
+                        Text("Hasta zoom 14 (máximo ${OfflineMaps.MAX_TILES} teselas por zona).", fontSize = 12.sp, color = Ts.muted)
+                        Row(Modifier.padding(vertical = 6.dp), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                            OutlineAction("Alrededor de la ruta", Ts.accent, Modifier.weight(1f)) { if (activeRoutePoints() != null) saveRouteOffline() else toast("No hay ninguna ruta activa") }
+                            OutlineAction("Zona que ves", Ts.accent, Modifier.weight(1f)) { saveVisibleOffline() }
+                        }
+                        zones.value.forEach { z ->
+                            CountryRow("📦", z.name, "${z.sizeBytes / 1_048_576} MB" + if (!z.complete) " · incompleto" else "", "Borrar", Ts.red) {
+                                OfflineMaps.deleteZone(z) { runOnUiThread { refreshOffline() } }
+                            }
+                        }
+                        pmtiles.value.filter { f -> countryCodes.none { f.name == it.lowercase() + ".pmtiles" } }.forEach { f ->
+                            val active = offlineFile.value?.absolutePath == f.absolutePath
+                            CountryRow("🗂️", f.nameWithoutExtension, "${f.length() / 1_048_576} MB" + if (active) " · en uso" else "", if (active) "Quitar" else "Usar", Ts.orange) {
+                                offlineFile.value = if (active) null else f; showOffline.value = false; loadStyle()
+                            }
+                        }
+                        Spacer(Modifier.height(12.dp))
+                        SectionLabel("Países")
+                        OutlinedTextField(q, { q = it }, Modifier.fillMaxWidth().padding(vertical = 6.dp), placeholder = { Text("Buscar países…") }, singleLine = true, shape = RoundedCornerShape(14.dp))
+                    }
+                    items(list, key = { it.first }) { (cc, name) ->
+                        val f = pmtiles.value.firstOrNull { it.name == cc.lowercase() + ".pmtiles" }
+                        val active = f != null && offlineFile.value?.absolutePath == f.absolutePath
+                        CountryRow(countryFlag(cc), name, f?.let { "${it.length() / 1_048_576} MB" + if (active) " · en uso" else "" } ?: "No descargado",
+                            when { f == null -> "Descargar"; active -> "Quitar"; else -> "Usar" }, Ts.orange) {
+                            when {
+                                f == null -> if (vecBase.value.startsWith("http")) downloadPmtiles(vecBase.value.trimEnd('/') + "/" + cc.lowercase() + ".pmtiles")
+                                    else toast("Indica primero la URL del servidor de mapas")
+                                else -> { offlineFile.value = if (active) null else f; showOffline.value = false; loadStyle() }
+                            }
+                        }
+                    }
+                    item {
+                        Text("Si se corta la descarga, se reanuda donde se quedó. Para borrar un país, mantén pulsado su botón.", Modifier.padding(top = 10.dp), fontSize = 12.sp, color = Ts.muted)
+                    }
+                }
+            },
+        )
+    }
+
+    @Composable
+    private fun CountryRow(flag: String, name: String, meta: String, action: String, color: Color, onAction: () -> Unit) {
+        Surface(Modifier.fillMaxWidth().padding(vertical = 4.dp), shape = RoundedCornerShape(16.dp), color = Ts.card, border = BorderStroke(1.dp, Ts.border)) {
+            Row(Modifier.padding(horizontal = 12.dp, vertical = 8.dp), verticalAlignment = Alignment.CenterVertically) {
+                Column(Modifier.weight(1f)) {
+                    Text("$flag $name", fontWeight = FontWeight.ExtraBold, fontSize = 15.sp, color = Ts.text)
+                    Text(meta, fontSize = 12.sp, color = Ts.muted)
+                }
+                Surface(onClick = onAction, shape = RoundedCornerShape(50), color = color) {
+                    Text(action, Modifier.padding(horizontal = 14.dp, vertical = 8.dp), color = Color.White, fontWeight = FontWeight.ExtraBold, fontSize = 13.sp)
+                }
+            }
+        }
+    }
+
+    /** Puntos de interés (#poiModal). */
+    @Composable
+    private fun PoiDialog() {
+        AlertDialog(
+            onDismissRequest = { showPois.value = false }, sheet = true,
+            title = {
+                Row(verticalAlignment = Alignment.CenterVertically) {
+                    Text("📍 Puntos de interés")
+                    Spacer(Modifier.width(8.dp))
+                    Text(if (activePois.value.size == PoiCategory.entries.size) "Todos" else "${activePois.value.size}", fontSize = 13.sp, color = Ts.sky, fontWeight = FontWeight.Bold)
+                }
+            },
+            text = {
+                Column(Modifier.verticalScroll(rememberScrollState())) {
+                    SheetSub("Elige qué puntos de interés se muestran en el mapa.")
+                    PoiCategory.entries.chunked(2).forEach { row ->
+                        Row(Modifier.padding(vertical = 4.dp), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                            row.forEach { c ->
+                                CheckTile("${c.emoji} ${c.label}", c in activePois.value, Modifier.weight(1f)) {
+                                    activePois.value = if (c in activePois.value) activePois.value - c else activePois.value + c
+                                    applyPoiFilter(); savePrefs()
+                                }
+                            }
+                            if (row.size == 1) Spacer(Modifier.weight(1f))
+                        }
+                    }
+                    Spacer(Modifier.height(10.dp))
+                    Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                        SolidButton("Mostrar todos", Ts.card2, Modifier.weight(1f), textColor = Ts.text) { activePois.value = PoiCategory.entries.toSet(); applyPoiFilter(); savePrefs() }
+                        SolidButton("Ocultar todos", Ts.panel, Modifier.weight(1f), textColor = Ts.text) { activePois.value = emptySet(); applyPoiFilter(); savePrefs() }
+                    }
+                }
+            },
+        )
+    }
+
+    /** Ajustes de ruta y App (#settingsModal). */
+    @Composable
+    private fun SettingsDialog() {
+        var nick by remember { mutableStateOf(GroupManager.savedNick()) }
+        AlertDialog(
+            onDismissRequest = { if (nick.isNotBlank()) GroupManager.setNick(nick.trim()); showSettings.value = false },
+            title = { Text("Ajustes de ruta y App") },
+            text = {
+                Column(Modifier.verticalScroll(rememberScrollState())) {
+                    Surface(shape = RoundedCornerShape(18.dp), color = Ts.panel, border = BorderStroke(1.dp, Ts.border)) {
+                        Row(Modifier.padding(14.dp), verticalAlignment = Alignment.CenterVertically) {
+                            Column(Modifier.weight(1f)) {
+                                Text("Versión instalada: ${BuildConfig.VERSION_NAME}", fontWeight = FontWeight.Black, color = Ts.text, fontSize = 16.sp)
+                                Text("App nativa de Android. Las nuevas versiones llegan como APK.", fontSize = 13.sp, color = Ts.muted)
+                            }
+                            Spacer(Modifier.width(8.dp))
+                            SolidButton("🔄 Buscar", Color(0xFF16A34A), Modifier.width(120.dp)) {
+                                startActivity(Intent(Intent.ACTION_VIEW, Uri.parse("https://github.com/pgop83-cell/TrailSync/releases")))
+                            }
+                        }
+                    }
+                    Spacer(Modifier.height(14.dp))
+                    Text("Tu indicativo en el mapa", color = Ts.muted)
+                    OutlinedTextField(nick, { nick = it.take(40) }, Modifier.fillMaxWidth(), singleLine = true, shape = RoundedCornerShape(14.dp))
+                    Spacer(Modifier.height(8.dp))
+                    CheckRow("🔊 Avisos de voz para intercomunicador", voiceOn.value) { voiceOn.value = it; savePrefs() }
+                    CheckRow("🚨 Alertar si un compañero se retrasa (>2 min)", lagAlert.value) { lagAlert.value = it; savePrefs() }
+                    CheckRow("🔍 Zoom dinámico según velocidad (estilo navegador off-road)", dynZoom.value) { dynZoom.value = it; savePrefs() }
+                    CheckRow("🧤 Modo guante automático con ruta/track activo (botones XL)", gloveMode.value) { gloveMode.value = it; savePrefs() }
+                    CheckRow("🧭 Aviso de desvío de track (> 60 m fuera de ruta)", offRouteAlert.value) { offRouteAlert.value = it; savePrefs() }
+                    CheckRow("↪️ Navegación paso a paso (HUD y voz)", tbtOn.value) { tbtOn.value = it; savePrefs() }
+                    CheckRow("⛔ Avisar de zonas prohibidas al grabar", zoneAlerts.value) { zoneAlerts.value = it; savePrefs() }
+                    Spacer(Modifier.height(10.dp))
+                    RouteColorPicker(routeColor.value) { routeColor.value = it; savePrefs() }
+                    Spacer(Modifier.height(12.dp))
+                    SolidButton(
+                        if (keepScreenOn.value) "💡 Pantalla siempre encendida: ACTIVADA (Pulsa para apagar)" else "💡 Pantalla siempre encendida: DESACTIVADA (Pulsa para encender)",
+                        if (keepScreenOn.value) Color(0xFFEAB308) else Ts.card2, textColor = if (keepScreenOn.value) Color(0xFF1C2230) else Ts.text,
+                    ) { keepScreenOn.value = !keepScreenOn.value; applyKeepScreenOn(); savePrefs() }
+                    Spacer(Modifier.height(10.dp))
+                    SolidButton("📡 Activar GPS real del dispositivo", Ts.blue) { if (hasLocationPermission()) { onLocationPermission(); toast("GPS activo") } else requestPermissions() }
+                    Spacer(Modifier.height(10.dp))
+                    SolidButton("💾 Exportar GPX recorrido + incidencias", Ts.emerald) { exportCurrentTrack() }
+                    Spacer(Modifier.height(10.dp))
+                    OutlineAction("📄 Log de funcionamiento (WhatsApp / Copiar / Archivo)", Ts.text) { showSettings.value = false; showLog.value = true }
+                    Spacer(Modifier.height(10.dp))
+                    SolidButton(if (Ts.dark) "🌓 Tema claro" else "🌓 Tema oscuro", Ts.card2, textColor = Ts.text) { darkPanels.value = !darkPanels.value; Ts.dark = darkPanels.value; savePrefs() }
+                    Spacer(Modifier.height(10.dp))
+                    SolidButton("Cerrar", Ts.border, textColor = Ts.text) { if (nick.isNotBlank()) GroupManager.setNick(nick.trim()); showSettings.value = false }
+                }
+            },
+        )
+    }
+
+    /** Capas del mapa (#layersModal). */
+    @Composable
+    private fun LayersDialog() {
+        AlertDialog(
+            onDismissRequest = { showLayers.value = false }, sheet = true,
+            title = { Text("Capas del mapa") },
+            text = {
+                Column(Modifier.verticalScroll(rememberScrollState())) {
+                    SectionLabel("🌐 Mapas online / descargables (requieren conexión inicial)", Ts.muted)
+                    BaseLayer.entries.forEach { l ->
+                        val sel = l == baseLayer.value && offlineFile.value == null
+                        val tags = buildList {
+                            if (l.tag.isNotBlank()) add(l.tag to Ts.accent)
+                            if (sel) add("ACTIVO" to Color(0xFFDC2626))
+                        }
+                        RadioOption(l.label, l.desc, sel, tags) { baseLayer.value = l; offlineFile.value = null; showLayers.value = false; loadStyle() }
+                    }
+                    Spacer(Modifier.height(10.dp))
+                    SectionLabel("📦 Mapas offline (detección automática en TrailSync)", Ts.muted)
+                    if (pmtiles.value.isEmpty()) Text("Todavía no hay mapas descargados. Descárgalos en «Descarga de mapas».", fontSize = 13.sp, color = Ts.muted)
+                    pmtiles.value.forEach { f ->
+                        val sel = offlineFile.value?.absolutePath == f.absolutePath
+                        RadioOption(f.nameWithoutExtension.uppercase() + " · vectorial offline", "${f.length() / 1_048_576} MB · sin conexión", sel, listOf("OFFLINE" to Ts.accent)) {
+                            offlineFile.value = if (sel) null else f; showLayers.value = false; loadStyle()
+                        }
+                    }
+                }
+            },
+        )
+    }
+
+    /** Track y GPX (#savedTracksModal). */
+    @Composable
+    private fun TracksDialog() {
+        AlertDialog(
+            onDismissRequest = { showRoutes.value = false },
+            title = { Text("⭐ Track y GPX") },
+            text = {
+                Column(Modifier.verticalScroll(rememberScrollState())) {
+                    Text("Guarda rutas o tracks GPX con su dificultad, estrellas de disfrute, temporada y notas de terreno.")
+                    Spacer(Modifier.height(12.dp))
+                    SolidButton("📂 Importar GPX nuevo", Ts.orange) { showRoutes.value = false; openGpx.launch(arrayOf("*/*")) }
+                    Spacer(Modifier.height(12.dp))
+                    RouteColorPicker(routeColor.value) { routeColor.value = it; savePrefs() }
+                    Spacer(Modifier.height(12.dp))
+                    SolidButton("💾 Guardar ruta activa actual en favoritos", Color(0xFF16A34A)) { saveActiveRouteToFavorites() }
+                    Spacer(Modifier.height(12.dp))
+                    if (savedRoutes.value.isEmpty()) {
+                        Surface(shape = RoundedCornerShape(14.dp), color = Ts.panel, border = BorderStroke(1.dp, Ts.border)) {
+                            Text("Aún no tienes tracks guardados. Carga o calcula una ruta y pulsa «Guardar ruta activa actual en favoritos».", Modifier.padding(14.dp), textAlign = TextAlign.Center, fontSize = 13.sp, color = Ts.muted)
+                        }
+                    }
+                    savedRoutes.value.forEach { f ->
+                        Surface(Modifier.fillMaxWidth().padding(vertical = 4.dp), shape = RoundedCornerShape(16.dp), color = Ts.card, border = BorderStroke(1.dp, Ts.border)) {
+                            Column(Modifier.padding(12.dp)) {
+                                Text("⭐ " + f.nameWithoutExtension, fontWeight = FontWeight.ExtraBold, color = Ts.text, maxLines = 2)
+                                Text(SimpleDateFormat("dd/MM/yyyy HH:mm", Locale("es")).format(Date(f.lastModified())) + " · ${f.length() / 1024} KB", fontSize = 12.sp, color = Ts.muted)
+                                Row(Modifier.padding(top = 6.dp), horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+                                    MiniPill("Cargar") { showRoutes.value = false; loadSavedRoute(f) }
+                                    MiniPill("Compartir") { shareFile(f) }
+                                    MiniPill("Borrar", Ts.red) { f.delete(); refreshRoutes() }
+                                }
+                            }
+                        }
+                    }
+                }
+            },
+        )
+    }
+
+    /** ¿Cómo quieres iniciar este track? (#gpxJoinEntryModal). */
+    @Composable
+    private fun GpxJoinDialog(g: GpxData) {
+        AlertDialog(
+            onDismissRequest = { gpxJoin.value = null }, sheet = true,
+            title = { Text("🧭 ¿Cómo quieres iniciar este track?") },
+            text = {
+                Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
+                    Text("Track cargado. Elige desde dónde quieres enlazar desde tu posición actual:")
+                    JoinOption("🚩 Ir al principio del track", "Ruta desde tu posición al inicio + track completo hasta el final", Color(0xFFEA580C)) { startGpxJoin(g, "start") }
+                    JoinOption("📍 Ir al punto más cercano del track", "Ruta al punto más próximo + resto del track hasta el final", Color(0xFF16A34A)) { startGpxJoin(g, "nearest") }
+                    JoinOption("🗺️ Cargar solo el track original (sin tramo de enlace)", "Muestra únicamente el archivo GPX tal como viene", Ts.muted) { startGpxJoin(g, "only") }
+                }
+            },
+        )
+    }
+
+    @Composable
+    private fun JoinOption(title: String, sub: String, color: Color, onClick: () -> Unit) {
+        Surface(onClick = onClick, modifier = Modifier.fillMaxWidth(), shape = RoundedCornerShape(16.dp), color = Ts.card, border = BorderStroke(2.dp, color.copy(alpha = 0.7f))) {
+            Column(Modifier.padding(horizontal = 14.dp, vertical = 12.dp)) {
+                Text(title, color = color, fontWeight = FontWeight.ExtraBold, fontSize = 15.sp)
+                Text(sub, fontSize = 12.sp, color = Ts.muted)
+            }
+        }
+    }
+
+    /** ¿Guardar ruta realizada? (#saveFinishedRouteModal). */
+    @Composable
+    private fun SaveFinishedDialog(initial: String) {
+        var name by remember(initial) { mutableStateOf(initial) }
+        var desc by remember { mutableStateOf("") }
+        fun done() { pendingSaveName.value = null; if (afterSaveGoLobby) showLobby.value = true }
+        fun finalName() = name.ifBlank { "Ruta " + SimpleDateFormat("yyyy-MM-dd HH.mm", Locale.ROOT).format(Date()) }
+        AlertDialog(
+            onDismissRequest = {},
+            title = { Text("💾 ¿Guardar ruta realizada?") },
+            text = {
+                Column(Modifier.verticalScroll(rememberScrollState())) {
+                    Text("Has detenido la grabación (${Geo.formatDistance(Geo.lengthM(lastRecorded))}). Indica los datos si quieres guardar esta ruta en tu historial o descargar el paquete.")
+                    Spacer(Modifier.height(10.dp))
+                    Text("Nombre de la ruta *", fontWeight = FontWeight.Bold, fontSize = 13.sp, color = Ts.text2)
+                    OutlinedTextField(name, { name = it }, Modifier.fillMaxWidth(), placeholder = { Text("Ej. Pistas Guriezo - Castro Urdiales") }, singleLine = true, shape = RoundedCornerShape(14.dp))
+                    Spacer(Modifier.height(8.dp))
+                    Text("Descripción y notas del recorrido", fontWeight = FontWeight.Bold, fontSize = 13.sp, color = Ts.text2)
+                    OutlinedTextField(desc, { desc = it }, Modifier.fillMaxWidth().height(96.dp), placeholder = { Text("Estado de las pistas, puntos de interés, dificultad, observaciones...") }, shape = RoundedCornerShape(14.dp))
+                    Spacer(Modifier.height(12.dp))
+                    SolidButton("💾 Guardar ruta + descargar .GPX", Color(0xFF16A34A)) {
+                        val n = finalName(); saveRecorded(n, desc); exportGpx.launch(safeFileName(n) + ".gpx"); done()
+                    }
+                    Spacer(Modifier.height(8.dp))
+                    SolidButton("📁 Guardar solo en mis rutas locales", Ts.blue) { saveRecorded(finalName(), desc); done() }
+                    Spacer(Modifier.height(8.dp))
+                    SolidButton("No guardar (solo finalizar)", Ts.card2, textColor = Ts.text2) { TrackRepository.clearTrack(); done() }
+                }
+            },
+        )
+    }
+
+    /** Telemetría del trayecto (#telemetryModal). */
+    @Composable
+    private fun TelemetryDialog(s: TrackState, now: Long) {
+        val t = telemetry(s, now)
+        AlertDialog(
+            onDismissRequest = { showTelemetry.value = false },
+            title = { Text("📊 Telemetría del trayecto") },
+            text = {
+                Column(Modifier.verticalScroll(rememberScrollState())) {
+                    Surface(shape = RoundedCornerShape(50), color = Color.Transparent, border = BorderStroke(1.5.dp, Ts.sky)) {
+                        Text("TRACK GRABADO (${s.points.size} PTS)", Modifier.padding(horizontal = 10.dp, vertical = 3.dp), color = Ts.sky, fontSize = 11.sp, fontWeight = FontWeight.ExtraBold)
+                    }
+                    Spacer(Modifier.height(6.dp))
+                    Text("Telemetría real calculada a partir del trayecto recorrido en esta salida")
+                    Spacer(Modifier.height(10.dp))
+                    Surface(shape = RoundedCornerShape(16.dp), color = Ts.panel, border = BorderStroke(1.dp, Ts.border)) {
+                        Column(Modifier.padding(12.dp)) {
+                            val prof = remember(s.points.size / 10) { RouteSummary.profileOf(s.points) }
+                            Row {
+                                Text("⛰️ Perfil de altitud", Modifier.weight(1f), fontWeight = FontWeight.ExtraBold, fontSize = 13.sp, color = Ts.text)
+                                if (prof.size < 2) Text("Sin datos suficientes", fontSize = 12.sp, color = Ts.sky, fontWeight = FontWeight.Bold)
+                            }
+                            if (prof.size >= 2) ElevationChart(prof)
+                            else Text("Inicia el movimiento con GPS activo para dibujar el perfil de altitud del trayecto", Modifier.fillMaxWidth().padding(vertical = 30.dp), textAlign = TextAlign.Center, fontSize = 13.sp, color = Ts.muted)
+                        }
+                    }
+                    Spacer(Modifier.height(10.dp))
+                    val f1 = { v: Double -> String.format(Locale.ROOT, "%.1f", v) }
+                    val tiles = listOf(
+                        Triple("Kilometraje", String.format(Locale.ROOT, "%.2f km", t.km), Ts.text),
+                        Triple("Tiempo total", Geo.formatDuration(t.totalMs), Ts.text),
+                        Triple("En movimiento", Geo.formatDuration(t.movingMs), Ts.green),
+                        Triple("Vel. máxima", "${t.maxKmh.toInt()} km/h", Ts.accent),
+                        Triple("Vel. media", "${f1(t.avgKmh)} km/h", Ts.sky),
+                        Triple("Alt. máx / mín", "${t.maxEle?.toInt() ?: "--"} / ${t.minEle?.toInt() ?: "--"} m", Ts.text),
+                        Triple("Desnivel + / −", "+${t.up.toInt()}m / -${t.down.toInt()}m", Ts.green),
+                        Triple("Inclinación máx", "+${f1(t.maxIncl)}%", Ts.red),
+                        Triple("Inclinación mín", "${f1(t.minIncl)}%", Ts.sky),
+                    )
+                    tiles.chunked(3).forEach { row ->
+                        Row(Modifier.padding(vertical = 4.dp), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                            row.forEach { (l, v, c) -> StatTile(l, v, c, Modifier.weight(1f)) }
+                        }
+                    }
+                    Spacer(Modifier.height(10.dp))
+                    SolidButton("💾 Descargar GPX", Color(0xFFEA580C)) { exportCurrentTrack() }
+                }
+            },
+        )
+    }
+
+    /** Log de funcionamiento (#unifiedLogModal). */
+    @Composable
+    private fun LogDialog() {
+        AlertDialog(
+            onDismissRequest = { showLog.value = false },
+            title = { Text("📄 Log de funcionamiento") },
+            text = {
+                Column {
+                    Text(buildAnnotatedString {
+                        append("Todo el registro de funcionamiento de la app se guarda en un único archivo continuo (")
+                        withStyle(SpanStyle(fontFamily = androidx.compose.ui.text.font.FontFamily.Monospace)) { append("trailsync_log_unico.txt") }
+                        append(").")
+                    })
+                    Spacer(Modifier.height(8.dp))
+                    Text("Líneas registradas en archivo único: ${AppLog.size()}", color = Ts.sky, fontWeight = FontWeight.Bold)
+                    Spacer(Modifier.height(10.dp))
+                    SolidButton("📲 Enviar por WhatsApp", Color(0xFF25D366)) { shareLogWhatsApp() }
+                    Spacer(Modifier.height(8.dp))
+                    SolidButton("📋 Copiar log completo", Ts.blue) { copyText("Log TrailSync", AppLog.dump()) }
+                    Spacer(Modifier.height(8.dp))
+                    SolidButton("💾 Descargar archivo único (.txt)", Ts.card2, textColor = Ts.text) { exportLog.launch("trailsync_log_unico.txt") }
+                }
+            },
+        )
+    }
+
+    /** Ir a ubicación (#gotoModal). */
+    @Composable
+    private fun GotoDialog() {
+        var text by remember { mutableStateOf("") }
+        var err by remember { mutableStateOf<String?>(null) }
+        fun go(lat: Double, lon: Double) {
+            showGoto.value = false
+            navMode.value = "dest"; navPts.clear(); navPts += NavPoint(lat, lon, String.format(Locale.ROOT, "%.4f, %.4f", lat, lon))
+            navStep.value = 3; showNav.value = true
+        }
+        AlertDialog(
+            onDismissRequest = { showGoto.value = false }, sheet = true,
+            title = { Text("📍 Ir a ubicación") },
+            text = {
+                Column {
+                    SheetSub("Pega unas coordenadas o un enlace de Google Maps. Después eliges cómo llegar: carretera u off-road.")
+                    OutlinedTextField(text, { text = it }, Modifier.fillMaxWidth(), placeholder = { Text("43.3420, -3.3090 · 43°20'31\"N 3°18'32\"W · enlace de Maps") }, singleLine = true, shape = RoundedCornerShape(14.dp))
+                    err?.let { Text(it, color = Ts.red, fontSize = 13.sp) }
+                    Spacer(Modifier.height(10.dp))
+                    SolidButton("🏁 Ir a estas coordenadas", Ts.orange) { parseCoords(text)?.let { go(it.first, it.second) } ?: run { err = "No reconozco esas coordenadas" } }
+                    Spacer(Modifier.height(8.dp))
+                    Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                        OutlineAction("🔎 Buscar un lugar", Ts.text, Modifier.weight(1f)) { showGoto.value = false; showPlaceSearch.value = true }
+                        OutlineAction("🎯 Centro del mapa", Ts.text, Modifier.weight(1f)) { mapCenter()?.let { go(it.first, it.second) } }
+                    }
+                    Spacer(Modifier.height(10.dp))
+                    Text("También puedes mantener pulsado un punto del mapa. Sin conexión no se puede calcular la ruta por carreteras.", fontSize = 12.sp, color = Ts.muted)
+                }
+            },
+        )
+    }
+
+    /** Buscar lugar, monte o pico (#placeSearchModal). */
+    @Composable
+    private fun PlaceSearchDialog() {
+        var q by remember { mutableStateOf("") }
+        var hits by remember { mutableStateOf<List<PlaceHit>?>(null) }
+        var busy by remember { mutableStateOf(false) }
+        val scope = androidx.compose.runtime.rememberCoroutineScope()
+        fun search() {
+            if (q.isBlank()) return
+            busy = true
+            scope.launch { hits = runCatching { searchPlaces(q.trim()) }.getOrDefault(emptyList()); busy = false }
+        }
+        AlertDialog(
+            onDismissRequest = { showPlaceSearch.value = false },
+            title = { Text("🔎 Buscar lugar, monte o pico") },
+            text = {
+                Column(Modifier.verticalScroll(rememberScrollState())) {
+                    Text("Busca una dirección, pueblo, monte, cumbre o pico. Te llevaremos al mapa y podrás decidir si quieres ir.", fontSize = 14.sp, color = Ts.muted)
+                    Spacer(Modifier.height(10.dp))
+                    Row(verticalAlignment = Alignment.CenterVertically) {
+                        OutlinedTextField(q, { q = it }, Modifier.weight(1f), placeholder = { Text("Ej. Pico Kolitza, Monte Ranero…") }, singleLine = true, shape = RoundedCornerShape(14.dp))
+                        Spacer(Modifier.width(8.dp))
+                        SolidButton("Buscar", Ts.blue, Modifier.width(100.dp)) { search() }
+                    }
+                    if (busy) Text("Buscando…", Modifier.padding(top = 8.dp), color = Ts.muted)
+                    hits?.let { if (it.isEmpty() && !busy) Text("Sin resultados", Modifier.padding(top = 8.dp), color = Ts.muted) }
+                    hits?.forEach { h ->
+                        Surface(Modifier.fillMaxWidth().padding(top = 6.dp), shape = RoundedCornerShape(14.dp), color = Ts.card, border = BorderStroke(1.dp, Ts.border)) {
+                            Column(Modifier.padding(10.dp)) {
+                                Text(h.name, fontSize = 14.sp, color = Ts.text, maxLines = 2)
+                                Row(Modifier.padding(top = 6.dp), horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+                                    MiniPill("Ver en el mapa") {
+                                        showPlaceSearch.value = false; following.value = false
+                                        map?.locationComponent?.takeIf { it.isLocationComponentActivated }?.cameraMode = CameraMode.NONE
+                                        map?.animateCamera(CameraUpdateFactory.newLatLngZoom(LatLng(h.lat, h.lon), 13.0), 900)
+                                    }
+                                    MiniPill("Ir aquí", Ts.accent) {
+                                        showPlaceSearch.value = false
+                                        navMode.value = "dest"; navPts.clear(); navPts += NavPoint(h.lat, h.lon, h.name.substringBefore(","))
+                                        navStep.value = 3; showNav.value = true
+                                    }
+                                }
+                            }
+                        }
+                    }
+                }
+            },
+        )
+    }
+
+    /** Bloqueo para la lluvia: ignora toques; se desbloquea manteniendo pulsado el candado 1,5 s. */
+    @Composable
+    private fun RainLock(s: TrackState) {
+        var holding by remember { mutableStateOf(false) }
+        Box(
+            Modifier.fillMaxSize().background(Color(0x55000000)).pointerInput(Unit) {
+                awaitPointerEventScope { while (true) { awaitPointerEvent().changes.forEach { it.consume() } } }
+            }
+        ) {
+            Column(Modifier.align(Alignment.TopCenter).statusBarsPadding().padding(16.dp), horizontalAlignment = Alignment.CenterHorizontally) {
+                val kmh = ((s.location?.takeIf { it.hasSpeed() }?.speed ?: 0f) * 3.6f).toInt()
+                Text("$kmh km/h", fontSize = 52.sp, fontWeight = FontWeight.Black, color = Color.White)
+                Text("${Geo.formatDistance(s.distanceM)} · +${s.elevationGainM.toInt()} m", fontSize = 18.sp, color = Color.White)
+                Text("🌧️ Pantalla bloqueada", fontSize = 14.sp, color = Color(0xFFFCA5A5), fontWeight = FontWeight.Bold)
+            }
+            Box(
+                Modifier.align(Alignment.BottomCenter).navigationBarsPadding().padding(40.dp).size(104.dp).pointerInput(Unit) {
+                    detectTapGestures(onPress = {
+                        holding = true
+                        val releasedEarly = kotlinx.coroutines.withTimeoutOrNull(1500) { tryAwaitRelease() }
+                        holding = false
+                        if (releasedEarly == null) rainLock.value = false
+                    })
+                },
+                contentAlignment = Alignment.Center,
+            ) {
+                Box(Modifier.fillMaxSize().border(3.dp, if (holding) Color(0xFF22C55E) else Color(0x38FFFFFF), CircleShape).background(Color(0x99000000), CircleShape))
+                Column(horizontalAlignment = Alignment.CenterHorizontally) {
+                    Ico(R.drawable.ic_rain_lock, 34.dp)
+                    Text(if (holding) "Mantén…" else "Mantén 1,5 s", color = Color.White, fontSize = 11.sp, fontWeight = FontWeight.Bold)
+                }
+            }
+        }
+    }
+
     @Composable
     private fun Lobby(gs: GroupState) {
         var nick by remember { mutableStateOf(GroupManager.savedNick()) }
@@ -1290,7 +2739,7 @@ class MainActivity : ComponentActivity() {
                         Spacer(Modifier.height(10.dp))
                         SolidButton("🚀 Crear nuevo grupo en vivo", Ts.orange) {
                             if (nick.isBlank()) error = "Escribe tu nombre" else {
-                                GroupManager.create("", nick.trim()); error = null; showLobby.value = false
+                                GroupManager.create("", nick.trim()); error = null; showLobby.value = false; startRideIfNeeded()
                             }
                         }
                     }
@@ -1308,16 +2757,37 @@ class MainActivity : ComponentActivity() {
                                 when {
                                     nick.isBlank() -> error = "Escribe tu nombre"
                                     inv == null -> error = "El código no es válido"
-                                    else -> { GroupManager.join(inv.first, inv.second, nick.trim()); error = null; showLobby.value = false }
+                                    else -> { GroupManager.join(inv.first, inv.second, nick.trim()); error = null; showLobby.value = false; startRideIfNeeded() }
                                 }
+                            }
+                        }
+                        Spacer(Modifier.height(12.dp))
+                        Surface(
+                            onClick = { if (nick.isBlank()) error = "Escribe tu nombre" else { lobbyNick = nick.trim(); scanQr.launch(ScanOptions().setPrompt("Apunta al QR de TrailSync de tu compañero").setBeepEnabled(false).setOrientationLocked(false)) } },
+                            modifier = Modifier.fillMaxWidth().heightIn(min = 52.dp), shape = RoundedCornerShape(20.dp),
+                            color = Ts.panel, border = BorderStroke(2.dp, Ts.ringSky),
+                        ) {
+                            Box(contentAlignment = Alignment.Center, modifier = Modifier.padding(12.dp)) {
+                                Text("📷 Unirse escaneando QR con cámara", color = Ts.sky, fontWeight = FontWeight.ExtraBold, fontSize = 17.sp)
                             }
                         }
                     }
                 }
                 error?.let { Text(it, color = Ts.red, fontWeight = FontWeight.Bold) }
+                TsCard {
+                    val gps = hasLocationPermission()
+                    val mic = checkSelfPermission(Manifest.permission.RECORD_AUDIO) == PackageManager.PERMISSION_GRANTED
+                    Row(verticalAlignment = Alignment.CenterVertically) {
+                        SectionLabel("Permisos del dispositivo", Ts.muted, Modifier.weight(1f))
+                        if (!gps || !mic) Text("ACTIVAR", Modifier.clickable { requestPermissions(); if (!mic) askMicOnly.launch(Manifest.permission.RECORD_AUDIO) }, color = Color(0xFFFBBF24), fontWeight = FontWeight.Black, fontSize = 14.sp)
+                    }
+                    Spacer(Modifier.height(6.dp))
+                    Text("🛰️ GPS: " + (if (gps) "✅ Activo" else "⚠️ Pendiente") + " · 🎙️ Micrófono: " + (if (mic) "✅ Activo" else "⚠️ Pendiente"), color = Ts.text2, fontSize = 15.sp)
+                }
                 SolidButton("🗺️ Ir al mapa sin grupo", Ts.card2, textColor = Ts.text) {
                     if (nick.isNotBlank()) GroupManager.setNick(nick.trim())
                     showLobby.value = false
+                    startRideIfNeeded()
                 }
                 Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
                     SolidButton(if (Ts.dark) "🌓 Tema claro" else "🌓 Tema oscuro", Ts.card, Modifier.weight(1f), textColor = Ts.text) {
@@ -1329,27 +2799,6 @@ class MainActivity : ComponentActivity() {
         }
     }
 
-    @Composable
-    private fun MoreDialog() {
-        AlertDialog(
-            onDismissRequest = { showMore.value = false },
-            title = { Text("Más") },
-            text = {
-                Column {
-                    listOf<Pair<String, () -> Unit>>(
-                        "Resumen de la ruta (perfil de altura)" to { openSummary() },
-                        "Puntos de interés del mapa" to { showPois.value = true },
-                        "Bloqueo para lluvia" to { rainLock.value = true },
-                        "Ajustes" to { showSettings.value = true },
-                        "Enviar registro de diagnóstico" to { shareLog() },
-                    ).forEach { (label, action) ->
-                        Text(label, Modifier.fillMaxWidth().clickable { showMore.value = false; action() }.padding(vertical = 12.dp), fontSize = 16.sp)
-                    }
-                }
-            },
-            confirmButton = { TextButton(onClick = { showMore.value = false }) { Text("Cerrar") } },
-        )
-    }
 
     @Composable
     private fun SummaryDialog() {
@@ -1390,6 +2839,7 @@ class MainActivity : ComponentActivity() {
         )
     }
 
+
     @Composable
     private fun ElevationChart(samples: List<ProfileSample>) {
         val minE = samples.minOf { it.ele }; val maxE = samples.maxOf { it.ele }
@@ -1412,394 +2862,6 @@ class MainActivity : ComponentActivity() {
         }
     }
 
-    @Composable
-    private fun PoiDialog() {
-        AlertDialog(
-            onDismissRequest = { showPois.value = false },
-            title = { Text("Puntos de interés") },
-            text = {
-                Column(Modifier.verticalScroll(rememberScrollState())) {
-                    Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                        TextButton(onClick = { activePois.value = PoiCategory.entries.toSet(); applyPoiFilter(); savePrefs() }) { Text("Todos") }
-                        TextButton(onClick = { activePois.value = emptySet(); applyPoiFilter(); savePrefs() }) { Text("Ninguno") }
-                    }
-                    PoiCategory.entries.forEach { c ->
-                        Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
-                            Text(c.label, Modifier.weight(1f))
-                            Switch(checked = c in activePois.value, onCheckedChange = { on ->
-                                activePois.value = if (on) activePois.value + c else activePois.value - c
-                                applyPoiFilter(); savePrefs()
-                            })
-                        }
-                    }
-                    Text("Se aplican al mapa vectorial y a los mapas offline.", fontSize = 12.sp, color = Color(0xFF6B7280))
-                }
-            },
-            confirmButton = { TextButton(onClick = { showPois.value = false }) { Text("Cerrar") } },
-        )
-    }
-
-    @Composable
-    private fun SettingsDialog() {
-        var nick by remember { mutableStateOf(GroupManager.savedNick()) }
-        AlertDialog(
-            onDismissRequest = { showSettings.value = false },
-            title = { Text("Ajustes") },
-            text = {
-                Column(Modifier.verticalScroll(rememberScrollState())) {
-                    Toggle("Pantalla siempre encendida", keepScreenOn.value) { keepScreenOn.value = it; applyKeepScreenOn() }
-                    Toggle("Indicaciones por voz", voiceOn.value) { voiceOn.value = it }
-                    Toggle("Avisar de zonas prohibidas al grabar", zoneAlerts.value) { zoneAlerts.value = it }
-                    Toggle("Tema oscuro", darkPanels.value) { darkPanels.value = it; Ts.dark = it }
-                    Spacer(Modifier.height(8.dp))
-                    OutlinedTextField(nick, { nick = it.take(40) }, label = { Text("Tu nombre en el grupo") }, singleLine = true)
-                    TextButton(onClick = { GroupManager.setNick(nick.trim()); toast("Nombre guardado") }, enabled = nick.isNotBlank()) { Text("Guardar nombre") }
-                    Spacer(Modifier.height(8.dp))
-                    Text("TrailSync Nativa ${BuildConfig.VERSION_NAME}", fontSize = 12.sp, color = Color(0xFF6B7280))
-                }
-            },
-            confirmButton = { TextButton(onClick = { showSettings.value = false }) { Text("Cerrar") } },
-        )
-    }
-
-    @Composable
-    private fun Toggle(label: String, value: Boolean, onChange: (Boolean) -> Unit) {
-        Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
-            Text(label, Modifier.weight(1f)); Switch(checked = value, onCheckedChange = { onChange(it); savePrefs() })
-        }
-    }
-
-    /** Pantalla bloqueada para la lluvia: ignora toques; se desbloquea manteniendo pulsado el candado 1,5 s. */
-    @Composable
-    private fun RainLock(s: TrackState) {
-        var holding by remember { mutableStateOf(false) }
-        Box(
-            Modifier.fillMaxSize().background(Color(0x33000000)).pointerInput(Unit) {
-                awaitPointerEventScope { while (true) { awaitPointerEvent().changes.forEach { it.consume() } } }
-            }
-        ) {
-            Column(Modifier.align(Alignment.TopCenter).statusBarsPadding().padding(16.dp), horizontalAlignment = Alignment.CenterHorizontally) {
-                val kmh = ((s.location?.takeIf { it.hasSpeed() }?.speed ?: 0f) * 3.6f).toInt()
-                Text("$kmh km/h", fontSize = 48.sp, fontWeight = FontWeight.Bold, color = Color.White)
-                Text("${Geo.formatDistance(s.distanceM)} · +${s.elevationGainM.toInt()} m", fontSize = 18.sp, color = Color.White)
-            }
-            Surface(
-                Modifier.align(Alignment.BottomCenter).navigationBarsPadding().padding(32.dp).size(96.dp).pointerInput(Unit) {
-                    detectTapGestures(onPress = {
-                        holding = true
-                        val releasedEarly = kotlinx.coroutines.withTimeoutOrNull(1500) { tryAwaitRelease() }
-                        holding = false
-                        if (releasedEarly == null) rainLock.value = false
-                    })
-                },
-                shape = RoundedCornerShape(48.dp),
-                color = if (holding) Color(0xFF16A34A) else Color(0xFFDC2626),
-                shadowElevation = 8.dp,
-            ) {
-                Box(contentAlignment = Alignment.Center) {
-                    Text(if (holding) "Mantén…" else "Bloqueado\nmantén 1,5 s", color = Color.White, textAlign = TextAlign.Center, fontSize = 12.sp, fontWeight = FontWeight.Bold)
-                }
-            }
-        }
-    }
-
-    @Composable
-    private fun OfflineDialog() {
-        var url by remember { mutableStateOf("") }
-        AlertDialog(
-            onDismissRequest = { showOffline.value = false },
-            title = { Text("Mapas sin conexión") },
-            text = {
-                Column(Modifier.verticalScroll(rememberScrollState())) {
-                    offlineStatus.value?.let { Text(it, color = Color(0xFF9A3412), fontSize = 13.sp); Spacer(Modifier.height(8.dp)) }
-                    Text("Guardar el mapa vectorial", fontWeight = FontWeight.SemiBold)
-                    Text("Se guarda con detalle hasta zoom 14 (máximo ${OfflineMaps.MAX_TILES} teselas por zona).", fontSize = 13.sp)
-                    Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                        FilledTonalButton(onClick = { saveRouteOffline() }, enabled = activeRoutePoints() != null) { Text("Alrededor de la ruta") }
-                        FilledTonalButton(onClick = { saveVisibleOffline() }) { Text("Zona que ves") }
-                    }
-                    zones.value.forEach { z ->
-                        Row(verticalAlignment = Alignment.CenterVertically) {
-                            Text("${z.name} · ${z.sizeBytes / 1_048_576} MB" + if (!z.complete) " (incompleto)" else "", Modifier.weight(1f), fontSize = 13.sp)
-                            TextButton(onClick = { OfflineMaps.deleteZone(z) { runOnUiThread { refreshOffline() } } }) { Text("Borrar", color = Color(0xFFDC2626)) }
-                        }
-                    }
-                    Spacer(Modifier.height(12.dp))
-                    Text("Mapas completos (.pmtiles)", fontWeight = FontWeight.SemiBold)
-                    Text("Archivos de un país o provincia en formato OpenMapTiles, como los de la versión web.", fontSize = 13.sp)
-                    FilledTonalButton(onClick = { openPmtiles.launch(arrayOf("*/*")) }) { Text("Importar archivo") }
-                    OutlinedTextField(url, { url = it }, label = { Text("Enlace de descarga (.pmtiles)") }, singleLine = true)
-                    Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                        FilledTonalButton(onClick = { downloadPmtiles(url) }, enabled = url.startsWith("http")) { Text("Descargar") }
-                        TextButton(onClick = { cancelDownload = true }) { Text("Pausar") }
-                    }
-                    pmtiles.value.forEach { f ->
-                        val active = offlineFile.value?.absolutePath == f.absolutePath
-                        Row(verticalAlignment = Alignment.CenterVertically) {
-                            Text("${f.nameWithoutExtension} · ${f.length() / 1_048_576} MB", Modifier.weight(1f), fontSize = 13.sp, fontWeight = if (active) FontWeight.Bold else FontWeight.Normal)
-                            TextButton(onClick = {
-                                offlineFile.value = if (active) null else f
-                                showOffline.value = false
-                                loadStyle()
-                            }) { Text(if (active) "Dejar de usar" else "Usar") }
-                            TextButton(onClick = {
-                                if (active) { offlineFile.value = null; loadStyle() }
-                                f.delete(); refreshOffline()
-                            }) { Text("Borrar", color = Color(0xFFDC2626)) }
-                        }
-                    }
-                }
-            },
-            confirmButton = { TextButton(onClick = { showOffline.value = false }) { Text("Cerrar") } },
-        )
-    }
-
-    @Composable
-    private fun GroupAlerts(modifier: Modifier) {
-        val g by GroupManager.state.collectAsStateWithLifecycle()
-        Column(modifier, verticalArrangement = Arrangement.spacedBy(10.dp)) {
-            g.sosFrom?.let { who ->
-                Surface(shape = RoundedCornerShape(16.dp), color = Color(0xF2B91C1C), shadowElevation = 8.dp) {
-                    Column(Modifier.padding(16.dp), horizontalAlignment = Alignment.CenterHorizontally) {
-                        Text("S.O.S. de $who", color = Color.White, fontSize = 24.sp, fontWeight = FontWeight.Bold)
-                        g.peers.values.firstOrNull { it.nick == who }?.let { p ->
-                            val d = currentPos()?.let { Geo.formatDistance(Geo.distanceM(it.first, it.second, p.lat, p.lon)) }
-                            Text(listOfNotNull(d?.let { "A $it" }, String.format(Locale.ROOT, "%.5f, %.5f", p.lat, p.lon)).joinToString(" · "), color = Color.White)
-                            TextButton(onClick = {
-                                stops.clear(); stops += p.lat to p.lon; updateStopsLayer(); computeRouteToStops()
-                            }) { Text("Ir hasta ahí", color = Color.White) }
-                        }
-                        TextButton(onClick = { GroupManager.dismissSos() }) { Text("Entendido", color = Color.White) }
-                    }
-                }
-            }
-            g.stopAlert?.let { text ->
-                Surface(shape = RoundedCornerShape(16.dp), color = Color(0xF2DC2626), shadowElevation = 8.dp) {
-                    Column(Modifier.padding(16.dp), horizontalAlignment = Alignment.CenterHorizontally) {
-                        Text("PARADA", color = Color.White, fontSize = 22.sp, fontWeight = FontWeight.Bold)
-                        Text(text, color = Color.White, textAlign = TextAlign.Center)
-                        TextButton(onClick = { GroupManager.clearStop(g.stopIsMine) }) {
-                            Text(if (g.stopIsMine) "Cancelar mi parada" else "Entendido", color = Color.White)
-                        }
-                    }
-                }
-            }
-        }
-    }
-
-    @Composable
-    private fun GroupDialog() {
-        val g by GroupManager.state.collectAsStateWithLifecycle()
-        var nick by remember { mutableStateOf(g.nick) }
-        var name by remember { mutableStateOf("") }
-        var codeText by remember { mutableStateOf(pendingInvite.value?.first ?: "") }
-        var confirmSos by remember { mutableStateOf(false) }
-        var error by remember { mutableStateOf<String?>(null) }
-        AlertDialog(
-            onDismissRequest = { showGroup.value = false; pendingInvite.value = null },
-            title = { Text(if (g.code == null) "Grupo" else g.name.ifBlank { "Grupo" }) },
-            text = {
-                Column(Modifier.verticalScroll(rememberScrollState())) {
-                    if (g.code == null) {
-                        Text("Las posiciones, paradas y S.O.S. van cifrados y funcionan con quien use la versión web.", fontSize = 13.sp)
-                        Spacer(Modifier.height(8.dp))
-                        OutlinedTextField(nick, { nick = it.take(40) }, label = { Text("Tu nombre") }, singleLine = true)
-                        Spacer(Modifier.height(12.dp))
-                        Text("Unirme a un grupo", fontWeight = FontWeight.SemiBold)
-                        OutlinedTextField(codeText, { codeText = it }, label = { Text("Código o enlace de invitación") }, singleLine = true)
-                        Button(onClick = {
-                            val inv = GroupManager.parseInvite(codeText)
-                            when {
-                                nick.isBlank() -> error = "Escribe tu nombre"
-                                inv == null -> error = "El código no es válido"
-                                else -> {
-                                    GroupManager.join(inv.first, inv.second.ifBlank { pendingInvite.value?.second ?: "" }, nick.trim())
-                                    pendingInvite.value = null; error = null
-                                }
-                            }
-                        }) { Text("Unirme") }
-                        Spacer(Modifier.height(12.dp))
-                        Text("Crear un grupo nuevo", fontWeight = FontWeight.SemiBold)
-                        OutlinedTextField(name, { name = it.take(40) }, label = { Text("Nombre del grupo") }, singleLine = true)
-                        Button(onClick = {
-                            if (nick.isBlank()) error = "Escribe tu nombre" else { GroupManager.create(name.trim(), nick.trim()); error = null }
-                        }) { Text("Crear grupo") }
-                        error?.let { Text(it, color = Color(0xFFDC2626)) }
-                    } else {
-                        Text("Código: ${g.code}", fontWeight = FontWeight.Bold, fontSize = 18.sp)
-                        Text(
-                            when {
-                                !g.ready -> "Preparando el cifrado…"
-                                g.brokersOnline == 0 -> "Sin conexión con el grupo" + if (g.pendingQueue > 0) " (${g.pendingQueue} mensajes pendientes)" else ""
-                                else -> "Conectado (${g.brokersOnline} de 2 servidores)"
-                            },
-                            fontSize = 13.sp,
-                        )
-                        Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                            FilledTonalButton(onClick = {
-                                GroupManager.inviteUrl()?.let { shareText("Únete a mi grupo \"${g.name}\" en TrailSync (código ${g.code}): $it") }
-                            }) { Text("Invitar") }
-                            FilledTonalButton(onClick = { showGroup.value = false; fitGroup() }) { Text("Ver a todos") }
-                        }
-                        Spacer(Modifier.height(10.dp))
-                        Text("En el grupo", fontWeight = FontWeight.SemiBold)
-                        Text("${g.nick} (tú)")
-                        val me = currentPos()
-                        g.peers.values.sortedBy { it.nick }.forEach { p ->
-                            val dist = me?.let { " · " + Geo.formatDistance(Geo.distanceM(it.first, it.second, p.lat, p.lon)) } ?: ""
-                            val ago = (System.currentTimeMillis() - p.lastSeen) / 60_000
-                            Text("${p.nick}$dist · ${p.status}" + if (ago >= 2) " · hace $ago min" else "", color = if (p.sos) Color(0xFFDC2626) else Color.Unspecified)
-                        }
-                        Spacer(Modifier.height(10.dp))
-                        val v by VoiceChat.state.collectAsStateWithLifecycle()
-                        Text("Intercomunicador", fontWeight = FontWeight.SemiBold)
-                        Text(
-                            when (v.mode) {
-                                VoiceMode.OFF -> "Apagado. Habla con el grupo como un walkie, compatible con la web."
-                                else -> (if (v.mode == VoiceMode.OPEN) "Hablando y escuchando" else "Solo escuchando") +
-                                    " · " + (if (v.connected.isEmpty()) "esperando a otros" else v.connected.mapNotNull { g.peers[it]?.nick ?: it }.joinToString())
-                            },
-                            fontSize = 13.sp,
-                        )
-                        Row(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
-                            FilledTonalButton(onClick = { startVoice(VoiceMode.OPEN) }, enabled = v.mode != VoiceMode.OPEN) { Text("Hablar") }
-                            FilledTonalButton(onClick = { startVoice(VoiceMode.MUTED) }, enabled = v.mode != VoiceMode.MUTED) { Text("Escuchar") }
-                            TextButton(onClick = { VoiceChat.setMode(VoiceMode.OFF) }, enabled = v.mode != VoiceMode.OFF) { Text("Apagar") }
-                        }
-                        Spacer(Modifier.height(10.dp))
-                        Text("Marcar un punto para el grupo", fontWeight = FontWeight.SemiBold)
-                        Row(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
-                            listOf("Peligro", "Gasolinera", "Agua", "Foto").forEach { l ->
-                                Surface(onClick = { GroupManager.sendWaypoint(l) }, shape = RoundedCornerShape(10.dp), color = Color(0xFFFDE68A)) {
-                                    Text(l, Modifier.padding(horizontal = 8.dp, vertical = 6.dp), fontSize = 13.sp)
-                                }
-                            }
-                        }
-                        nav.value?.let { r ->
-                            Spacer(Modifier.height(8.dp))
-                            FilledTonalButton(onClick = { GroupManager.shareRoute(r.points, navTitle.value, navColor.value); toast(getString(R.string.route_shared)) }) {
-                                Text("Compartir mi ruta con el grupo")
-                            }
-                        }
-                        Spacer(Modifier.height(10.dp))
-                        Text("Seguimiento familiar", fontWeight = FontWeight.SemiBold)
-                        Text("Tu familia te ve en el mapa desde el navegador, sin instalar nada, y recibe tus S.O.S.", fontSize = 13.sp)
-                        Row(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
-                            listOf(4, 12, 24).forEach { h ->
-                                TextButton(onClick = {
-                                    GroupManager.familyUrl(h)?.let { shareText("Sigue mi ruta en vivo (${g.nick}) durante $h horas: $it") }
-                                }) { Text("$h h") }
-                            }
-                        }
-                        Spacer(Modifier.height(10.dp))
-                        if (!confirmSos) {
-                            Button(onClick = { confirmSos = true }, colors = ButtonDefaults.buttonColors(containerColor = Color(0xFFB91C1C))) { Text("S.O.S.") }
-                        } else {
-                            Text("¿Enviar un S.O.S. con tu posición a todo el grupo y a tu familia?", color = Color(0xFFB91C1C))
-                            Row {
-                                Button(onClick = {
-                                    GroupManager.sendSos(); confirmSos = false; speakAlert(getString(R.string.sos_sent)); toast(getString(R.string.sos_sent))
-                                }, colors = ButtonDefaults.buttonColors(containerColor = Color(0xFFB91C1C))) { Text("Enviar S.O.S.") }
-                                TextButton(onClick = { confirmSos = false }) { Text("No") }
-                            }
-                        }
-                        Spacer(Modifier.height(10.dp))
-                        TextButton(onClick = { VoiceChat.setMode(VoiceMode.OFF); GroupManager.leave() }) { Text("Salir del grupo", color = Color(0xFFDC2626)) }
-                    }
-                }
-            },
-            confirmButton = { TextButton(onClick = { showGroup.value = false; pendingInvite.value = null }) { Text("Cerrar") } },
-        )
-    }
-
-    @Composable
-    private fun NavDialog() {
-        AlertDialog(
-            onDismissRequest = { if (navBusy.value == null) showNav.value = false },
-            title = { Text("Navegar") },
-            text = {
-                Column(Modifier.verticalScroll(rememberScrollState())) {
-                    Text("Tipo de ruta", fontWeight = FontWeight.SemiBold)
-                    RouteProfile.entries.forEach { p ->
-                        Text(
-                            (if (p == profile.value) "● " else "○ ") + p.label,
-                            Modifier.fillMaxWidth().clickable { profile.value = p }.padding(vertical = 6.dp),
-                        )
-                    }
-                    Spacer(Modifier.height(12.dp))
-                    Text("A un destino", fontWeight = FontWeight.SemiBold)
-                    Text(
-                        if (stops.isEmpty()) "Mantén pulsado el mapa para marcar el destino y hasta 10 paradas."
-                        else "${stops.size} parada(s). La ruta sale de tu posición y pasa por ellas en orden.",
-                        fontSize = 13.sp,
-                    )
-                    Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                        Button(onClick = { computeRouteToStops() }, enabled = stops.isNotEmpty() && navBusy.value == null) { Text("Calcular ruta") }
-                        if (stops.isNotEmpty()) TextButton(onClick = { stops.removeAt(stops.size - 1); updateStopsLayer() }) { Text("Quitar última") }
-                    }
-                    Spacer(Modifier.height(12.dp))
-                    Text("Ruta circular", fontWeight = FontWeight.SemiBold)
-                    Row(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
-                        listOf(50, 100, 150, 200).forEach { km ->
-                            val sel = loopKm.value == km
-                            Surface(
-                                onClick = { loopKm.value = km },
-                                shape = RoundedCornerShape(10.dp),
-                                color = if (sel) Color(0xFFEA580C) else Color(0xFFE5E7EB),
-                            ) { Text("$km km", Modifier.padding(horizontal = 10.dp, vertical = 6.dp), color = if (sel) Color.White else Color(0xFF111827)) }
-                        }
-                    }
-                    Spacer(Modifier.height(6.dp))
-                    Button(onClick = { computeLoop() }, enabled = navBusy.value == null) { Text("Crear ruta circular") }
-                    navBusy.value?.let {
-                        Spacer(Modifier.height(8.dp))
-                        Text(it, fontSize = 13.sp, color = Color(0xFF9A3412))
-                    }
-                }
-            },
-            confirmButton = { TextButton(onClick = { showNav.value = false }, enabled = navBusy.value == null) { Text("Cerrar") } },
-        )
-    }
-
-    @Composable
-    private fun NavBanner(info: NavInfo, modifier: Modifier) {
-        Surface(modifier.wrapContentWidth(), shape = RoundedCornerShape(14.dp), color = if (info.offRoute) Color(0xF2B91C1C) else Color(0xF2065F46), shadowElevation = 6.dp) {
-            Row(Modifier.padding(horizontal = 14.dp, vertical = 10.dp), verticalAlignment = Alignment.CenterVertically) {
-                if (info.offRoute) {
-                    Text("Fuera de ruta", color = Color.White, fontWeight = FontWeight.Bold, fontSize = 18.sp)
-                } else {
-                    Text(info.turn?.arrow ?: "↑", color = Color.White, fontSize = 34.sp, fontWeight = FontWeight.Bold)
-                    Spacer(Modifier.width(10.dp))
-                    Column {
-                        Text(info.toTurnM?.let { Geo.formatDistance(it) } ?: "", color = Color.White, fontSize = 20.sp, fontWeight = FontWeight.Bold)
-                        Text(info.turn?.text?.replaceFirstChar { it.uppercase() } ?: "Sigue la ruta", color = Color.White, fontSize = 13.sp)
-                    }
-                }
-                Spacer(Modifier.width(12.dp))
-                Text("Quedan\n${Geo.formatDistance(info.remainingM)}", color = Color(0xFFD1FAE5), fontSize = 12.sp, textAlign = TextAlign.End)
-            }
-        }
-    }
-
-    @Composable
-    private fun MapButton(label: String, onClick: () -> Unit) {
-        Surface(
-            onClick = onClick,
-            shape = RoundedCornerShape(12.dp),
-            color = Color(0xF2F5F2EB),
-            shadowElevation = 4.dp,
-        ) {
-            Text(label, Modifier.padding(horizontal = 14.dp, vertical = 10.dp), fontWeight = FontWeight.SemiBold, color = Color(0xFF1F2937))
-        }
-    }
-
-    @Composable
-    private fun Stat(label: String, value: String, big: Boolean = false) {
-        Column(horizontalAlignment = Alignment.CenterHorizontally, modifier = Modifier.width(if (big) 72.dp else 64.dp)) {
-            Text(value, fontSize = if (big) 30.sp else 15.sp, fontWeight = FontWeight.Bold, color = Color(0xFF111827), textAlign = TextAlign.Center)
-            Text(label, fontSize = 11.sp, color = Color(0xFF6B7280))
-        }
-    }
 
     companion object {
         private const val SRC_TRACK = "ts-track"
@@ -1813,6 +2875,10 @@ class MainActivity : ComponentActivity() {
         private const val SRC_GROUP = "ts-group"
         private const val LAYER_GROUP = "ts-group-circle"
         private const val LAYER_GROUP_LABEL = "ts-group-label"
+        private const val LAYER_GROUP_RIDERS = "ts-group-riders"
+        private const val SRC_SELF = "ts-self"
+        private const val LAYER_SELF_LABEL = "ts-self-label"
+        private val RIDER_PALETTE = listOf("#f59e0b", "#2563eb", "#16a34a", "#9333ea", "#e11d48", "#0891b2", "#d97706", "#4f46e5", "#059669")
         private const val SRC_GROUP_ROUTE = "ts-group-route"
         private const val LAYER_GROUP_ROUTE = "ts-group-route-line"
         private const val SRC_GPX = "ts-gpx"
