@@ -26,7 +26,11 @@ android {
         versionName = nativeVersionName
         testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"
         // Solo móviles ARM: el APK pasa de ~60 MB a ~30 MB (sin x86, que solo usan los emuladores)
-        ndk { abiFilters += listOf("arm64-v8a", "armeabi-v7a") }
+        ndk {
+            abiFilters += listOf("arm64-v8a", "armeabi-v7a")
+            // -PextraAbis=x86_64 solo para el emulador de las capturas de pantalla
+            providers.gradleProperty("extraAbis").orNull?.split(",")?.filter { it.isNotBlank() }?.let { abiFilters += it }
+        }
     }
 
     // Misma clave que el APK de Capacitor (ver ANDROID.md): secretos si existen, si no la del repositorio
