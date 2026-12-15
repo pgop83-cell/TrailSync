@@ -47,10 +47,10 @@ object MapServer {
                 if (c.responseCode !in 200..299) return@runCatching null
                 val j = org.json.JSONObject(c.inputStream.use { it.readBytes().toString(Charsets.UTF_8) })
                 val src = j.optJSONObject("files") ?: j
-                buildMap {
-                    src.keys().forEach { k ->
+                buildMap<String, Long> {
+                    src.keys().forEach { k: String ->
                         val v = src.opt(k)
-                        val bytes = when (v) {
+                        val bytes: Long = when (v) {
                             is Number -> v.toLong()
                             is org.json.JSONObject -> v.optLong("bytes", v.optLong("size", 0))
                             else -> 0L
