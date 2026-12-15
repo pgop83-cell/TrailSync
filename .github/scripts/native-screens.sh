@@ -9,15 +9,33 @@ adb wait-for-device
 adb shell settings put global window_animation_scale 0
 adb shell settings put global transition_animation_scale 0
 adb shell settings put global animator_duration_scale 0
+adb shell settings put global hide_error_dialogs 1 || true
+sleep 20
+adb shell input keyevent KEYCODE_WAKEUP; adb shell input keyevent KEYCODE_MENU
 adb install -r -g "$APK"
 for p in ACCESS_FINE_LOCATION ACCESS_COARSE_LOCATION POST_NOTIFICATIONS RECORD_AUDIO; do adb shell pm grant $PKG android.permission.$p || true; done
 # Posición simulada: Sierra de Guadarrama
 adb emu geo fix -3.9850 40.7810 1400
 
-shot() { sleep "${2:-3}"; adb exec-out screencap -p > "$OUT/$1.png"; }
+# Cierra el aviso "X isn't responding" del sistema si aparece (pulsa "Wait")
+noanr() {
+  adb shell uiautomator dump /sdcard/ui.xml >/dev/null 2>&1
+  adb pull /sdcard/ui.xml /tmp/ui.xml >/dev/null 2>&1
+  if grep -q "isn't responding\|no responde" /tmp/ui.xml; then
+    python3 - <<'PY' > /tmp/xy
+import re, xml.etree.ElementTree as ET
+for n in ET.parse('/tmp/ui.xml').iter('node'):
+    if (n.get('text') or '') in ('Wait', 'Esperar'):
+        a, b, c, d = map(int, re.findall(r'\d+', n.get('bounds'))); print((a + c) // 2, (b + d) // 2); break
+PY
+    [ -s /tmp/xy ] && adb shell input tap $(cat /tmp/xy); sleep 1
+  fi
+}
+shot() { sleep "${2:-3}"; noanr; adb exec-out screencap -p > "$OUT/$1.png"; }
 
 # Pulsa el primer elemento cuyo texto o descripción contiene el texto dado
 tap() {
+  noanr
   adb shell uiautomator dump /sdcard/ui.xml >/dev/null 2>&1
   adb pull /sdcard/ui.xml /tmp/ui.xml >/dev/null 2>&1
   python3 - "$1" <<'PY' > /tmp/xy
