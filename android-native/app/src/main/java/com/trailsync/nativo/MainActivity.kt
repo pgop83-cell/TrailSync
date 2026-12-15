@@ -519,9 +519,9 @@ class MainActivity : ComponentActivity() {
                 )
             )
             // Motos del grupo: la flecha de la PWA (buildGoogleMapsMotoSvg) en el color de cada compañero
-            RIDER_PALETTE.forEach { hex -> st.addImage("rider-$hex", riderBitmap(hex)) }
-            st.addImage("rider-stale", riderBitmap("#9CA3AF"))
-            st.addImage("rider-sos", riderBitmap("#DC2626"))
+            RIDER_PALETTE.forEach { hex -> st.addImage("rider-$hex", moto3dBitmap(this, hex, 58)) }
+            st.addImage("rider-stale", moto3dBitmap(this, "stale", 58))
+            st.addImage("rider-sos", moto3dBitmap(this, "sos", 64))
             st.addSource(GeoJsonSource(SRC_GROUP))
             st.addLayer(
                 CircleLayer(LAYER_GROUP, SRC_GROUP).withProperties(
@@ -538,7 +538,8 @@ class MainActivity : ComponentActivity() {
                     PropertyFactory.iconRotationAlignment(Property.ICON_ROTATION_ALIGNMENT_MAP),
                     PropertyFactory.iconAllowOverlap(true),
                     PropertyFactory.iconIgnorePlacement(true),
-                    PropertyFactory.iconSize(0.9f),
+                    PropertyFactory.iconPitchAlignment(Property.ICON_PITCH_ALIGNMENT_VIEWPORT),
+                    PropertyFactory.iconSize(1f),
                 ).withFilter(Expression.eq(Expression.get("kind"), Expression.literal("rider")))
             )
             st.addLayer(
@@ -546,7 +547,7 @@ class MainActivity : ComponentActivity() {
                     PropertyFactory.textField(Expression.get("label")),
                     PropertyFactory.textFont(arrayOf("Noto Sans Bold")),
                     PropertyFactory.textSize(13f),
-                    PropertyFactory.textOffset(arrayOf(1.6f, 0f)),
+                    PropertyFactory.textOffset(arrayOf(2.4f, 0f)),
                     PropertyFactory.textAnchor(Property.TEXT_ANCHOR_LEFT),
                     PropertyFactory.textColor(AColor.parseColor("#1C2230")),
                     PropertyFactory.textHaloColor(AColor.parseColor("#FFFCF6")),
@@ -564,17 +565,17 @@ class MainActivity : ComponentActivity() {
                 )
             )
             // Tu moto: flecha naranja de la PWA (buildGoogleMapsMotoSvg) girada con tu rumbo, y "● Nombre (tú)"
-            st.addImage("self-arrow", riderBitmap("#F97316"))
+            st.addImage("self-arrow", moto3dBitmap(this, "self", 72))
             st.addSource(GeoJsonSource(SRC_SELF))
             st.addLayer(
                 SymbolLayer(LAYER_SELF_ARROW, SRC_SELF).withProperties(
                     PropertyFactory.iconImage("self-arrow"),
                     PropertyFactory.iconRotate(Expression.get("heading")),
                     PropertyFactory.iconRotationAlignment(Property.ICON_ROTATION_ALIGNMENT_MAP),
-                    PropertyFactory.iconPitchAlignment(Property.ICON_PITCH_ALIGNMENT_MAP),
+                    PropertyFactory.iconPitchAlignment(Property.ICON_PITCH_ALIGNMENT_VIEWPORT),
                     PropertyFactory.iconAllowOverlap(true),
                     PropertyFactory.iconIgnorePlacement(true),
-                    PropertyFactory.iconSize(1.15f),
+                    PropertyFactory.iconSize(1f),
                 )
             )
             // Píldora "● Nombre (tú)" de la PWA, dibujada como imagen
@@ -583,7 +584,7 @@ class MainActivity : ComponentActivity() {
                 SymbolLayer(LAYER_SELF_LABEL, SRC_SELF).withProperties(
                     PropertyFactory.iconImage("self-label"),
                     PropertyFactory.iconAnchor(Property.ICON_ANCHOR_LEFT),
-                    PropertyFactory.iconOffset(arrayOf(26f, 0f)),
+                    PropertyFactory.iconOffset(arrayOf(30f, 0f)),
                     PropertyFactory.iconAllowOverlap(true),
                     PropertyFactory.iconIgnorePlacement(true),
                 )

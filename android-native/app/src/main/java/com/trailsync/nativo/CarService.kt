@@ -193,8 +193,8 @@ class CarMapRenderer(private val ctx: CarContext) : SurfaceCallback {
             m.cameraPosition = CameraPosition.Builder().target(LatLng(40.4168, -3.7038)).zoom(15.5).build()
             m.setStyle(Style.Builder().fromUri(BaseLayer.VECTOR.styleUrl()!!)) { st ->
                 style = st
-                st.addImage("ts-self", riderArrowBitmap(ctx, "#F97316", 48))
-                RIDER_COLORS.forEach { st.addImage("rider-$it", riderArrowBitmap(ctx, it, 40)) }
+                st.addImage("ts-self", moto3dBitmap(ctx, "self", 72))
+                RIDER_COLORS.forEach { st.addImage("rider-$it", moto3dBitmap(ctx, it, 58)) }
                 st.addSource(GeoJsonSource("route"))
                 st.addLayer(LineLayer("route-case", "route").withProperties(
                     PropertyFactory.lineColor(AColor.WHITE), PropertyFactory.lineWidth(11f),
@@ -300,4 +300,19 @@ fun riderArrowBitmap(ctx: android.content.Context, hex: String, dp: Int = 42): a
     p.style = android.graphics.Paint.Style.STROKE; p.color = AColor.WHITE; p.strokeWidth = 4f; p.strokeJoin = android.graphics.Paint.Join.ROUND; c.drawPath(body, p)
     p.style = android.graphics.Paint.Style.FILL; p.color = AColor.argb(61, 255, 255, 255); c.drawPath(shine, p)
     return bmp
+}
+
+private val MOTO3D = mapOf(
+    "self" to R.drawable.moto3d_self, "stale" to R.drawable.moto3d_stale, "sos" to R.drawable.moto3d_sos,
+    "#f59e0b" to R.drawable.moto3d_f59e0b, "#2563eb" to R.drawable.moto3d_2563eb, "#16a34a" to R.drawable.moto3d_16a34a,
+    "#9333ea" to R.drawable.moto3d_9333ea, "#e11d48" to R.drawable.moto3d_e11d48, "#0891b2" to R.drawable.moto3d_0891b2,
+    "#d97706" to R.drawable.moto3d_d97706, "#4f46e5" to R.drawable.moto3d_4f46e5, "#059669" to R.drawable.moto3d_059669,
+)
+
+/** Motero en 3D (renders de referencia de Pablo) para tu posición y la de los compañeros. */
+fun moto3dBitmap(ctx: android.content.Context, key: String, dp: Int = 64): android.graphics.Bitmap {
+    val res = MOTO3D[key.lowercase()] ?: R.drawable.moto3d_self
+    val src = android.graphics.BitmapFactory.decodeResource(ctx.resources, res, android.graphics.BitmapFactory.Options().apply { inScaled = false })
+    val px = (dp * ctx.resources.displayMetrics.density).toInt().coerceAtLeast(16)
+    return android.graphics.Bitmap.createScaledBitmap(src, px, px, true).apply { density = ctx.resources.displayMetrics.densityDpi }
 }
