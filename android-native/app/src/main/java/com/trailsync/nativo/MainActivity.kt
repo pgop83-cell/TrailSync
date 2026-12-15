@@ -316,6 +316,18 @@ class MainActivity : ComponentActivity() {
             m.uiSettings.isScaleVelocityAnimationEnabled = false
             m.uiSettings.isRotateVelocityAnimationEnabled = false
             m.uiSettings.isQuickZoomGesturesEnabled = true
+            // Dedo entero: algunas pantallas lo leen como dos dedos muy juntos y el mapa gira o hace zoom solo.
+            // Se ignoran los "dos dedos" a menos de 2 cm, no se gira con los dedos (va con la brújula)
+            // y hace falta mover un poco el dedo antes de desplazar el mapa.
+            m.uiSettings.isRotateGesturesEnabled = false
+            runCatching {
+                val dpx = resources.displayMetrics.density
+                val gm = m.gesturesManager
+                gm.standardScaleGestureDetector.setSpanThreshold(120f * dpx)
+                gm.standardScaleGestureDetector.setSpanSinceStartThreshold(18f * dpx)
+                gm.moveGestureDetector.setMoveThreshold(8f * dpx)
+                gm.shoveGestureDetector.setEnabled(false)
+            }
             m.addOnScaleListener(object : MapLibreMap.OnScaleListener {
                 override fun onScaleBegin(detector: org.maplibre.android.gestures.StandardScaleGestureDetector) { userZoomAt = System.currentTimeMillis() }
                 override fun onScale(detector: org.maplibre.android.gestures.StandardScaleGestureDetector) { userZoomAt = System.currentTimeMillis() }
@@ -506,7 +518,7 @@ class MainActivity : ComponentActivity() {
             st.addSource(GeoJsonSource(SRC_GPX))
             st.addLayer(
                 LineLayer(LAYER_GPX, SRC_GPX).withProperties(
-                    PropertyFactory.lineColor(AColor.parseColor("#2563EB")),
+                    PropertyFactory.lineColor(AColor.parseColor(routeColor.value)),
                     PropertyFactory.lineWidth(5f),
                     PropertyFactory.lineOpacity(0.85f),
                     PropertyFactory.lineCap(Property.LINE_CAP_ROUND),
@@ -1179,7 +1191,19 @@ class MainActivity : ComponentActivity() {
         }
     }
 
-    private fun startNavigation(points: List<TrackPoint>, title: String, color: String, pendingStops: List<Pair<Double, Double>>, fit: Boolean) {
+    /** Color de la pista elegido por el usuario: se aplica al momento a la ruta y al GPX del mapa. */
+    private fun setRouteColor(c: String) {
+        routeColor.value = c; savePrefs()
+        navColor.value = c
+        style?.getLayer(LAYER_ROUTE)?.setProperties(PropertyFactory.lineColor(AColor.parseColor(c)))
+        style?.getLayer(LAYER_GPX)?.setProperties(PropertyFactory.lineColor(AColor.parseColor(c)))
+        val n = NavState.state.value
+        if (n.points.isNotEmpty()) { NavState.start(n.points, n.title, c); NavState.update(n.info) }
+        toast("🎨 Color de la pista cambiado")
+    }
+
+    private fun startNavigation(points: List<TrackPoint>, title: String, @Suppress("UNUSED_PARAMETER") profileColor: String, pendingStops: List<Pair<Double, Double>>, fit: Boolean) {
+        val color = routeColor.value
         val route = NavRoute(points)
         nav.value = route
         NavState.start(points, title, color)
@@ -2102,20 +2126,22 @@ class MainActivity : ComponentActivity() {
             ) {
                 Column(Modifier.padding(12.dp).verticalScroll(rememberScrollState()), verticalArrangement = Arrangement.spacedBy(10.dp)) {
                     fun go(a: () -> Unit) { showMenu.value = false; a() }
+                    val sameAsGroup = gs.route?.title == navTitle.value
                     if (nav.value != null) {
                         Surface(shape = RoundedCornerShape(18.dp), color = Ts.card, border = BorderStroke(1.5.dp, Ts.accent.copy(alpha = 0.5f))) {
                             Column(Modifier.padding(12.dp)) {
                                 Text("🧭 ${navTitle.value}", fontWeight = FontWeight.ExtraBold, fontSize = 15.sp, color = Ts.text, maxLines = 1)
-                                Text("Navegación activa", fontSize = 12.sp, color = Ts.muted)
+                                Text(Geo.formatDistance(nav.value?.lengthM ?: 0.0) + if (sameAsGroup) " · navegando · ruta compartida del grupo" else " · navegando", fontSize = 12.sp, color = Ts.muted)
                                 Spacer(Modifier.height(8.dp))
                                 Row(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
                                     MiniPill("Ver ruta") { go { openSummary() } }
+                                    nav.value?.let { r -> MiniPill("Guardar") { go { saveRouteFile(navTitle.value, r.points) } } }
                                     MiniPill("Terminar", Ts.red) { go { stopNavigation() } }
                                 }
                             }
                         }
                     }
-                    gs.route?.let { r ->
+                    gs.route?.takeIf { !(nav.value != null && sameAsGroup) }?.let { r ->
                         Surface(shape = RoundedCornerShape(18.dp), color = Ts.card, border = BorderStroke(1.5.dp, Ts.purple.copy(alpha = 0.5f))) {
                             Column(Modifier.padding(12.dp)) {
                                 Text("🧭 ${r.title}", fontWeight = FontWeight.ExtraBold, fontSize = 15.sp, color = Ts.text, maxLines = 1)
@@ -2859,7 +2885,7 @@ class MainActivity : ComponentActivity() {
                     CheckRow("↪️ Navegación paso a paso (HUD y voz)", tbtOn.value) { tbtOn.value = it; savePrefs() }
                     CheckRow("⛔ Avisar de zonas prohibidas al grabar", zoneAlerts.value) { zoneAlerts.value = it; savePrefs() }
                     Spacer(Modifier.height(10.dp))
-                    RouteColorPicker(routeColor.value) { routeColor.value = it; savePrefs() }
+                    RouteColorPicker(routeColor.value) { setRouteColor(it) }
                     Spacer(Modifier.height(12.dp))
                     SolidButton(
                         if (keepScreenOn.value) "💡 Pantalla siempre encendida: ACTIVADA (Pulsa para apagar)" else "💡 Pantalla siempre encendida: DESACTIVADA (Pulsa para encender)",
@@ -2923,7 +2949,7 @@ class MainActivity : ComponentActivity() {
                     Spacer(Modifier.height(12.dp))
                     SolidButton("📂 Importar GPX nuevo", Ts.orange) { showRoutes.value = false; openGpx.launch(arrayOf("*/*")) }
                     Spacer(Modifier.height(12.dp))
-                    RouteColorPicker(routeColor.value) { routeColor.value = it; savePrefs() }
+                    RouteColorPicker(routeColor.value) { setRouteColor(it) }
                     Spacer(Modifier.height(12.dp))
                     SolidButton("💾 Guardar ruta activa actual en favoritos", Color(0xFF16A34A)) { saveActiveRouteToFavorites() }
                     Spacer(Modifier.height(12.dp))
