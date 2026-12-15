@@ -1,0 +1,13 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="app_name">TrailSync Nativa</string>
+    <string name="channel_tracking">GPS y grabación de ruta</string>
+    <string name="notif_recording">Grabando la ruta</string>
+    <string name="notif_gps_on">GPS activo</string>
+    <string name="need_location">TrailSync necesita la ubicación para mostrar tu posición y grabar rutas.</string>
+    <string name="exported">GPX exportado</string>
+    <string name="gpx_loaded">Ruta cargada: %1$s (%2$s)</string>
+    <string name="gpx_error">No se pudo abrir el GPX: %1$s</string>
+    <string name="track_too_short">La grabación es demasiado corta para guardarla.</string>
+    <string name="saved_as">Ruta guardada: %1$s</string>
+</resources>

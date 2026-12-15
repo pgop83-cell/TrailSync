@@ -1,0 +1,65 @@
+plugins {
+    alias(libs.plugins.android.application)
+    alias(libs.plugins.compose.compiler)
+}
+
+// Versión de la app nativa: 0.<fase>.<n>. versionCode = fase * 1000 + n
+val nativeVersionName = "0.1.0"
+val nativeVersionCode = 1000
+
+android {
+    namespace = "com.trailsync.nativo"
+    compileSdk = 36
+
+    defaultConfig {
+        applicationId = "com.trailsync.nativo"
+        minSdk = 26
+        targetSdk = 36
+        versionCode = nativeVersionCode
+        versionName = nativeVersionName
+        testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"
+    }
+
+    // Misma clave que el APK de Capacitor (ver ANDROID.md): secretos si existen, si no la del repositorio
+    signingConfigs {
+        create("trailsync") {
+            storeFile = file(System.getenv("TRAILSYNC_KEYSTORE") ?: "../../android/trailsync-sideload.keystore")
+            storePassword = System.getenv("TRAILSYNC_KEYSTORE_PASSWORD") ?: "trailsync"
+            keyAlias = System.getenv("TRAILSYNC_KEY_ALIAS") ?: "trailsync"
+            keyPassword = System.getenv("TRAILSYNC_KEY_PASSWORD") ?: "trailsync"
+        }
+    }
+
+    buildTypes {
+        debug {
+            signingConfig = signingConfigs.getByName("trailsync")
+        }
+        release {
+            signingConfig = signingConfigs.getByName("trailsync")
+            isMinifyEnabled = false
+        }
+    }
+
+    compileOptions {
+        sourceCompatibility = JavaVersion.VERSION_17
+        targetCompatibility = JavaVersion.VERSION_17
+    }
+
+    buildFeatures {
+        compose = true
+        buildConfig = true
+    }
+}
+
+dependencies {
+    implementation(platform(libs.compose.bom))
+    implementation(libs.compose.ui)
+    implementation(libs.compose.material3)
+    implementation(libs.activity.compose)
+    implementation(libs.core)
+    implementation(libs.lifecycle.runtime.compose)
+    implementation(libs.lifecycle.service)
+    implementation(libs.kotlinx.coroutines.android)
+    implementation(libs.maplibre)
+    testImplementation(libs.junit)
+}

@@ -1,0 +1,20 @@
+[versions]
+agp = "9.5.3"
+kotlin-compose = "2.4.21"
+maplibre = "13.8.0"
+
+[libraries]
+activity-compose = "androidx.activity:activity-compose:1.13.0"
+compose-bom = "androidx.compose:compose-bom:2026.11.01"
+compose-ui = { module = "androidx.compose.ui:ui" }
+compose-material3 = { module = "androidx.compose.material3:material3" }
+core = "androidx.core:core:1.19.1"
+lifecycle-runtime-compose = "androidx.lifecycle:lifecycle-runtime-compose:2.11.1"
+lifecycle-service = "androidx.lifecycle:lifecycle-service:2.11.1"
+kotlinx-coroutines-android = "org.jetbrains.kotlinx:kotlinx-coroutines-android:1.11.0"
+maplibre = { module = "org.maplibre.gl:android-sdk", version.ref = "maplibre" }
+junit = "junit:junit:4.13.2"
+
+[plugins]
+android-application = { id = "com.android.application", version.ref = "agp" }
+compose-compiler = { id = "org.jetbrains.kotlin.plugin.compose", version.ref = "kotlin-compose" }
