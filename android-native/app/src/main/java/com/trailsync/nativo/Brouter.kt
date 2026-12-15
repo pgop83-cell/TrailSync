@@ -35,6 +35,7 @@ object Brouter {
         try {
             val code = conn.responseCode
             val body = (if (code in 200..299) conn.inputStream else conn.errorStream)?.use { it.readBytes().toString(Charsets.UTF_8) } ?: ""
+            AppLog.log("brouter", "${profile.brouter} ${stops.size} puntos -> HTTP $code")
             if (code !in 200..299) error(body.lineSequence().firstOrNull()?.take(160)?.ifBlank { null } ?: "BRouter respondió $code")
             return parse(body)
         } finally {

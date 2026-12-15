@@ -103,6 +103,12 @@ object GroupManager {
 
     fun savedNick(): String = _state.value.nick
 
+    fun setNick(nick: String) {
+        prefs.edit().putString("nick", nick).apply()
+        _state.update { it.copy(nick = nick) }
+        publishState("POS")
+    }
+
     fun join(code: String, name: String, nick: String) {
         val clean = code.trim().uppercase()
         require(GroupCrypto.isValidCode(clean)) { "Código no válido" }
@@ -159,6 +165,7 @@ object GroupManager {
                     override fun connectComplete(reconnect: Boolean, serverURI: String) {
                         if (crypto !== c) return
                         online += serverURI
+                        AppLog.log("grupo", "Conectado a $serverURI (reconexión=$reconnect)")
                         _state.update { it.copy(brokersOnline = online.size) }
                         runCatching { client.subscribe("${c.topicBase}/#", 0) }
                         flushQueue()
@@ -168,6 +175,7 @@ object GroupManager {
 
                     override fun connectionLost(cause: Throwable?) {
                         online -= uri
+                        AppLog.log("grupo", "Conexión perdida con $uri: ${cause?.message}")
                         _state.update { it.copy(brokersOnline = online.size) }
                     }
 

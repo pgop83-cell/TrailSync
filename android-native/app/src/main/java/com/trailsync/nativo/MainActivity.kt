@@ -18,7 +18,16 @@ import androidx.activity.ComponentActivity
 import androidx.activity.compose.setContent
 import androidx.activity.enableEdgeToEdge
 import androidx.activity.result.contract.ActivityResultContracts
+import androidx.compose.foundation.Canvas
+import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
+import androidx.compose.foundation.gestures.detectTapGestures
+import androidx.compose.ui.input.pointer.pointerInput
+import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.graphics.Path
+import androidx.compose.ui.graphics.drawscope.Stroke
+import androidx.compose.material3.Switch
+import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -27,6 +36,7 @@ import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.navigationBarsPadding
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.statusBarsPadding
@@ -139,7 +149,18 @@ class MainActivity : ComponentActivity() {
     private val zones = mutableStateOf<List<SavedZone>>(emptyList())
     private val pmtiles = mutableStateOf<List<File>>(emptyList())
     @Volatile private var cancelDownload = false
+    private val prefs by lazy { getSharedPreferences("ajustes", MODE_PRIVATE) }
     private val zoneAlerts = mutableStateOf(true)
+    private val showMore = mutableStateOf(false)
+    private val showSummary = mutableStateOf(false)
+    private val summary = mutableStateOf<RouteStats?>(null)
+    private val summaryTitle = mutableStateOf("")
+    private val showPois = mutableStateOf(false)
+    private val activePois = mutableStateOf(PoiCategory.entries.toSet())
+    private val rainLock = mutableStateOf(false)
+    private val showSettings = mutableStateOf(false)
+    private val darkPanels = mutableStateOf(false)
+    private val poiOriginalFilters = HashMap<String, Expression?>()
     private var lastZoneCheck: Pair<Double, Double>? = null
     private var lastZoneCheckTs = 0L
     private var zoneCheckRunning = false
@@ -212,6 +233,13 @@ class MainActivity : ComponentActivity() {
                 .target(LatLng(40.4168, -3.7038)).zoom(5.0).build()
             loadStyle()
         }
+        keepScreenOn.value = prefs.getBoolean("pantalla", true)
+        voiceOn.value = prefs.getBoolean("voz", true)
+        zoneAlerts.value = prefs.getBoolean("zonas", true)
+        darkPanels.value = prefs.getBoolean("oscuro", false)
+        activePois.value = prefs.getStringSet("pois", null)?.mapNotNull { n -> PoiCategory.entries.firstOrNull { it.name == n } }?.toSet()
+            ?: PoiCategory.entries.toSet()
+        AppLog.log("app", "Inicio TrailSync Nativa ${BuildConfig.VERSION_NAME} · Android ${Build.VERSION.RELEASE} · ${Build.MANUFACTURER} ${Build.MODEL}")
         applyKeepScreenOn()
         refreshRoutes()
         refreshOffline()
@@ -407,6 +435,8 @@ class MainActivity : ComponentActivity() {
             nav.value?.let { showRouteLine(it.points) }
             updateStopsLayer()
             updateGroupLayers(GroupManager.state.value)
+            poiOriginalFilters.clear()
+            applyPoiFilter()
             if (hasLocationPermission()) enableLocationComponent(st)
         }
     }
@@ -514,6 +544,48 @@ class MainActivity : ComponentActivity() {
                     .onFailure { offlineStatus.value = "Descarga detenida: ${it.message}. Vuelve a pulsar para continuar." }
             }
         }
+    }
+
+    // ---------- POIs, resumen y ajustes ----------
+
+    private fun applyPoiFilter() {
+        val st = style ?: return
+        val (allowed, other) = PoiCategory.allowed(activePois.value)
+        val sub = Expression.get("subclass")
+        val show = if (other) Expression.any(
+            Expression.`in`(sub, Expression.literal(allowed.toTypedArray<Any>())),
+            Expression.not(Expression.`in`(sub, Expression.literal(PoiCategory.claimed.toTypedArray<Any>()))),
+        ) else Expression.`in`(sub, Expression.literal(allowed.ifEmpty { listOf("__ninguno__") }.toTypedArray<Any>()))
+        for (layer in st.layers) {
+            val sl = layer as? SymbolLayer ?: continue
+            if (sl.sourceLayer != "poi") continue
+            runCatching {
+                val original = poiOriginalFilters.getOrPut(sl.id) { sl.filter }
+                sl.setFilter(if (original != null) Expression.all(original, show) else show)
+            }.onFailure { AppLog.log("pois", "Filtro no aplicado en ${sl.id}: ${it.message}") }
+        }
+    }
+
+    private fun openSummary() {
+        val (pts, title) = activeRoutePoints() ?: run { toast("Carga o calcula una ruta primero"); return }
+        summaryTitle.value = title
+        summary.value = null
+        showSummary.value = true
+        lifecycleScope.launch {
+            summary.value = withContext(Dispatchers.IO) { RouteSummary.build(pts) }
+        }
+    }
+
+    private fun shareLog() {
+        val f = File(cacheDir, "trailsync-registro.txt")
+        f.writeText("TrailSync Nativa ${BuildConfig.VERSION_NAME}\n" + AppLog.dump())
+        val uri = androidx.core.content.FileProvider.getUriForFile(this, "$packageName.files", f)
+        startActivity(Intent.createChooser(Intent(Intent.ACTION_SEND).setType("text/plain").putExtra(Intent.EXTRA_STREAM, uri).addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION), null))
+    }
+
+    private fun savePrefs() {
+        prefs.edit().putBoolean("pantalla", keepScreenOn.value).putBoolean("voz", voiceOn.value).putBoolean("zonas", zoneAlerts.value)
+            .putBoolean("oscuro", darkPanels.value).putStringSet("pois", activePois.value.map { it.name }.toSet()).apply()
     }
 
     // ---------- Zonas prohibidas ----------
@@ -879,6 +951,7 @@ class MainActivity : ComponentActivity() {
 
             navInfo.value?.let { info -> NavBanner(info, Modifier.align(Alignment.TopStart).statusBarsPadding().padding(10.dp)) }
             GroupAlerts(Modifier.align(Alignment.Center).padding(24.dp))
+            if (rainLock.value) RainLock(s)
 
             Column(
                 Modifier.align(Alignment.TopEnd).statusBarsPadding().padding(10.dp),
@@ -893,16 +966,14 @@ class MainActivity : ComponentActivity() {
                 if (gs.code != null) MapButton(if (gs.stopIsMine) "Cancelar parada" else "Parar") {
                     if (gs.stopIsMine) GroupManager.clearStop(true) else { GroupManager.requestStop(); speakAlert(getString(R.string.stop_requested)) }
                 }
-                MapButton(if (keepScreenOn.value) "Pantalla: sí" else "Pantalla: no") {
-                    keepScreenOn.value = !keepScreenOn.value; applyKeepScreenOn()
-                }
+                MapButton("Más") { showMore.value = true }
                 if (!following.value) MapButton("Centrar") { recenter() }
             }
 
             Surface(
                 Modifier.align(Alignment.BottomCenter).fillMaxWidth().navigationBarsPadding().padding(10.dp),
                 shape = RoundedCornerShape(16.dp),
-                color = Color(0xF2F5F2EB),
+                color = if (darkPanels.value) Color(0xF21F2937) else Color(0xF2F5F2EB),
                 shadowElevation = 6.dp,
             ) {
                 Column(Modifier.padding(12.dp)) {
@@ -973,6 +1044,10 @@ class MainActivity : ComponentActivity() {
         if (showNav.value) NavDialog()
         if (showGroup.value) GroupDialog()
         if (showOffline.value) OfflineDialog()
+        if (showMore.value) MoreDialog()
+        if (showSummary.value) SummaryDialog()
+        if (showPois.value) PoiDialog()
+        if (showSettings.value) SettingsDialog()
 
         if (showLayers.value) {
             AlertDialog(
@@ -1040,6 +1115,180 @@ class MainActivity : ComponentActivity() {
                     TextButton(onClick = { pendingSaveName.value = null; TrackRepository.clearTrack() }) { Text("Descartar", color = Color(0xFFDC2626)) }
                 },
             )
+        }
+    }
+
+    @Composable
+    private fun MoreDialog() {
+        AlertDialog(
+            onDismissRequest = { showMore.value = false },
+            title = { Text("Más") },
+            text = {
+                Column {
+                    listOf<Pair<String, () -> Unit>>(
+                        "Resumen de la ruta (perfil de altura)" to { openSummary() },
+                        "Puntos de interés del mapa" to { showPois.value = true },
+                        "Bloqueo para lluvia" to { rainLock.value = true },
+                        "Ajustes" to { showSettings.value = true },
+                        "Enviar registro de diagnóstico" to { shareLog() },
+                    ).forEach { (label, action) ->
+                        Text(label, Modifier.fillMaxWidth().clickable { showMore.value = false; action() }.padding(vertical = 12.dp), fontSize = 16.sp)
+                    }
+                }
+            },
+            confirmButton = { TextButton(onClick = { showMore.value = false }) { Text("Cerrar") } },
+        )
+    }
+
+    @Composable
+    private fun SummaryDialog() {
+        AlertDialog(
+            onDismissRequest = { showSummary.value = false },
+            title = { Text(summaryTitle.value) },
+            text = {
+                val st = summary.value
+                if (st == null) {
+                    Row(verticalAlignment = Alignment.CenterVertically) { CircularProgressIndicator(Modifier.size(24.dp)); Spacer(Modifier.width(12.dp)); Text("Calculando…") }
+                } else Column(Modifier.verticalScroll(rememberScrollState())) {
+                    Text("${Geo.formatDistance(st.distanceKm * 1000)} · +${st.ascentM.toInt()} m / −${st.descentM.toInt()} m", fontWeight = FontWeight.Bold)
+                    if (st.minEle != null && st.maxEle != null) Text("Altitud entre ${st.minEle.toInt()} y ${st.maxEle.toInt()} m")
+                    Text(String.format(Locale.ROOT, "Pendiente máxima: subida %.0f %% · bajada %.0f %%", st.maxUphillPct, -st.maxDownhillPct))
+                    Text("Tiempo estimado (${profile.value.label}): " + Geo.formatDuration((RouteSummary.estimatedHours(st, profile.value) * 3_600_000).toLong()))
+                    if (st.estimatedElevation) Text("Altitudes obtenidas de Open-Meteo (la ruta no las traía).", fontSize = 12.sp, color = Color(0xFF6B7280))
+                    if (st.samples.size >= 2) {
+                        Spacer(Modifier.height(10.dp))
+                        ElevationChart(st.samples)
+                    } else Text("Sin datos de altitud.", color = Color(0xFF6B7280))
+                    if (st.climbs.isNotEmpty()) {
+                        Spacer(Modifier.height(8.dp))
+                        Text("Subidas fuertes", fontWeight = FontWeight.SemiBold)
+                        st.climbs.take(8).forEach { c ->
+                            Text(String.format(Locale.ROOT, "km %.1f–%.1f · +%d m · hasta %.0f %%", c.startKm, c.endKm, c.meters.toInt(), c.maxPct), fontSize = 13.sp)
+                        }
+                    }
+                    if (st.descents.isNotEmpty()) {
+                        Spacer(Modifier.height(8.dp))
+                        Text("Bajadas fuertes", fontWeight = FontWeight.SemiBold)
+                        st.descents.take(8).forEach { c ->
+                            Text(String.format(Locale.ROOT, "km %.1f–%.1f · −%d m · hasta %.0f %%", c.startKm, c.endKm, c.meters.toInt(), c.maxPct), fontSize = 13.sp)
+                        }
+                    }
+                }
+            },
+            confirmButton = { TextButton(onClick = { showSummary.value = false }) { Text("Cerrar") } },
+        )
+    }
+
+    @Composable
+    private fun ElevationChart(samples: List<ProfileSample>) {
+        val minE = samples.minOf { it.ele }; val maxE = samples.maxOf { it.ele }
+        val maxKm = samples.last().km.coerceAtLeast(0.001)
+        Column {
+            Text("Perfil de altura (m)", fontSize = 12.sp, color = Color(0xFF6B7280))
+            Canvas(Modifier.fillMaxWidth().height(140.dp)) {
+                val range = (maxE - minE).coerceAtLeast(20.0)
+                fun pt(p: ProfileSample) = Offset((p.km / maxKm * size.width).toFloat(), (size.height - (p.ele - minE) / range * size.height * 0.9 - size.height * 0.05).toFloat())
+                val line = Path().apply { samples.forEachIndexed { i, p -> val o = pt(p); if (i == 0) moveTo(o.x, o.y) else lineTo(o.x, o.y) } }
+                val area = Path().apply { addPath(line); lineTo(size.width, size.height); lineTo(0f, size.height); close() }
+                drawPath(area, Color(0x55EA580C))
+                drawPath(line, Color(0xFFEA580C), style = Stroke(width = 4f))
+            }
+            Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
+                Text("0 km · ${minE.toInt()} m", fontSize = 11.sp, color = Color(0xFF6B7280))
+                Text("máx. ${maxE.toInt()} m", fontSize = 11.sp, color = Color(0xFF6B7280))
+                Text(Geo.formatDistance(maxKm * 1000), fontSize = 11.sp, color = Color(0xFF6B7280))
+            }
+        }
+    }
+
+    @Composable
+    private fun PoiDialog() {
+        AlertDialog(
+            onDismissRequest = { showPois.value = false },
+            title = { Text("Puntos de interés") },
+            text = {
+                Column(Modifier.verticalScroll(rememberScrollState())) {
+                    Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                        TextButton(onClick = { activePois.value = PoiCategory.entries.toSet(); applyPoiFilter(); savePrefs() }) { Text("Todos") }
+                        TextButton(onClick = { activePois.value = emptySet(); applyPoiFilter(); savePrefs() }) { Text("Ninguno") }
+                    }
+                    PoiCategory.entries.forEach { c ->
+                        Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
+                            Text(c.label, Modifier.weight(1f))
+                            Switch(checked = c in activePois.value, onCheckedChange = { on ->
+                                activePois.value = if (on) activePois.value + c else activePois.value - c
+                                applyPoiFilter(); savePrefs()
+                            })
+                        }
+                    }
+                    Text("Se aplican al mapa vectorial y a los mapas offline.", fontSize = 12.sp, color = Color(0xFF6B7280))
+                }
+            },
+            confirmButton = { TextButton(onClick = { showPois.value = false }) { Text("Cerrar") } },
+        )
+    }
+
+    @Composable
+    private fun SettingsDialog() {
+        var nick by remember { mutableStateOf(GroupManager.savedNick()) }
+        AlertDialog(
+            onDismissRequest = { showSettings.value = false },
+            title = { Text("Ajustes") },
+            text = {
+                Column(Modifier.verticalScroll(rememberScrollState())) {
+                    Toggle("Pantalla siempre encendida", keepScreenOn.value) { keepScreenOn.value = it; applyKeepScreenOn() }
+                    Toggle("Indicaciones por voz", voiceOn.value) { voiceOn.value = it }
+                    Toggle("Avisar de zonas prohibidas al grabar", zoneAlerts.value) { zoneAlerts.value = it }
+                    Toggle("Paneles oscuros", darkPanels.value) { darkPanels.value = it }
+                    Spacer(Modifier.height(8.dp))
+                    OutlinedTextField(nick, { nick = it.take(40) }, label = { Text("Tu nombre en el grupo") }, singleLine = true)
+                    TextButton(onClick = { GroupManager.setNick(nick.trim()); toast("Nombre guardado") }, enabled = nick.isNotBlank()) { Text("Guardar nombre") }
+                    Spacer(Modifier.height(8.dp))
+                    Text("TrailSync Nativa ${BuildConfig.VERSION_NAME}", fontSize = 12.sp, color = Color(0xFF6B7280))
+                }
+            },
+            confirmButton = { TextButton(onClick = { showSettings.value = false }) { Text("Cerrar") } },
+        )
+    }
+
+    @Composable
+    private fun Toggle(label: String, value: Boolean, onChange: (Boolean) -> Unit) {
+        Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
+            Text(label, Modifier.weight(1f)); Switch(checked = value, onCheckedChange = { onChange(it); savePrefs() })
+        }
+    }
+
+    /** Pantalla bloqueada para la lluvia: ignora toques; se desbloquea manteniendo pulsado el candado 1,5 s. */
+    @Composable
+    private fun RainLock(s: TrackState) {
+        var holding by remember { mutableStateOf(false) }
+        Box(
+            Modifier.fillMaxSize().background(Color(0x33000000)).pointerInput(Unit) {
+                awaitPointerEventScope { while (true) { awaitPointerEvent().changes.forEach { it.consume() } } }
+            }
+        ) {
+            Column(Modifier.align(Alignment.TopCenter).statusBarsPadding().padding(16.dp), horizontalAlignment = Alignment.CenterHorizontally) {
+                val kmh = ((s.location?.takeIf { it.hasSpeed() }?.speed ?: 0f) * 3.6f).toInt()
+                Text("$kmh km/h", fontSize = 48.sp, fontWeight = FontWeight.Bold, color = Color.White)
+                Text("${Geo.formatDistance(s.distanceM)} · +${s.elevationGainM.toInt()} m", fontSize = 18.sp, color = Color.White)
+            }
+            Surface(
+                Modifier.align(Alignment.BottomCenter).navigationBarsPadding().padding(32.dp).size(96.dp).pointerInput(Unit) {
+                    detectTapGestures(onPress = {
+                        holding = true
+                        val releasedEarly = kotlinx.coroutines.withTimeoutOrNull(1500) { tryAwaitRelease() }
+                        holding = false
+                        if (releasedEarly == null) rainLock.value = false
+                    })
+                },
+                shape = RoundedCornerShape(48.dp),
+                color = if (holding) Color(0xFF16A34A) else Color(0xFFDC2626),
+                shadowElevation = 8.dp,
+            ) {
+                Box(contentAlignment = Alignment.Center) {
+                    Text(if (holding) "Mantén…" else "Bloqueado\nmantén 1,5 s", color = Color.White, textAlign = TextAlign.Center, fontSize = 12.sp, fontWeight = FontWeight.Bold)
+                }
+            }
         }
     }
 

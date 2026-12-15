@@ -50,6 +50,7 @@ class TrackingService : Service(), LocationListener {
             return START_NOT_STICKY
         }
         requestUpdates()
+        AppLog.log("gps", "Servicio de GPS en marcha (proveedores: ${lm.getProviders(true)})")
         return START_STICKY
     }
 
