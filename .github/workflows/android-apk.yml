@@ -33,7 +33,11 @@ jobs:
           distribution: temurin
           java-version: 21
 
-      - uses: android-actions/setup-android@v3
+      # ubuntu-latest ya trae el SDK de Android (ANDROID_HOME); Gradle descarga la plataforma que falte
+      - name: SDK de Android
+        run: |
+          echo "ANDROID_HOME=$ANDROID_HOME"
+          yes | "$ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager" --licenses > /dev/null || true
 
       - name: Dependencias y copia de la web al proyecto Android
         run: |
@@ -89,7 +93,7 @@ jobs:
         env:
           GH_TOKEN: ${{ github.token }}
         run: |
-          touch "$RUNNER_TEMP/build.log"
+          echo "run ${GITHUB_RUN_ID} ${GITHUB_SHA}" >> "$RUNNER_TEMP/build.log"
           tail -c 900000 "$RUNNER_TEMP/build.log" > "$RUNNER_TEMP/build-log.txt"
           gh release view apk-build-log >/dev/null 2>&1 || gh release create apk-build-log --prerelease --title "Registro de la última compilación fallida del APK" --notes "Se sobrescribe en cada fallo."
           gh release upload apk-build-log "$RUNNER_TEMP/build-log.txt" --clobber
