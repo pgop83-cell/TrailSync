@@ -19,6 +19,12 @@ import androidx.activity.compose.setContent
 import androidx.activity.enableEdgeToEdge
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.foundation.Canvas
+import androidx.compose.foundation.BorderStroke
+import androidx.compose.foundation.shape.CircleShape
+import androidx.compose.ui.text.SpanStyle
+import androidx.compose.ui.text.buildAnnotatedString
+import androidx.compose.ui.text.withStyle
+import androidx.compose.ui.text.font.FontStyle
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.gestures.detectTapGestures
@@ -47,7 +53,6 @@ import androidx.compose.foundation.verticalScroll
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.shape.RoundedCornerShape
-import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Button
 import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.FilledTonalButton
@@ -160,6 +165,8 @@ class MainActivity : ComponentActivity() {
     private val rainLock = mutableStateOf(false)
     private val showSettings = mutableStateOf(false)
     private val darkPanels = mutableStateOf(false)
+    private val showLobby = mutableStateOf(true)
+    private val showMenu = mutableStateOf(false)
     private val poiOriginalFilters = HashMap<String, Expression?>()
     private var lastZoneCheck: Pair<Double, Double>? = null
     private var lastZoneCheckTs = 0L
@@ -228,6 +235,7 @@ class MainActivity : ComponentActivity() {
         TrackRepository.init(this)
         GroupManager.init(this)
         VoiceChat.init(this)
+        if (GroupManager.state.value.code != null) showLobby.value = false
         MapLibre.getInstance(this)
         mapView = MapView(this)
         mapView.onCreate(savedInstanceState)
@@ -249,6 +257,7 @@ class MainActivity : ComponentActivity() {
         voiceOn.value = prefs.getBoolean("voz", true)
         zoneAlerts.value = prefs.getBoolean("zonas", true)
         darkPanels.value = prefs.getBoolean("oscuro", false)
+        Ts.dark = darkPanels.value
         activePois.value = prefs.getStringSet("pois", null)?.mapNotNull { n -> PoiCategory.entries.firstOrNull { it.name == n } }?.toSet()
             ?: PoiCategory.entries.toSet()
         AppLog.log("app", "Inicio TrailSync Nativa ${BuildConfig.VERSION_NAME} · Android ${Build.VERSION.RELEASE} · ${Build.MANUFACTURER} ${Build.MODEL}")
@@ -265,9 +274,7 @@ class MainActivity : ComponentActivity() {
         handleIncoming(intent)
 
         setContent {
-            MaterialTheme(colorScheme = lightColorScheme(primary = Color(0xFFEA580C), secondary = Color(0xFF16A34A))) {
-                Screen()
-            }
+            TrailSyncTheme { Screen() }
         }
 
         lifecycleScope.launch {
@@ -842,6 +849,7 @@ class MainActivity : ComponentActivity() {
             GroupManager.parseInvite(data.toString())?.let { (code, name) ->
                 pendingInvite.value = code to name
                 showGroup.value = true
+                showLobby.value = false
             }
             intent?.action = Intent.ACTION_MAIN
             return
@@ -958,99 +966,134 @@ class MainActivity : ComponentActivity() {
         LaunchedEffect(Unit) {
             while (true) { delay(1000); now = System.currentTimeMillis() }
         }
-        Box(Modifier.fillMaxSize()) {
-            AndroidView(factory = { mapView }, modifier = Modifier.fillMaxSize())
+        val gs by GroupManager.state.collectAsStateWithLifecycle()
+        Box(Modifier.fillMaxSize().background(Ts.bg)) {
+            Column(Modifier.fillMaxSize()) {
+                // ---- Barra superior, como el header de la PWA ----
+                Surface(color = Ts.bg, contentColor = Ts.text, shadowElevation = 1.dp) {
+                    Row(
+                        Modifier.fillMaxWidth().statusBarsPadding().padding(horizontal = 6.dp, vertical = 4.dp),
+                        verticalAlignment = Alignment.CenterVertically,
+                    ) {
+                        TopIcon("←") { showLobby.value = true }
+                        Spacer(Modifier.width(4.dp))
+                        if (gs.code != null) {
+                            Pill("#${gs.code}", Ts.accent, Ts.card2, Modifier.clickable { showGroup.value = true })
+                        } else {
+                            Text("TRAILSYNC", fontWeight = FontWeight.Black, fontSize = 17.sp, letterSpacing = 2.sp, color = Ts.text)
+                        }
+                        Spacer(Modifier.weight(1f))
+                        TopIcon("👥", Ts.pink) { showGroup.value = true }
+                        TopIcon(if (voiceOn.value) "🔊" else "🔇") { voiceOn.value = !voiceOn.value; savePrefs() }
+                        TopIcon("⚙", Ts.text) { showSettings.value = true }
+                        TopIcon("◈", Ts.text) { showLayers.value = true }
+                    }
+                }
+                Box(Modifier.weight(1f).fillMaxWidth()) {
+                    AndroidView(factory = { mapView }, modifier = Modifier.fillMaxSize())
 
-            navInfo.value?.let { info -> NavBanner(info, Modifier.align(Alignment.TopStart).statusBarsPadding().padding(10.dp)) }
-            GroupAlerts(Modifier.align(Alignment.Center).padding(24.dp))
+                    navInfo.value?.let { info -> NavBanner(info, Modifier.align(Alignment.TopCenter).padding(top = 10.dp, start = 84.dp, end = 84.dp)) }
+                    GroupAlerts(Modifier.align(Alignment.Center).padding(24.dp))
+
+                    // Arriba a la izquierda: grabar
+                    RingButton(if (s.recording) Ts.ringRed else Ts.ringSky, Modifier.align(Alignment.TopStart).padding(12.dp), onClick = { toggleRecording() }) {
+                        Column(horizontalAlignment = Alignment.CenterHorizontally) {
+                            Text(if (s.recording) "■" else "●", color = Ts.ringRed, fontSize = 18.sp, fontWeight = FontWeight.Black)
+                            Text("REC", fontSize = 10.sp, fontWeight = FontWeight.ExtraBold, color = Ts.text2)
+                        }
+                    }
+
+                    // Columna derecha: norte, día/noche, bloqueo, POIs
+                    Column(
+                        Modifier.align(Alignment.TopEnd).padding(top = 12.dp, end = 12.dp),
+                        verticalArrangement = Arrangement.spacedBy(12.dp),
+                        horizontalAlignment = Alignment.CenterHorizontally,
+                    ) {
+                        Surface(
+                            onClick = { map?.resetNorth() },
+                            shape = CircleShape, color = Color(0xFFBAE6FD), shadowElevation = 6.dp, modifier = Modifier.size(58.dp),
+                        ) {
+                            Column(horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.Center) {
+                                Text("➤", fontSize = 18.sp, color = Color(0xFF0369A1), modifier = Modifier.padding(bottom = 1.dp))
+                                Text("NORTE", fontSize = 9.sp, fontWeight = FontWeight.ExtraBold, color = Color(0xFF0369A1))
+                            }
+                        }
+                        SideButton(if (darkPanels.value) "🌙" else "☀️", if (darkPanels.value) "NOCHE" else "DÍA") {
+                            darkPanels.value = !darkPanels.value; Ts.dark = darkPanels.value; savePrefs()
+                        }
+                        SideButton("🔒", "BLOQ") { rainLock.value = true }
+                        SideButton("📍", "POIs") { showPois.value = true }
+                    }
+
+                    // Abajo: tira de información de ruta, botones y telemetría
+                    Column(Modifier.align(Alignment.BottomCenter).fillMaxWidth().padding(horizontal = 12.dp).padding(bottom = 12.dp)) {
+                        Row(verticalAlignment = Alignment.Bottom) {
+                            Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
+                                RingButton(Ts.ringPurple, onClick = { recenter() }) {
+                                    Text("◎", fontSize = 26.sp, color = Ts.ringPurple, fontWeight = FontWeight.Black)
+                                }
+                                if (gs.code != null) RingButton(Ts.ringRed, onClick = {
+                                    if (gs.stopIsMine) GroupManager.clearStop(true) else { GroupManager.requestStop(); speakAlert(getString(R.string.stop_requested)) }
+                                }) {
+                                    Surface(shape = RoundedCornerShape(6.dp), color = Color(0xFFDC2626)) {
+                                        Text(if (gs.stopIsMine) "✕" else "STOP", Modifier.padding(horizontal = 5.dp, vertical = 3.dp), color = Color.White, fontSize = 10.sp, fontWeight = FontWeight.Black)
+                                    }
+                                }
+                            }
+                            Spacer(Modifier.weight(1f))
+                            Surface(shape = RoundedCornerShape(22.dp), color = Ts.panel, contentColor = Ts.text, shadowElevation = 6.dp, border = BorderStroke(1.dp, Ts.border)) {
+                                Column(Modifier.width(60.dp)) {
+                                    Text("+", Modifier.fillMaxWidth().clickable { map?.animateCamera(CameraUpdateFactory.zoomIn()) }.padding(vertical = 10.dp), fontSize = 30.sp, fontWeight = FontWeight.Bold, textAlign = TextAlign.Center, color = Ts.text)
+                                    Box(Modifier.fillMaxWidth().height(1.dp).background(Ts.border))
+                                    Text("−", Modifier.fillMaxWidth().clickable { map?.animateCamera(CameraUpdateFactory.zoomOut()) }.padding(vertical = 10.dp), fontSize = 30.sp, fontWeight = FontWeight.Bold, textAlign = TextAlign.Center, color = Ts.text)
+                                }
+                            }
+                        }
+                        Spacer(Modifier.height(12.dp))
+                        InfoStrip(gs)
+                        Row(verticalAlignment = Alignment.CenterVertically) {
+                            RingButton(Ts.ringOrange, filled = showMenu.value, onClick = { showMenu.value = !showMenu.value }) {
+                                Text("≡", fontSize = 30.sp, fontWeight = FontWeight.Black, color = if (showMenu.value) Color.White else Ts.text)
+                            }
+                            Spacer(Modifier.width(10.dp))
+                            Surface(
+                                Modifier.weight(1f).height(62.dp), shape = RoundedCornerShape(31.dp), color = Ts.panel, contentColor = Ts.text,
+                                shadowElevation = 6.dp, border = BorderStroke(1.dp, Ts.border),
+                            ) {
+                                val speedKmh = (s.location?.takeIf { it.hasSpeed() }?.speed ?: 0f) * 3.6f
+                                Row(Modifier.padding(horizontal = 8.dp), verticalAlignment = Alignment.CenterVertically) {
+                                    TeleCell("◔", Ts.green, speedKmh.toInt().toString(), "km/h", Modifier.weight(1f))
+                                    Box(Modifier.width(1.dp).height(34.dp).background(Ts.border))
+                                    TeleCell("⛰", Ts.sky, s.location?.takeIf { it.hasAltitude() }?.altitude?.let { "${it.toInt()}m" } ?: "--m", "+${s.elevationGainM.toInt()}m", Modifier.weight(1f))
+                                    Box(Modifier.width(1.dp).height(34.dp).background(Ts.border))
+                                    TeleCell("◷", Ts.purple, String.format(Locale.ROOT, "%.1f km", s.distanceM / 1000.0), s.startedAt?.let { Geo.formatDuration(now - it) } ?: "00:00", Modifier.weight(1f))
+                                }
+                            }
+                        }
+                    }
+
+                    if (showMenu.value) {
+                        Box(Modifier.fillMaxSize().background(Color(0x22000000)).clickable { showMenu.value = false })
+                        Surface(
+                            Modifier.align(Alignment.BottomStart).padding(start = 12.dp, end = 60.dp, bottom = 86.dp).width(320.dp),
+                            shape = RoundedCornerShape(28.dp), color = Ts.panel, contentColor = Ts.text,
+                            border = BorderStroke(1.dp, Ts.border), shadowElevation = 12.dp,
+                        ) {
+                            Column(Modifier.padding(10.dp).verticalScroll(rememberScrollState()), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                                fun go(a: () -> Unit) { showMenu.value = false; a() }
+                                MenuCard("👥", Ts.sky, "Grupo", "QR e invitación por WhatsApp") { go { showGroup.value = true } }
+                                MenuCard("🧭", Ts.accent, "Navegar", "Destino o ida y vuelta") { go { showNav.value = true } }
+                                MenuCard("⭐", Ts.amber, "Track y GPX", "Guardados e importar") { go { refreshRoutes(); showRoutes.value = true } }
+                                MenuCard("🗺️", Ts.green, "Descarga de mapas", "Zonas sin conexión") { go { refreshOffline(); showOffline.value = true } }
+                                MenuCard("⛰️", Ts.purple, "Resumen de ruta", "Perfil de altura y subidas") { go { openSummary() } }
+                                MenuCard("📄", Ts.muted, "Log de funcionamiento", "Enviar por WhatsApp o archivo") { go { shareLog() } }
+                            }
+                        }
+                    }
+                }
+            }
             if (rainLock.value) RainLock(s)
-
-            Column(
-                Modifier.align(Alignment.TopEnd).statusBarsPadding().padding(10.dp),
-                verticalArrangement = Arrangement.spacedBy(8.dp),
-                horizontalAlignment = Alignment.End,
-            ) {
-                MapButton("Capas") { showLayers.value = true }
-                MapButton("Rutas") { refreshRoutes(); showRoutes.value = true }
-                MapButton(if (offlineFile.value != null) "Mapas (offline)" else "Mapas") { refreshOffline(); showOffline.value = true }
-                val gs by GroupManager.state.collectAsStateWithLifecycle()
-                MapButton(if (gs.code != null) "Grupo (${gs.peers.size + 1})" else "Grupo") { showGroup.value = true }
-                if (gs.code != null) MapButton(if (gs.stopIsMine) "Cancelar parada" else "Parar") {
-                    if (gs.stopIsMine) GroupManager.clearStop(true) else { GroupManager.requestStop(); speakAlert(getString(R.string.stop_requested)) }
-                }
-                MapButton("Más") { showMore.value = true }
-                if (!following.value) MapButton("Centrar") { recenter() }
-            }
-
-            Surface(
-                Modifier.align(Alignment.BottomCenter).fillMaxWidth().navigationBarsPadding().padding(10.dp),
-                shape = RoundedCornerShape(16.dp),
-                color = if (darkPanels.value) Color(0xF21F2937) else Color(0xF2F5F2EB),
-                shadowElevation = 6.dp,
-            ) {
-                Column(Modifier.padding(12.dp)) {
-                    val speedKmh = (s.location?.takeIf { it.hasSpeed() }?.speed ?: 0f) * 3.6f
-                    Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween, verticalAlignment = Alignment.CenterVertically) {
-                        Stat("km/h", speedKmh.toInt().toString(), big = true)
-                        Stat("Distancia", Geo.formatDistance(s.distanceM))
-                        Stat("Tiempo", s.startedAt?.let { Geo.formatDuration(now - it) } ?: "0:00:00")
-                        Stat("Altitud", s.location?.takeIf { it.hasAltitude() }?.altitude?.let { "${it.toInt()} m" } ?: "—")
-                        Stat("Subida", "${s.elevationGainM.toInt()} m")
-                    }
-                    Spacer(Modifier.height(10.dp))
-                    Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                        Button(
-                            onClick = { toggleRecording() },
-                            modifier = Modifier.weight(1f),
-                            colors = ButtonDefaults.buttonColors(containerColor = if (s.recording) Color(0xFFDC2626) else Color(0xFFEA580C)),
-                        ) { Text(if (s.recording) "Parar grabación" else "Grabar ruta") }
-                        FilledTonalButton(onClick = { showNav.value = true }) { Text("Navegar") }
-                        FilledTonalButton(onClick = { openGpx.launch(arrayOf("*/*")) }) { Text("GPX") }
-                    }
-                    if (nav.value != null) {
-                        Spacer(Modifier.height(6.dp))
-                        Row(verticalAlignment = Alignment.CenterVertically) {
-                            Text(navTitle.value, Modifier.weight(1f), fontSize = 13.sp, color = Color(0xFF9A3412))
-                            TextButton(onClick = { voiceOn.value = !voiceOn.value }) { Text(if (voiceOn.value) "Voz: sí" else "Voz: no") }
-                            TextButton(onClick = { stopNavigation() }) { Text("Terminar", color = Color(0xFFDC2626)) }
-                        }
-                    }
-                    val groupRoute = GroupManager.state.collectAsStateWithLifecycle().value.route
-                    if (groupRoute != null) {
-                        Spacer(Modifier.height(6.dp))
-                        Row(verticalAlignment = Alignment.CenterVertically) {
-                            Text("Ruta del grupo: ${groupRoute.title}", Modifier.weight(1f), fontSize = 13.sp, color = Color(0xFF6D28D9))
-                            TextButton(onClick = { startNavigation(groupRoute.points, groupRoute.title, groupRoute.color, emptyList(), fit = false); recenter() }) { Text("Seguir") }
-                            TextButton(onClick = { GroupManager.clearRoute() }) { Text("Ocultar") }
-                        }
-                    }
-                    if (stops.isNotEmpty() && nav.value == null) {
-                        Spacer(Modifier.height(6.dp))
-                        Row(verticalAlignment = Alignment.CenterVertically) {
-                            Text("${stops.size} parada(s) marcadas", Modifier.weight(1f), fontSize = 13.sp, color = Color(0xFF1D4ED8))
-                            TextButton(onClick = { showNav.value = true }) { Text("Calcular") }
-                            TextButton(onClick = { stops.clear(); updateStopsLayer() }) { Text("Borrar") }
-                        }
-                    }
-                    loadedGpx.value?.let { g ->
-                        Spacer(Modifier.height(6.dp))
-                        Row(verticalAlignment = Alignment.CenterVertically) {
-                            Text(
-                                "${g.name ?: "Ruta"} · ${Geo.formatDistance(Geo.lengthM(g.allPoints))}",
-                                Modifier.weight(1f), fontSize = 13.sp, color = Color(0xFF1E3A8A),
-                            )
-                            TextButton(onClick = {
-                                startNavigation(g.allPoints, g.name ?: "Ruta GPX", "#2563EB", emptyList(), fit = false)
-                                recenter()
-                            }) { Text("Seguir") }
-                            TextButton(onClick = {
-                                loadedGpx.value = null
-                                style?.getSourceAs<GeoJsonSource>(SRC_GPX)?.setGeoJson(FeatureCollection.fromFeatures(emptyList()))
-                            }) { Text("Quitar") }
-                        }
-                    }
-                }
-            }
+            if (showLobby.value) Lobby(gs)
         }
 
         if (showNav.value) NavDialog()
@@ -1085,7 +1128,7 @@ class MainActivity : ComponentActivity() {
         if (showRoutes.value) {
             AlertDialog(
                 onDismissRequest = { showRoutes.value = false },
-                title = { Text("Rutas guardadas") },
+                title = { Text("Track y GPX") },
                 text = {
                     if (savedRoutes.value.isEmpty()) Text("Todavía no hay rutas. Graba una o abre un GPX.")
                     else LazyColumn {
@@ -1101,7 +1144,9 @@ class MainActivity : ComponentActivity() {
                         }
                     }
                 },
-                confirmButton = { TextButton(onClick = { showRoutes.value = false }) { Text("Cerrar") } },
+                confirmButton = {
+                    Button(onClick = { showRoutes.value = false; openGpx.launch(arrayOf("*/*")) }) { Text("Importar GPX") }
+                },
             )
         }
 
@@ -1127,6 +1172,160 @@ class MainActivity : ComponentActivity() {
                     TextButton(onClick = { pendingSaveName.value = null; TrackRepository.clearTrack() }) { Text("Descartar", color = Color(0xFFDC2626)) }
                 },
             )
+        }
+    }
+
+    /** Tira con la ruta activa, la ruta del grupo, las paradas y el GPX cargado, sobre la telemetría. */
+    @Composable
+    private fun InfoStrip(gs: GroupState) {
+        val rows = mutableListOf<@Composable () -> Unit>()
+        if (nav.value != null) rows += {
+            StripRow("🧭 " + navTitle.value, Ts.accent) {
+                TextButton(onClick = { stopNavigation() }) { Text("Terminar", color = Ts.red, fontWeight = FontWeight.Bold) }
+            }
+        }
+        gs.route?.let { r -> rows += {
+            StripRow("👥 Ruta del grupo: ${r.title}", Ts.purple) {
+                TextButton(onClick = { startNavigation(r.points, r.title, r.color, emptyList(), fit = false); recenter() }) { Text("Seguir", fontWeight = FontWeight.Bold) }
+                TextButton(onClick = { GroupManager.clearRoute() }) { Text("Ocultar", color = Ts.muted) }
+            }
+        } }
+        if (stops.isNotEmpty() && nav.value == null) rows += {
+            StripRow("📍 ${stops.size} parada(s) marcadas", Ts.sky) {
+                TextButton(onClick = { showNav.value = true }) { Text("Calcular", fontWeight = FontWeight.Bold) }
+                TextButton(onClick = { stops.clear(); updateStopsLayer() }) { Text("Borrar", color = Ts.muted) }
+            }
+        }
+        loadedGpx.value?.let { g -> rows += {
+            StripRow("⭐ ${g.name ?: "Ruta"} · ${Geo.formatDistance(Geo.lengthM(g.allPoints))}", Ts.sky) {
+                TextButton(onClick = { startNavigation(g.allPoints, g.name ?: "Ruta GPX", "#2563EB", emptyList(), fit = false); recenter() }) { Text("Seguir", fontWeight = FontWeight.Bold) }
+                TextButton(onClick = {
+                    loadedGpx.value = null
+                    style?.getSourceAs<GeoJsonSource>(SRC_GPX)?.setGeoJson(FeatureCollection.fromFeatures(emptyList()))
+                }) { Text("Quitar", color = Ts.muted) }
+            }
+        } }
+        if (rows.isEmpty()) return
+        Surface(
+            Modifier.fillMaxWidth().padding(bottom = 10.dp), shape = RoundedCornerShape(22.dp), color = Ts.panel, contentColor = Ts.text,
+            border = BorderStroke(1.dp, Ts.border), shadowElevation = 6.dp,
+        ) { Column(Modifier.padding(horizontal = 14.dp, vertical = 2.dp)) { rows.forEach { it() } } }
+    }
+
+    @Composable
+    private fun StripRow(label: String, color: Color, actions: @Composable () -> Unit) {
+        Row(verticalAlignment = Alignment.CenterVertically) {
+            Text(label, Modifier.weight(1f), fontSize = 14.sp, fontWeight = FontWeight.Bold, color = color, maxLines = 1)
+            actions()
+        }
+    }
+
+    /** Portada, igual que el lobby de la PWA: nombre, crear grupo, unirse o ir al mapa. */
+    @Composable
+    private fun Lobby(gs: GroupState) {
+        var nick by remember { mutableStateOf(GroupManager.savedNick()) }
+        var code by remember { mutableStateOf("") }
+        var error by remember { mutableStateOf<String?>(null) }
+        Box(Modifier.fillMaxSize().background(Ts.bg).pointerInput(Unit) {
+            awaitPointerEventScope { while (true) { awaitPointerEvent().changes.forEach { it.consume() } } }
+        }) {
+            Column(
+                Modifier.fillMaxSize().verticalScroll(rememberScrollState()).statusBarsPadding().navigationBarsPadding().padding(horizontal = 20.dp, vertical = 16.dp),
+                verticalArrangement = Arrangement.spacedBy(14.dp),
+            ) {
+                Row(verticalAlignment = Alignment.CenterVertically) {
+                    Text("🧭", fontSize = 22.sp)
+                    Spacer(Modifier.width(8.dp))
+                    Text("TRAILSYNC", fontWeight = FontWeight.Black, fontSize = 18.sp, letterSpacing = 3.sp, color = Ts.text)
+                    Spacer(Modifier.width(10.dp))
+                    Pill("v${BuildConfig.VERSION_NAME}", Ts.green, Ts.green.copy(alpha = 0.15f))
+                }
+                Text(
+                    buildAnnotatedString {
+                        append("Tu ruta, ")
+                        withStyle(SpanStyle(color = Ts.accent, fontStyle = FontStyle.Italic)) { append("sin cobertura") }
+                        append(".")
+                    },
+                    fontSize = 44.sp, lineHeight = 46.sp, fontWeight = FontWeight.Black, color = Ts.text, letterSpacing = (-1).sp,
+                )
+                Text(
+                    buildAnnotatedString {
+                        append("Mapas topográficos offline, rutas ")
+                        withStyle(SpanStyle(fontWeight = FontWeight.Bold)) { append("BRouter") }
+                        append(", tracks GPX, telemetría y grupo en vivo con tus compañeros de ruta.")
+                    },
+                    fontSize = 17.sp, lineHeight = 24.sp, color = Ts.muted,
+                )
+                Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                    FeatureChip("Offline", "Mapas", Modifier.weight(1f))
+                    FeatureChip("GPX", "Tracks", Modifier.weight(1f))
+                    FeatureChip("BRouter", "Rutas", Modifier.weight(1f))
+                    FeatureChip("En vivo", "Grupo", Modifier.weight(1f))
+                }
+                Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
+                    listOf("Elige tu nombre", "Crea o únete a un grupo", "Carga tu GPX y rueda").forEachIndexed { i, t ->
+                        Column(Modifier.weight(1f)) {
+                            Text("PASO 0${i + 1}", color = Ts.accent, fontWeight = FontWeight.Black, fontSize = 12.sp, letterSpacing = 1.5.sp)
+                            Text(t, color = Ts.muted, fontSize = 13.sp)
+                        }
+                    }
+                }
+                TsCard(highlight = Ts.ringSky) {
+                    Row(verticalAlignment = Alignment.CenterVertically) {
+                        SectionLabel("🏍️ Tu nombre o indicativo", Ts.sky, Modifier.weight(1f))
+                        Text("Guardado en dispositivo", fontSize = 12.sp, color = Ts.muted, fontWeight = FontWeight.SemiBold)
+                    }
+                    Spacer(Modifier.height(8.dp))
+                    OutlinedTextField(nick, { nick = it.take(40) }, Modifier.fillMaxWidth(), placeholder = { Text("Escribe tu nombre o indicativo") }, singleLine = true, shape = RoundedCornerShape(16.dp))
+                }
+                if (gs.code != null) {
+                    TsCard {
+                        SectionLabel("Grupo activo", Ts.green)
+                        Spacer(Modifier.height(10.dp))
+                        SolidButton("Volver al grupo #${gs.code}", Ts.emerald) { showLobby.value = false }
+                    }
+                } else {
+                    TsCard {
+                        SectionLabel("Crear grupo en vivo", Ts.accent)
+                        Spacer(Modifier.height(10.dp))
+                        SolidButton("🚀 Crear nuevo grupo en vivo", Ts.orange) {
+                            if (nick.isBlank()) error = "Escribe tu nombre" else {
+                                GroupManager.create("", nick.trim()); error = null; showLobby.value = false
+                            }
+                        }
+                    }
+                    TsCard {
+                        SectionLabel("Unirse a un grupo")
+                        Spacer(Modifier.height(10.dp))
+                        Row(verticalAlignment = Alignment.CenterVertically) {
+                            OutlinedTextField(
+                                code, { code = it }, Modifier.weight(1f), placeholder = { Text("EJ. BS482X", letterSpacing = 2.sp) },
+                                singleLine = true, shape = RoundedCornerShape(16.dp),
+                            )
+                            Spacer(Modifier.width(10.dp))
+                            SolidButton("Unirse", Ts.blue, Modifier.width(110.dp)) {
+                                val inv = GroupManager.parseInvite(code)
+                                when {
+                                    nick.isBlank() -> error = "Escribe tu nombre"
+                                    inv == null -> error = "El código no es válido"
+                                    else -> { GroupManager.join(inv.first, inv.second, nick.trim()); error = null; showLobby.value = false }
+                                }
+                            }
+                        }
+                    }
+                }
+                error?.let { Text(it, color = Ts.red, fontWeight = FontWeight.Bold) }
+                SolidButton("🗺️ Ir al mapa sin grupo", Ts.card2, textColor = Ts.text) {
+                    if (nick.isNotBlank()) GroupManager.setNick(nick.trim())
+                    showLobby.value = false
+                }
+                Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
+                    SolidButton(if (Ts.dark) "🌓 Tema claro" else "🌓 Tema oscuro", Ts.card, Modifier.weight(1f), textColor = Ts.text) {
+                        darkPanels.value = !darkPanels.value; Ts.dark = darkPanels.value; savePrefs()
+                    }
+                    SolidButton("⚙ Ajustes", Ts.card, Modifier.weight(1f), textColor = Ts.text) { showSettings.value = true }
+                }
+            }
         }
     }
 
@@ -1251,7 +1450,7 @@ class MainActivity : ComponentActivity() {
                     Toggle("Pantalla siempre encendida", keepScreenOn.value) { keepScreenOn.value = it; applyKeepScreenOn() }
                     Toggle("Indicaciones por voz", voiceOn.value) { voiceOn.value = it }
                     Toggle("Avisar de zonas prohibidas al grabar", zoneAlerts.value) { zoneAlerts.value = it }
-                    Toggle("Paneles oscuros", darkPanels.value) { darkPanels.value = it }
+                    Toggle("Tema oscuro", darkPanels.value) { darkPanels.value = it; Ts.dark = it }
                     Spacer(Modifier.height(8.dp))
                     OutlinedTextField(nick, { nick = it.take(40) }, label = { Text("Tu nombre en el grupo") }, singleLine = true)
                     TextButton(onClick = { GroupManager.setNick(nick.trim()); toast("Nombre guardado") }, enabled = nick.isNotBlank()) { Text("Guardar nombre") }
