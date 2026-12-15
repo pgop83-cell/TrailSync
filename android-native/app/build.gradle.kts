@@ -7,8 +7,8 @@ plugins {
 fun env(name: String): String? = System.getenv(name)?.takeIf { it.isNotEmpty() }
 
 // Versión de la app nativa: 0.<fase>.<n>. versionCode = fase * 1000 + n
-val nativeVersionName = "0.5.0"
-val nativeVersionCode = 5000
+val nativeVersionName = "0.6.0"
+val nativeVersionCode = 6000
 
 android {
     namespace = "com.trailsync.nativo"
@@ -78,6 +78,8 @@ dependencies {
     implementation(libs.stream.webrtc)
     implementation(libs.zxing.core)
     implementation(libs.zxing.embedded)
+    implementation(libs.car.app)
+    implementation(libs.car.app.projected)
     testImplementation(libs.junit)
     testImplementation(libs.json)
 }
