@@ -56,6 +56,9 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.navigationBarsPadding
+import androidx.compose.foundation.layout.windowInsetsPadding
+import androidx.compose.foundation.layout.only
+import androidx.compose.foundation.layout.safeDrawing
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.statusBarsPadding
 import androidx.compose.foundation.layout.width
@@ -486,7 +489,7 @@ class MainActivity : ComponentActivity() {
         if (hasLocationPermission()) onLocationPermission() else requestPermissions()
     }
 
-    override fun onResume() { super.onResume(); mapView.onResume() }
+    override fun onResume() { super.onResume(); mapView.onResume(); applySystemBars() }
     override fun onPause() { mapView.onPause(); super.onPause() }
 
     override fun onStop() {
@@ -1556,11 +1559,22 @@ class MainActivity : ComponentActivity() {
 
     private fun toggleFullscreen() {
         fullscreen.value = !fullscreen.value
+        applySystemBars()
+    }
+
+    /** La barra de navegación de Android (atrás, inicio, recientes) se oculta siempre: aparece deslizando
+     *  desde el borde y se vuelve a esconder sola. En pantalla completa se oculta también la barra de estado. */
+    private fun applySystemBars() {
         val c = androidx.core.view.WindowCompat.getInsetsController(window, window.decorView)
-        if (fullscreen.value) {
-            c.systemBarsBehavior = androidx.core.view.WindowInsetsControllerCompat.BEHAVIOR_SHOW_TRANSIENT_BARS_BY_SWIPE
-            c.hide(androidx.core.view.WindowInsetsCompat.Type.systemBars())
-        } else c.show(androidx.core.view.WindowInsetsCompat.Type.systemBars())
+        c.systemBarsBehavior = androidx.core.view.WindowInsetsControllerCompat.BEHAVIOR_SHOW_TRANSIENT_BARS_BY_SWIPE
+        c.hide(androidx.core.view.WindowInsetsCompat.Type.navigationBars())
+        if (fullscreen.value) c.hide(androidx.core.view.WindowInsetsCompat.Type.statusBars())
+        else c.show(androidx.core.view.WindowInsetsCompat.Type.statusBars())
+    }
+
+    override fun onWindowFocusChanged(hasFocus: Boolean) {
+        super.onWindowFocusChanged(hasFocus)
+        if (hasFocus) applySystemBars()
     }
 
     private fun copyText(label: String, text: String) {
@@ -1908,7 +1922,11 @@ class MainActivity : ComponentActivity() {
      *  telemetría 2x2, perfil de la ruta a la derecha y zoom abajo a la derecha. */
     @Composable
     private fun MapOverlay(s: TrackState, gs: GroupState, now: Long) {
-        androidx.compose.foundation.layout.BoxWithConstraints(Modifier.fillMaxSize()) {
+        val isLand = androidx.compose.ui.platform.LocalConfiguration.current.orientation == android.content.res.Configuration.ORIENTATION_LANDSCAPE
+        val safe = androidx.compose.foundation.layout.WindowInsets.safeDrawing.only(
+            if (fullscreen.value || (isLand && nav.value != null)) androidx.compose.foundation.layout.WindowInsetsSides.Horizontal + androidx.compose.foundation.layout.WindowInsetsSides.Vertical
+            else androidx.compose.foundation.layout.WindowInsetsSides.Horizontal + androidx.compose.foundation.layout.WindowInsetsSides.Bottom)
+        androidx.compose.foundation.layout.BoxWithConstraints(Modifier.fillMaxSize().windowInsetsPadding(safe)) {
             val W = maxWidth; val H = maxHeight
             val land = W > H * 1.15f
             val navigating = nav.value != null
