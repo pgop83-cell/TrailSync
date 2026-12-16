@@ -90,6 +90,8 @@ import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.compose.ui.viewinterop.AndroidView
+import androidx.compose.runtime.DisposableEffect
+import kotlin.math.roundToInt
 import androidx.core.content.ContextCompat
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.lifecycleScope
@@ -181,6 +183,13 @@ class MainActivity : ComponentActivity() {
     private val plannerDest = mutableStateOf<Pair<Double, Double>?>(null)
     private val plannerBusy = mutableStateOf<String?>(null)
     private var lastSelfHeading = 0.0
+    // Ajustes de vistas (NORTE, RUMBO, 3D) y tramos de zoom por velocidad, editables en Ajustes › Vistas y zoom
+    private val viewTilt = mutableStateListOf(0f, 0f, 45f)
+    private val viewZoom = mutableStateListOf(16f, 16f, 16.5f)
+    private val bandSpeeds = mutableStateListOf(25f, 55f, 90f)
+    private val bandZooms = mutableStateListOf(16.5f, 15.5f, 14.5f, 13.5f)
+    private val showViewSettings = mutableStateOf(false)
+    private var movingFast = false
     private var lastSelfLoc: android.location.Location? = null
     private var lastCompassDraw = 0L
     private var compassHooked = false
@@ -360,6 +369,7 @@ class MainActivity : ComponentActivity() {
         Ts.dark = darkPanels.value
         mapDisplay.value = prefs.getString("estiloMapa", "normal") ?: "normal"
         compassMode.value = prefs.getInt("brujula", 0).coerceIn(0, 2)
+        loadViewPrefs()
         routeColor.value = prefs.getString("colorRuta", "#22C55E") ?: "#22C55E"
         lagAlert.value = prefs.getBoolean("retraso", true)
         dynZoom.value = prefs.getBoolean("zoomDinamico", true)
@@ -422,7 +432,7 @@ class MainActivity : ComponentActivity() {
                     map?.locationComponent?.takeIf { it.isLocationComponentActivated }?.forceLocationUpdate(loc)
                 }
                 updateTrackLine(s.points)
-                s.location?.let { onNavLocation(it); GroupManager.onLocation(it); checkZone(it, s.recording); dynamicZoom(it); updateSelfLabel(it) }
+                s.location?.let { updateHeadingSource(it); onNavLocation(it); GroupManager.onLocation(it); checkZone(it, s.recording); dynamicZoom(it); updateSelfLabel(it) }
                 if (s.recording) checkFuel(s.distanceM)
             }
         }
@@ -688,7 +698,7 @@ class MainActivity : ComponentActivity() {
         if (!lc.isLocationComponentActivated) return
         following.value = true
         // Todo en una sola transición (si no, MapLibre ignora el zoom y la inclinación mientras cambia de modo)
-        lc.setCameraMode(trackingCameraMode(), 750, 16.0, if (compassMode.value == 0) 0.0 else null, compassTilt(),
+        lc.setCameraMode(trackingCameraMode(), 750, if (dynZoom.value) zoomForSpeed(TrackRepository.state.value.location?.takeIf { it.hasSpeed() }?.speed?.times(3.6) ?: 0.0) else viewZoomFor(), if (compassMode.value == 0) 0.0 else null, compassTilt(),
             object : org.maplibre.android.location.OnLocationCameraTransitionListener {
                 override fun onLocationCameraTransitionFinished(cameraMode: Int) { applyTrackingPadding() }
                 override fun onLocationCameraTransitionCanceled(cameraMode: Int) { applyTrackingPadding() }
@@ -718,8 +728,43 @@ class MainActivity : ComponentActivity() {
     }
 
     // RUMBO y 3D giran el mapa con la brújula/giroscopio del móvil (como la PWA con deviceorientation)
-    private fun trackingCameraMode() = if (compassMode.value == 0) CameraMode.TRACKING else CameraMode.TRACKING_COMPASS
-    private fun compassTilt() = if (compassMode.value == 2) 45.0 else 0.0
+    // NORTE: sin girar. RUMBO y 3D: en marcha manda el rumbo del GPS (la brújula del móvil se desvía con la moto
+    // y el soporte); parado o despacio, la brújula/giroscopio del móvil.
+    private fun trackingCameraMode() = when {
+        compassMode.value == 0 -> CameraMode.TRACKING
+        movingFast -> CameraMode.TRACKING_GPS
+        else -> CameraMode.TRACKING_COMPASS
+    }
+    private fun compassTilt() = viewTilt[compassMode.value].toDouble()
+    private fun viewZoomFor() = viewZoom[compassMode.value].toDouble()
+
+    /** Cambia entre rumbo del GPS y brújula según la velocidad (con margen para que no oscile). */
+    private fun updateHeadingSource(loc: android.location.Location) {
+        val v = if (loc.hasSpeed()) loc.speed else 0f
+        val fast = if (movingFast) v > 1.4f else v > 2.8f
+        if (fast == movingFast) return
+        movingFast = fast
+        val lc = map?.locationComponent ?: return
+        if (lc.isLocationComponentActivated && following.value && compassMode.value != 0) lc.cameraMode = trackingCameraMode()
+    }
+
+    private fun loadViewPrefs() {
+        fun list(key: String, def: List<Float>) = prefs.getString(key, null)?.split(',')?.mapNotNull { it.toFloatOrNull() }?.takeIf { it.size == def.size } ?: def
+        list("vistaTilt", viewTilt.toList()).let { viewTilt.clear(); viewTilt.addAll(it) }
+        list("vistaZoom", viewZoom.toList()).let { viewZoom.clear(); viewZoom.addAll(it) }
+        list("tramosVel", bandSpeeds.toList()).let { bandSpeeds.clear(); bandSpeeds.addAll(it) }
+        list("tramosZoom", bandZooms.toList()).let { bandZooms.clear(); bandZooms.addAll(it) }
+    }
+
+    private fun saveViewPrefs() {
+        prefs.edit().putString("vistaTilt", viewTilt.joinToString(",")).putString("vistaZoom", viewZoom.joinToString(","))
+            .putString("tramosVel", bandSpeeds.joinToString(",")).putString("tramosZoom", bandZooms.joinToString(",")).apply()
+    }
+
+    private fun zoomForSpeed(kmh: Double): Double {
+        val i = bandSpeeds.indexOfFirst { kmh <= it }.let { if (it < 0) bandSpeeds.size else it }
+        return bandZooms[i].toDouble()
+    }
 
     private fun cycleCompass() {
         compassMode.value = (compassMode.value + 1) % 3
@@ -1633,7 +1678,7 @@ class MainActivity : ComponentActivity() {
         if (!dynZoom.value || !following.value) return
         if (System.currentTimeMillis() - userZoomAt < 30_000) return // respeta el zoom que pongas con los dedos
         val kmh = if (loc.hasSpeed()) loc.speed * 3.6 else 0.0
-        val z = when { kmh > 90 -> 13.5; kmh > 55 -> 14.5; kmh > 25 -> 15.5; else -> 16.5 }
+        val z = zoomForSpeed(kmh)
         if (z != lastAutoZoom) { lastAutoZoom = z; map?.locationComponent?.takeIf { it.isLocationComponentActivated }?.zoomWhileTracking(z, 1200) }
     }
 
@@ -1756,6 +1801,7 @@ class MainActivity : ComponentActivity() {
         if (showSummary.value) SummaryDialog()
         if (showPois.value) PoiDialog()
         if (showSettings.value) SettingsDialog()
+        if (showViewSettings.value) ViewSettingsScreen()
         if (showLayers.value) LayersDialog()
         if (showRoutes.value) TracksDialog()
         if (showTelemetry.value) TelemetryDialog(s, now)
@@ -2891,6 +2937,105 @@ class MainActivity : ComponentActivity() {
     }
 
     /** Ajustes de ruta y App (#settingsModal). */
+    /** Ajustes › Vistas y zoom: inclinación y zoom de cada vista con vista previa, y tramos de zoom por velocidad. */
+    @Composable
+    private fun ViewSettingsScreen() {
+        var sel by remember { mutableStateOf(compassMode.value) }
+        var simKmh by remember { mutableStateOf(0f) }
+        var useSpeed by remember { mutableStateOf(false) }
+        val ctx = androidx.compose.ui.platform.LocalContext.current
+        val preview = remember {
+            MapView(ctx).apply { onCreate(null) }
+        }
+        var pmap by remember { mutableStateOf<MapLibreMap?>(null) }
+        DisposableEffect(Unit) {
+            preview.onStart(); preview.onResume()
+            preview.getMapAsync { m ->
+                m.uiSettings.setAllGesturesEnabled(false)
+                m.uiSettings.isAttributionEnabled = false; m.uiSettings.isLogoEnabled = false
+                m.setStyle(Style.Builder().fromUri(BaseLayer.VECTOR.styleUrl()!!)) { st -> applyMapPalette(st) }
+                pmap = m
+            }
+            onDispose { preview.onPause(); preview.onStop(); preview.onDestroy() }
+        }
+        val tilt = viewTilt[sel]; val zoomV = if (useSpeed) zoomForSpeed(simKmh.toDouble()).toFloat() else viewZoom[sel]
+        LaunchedEffect(pmap, sel, tilt, zoomV) {
+            val m = pmap ?: return@LaunchedEffect
+            val pos = currentPos()?.let { LatLng(it.first, it.second) } ?: m.cameraPosition.target ?: LatLng(43.35, -3.37)
+            val w = preview.width.toDouble(); val h = preview.height.toDouble()
+            val pad = if (sel == 0 || h <= 0) doubleArrayOf(0.0, 0.0, 0.0, 0.0) else doubleArrayOf(0.0, h * 0.56, 0.0, 0.0)
+            m.easeCamera(CameraUpdateFactory.newCameraPosition(
+                org.maplibre.android.camera.CameraPosition.Builder().target(pos).zoom(zoomV.toDouble()).tilt(tilt.toDouble())
+                    .bearing(if (sel == 0) 0.0 else 25.0).padding(pad).build()), 400)
+        }
+        AlertDialog(
+            onDismissRequest = { saveViewPrefs(); showViewSettings.value = false; if (following.value) recenter() },
+            title = { Text("🎛️ Vistas y zoom", fontWeight = FontWeight.Black) },
+            text = {
+                Column(Modifier.verticalScroll(rememberScrollState()), verticalArrangement = Arrangement.spacedBy(10.dp)) {
+                    Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                        listOf("NORTE", "RUMBO", "3D").forEachIndexed { i, t ->
+                            Surface(onClick = { sel = i; useSpeed = false }, modifier = Modifier.weight(1f), shape = RoundedCornerShape(50),
+                                color = if (sel == i) Ts.sky else Ts.card, border = BorderStroke(1.dp, Ts.border)) {
+                                Text(t, Modifier.padding(vertical = 8.dp), textAlign = TextAlign.Center, fontWeight = FontWeight.Black,
+                                    color = if (sel == i) Color.White else Ts.text)
+                            }
+                        }
+                    }
+                    // Vista previa con la moto en su sitio
+                    Box(Modifier.fillMaxWidth().height(220.dp).background(Ts.card, RoundedCornerShape(16.dp)).border(1.dp, Ts.border, RoundedCornerShape(16.dp))) {
+                        AndroidView(factory = { preview }, modifier = Modifier.fillMaxSize().padding(2.dp))
+                        Image(painterResource(R.drawable.moto3d_self), "Tu moto",
+                            Modifier.align(if (sel == 0) Alignment.Center else Alignment.BottomCenter).padding(bottom = if (sel == 0) 0.dp else 28.dp).size(54.dp))
+                        Surface(Modifier.align(Alignment.TopStart).padding(8.dp), shape = RoundedCornerShape(8.dp), color = Ts.panel.copy(alpha = 0.9f)) {
+                            Text(String.format(Locale.ROOT, "Zoom %.1f · Inclinación %d°", zoomV, tilt.toInt()) + if (useSpeed) " · ${simKmh.toInt()} km/h" else "",
+                                Modifier.padding(horizontal = 8.dp, vertical = 3.dp), fontSize = 12.sp, fontWeight = FontWeight.Bold, color = Ts.text)
+                        }
+                    }
+                    SectionLabel("Vista ${listOf("NORTE", "RUMBO", "3D")[sel]}")
+                    Text("Inclinación: ${tilt.toInt()}°", fontWeight = FontWeight.Bold, color = Ts.text)
+                    androidx.compose.material3.Slider(tilt, { viewTilt[sel] = it.roundToInt().toFloat(); useSpeed = false }, valueRange = 0f..60f, steps = 11)
+                    Text(String.format(Locale.ROOT, "Zoom al centrar: %.1f", viewZoom[sel]), fontWeight = FontWeight.Bold, color = Ts.text)
+                    androidx.compose.material3.Slider(viewZoom[sel], { viewZoom[sel] = (it * 2).roundToInt() / 2f; useSpeed = false }, valueRange = 12f..19f, steps = 13)
+
+                    SectionLabel("Zoom por velocidad")
+                    Text("Con «Zoom dinámico» activado en Ajustes, el mapa se aleja al ir más rápido. Ajusta cada tramo:", fontSize = 12.sp, color = Ts.muted)
+                    for (i in 0..bandSpeeds.size) {
+                        val from = if (i == 0) 0 else bandSpeeds[i - 1].toInt()
+                        val to = bandSpeeds.getOrNull(i)?.toInt()
+                        Surface(shape = RoundedCornerShape(14.dp), color = Ts.card, border = BorderStroke(1.dp, Ts.border)) {
+                            Column(Modifier.padding(horizontal = 12.dp, vertical = 6.dp)) {
+                                Text((if (to != null) "De $from a $to km/h" else "Más de $from km/h") + String.format(Locale.ROOT, " → zoom %.1f", bandZooms[i]),
+                                    fontWeight = FontWeight.Bold, color = Ts.text, fontSize = 14.sp)
+                                androidx.compose.material3.Slider(bandZooms[i], {
+                                    bandZooms[i] = (it * 2).roundToInt() / 2f; useSpeed = true
+                                    simKmh = ((from + (to ?: (from + 30))) / 2f)
+                                }, valueRange = 11f..18f, steps = 13)
+                                if (to != null) {
+                                    Text("Límite del tramo: $to km/h", fontSize = 12.sp, color = Ts.muted)
+                                    val min = (if (i == 0) 5f else bandSpeeds[i - 1] + 5f)
+                                    val max = (bandSpeeds.getOrNull(i + 1)?.minus(5f) ?: 160f).coerceAtLeast(min + 1f)
+                                    androidx.compose.material3.Slider(bandSpeeds[i].coerceIn(min, max), { bandSpeeds[i] = (it / 5).roundToInt() * 5f }, valueRange = min..max)
+                                }
+                            }
+                        }
+                    }
+                    Text("Simular velocidad en la vista previa: ${simKmh.toInt()} km/h", fontWeight = FontWeight.Bold, color = Ts.text)
+                    androidx.compose.material3.Slider(simKmh, { simKmh = it.roundToInt().toFloat(); useSpeed = true }, valueRange = 0f..140f)
+                    Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                        OutlineAction("Valores de fábrica", Ts.muted, Modifier.weight(1f)) {
+                            viewTilt.clear(); viewTilt.addAll(listOf(0f, 0f, 45f)); viewZoom.clear(); viewZoom.addAll(listOf(16f, 16f, 16.5f))
+                            bandSpeeds.clear(); bandSpeeds.addAll(listOf(25f, 55f, 90f)); bandZooms.clear(); bandZooms.addAll(listOf(16.5f, 15.5f, 14.5f, 13.5f))
+                        }
+                        OutlineAction("Guardar", Ts.accent, Modifier.weight(1f)) {
+                            saveViewPrefs(); showViewSettings.value = false; if (following.value) recenter(); toast("Vistas guardadas")
+                        }
+                    }
+                }
+            },
+        )
+    }
+
     @Composable
     private fun SettingsDialog() {
         var nick by remember { mutableStateOf(GroupManager.savedNick()) }
@@ -2911,6 +3056,8 @@ class MainActivity : ComponentActivity() {
                             }
                         }
                     }
+                    Spacer(Modifier.height(12.dp))
+                    SolidButton("🎛️ Vistas y zoom: inclinación, zoom y tramos por velocidad", Ts.sky) { showSettings.value = false; showViewSettings.value = true }
                     Spacer(Modifier.height(14.dp))
                     Text("Tu indicativo en el mapa", color = Ts.muted)
                     OutlinedTextField(nick, { nick = it.take(40) }, Modifier.fillMaxWidth(), singleLine = true, shape = RoundedCornerShape(14.dp))
