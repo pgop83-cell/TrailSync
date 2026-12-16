@@ -111,6 +111,20 @@ class NavRoute(val points: List<TrackPoint>) {
         return best
     }
 
+    /** Punto de la ruta a [m] metros del inicio (interpolado). */
+    fun pointAt(m: Double): TrackPoint {
+        if (points.size < 2) return points.first()
+        val mm = m.coerceIn(0.0, lengthM)
+        val i = indexAt(mm).coerceIn(1, points.size - 1)
+        val seg = cumM[i] - cumM[i - 1]
+        val t = if (seg <= 0) 0.0 else ((mm - cumM[i - 1]) / seg).coerceIn(0.0, 1.0)
+        val a = points[i - 1]; val b = points[i]
+        return TrackPoint(a.lat + (b.lat - a.lat) * t, a.lon + (b.lon - a.lon) * t, null)
+    }
+
+    /** Puntos de la ruta desde [m] metros hasta el final. */
+    fun pointsFrom(m: Double): List<TrackPoint> = listOf(pointAt(m)) + points.drop(indexAt(m.coerceIn(0.0, lengthM)))
+
     fun nextTurn(alongM: Double): Turn? = turns.firstOrNull { it.atM > alongM + 5 }
 
     companion object {

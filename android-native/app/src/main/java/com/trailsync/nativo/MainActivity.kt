@@ -103,6 +103,8 @@ import java.text.SimpleDateFormat
 import java.util.Date
 import java.util.Locale
 import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.async
+import kotlinx.coroutines.awaitAll
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.collectLatest
 import kotlinx.coroutines.launch
@@ -163,6 +165,8 @@ class MainActivity : ComponentActivity() {
     private var lastSegment: Int? = null
     private var offRouteCount = 0
     private var rerouting = false
+    /** Tramos marcados como cortados durante esta navegación (lat, lon, radio m). */
+    private val blockedNogos = mutableListOf<Triple<Double, Double, Double>>()
     private val announced = HashSet<String>()
     private val showGroup = mutableStateOf(false)
     private val showOffline = mutableStateOf(false)
@@ -1318,6 +1322,7 @@ class MainActivity : ComponentActivity() {
     }
 
     private fun stopNavigation() {
+        blockedNogos.clear()
         nav.value = null
         NavState.stop()
         navAlongM.value = 0.0
@@ -1371,6 +1376,55 @@ class MainActivity : ComponentActivity() {
                 else "${NavRoute.spokenDistance(toTurn)}, ${turn.text}"
                 speakOnce("${turn.index}-$stage", text)
             }
+        }
+    }
+
+    /** «Camino cortado»: prohíbe el tramo del track que tienes justo delante y busca el desvío más corto
+     *  (aunque haya que dar la vuelta) para volver a entrar en el track más adelante. */
+    private fun roadBlocked() {
+        val route = nav.value ?: return
+        val loc = TrackRepository.state.value.location ?: run { toast("Sin posición GPS todavía"); return }
+        if (rerouting) return
+        val prog = route.project(loc.latitude, loc.longitude, lastSegment)
+        val along = prog.alongM
+        val left = route.lengthM - along
+        if (left < 80) { toast("Ya estás llegando al final del track"); return }
+        // Zona prohibida: el track justo por delante, sin tocar tu posición (si no, BRouter no puede salir)
+        val gap = (prog.offRouteM + 25.0).coerceAtLeast(35.0)
+        val cut = route.pointAt(along + gap + 30.0)
+        blockedNogos += Triple(cut.lat, cut.lon, 30.0)
+        val nogos = blockedNogos.toList()
+        val prof = profile.value
+        val title = navTitle.value; val color = navColor.value; val stops = navStops
+        val rejoins = listOf(250.0, 600.0, 1200.0, 2500.0, 5000.0).map { along + gap + 60.0 + it }.filter { it < route.lengthM - 10 }
+            .ifEmpty { listOf(route.lengthM) }
+        rerouting = true
+        navBusy.value = "Buscando desvío…"
+        speak("Camino cortado. Buscando un desvío para volver al track")
+        lifecycleScope.launch {
+            val results = withContext(Dispatchers.IO) {
+                rejoins.map { m ->
+                    async {
+                        val p = route.pointAt(m)
+                        runCatching { Brouter.route(listOf(loc.latitude to loc.longitude, p.lat to p.lon), prof, nogos = nogos) }.getOrNull()?.let { m to it }
+                    }
+                }.awaitAll().filterNotNull()
+            }
+            rerouting = false
+            navBusy.value = null
+            if (nav.value !== route) return@launch
+            // El mejor: el desvío más corto, penalizando el trozo de track que te saltas
+            val best = results.minByOrNull { (m, r) -> r.lengthM + 0.5 * (m - along) }
+            if (best == null) {
+                blockedNogos.removeAt(blockedNogos.size - 1)
+                toast("No encuentro un desvío. Prueba otra vez un poco más adelante")
+                speak("No encuentro un desvío")
+                return@launch
+            }
+            val (m, r) = best
+            startNavigation(r.points + route.pointsFrom(m), title, color, stops, fit = false)
+            val txt = "Desvío de ${Geo.formatDistance(r.lengthM)} para volver al track"
+            toast("⛔ $txt"); speak(txt)
         }
     }
 
@@ -1971,6 +2025,14 @@ class MainActivity : ComponentActivity() {
             val fullscreenBtn: @Composable () -> Unit = {
                 RingButton(Ts.ringSky, size = btn, onClick = { toggleFullscreen() }) { Ico(R.drawable.ic_fullscreen, btn * 0.46f, Ts.text) }
             }
+            val blockedBtn: @Composable () -> Unit = {
+                RingButton(Color(0xFFDC2626), size = btn, onClick = { roadBlocked() }) {
+                    Column(horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.Center) {
+                        Text("⛔", fontSize = (btn.value * 0.30f).sp, lineHeight = (btn.value * 0.34f).sp)
+                        Text("CORTADO", fontSize = (btn.value * 0.13f).sp, fontWeight = FontWeight.ExtraBold, color = Color(0xFFDC2626), maxLines = 1)
+                    }
+                }
+            }
             val centerBtn: @Composable () -> Unit = {
                 RingButton(Ts.ringPurple, size = btn, onClick = { recenter() }) { Ico(R.drawable.ic_center, btn * 0.46f, Ts.purple) }
             }
@@ -2011,6 +2073,7 @@ class MainActivity : ComponentActivity() {
                     iconBtn(R.drawable.ic_lock, "BLOQ") { rainLock.value = true }
                     iconBtn(R.drawable.ic_poi, "POIs") { showPois.value = true }
                     Spacer(Modifier.weight(1f))
+                    if (navigating) blockedBtn()
                     centerBtn(); stopBtn(); menuBtn()
                 }
                 // Brújula y perfil de la ruta a la derecha
@@ -2062,7 +2125,7 @@ class MainActivity : ComponentActivity() {
                 }
                 Column(Modifier.align(Alignment.BottomCenter).fillMaxWidth().padding(horizontal = edge).padding(bottom = edge)) {
                     Row(verticalAlignment = Alignment.Bottom) {
-                        Column(verticalArrangement = Arrangement.spacedBy(gap)) { centerBtn(); stopBtn() }
+                        Column(verticalArrangement = Arrangement.spacedBy(gap)) { if (navigating) blockedBtn(); centerBtn(); stopBtn() }
                         Spacer(Modifier.weight(1f))
                         Surface(shape = RoundedCornerShape(btn * 0.32f), color = Ts.panel, contentColor = Ts.text, shadowElevation = 6.dp, border = BorderStroke(1.dp, Ts.border)) {
                             Column(Modifier.width(btn)) {

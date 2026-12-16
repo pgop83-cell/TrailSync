@@ -23,10 +23,12 @@ object Brouter {
     private const val BASE = "https://brouter.de/brouter"
 
     /** Ruta que pasa por [stops] (lat, lon) en orden. Bloquea: llamar fuera del hilo principal. */
-    fun route(stops: List<Pair<Double, Double>>, profile: RouteProfile, alternative: Int = 0): RouteResult {
+    /** [nogos]: zonas prohibidas (lat, lon, radio en metros), p. ej. un camino cortado. */
+    fun route(stops: List<Pair<Double, Double>>, profile: RouteProfile, alternative: Int = 0, nogos: List<Triple<Double, Double, Double>> = emptyList()): RouteResult {
         require(stops.size >= 2) { "Hacen falta al menos dos puntos" }
         val lonlats = stops.joinToString("|") { (lat, lon) -> String.format(Locale.ROOT, "%.6f,%.6f", lon, lat) }
-        val url = URL("$BASE?lonlats=$lonlats&profile=${profile.brouter}&alternativeidx=$alternative&format=geojson")
+        val nogo = if (nogos.isEmpty()) "" else "&nogos=" + nogos.joinToString("|") { (lat, lon, r) -> String.format(Locale.ROOT, "%.6f,%.6f,%d", lon, lat, r.toInt()) }
+        val url = URL("$BASE?lonlats=$lonlats&profile=${profile.brouter}&alternativeidx=$alternative&format=geojson$nogo")
         val conn = (url.openConnection() as HttpURLConnection).apply {
             connectTimeout = 15_000
             readTimeout = 60_000
