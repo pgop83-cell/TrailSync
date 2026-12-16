@@ -341,6 +341,16 @@ class MainActivity : ComponentActivity() {
                 override fun onScale(detector: org.maplibre.android.gestures.StandardScaleGestureDetector) { userZoomAt = System.currentTimeMillis() }
                 override fun onScaleEnd(detector: org.maplibre.android.gestures.StandardScaleGestureDetector) { userZoomAt = System.currentTimeMillis() }
             })
+            m.addOnRotateListener(object : MapLibreMap.OnRotateListener {
+                override fun onRotateBegin(detector: org.maplibre.android.gestures.RotateGestureDetector) { userGestureAt = System.currentTimeMillis() }
+                override fun onRotate(detector: org.maplibre.android.gestures.RotateGestureDetector) { userGestureAt = System.currentTimeMillis() }
+                override fun onRotateEnd(detector: org.maplibre.android.gestures.RotateGestureDetector) { userGestureAt = System.currentTimeMillis() }
+            })
+            m.addOnShoveListener(object : MapLibreMap.OnShoveListener {
+                override fun onShoveBegin(detector: org.maplibre.android.gestures.ShoveGestureDetector) { userGestureAt = System.currentTimeMillis() }
+                override fun onShove(detector: org.maplibre.android.gestures.ShoveGestureDetector) { userGestureAt = System.currentTimeMillis() }
+                override fun onShoveEnd(detector: org.maplibre.android.gestures.ShoveGestureDetector) { userGestureAt = System.currentTimeMillis() }
+            })
             mapView.addOnLayoutChangeListener { _, l, t, r, b, ol, ot, or, ob -> if (r - l != or - ol || b - t != ob - ot) applyTrackingPadding() }
             m.addOnCameraMoveListener { bearing.value = m.cameraPosition.bearing.toFloat() }
             m.addOnCameraIdleListener { refreshSurface() }
@@ -697,11 +707,13 @@ class MainActivity : ComponentActivity() {
         val lc = map?.locationComponent ?: return
         if (!lc.isLocationComponentActivated) return
         following.value = true
+        userGestureAt = 0L; userZoomAt = 0L; lastAutoZoom = 0.0
+        if (compassMode.value == 0) northUp()
         // Todo en una sola transición (si no, MapLibre ignora el zoom y la inclinación mientras cambia de modo)
         lc.setCameraMode(trackingCameraMode(), 750, if (dynZoom.value) zoomForSpeed(TrackRepository.state.value.location?.takeIf { it.hasSpeed() }?.speed?.times(3.6) ?: 0.0) else viewZoomFor(), if (compassMode.value == 0) 0.0 else null, compassTilt(),
             object : org.maplibre.android.location.OnLocationCameraTransitionListener {
-                override fun onLocationCameraTransitionFinished(cameraMode: Int) { applyTrackingPadding() }
-                override fun onLocationCameraTransitionCanceled(cameraMode: Int) { applyTrackingPadding() }
+                override fun onLocationCameraTransitionFinished(cameraMode: Int) { applyTrackingPadding(); if (compassMode.value == 0) northUp() }
+                override fun onLocationCameraTransitionCanceled(cameraMode: Int) { applyTrackingPadding(); if (compassMode.value == 0) northUp() }
             })
         applyTrackingPadding()
     }
@@ -783,11 +795,13 @@ class MainActivity : ComponentActivity() {
         applyTrackingPadding()
         val active = lc.isLocationComponentActivated && TrackRepository.state.value.location != null
         if (active && compassMode.value != 0 && !following.value) following.value = true
+        userGestureAt = 0L
         if (active && following.value) {
+            if (compassMode.value == 0) { lc.cameraMode = CameraMode.TRACKING; northUp() }
             lc.setCameraMode(trackingCameraMode(), 600, null, if (compassMode.value == 0) 0.0 else null, compassTilt(),
                 object : org.maplibre.android.location.OnLocationCameraTransitionListener {
-                    override fun onLocationCameraTransitionFinished(cameraMode: Int) { applyTrackingPadding() }
-                    override fun onLocationCameraTransitionCanceled(cameraMode: Int) {}
+                    override fun onLocationCameraTransitionFinished(cameraMode: Int) { applyTrackingPadding(); if (compassMode.value == 0) northUp() }
+                    override fun onLocationCameraTransitionCanceled(cameraMode: Int) { if (compassMode.value == 0) northUp() }
                 })
         } else {
             val b = when {
@@ -1673,13 +1687,37 @@ class MainActivity : ComponentActivity() {
         }
     }
 
-    /** Zoom según la velocidad, como un navegador off-road. */
+    /** En marcha mantiene siempre la vista elegida en «Vistas y zoom»: inclinación, zoom (por tramos de velocidad
+     *  o fijo) y, en NORTE, el norte arriba. Si tocas el mapa con los dedos, se respeta 30 s y luego vuelve. */
     private fun dynamicZoom(loc: android.location.Location) {
-        if (!dynZoom.value || !following.value) return
-        if (System.currentTimeMillis() - userZoomAt < 30_000) return // respeta el zoom que pongas con los dedos
-        val kmh = if (loc.hasSpeed()) loc.speed * 3.6 else 0.0
-        val z = zoomForSpeed(kmh)
-        if (z != lastAutoZoom) { lastAutoZoom = z; map?.locationComponent?.takeIf { it.isLocationComponentActivated }?.zoomWhileTracking(z, 1200) }
+        val m = map ?: return
+        val lc = m.locationComponent
+        if (!lc.isLocationComponentActivated || !following.value) return
+        val now = System.currentTimeMillis()
+        val cam = m.cameraPosition
+        if (now - userGestureAt >= 30_000) {
+            val t = compassTilt()
+            if (kotlin.math.abs(cam.tilt - t) > 1.0) lc.tiltWhileTracking(t, 800)
+            if (compassMode.value == 0 && kotlin.math.abs(normBearing(cam.bearing)) > 0.5) northUp()
+        }
+        if (now - userZoomAt >= 30_000) {
+            val kmh = if (loc.hasSpeed()) loc.speed * 3.6 else 0.0
+            val z = if (dynZoom.value) zoomForSpeed(kmh) else viewZoomFor()
+            if (kotlin.math.abs(cam.zoom - z) > 0.15 && (z != lastAutoZoom || now - lastZoomCmd > 1500)) {
+                lastAutoZoom = z; lastZoomCmd = now; lc.zoomWhileTracking(z, 1200)
+            }
+        }
+    }
+    private var lastZoomCmd = 0L
+    private var userGestureAt = 0L
+    private fun normBearing(b: Double) = ((b % 360) + 540) % 360 - 180
+
+    /** Pone el norte arriba. En modo TRACKING MapLibre no toca el giro, así que lo fijamos nosotros. */
+    private fun northUp() {
+        val m = map ?: return
+        if (kotlin.math.abs(normBearing(m.cameraPosition.bearing)) < 0.1) return
+        m.moveCamera(CameraUpdateFactory.bearingTo(0.0))
+        bearing.value = 0f
     }
 
     data class Telemetry(val km: Double, val totalMs: Long, val movingMs: Long, val maxKmh: Double, val avgKmh: Double,
