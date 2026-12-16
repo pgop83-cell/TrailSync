@@ -308,25 +308,24 @@ class MainActivity : ComponentActivity() {
             map = m
             m.uiSettings.isCompassEnabled = false
             m.uiSettings.isAttributionEnabled = true
-            // Táctil más estable: sin inclinar con dos dedos (el 3D va con el botón), sin giros al hacer zoom
-            // y sin inercia en zoom/giro, que hacía que el mapa "patinara" o pareciera bloqueado.
-            m.uiSettings.isTiltGesturesEnabled = false
-            m.uiSettings.setDisableRotateWhenScaling(true)
+            // Gestos como Google Maps: girar e inclinar con dos dedos. Sin inercia en zoom/giro para que no "patine".
+            m.uiSettings.isTiltGesturesEnabled = true
+            m.uiSettings.isRotateGesturesEnabled = true
+            m.uiSettings.setDisableRotateWhenScaling(false)
             m.uiSettings.setIncreaseRotateThresholdWhenScaling(true)
             m.uiSettings.isScaleVelocityAnimationEnabled = false
             m.uiSettings.isRotateVelocityAnimationEnabled = false
             m.uiSettings.isQuickZoomGesturesEnabled = true
             // Dedo entero: algunas pantallas lo leen como dos dedos muy juntos y el mapa gira o hace zoom solo.
-            // Se ignoran los "dos dedos" a menos de 2 cm, no se gira con los dedos (va con la brújula)
-            // y hace falta mover un poco el dedo antes de desplazar el mapa.
-            m.uiSettings.isRotateGesturesEnabled = false
+            // Se ignoran los "dos dedos" muy juntos y hace falta mover un poco el dedo antes de desplazar el mapa.
             runCatching {
                 val dpx = resources.displayMetrics.density
                 val gm = m.gesturesManager
-                gm.standardScaleGestureDetector.setSpanThreshold(120f * dpx)
+                gm.standardScaleGestureDetector.setSpanThreshold(90f * dpx)
+                gm.rotateGestureDetector.setSpanThreshold(90f * dpx)
+                gm.shoveGestureDetector.setSpanThreshold(90f * dpx)
                 gm.standardScaleGestureDetector.setSpanSinceStartThreshold(18f * dpx)
                 gm.moveGestureDetector.setMoveThreshold(8f * dpx)
-                gm.shoveGestureDetector.setEnabled(false)
             }
             m.addOnScaleListener(object : MapLibreMap.OnScaleListener {
                 override fun onScaleBegin(detector: org.maplibre.android.gestures.StandardScaleGestureDetector) { userZoomAt = System.currentTimeMillis() }
@@ -335,6 +334,7 @@ class MainActivity : ComponentActivity() {
             })
             mapView.addOnLayoutChangeListener { _, l, t, r, b, ol, ot, or, ob -> if (r - l != or - ol || b - t != ob - ot) applyTrackingPadding() }
             m.addOnCameraMoveListener { bearing.value = m.cameraPosition.bearing.toFloat() }
+            m.addOnCameraIdleListener { refreshSurface() }
             m.addOnMapClickListener { p ->
                 if (pickingOnMap.value) {
                     pickingOnMap.value = false
@@ -687,10 +687,12 @@ class MainActivity : ComponentActivity() {
         val lc = map?.locationComponent ?: return
         if (!lc.isLocationComponentActivated) return
         following.value = true
-        lc.cameraMode = trackingCameraMode()
-        lc.zoomWhileTracking(16.0)
-        lc.tiltWhileTracking(compassTilt())
-        if (compassMode.value == 0) map?.animateCamera(CameraUpdateFactory.bearingTo(0.0), 500)
+        // Todo en una sola transición (si no, MapLibre ignora el zoom y la inclinación mientras cambia de modo)
+        lc.setCameraMode(trackingCameraMode(), 750, 16.0, if (compassMode.value == 0) 0.0 else null, compassTilt(),
+            object : org.maplibre.android.location.OnLocationCameraTransitionListener {
+                override fun onLocationCameraTransitionFinished(cameraMode: Int) { applyTrackingPadding() }
+                override fun onLocationCameraTransitionCanceled(cameraMode: Int) { applyTrackingPadding() }
+            })
         applyTrackingPadding()
     }
 
@@ -737,9 +739,11 @@ class MainActivity : ComponentActivity() {
         val active = lc.isLocationComponentActivated && TrackRepository.state.value.location != null
         if (active && compassMode.value != 0 && !following.value) following.value = true
         if (active && following.value) {
-            lc.cameraMode = trackingCameraMode()
-            lc.tiltWhileTracking(compassTilt(), 600)
-            if (compassMode.value == 0) m.animateCamera(CameraUpdateFactory.bearingTo(0.0), 600)
+            lc.setCameraMode(trackingCameraMode(), 600, null, if (compassMode.value == 0) 0.0 else null, compassTilt(),
+                object : org.maplibre.android.location.OnLocationCameraTransitionListener {
+                    override fun onLocationCameraTransitionFinished(cameraMode: Int) { applyTrackingPadding() }
+                    override fun onLocationCameraTransitionCanceled(cameraMode: Int) {}
+                })
         } else {
             val b = when {
                 compassMode.value == 0 -> 0.0
@@ -780,9 +784,14 @@ class MainActivity : ComponentActivity() {
     /** Recolorea las capas del mapa base (no la interfaz) con la paleta del estilo elegido. */
     private fun applyMapPalette(st: Style) {
         val pal = paletteFor(mapDisplay.value) ?: return
+        if (mapDisplay.value.startsWith("contrast") && baseLayer.value == BaseLayer.VECTOR || mapDisplay.value.startsWith("contrast") && offlineFile.value != null) {
+            runCatching { TrailRoads.apply(st, pal.dark) }.onFailure { AppLog.log("estilo", "carreteras: ${it.message}") }
+            mapView.post { refreshSurface() }
+        }
         val satellite = baseLayer.value == BaseLayer.SATELLITE && offlineFile.value == null
         st.layers.forEach { layer ->
             val id = layer.id.lowercase(Locale.ROOT)
+            if (id.startsWith("ts-")) return@forEach
             runCatching {
                 when (layer) {
                     is org.maplibre.android.style.layers.BackgroundLayer -> layer.setProperties(PropertyFactory.backgroundColor(pal.bg))
@@ -792,6 +801,8 @@ class MainActivity : ComponentActivity() {
                             when {
                                 "water" in id || "ocean" in id || "lake" in id -> pal.water
                                 "building" in id -> pal.building
+                                ("wood" in id || "forest" in id || "park" in id) && mapDisplay.value.startsWith("contrast") ->
+                                    if (pal.dark) "#13261A" else "#D4EDC9"
                                 else -> pal.land
                             }
                         ),
@@ -826,6 +837,25 @@ class MainActivity : ComponentActivity() {
                     else -> Unit
                 }
             }
+        }
+    }
+
+    private var surfaceJob: kotlinx.coroutines.Job? = null
+
+    /** Firme de pistas y caminos de la zona visible (solo en los modos de alto contraste, desde zoom 12). */
+    private fun refreshSurface() {
+        val m = map ?: return
+        if (!mapDisplay.value.startsWith("contrast") || m.cameraPosition.zoom < 12.0) return
+        val b = m.projection.visibleRegion.latLngBounds
+        val dLat = (b.latitudeNorth - b.latitudeSouth) * 0.25; val dLon = (b.longitudeEast - b.longitudeWest) * 0.25
+        val s = b.latitudeSouth - dLat; val n = b.latitudeNorth + dLat; val w = b.longitudeWest - dLon; val e = b.longitudeEast + dLon
+        if ((n - s) > 0.35 || (e - w) > 0.5) return
+        if (TrailRoads.covered(b.latitudeSouth, b.longitudeWest, b.latitudeNorth, b.longitudeEast)) return
+        if (surfaceJob?.isActive == true) return
+        surfaceJob = lifecycleScope.launch {
+            delay(700)
+            val fc = withContext(Dispatchers.IO) { TrailRoads.fetch(s, w, n, e) } ?: return@launch
+            style?.getSourceAs<GeoJsonSource>(TrailRoads.SRC_SURFACE)?.setGeoJson(fc)
         }
     }
 
