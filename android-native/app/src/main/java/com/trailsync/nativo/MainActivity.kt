@@ -181,6 +181,7 @@ class MainActivity : ComponentActivity() {
     private val plannerDest = mutableStateOf<Pair<Double, Double>?>(null)
     private val plannerBusy = mutableStateOf<String?>(null)
     private var lastSelfHeading = 0.0
+    private var lastCompassCamHeading = 0.0
     private var lastSelfLoc: android.location.Location? = null
     private var lastCompassDraw = 0L
     private var compassHooked = false
@@ -213,6 +214,9 @@ class MainActivity : ComponentActivity() {
     private val routeColor = mutableStateOf("#22C55E")
     private val lagAlert = mutableStateOf(true)
     private val dynZoom = mutableStateOf(true)
+    private val viewCfgs = mutableStateOf(ViewSettings.DEFAULT_VIEWS)
+    private val speedBands = mutableStateOf(ViewSettings.DEFAULT_BANDS)
+    private val showViews = mutableStateOf(false)
     private val gloveMode = mutableStateOf(true)
     private val offRouteAlert = mutableStateOf(true)
     private val tbtOn = mutableStateOf(true)
@@ -363,6 +367,10 @@ class MainActivity : ComponentActivity() {
         routeColor.value = prefs.getString("colorRuta", "#22C55E") ?: "#22C55E"
         lagAlert.value = prefs.getBoolean("retraso", true)
         dynZoom.value = prefs.getBoolean("zoomDinamico", true)
+        viewCfgs.value = ViewSettings.DEFAULT_VIEWS.mapIndexed { i, d ->
+            ViewSettings.clampView(ViewCfg(prefs.getFloat("vistaInclinacion$i", d.tilt.toFloat()).toDouble(), prefs.getFloat("vistaZoom$i", d.zoom.toFloat()).toDouble()))
+        }
+        speedBands.value = ViewSettings.decodeBands(prefs.getString("tramosZoom", null))
         gloveMode.value = prefs.getBoolean("guante", true)
         offRouteAlert.value = prefs.getBoolean("desvio", true)
         tbtOn.value = prefs.getBoolean("pasoAPaso", true)
@@ -419,7 +427,7 @@ class MainActivity : ComponentActivity() {
         lifecycleScope.launch {
             TrackRepository.state.collectLatest { s ->
                 s.location?.let { loc ->
-                    map?.locationComponent?.takeIf { it.isLocationComponentActivated }?.forceLocationUpdate(loc)
+                    map?.locationComponent?.takeIf { it.isLocationComponentActivated }?.forceLocationUpdate(withSelfHeading(loc))
                 }
                 updateTrackLine(s.points)
                 s.location?.let { onNavLocation(it); GroupManager.onLocation(it); checkZone(it, s.recording); dynamicZoom(it); updateSelfLabel(it) }
@@ -676,11 +684,16 @@ class MainActivity : ComponentActivity() {
                 lastCompassDraw = now
                 lastSelfHeading = userHeading.toDouble()
                 drawSelf(loc)
+                // En RUMBO/3D, parado, el mapa gira con la moto (y con ella, con la brújula)
+                if (compassMode.value != 0 && following.value && Math.abs(((userHeading - lastCompassCamHeading + 540.0) % 360.0) - 180.0) >= 2.0) {
+                    lastCompassCamHeading = userHeading.toDouble()
+                    lc.forceLocationUpdate(android.location.Location(loc).apply { bearing = userHeading })
+                }
             }
             override fun onCompassAccuracyChange(compassStatus: Int) {}
         }).also { compassHooked = true }
         if (following.value) { lc.cameraMode = trackingCameraMode(); lc.tiltWhileTracking(compassTilt()) }
-        TrackRepository.state.value.location?.let { lc.forceLocationUpdate(it) }
+        TrackRepository.state.value.location?.let { lc.forceLocationUpdate(withSelfHeading(it)) }
     }
 
     private fun recenter() {
@@ -688,7 +701,8 @@ class MainActivity : ComponentActivity() {
         if (!lc.isLocationComponentActivated) return
         following.value = true
         // Todo en una sola transición (si no, MapLibre ignora el zoom y la inclinación mientras cambia de modo)
-        lc.setCameraMode(trackingCameraMode(), 750, 16.0, if (compassMode.value == 0) 0.0 else null, compassTilt(),
+        val z = targetZoomNow(); lastAutoZoom = z
+        lc.setCameraMode(trackingCameraMode(), 750, z, if (compassMode.value == 0) 0.0 else null, compassTilt(),
             object : org.maplibre.android.location.OnLocationCameraTransitionListener {
                 override fun onLocationCameraTransitionFinished(cameraMode: Int) { applyTrackingPadding() }
                 override fun onLocationCameraTransitionCanceled(cameraMode: Int) { applyTrackingPadding() }
@@ -717,9 +731,11 @@ class MainActivity : ComponentActivity() {
         else if (!anchored) m.moveCamera(CameraUpdateFactory.paddingTo(0.0, 0.0, 0.0, 0.0))
     }
 
-    // RUMBO y 3D giran el mapa con la brújula/giroscopio del móvil (como la PWA con deviceorientation)
-    private fun trackingCameraMode() = if (compassMode.value == 0) CameraMode.TRACKING else CameraMode.TRACKING_COMPASS
-    private fun compassTilt() = if (compassMode.value == 2) 45.0 else 0.0
+    // RUMBO y 3D giran el mapa con el rumbo de la moto: el GPS en marcha y la brújula solo parado o muy despacio
+    // (withSelfHeading). Antes usaban TRACKING_COMPASS, que en marcha seguía al magnetómetro del móvil: en el
+    // soporte del manillar se desvía por el metal y los imanes de la moto y la conducción se escoraba hacia un lado.
+    private fun trackingCameraMode() = if (compassMode.value == 0) CameraMode.TRACKING else CameraMode.TRACKING_GPS
+    private fun compassTilt() = viewCfgs.value[compassMode.value].tilt
 
     private fun cycleCompass() {
         compassMode.value = (compassMode.value + 1) % 3
@@ -739,7 +755,8 @@ class MainActivity : ComponentActivity() {
         val active = lc.isLocationComponentActivated && TrackRepository.state.value.location != null
         if (active && compassMode.value != 0 && !following.value) following.value = true
         if (active && following.value) {
-            lc.setCameraMode(trackingCameraMode(), 600, null, if (compassMode.value == 0) 0.0 else null, compassTilt(),
+            val z = targetZoomNow(); lastAutoZoom = z
+            lc.setCameraMode(trackingCameraMode(), 600, z, if (compassMode.value == 0) 0.0 else null, compassTilt(),
                 object : org.maplibre.android.location.OnLocationCameraTransitionListener {
                     override fun onLocationCameraTransitionFinished(cameraMode: Int) { applyTrackingPadding() }
                     override fun onLocationCameraTransitionCanceled(cameraMode: Int) {}
@@ -747,7 +764,7 @@ class MainActivity : ComponentActivity() {
         } else {
             val b = when {
                 compassMode.value == 0 -> 0.0
-                else -> TrackRepository.state.value.location?.takeIf { it.hasBearing() }?.bearing?.toDouble() ?: m.cameraPosition.bearing
+                else -> lastSelfHeading
             }
             val cp = org.maplibre.android.camera.CameraPosition.Builder(m.cameraPosition).bearing(b).tilt(compassTilt()).build()
             m.animateCamera(CameraUpdateFactory.newCameraPosition(cp), 600)
@@ -1012,6 +1029,25 @@ class MainActivity : ComponentActivity() {
         f.writeText("TrailSync Nativa ${BuildConfig.VERSION_NAME}\n" + AppLog.dump())
         val uri = androidx.core.content.FileProvider.getUriForFile(this, "$packageName.files", f)
         startActivity(Intent.createChooser(Intent(Intent.ACTION_SEND).setType("text/plain").putExtra(Intent.EXTRA_STREAM, uri).addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION), null))
+    }
+
+    private fun saveViewPrefs() {
+        val e = prefs.edit()
+        viewCfgs.value.forEachIndexed { i, v -> e.putFloat("vistaInclinacion$i", v.tilt.toFloat()).putFloat("vistaZoom$i", v.zoom.toFloat()) }
+        e.putString("tramosZoom", ViewSettings.encodeBands(speedBands.value)).putBoolean("zoomDinamico", dynZoom.value).apply()
+    }
+
+    /** Zoom que toca ahora mismo según la vista elegida, la velocidad y el zoom dinámico. */
+    private fun targetZoomNow(): Double {
+        val loc = TrackRepository.state.value.location
+        val kmh = if (loc != null && loc.hasSpeed()) loc.speed * 3.6 else 0.0
+        return ViewSettings.targetZoom(viewCfgs.value[compassMode.value], speedBands.value, kmh, dynZoom.value)
+    }
+
+    /** La cámara (modo TRACKING_GPS) gira con el rumbo de la ubicación: le damos el mismo rumbo con el que se dibuja la moto. */
+    private fun withSelfHeading(loc: android.location.Location): android.location.Location {
+        if (loc.hasBearing() && loc.hasSpeed() && loc.speed > 3f) lastSelfHeading = loc.bearing.toDouble()
+        return android.location.Location(loc).apply { bearing = lastSelfHeading.toFloat() }
     }
 
     private fun savePrefs() {
@@ -1633,7 +1669,7 @@ class MainActivity : ComponentActivity() {
         if (!dynZoom.value || !following.value) return
         if (System.currentTimeMillis() - userZoomAt < 30_000) return // respeta el zoom que pongas con los dedos
         val kmh = if (loc.hasSpeed()) loc.speed * 3.6 else 0.0
-        val z = when { kmh > 90 -> 13.5; kmh > 55 -> 14.5; kmh > 25 -> 15.5; else -> 16.5 }
+        val z = ViewSettings.targetZoom(viewCfgs.value[compassMode.value], speedBands.value, kmh, true)
         if (z != lastAutoZoom) { lastAutoZoom = z; map?.locationComponent?.takeIf { it.isLocationComponentActivated }?.zoomWhileTracking(z, 1200) }
     }
 
@@ -1756,6 +1792,13 @@ class MainActivity : ComponentActivity() {
         if (showSummary.value) SummaryDialog()
         if (showPois.value) PoiDialog()
         if (showSettings.value) SettingsDialog()
+        if (showViews.value) ViewSettingsScreen(
+            views = viewCfgs.value, bands = speedBands.value, dynamicZoom = dynZoom.value, startMode = compassMode.value,
+            onViews = { viewCfgs.value = it; saveViewPrefs() },
+            onBands = { speedBands.value = it; saveViewPrefs() },
+            onDynamicZoom = { dynZoom.value = it; saveViewPrefs() },
+            onClose = { showViews.value = false; lastAutoZoom = 0.0; applyCompassMode() },
+        )
         if (showLayers.value) LayersDialog()
         if (showRoutes.value) TracksDialog()
         if (showTelemetry.value) TelemetryDialog(s, now)
@@ -2918,6 +2961,9 @@ class MainActivity : ComponentActivity() {
                     CheckRow("🔊 Avisos de voz para intercomunicador", voiceOn.value) { voiceOn.value = it; savePrefs() }
                     CheckRow("🚨 Alertar si un compañero se retrasa (>2 min)", lagAlert.value) { lagAlert.value = it; savePrefs() }
                     CheckRow("🔍 Zoom dinámico según velocidad (estilo navegador off-road)", dynZoom.value) { dynZoom.value = it; savePrefs() }
+                    Spacer(Modifier.height(6.dp))
+                    SolidButton("🗺️ Vistas del mapa: inclinación, zoom y tramos de velocidad", Ts.blue) { showSettings.value = false; showViews.value = true }
+                    Spacer(Modifier.height(6.dp))
                     CheckRow("🧤 Modo guante automático con ruta/track activo (botones XL)", gloveMode.value) { gloveMode.value = it; savePrefs() }
                     CheckRow("🧭 Aviso de desvío de track (> 60 m fuera de ruta)", offRouteAlert.value) { offRouteAlert.value = it; savePrefs() }
                     CheckRow("↪️ Navegación paso a paso (HUD y voz)", tbtOn.value) { tbtOn.value = it; savePrefs() }
