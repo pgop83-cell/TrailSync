@@ -22,11 +22,8 @@ import androidx.car.app.model.Distance
 import androidx.car.app.model.Template
 import androidx.car.app.navigation.NavigationManager
 import androidx.car.app.navigation.NavigationManagerCallback
-import androidx.car.app.navigation.model.Maneuver
 import androidx.car.app.navigation.model.MessageInfo
 import androidx.car.app.navigation.model.NavigationTemplate
-import androidx.car.app.navigation.model.RoutingInfo
-import androidx.car.app.navigation.model.Step
 import androidx.car.app.navigation.model.TravelEstimate
 import androidx.car.app.validation.HostValidator
 import androidx.core.content.ContextCompat
@@ -115,6 +112,7 @@ class TrailSyncCarScreen(ctx: CarContext) : Screen(ctx) {
     override fun onGetTemplate(): Template {
         val n = NavState.state.value
         val strip = ActionStrip.Builder()
+            .addAction(Action.Builder().setTitle(listOf("NORTE", "RUMBO", "3D")[renderer.viewMode]).setOnClickListener { renderer.cycleView(); invalidate() }.build())
             .addAction(Action.Builder().setTitle("Centrar").setOnClickListener { renderer.recenter() }.build())
             .apply { if (n.points.isNotEmpty()) addAction(Action.Builder().setTitle("Terminar").setOnClickListener { NavState.stop() }.build()) }
             .build()
@@ -128,31 +126,17 @@ class TrailSyncCarScreen(ctx: CarContext) : Screen(ctx) {
             n.points.isEmpty() -> b.setNavigationInfo(
                 MessageInfo.Builder("TrailSync").setText("Elige o calcula una ruta en el móvil y aparecerá aquí.").setImage(icon(R.drawable.ic_rider_arrow)).build()
             )
-            info == null -> b.setNavigationInfo(RoutingInfo.Builder().setLoading(true).build())
-            info.offRoute -> b.setNavigationInfo(MessageInfo.Builder("Desvío de ruta").setText("Vuelve al track").setImage(icon(R.drawable.ic_turn_uturn)).build())
+            info == null -> {}
             else -> {
-                val (type, res) = when (info.turn?.kind) {
-                    TurnKind.SLIGHT_LEFT -> Maneuver.TYPE_TURN_SLIGHT_LEFT to R.drawable.ic_turn_slight_left
-                    TurnKind.LEFT -> Maneuver.TYPE_TURN_NORMAL_LEFT to R.drawable.ic_turn_sharp_left
-                    TurnKind.SHARP_LEFT -> Maneuver.TYPE_TURN_SHARP_LEFT to R.drawable.ic_turn_sharp_left
-                    TurnKind.SLIGHT_RIGHT -> Maneuver.TYPE_TURN_SLIGHT_RIGHT to R.drawable.ic_turn_slight_right
-                    TurnKind.RIGHT -> Maneuver.TYPE_TURN_NORMAL_RIGHT to R.drawable.ic_turn_sharp_right
-                    TurnKind.SHARP_RIGHT -> Maneuver.TYPE_TURN_SHARP_RIGHT to R.drawable.ic_turn_sharp_right
-                    TurnKind.UTURN -> Maneuver.TYPE_U_TURN_LEFT to R.drawable.ic_turn_uturn
-                    TurnKind.ARRIVE -> Maneuver.TYPE_DESTINATION to R.drawable.ic_turn_finish
-                    null -> Maneuver.TYPE_STRAIGHT to R.drawable.ic_turn_straight
+                // La indicación de giro la pinta TrailSync sobre el mapa (la misma tarjeta que en el móvil)
+                if (!info.offRoute) {
+                    val kmh = (TrackRepository.state.value.location?.takeIf { it.hasSpeed() }?.speed ?: 0f) * 3.6f
+                    val secs = (info.remainingM / (if (kmh > 10) kmh / 3.6 else 12.0)).toLong()
+                    b.setDestinationTravelEstimate(
+                        TravelEstimate.Builder(distance(info.remainingM), DateTimeWithZone.create(System.currentTimeMillis() + secs * 1000, TimeZone.getDefault()))
+                            .setRemainingTimeSeconds(secs).build()
+                    )
                 }
-                val step = Step.Builder(info.turn?.text?.replaceFirstChar { it.uppercase() } ?: "Sigue la ruta")
-                    .setManeuver(Maneuver.Builder(type).setIcon(icon(res)).build())
-                    .setCue(n.title)
-                    .build()
-                b.setNavigationInfo(RoutingInfo.Builder().setCurrentStep(step, distance(info.toTurnM ?: info.remainingM)).build())
-                val kmh = (TrackRepository.state.value.location?.takeIf { it.hasSpeed() }?.speed ?: 0f) * 3.6f
-                val secs = (info.remainingM / (if (kmh > 10) kmh / 3.6 else 12.0)).toLong()
-                b.setDestinationTravelEstimate(
-                    TravelEstimate.Builder(distance(info.remainingM), DateTimeWithZone.create(System.currentTimeMillis() + secs * 1000, TimeZone.getDefault()))
-                        .setRemainingTimeSeconds(secs).build()
-                )
             }
         }
         return b.build()
@@ -171,6 +155,24 @@ class CarMapRenderer(private val ctx: CarContext) : SurfaceCallback {
     private var lastTrack: TrackState? = null
     private var lastNav: ActiveNav? = null
     private var lastGroup: GroupState? = null
+    private var card: android.widget.ImageView? = null
+    private var visible: android.graphics.Rect? = null
+    private var surfW = 0; private var surfH = 0
+    private var userZoomAt = 0L
+    private val prefs = ctx.getSharedPreferences("ajustes", android.content.Context.MODE_PRIVATE)
+    /** 0 NORTE, 1 RUMBO, 2 3D: la misma elección que en el móvil. */
+    val viewMode: Int get() = prefs.getInt("brujula", 0).coerceIn(0, 2)
+
+    private fun prefList(key: String, def: List<Float>) =
+        prefs.getString(key, null)?.split(',')?.mapNotNull { it.toFloatOrNull() }?.takeIf { it.size == def.size } ?: def
+
+    fun cycleView() {
+        prefs.edit().putInt("brujula", (viewMode + 1) % 3).commit()
+        follow = true; userZoomAt = 0L
+        mapView?.post { redraw() }
+    }
+
+    override fun onVisibleAreaChanged(visibleArea: android.graphics.Rect) { visible = android.graphics.Rect(visibleArea); mapView?.post { redraw() } }
 
     override fun onSurfaceAvailable(c: SurfaceContainer) {
         val surface = c.surface ?: return
@@ -179,9 +181,15 @@ class CarMapRenderer(private val ctx: CarContext) : SurfaceCallback {
         val dm = ctx.getSystemService(DisplayManager::class.java)
         val vd = dm.createVirtualDisplay("TrailSyncAuto", c.width, c.height, c.dpi, surface, DisplayManager.VIRTUAL_DISPLAY_FLAG_OWN_CONTENT_ONLY)
         display = vd
+        surfW = c.width; surfH = c.height
         val p = Presentation(ctx, vd.display)
         val mv = MapView(p.context)
-        p.setContentView(mv)
+        val root = android.widget.FrameLayout(p.context)
+        root.addView(mv, android.widget.FrameLayout.LayoutParams(-1, -1))
+        val iv = android.widget.ImageView(p.context)
+        root.addView(iv, android.widget.FrameLayout.LayoutParams(-2, -2))
+        card = iv
+        p.setContentView(root)
         p.show()
         presentation = p
         mapView = mv
@@ -227,12 +235,13 @@ class CarMapRenderer(private val ctx: CarContext) : SurfaceCallback {
     }
 
     override fun onScale(focusX: Float, focusY: Float, scaleFactor: Float) {
+        userZoomAt = System.currentTimeMillis()
         map?.let { m -> m.moveCamera(CameraUpdateFactory.zoomBy(Math.log(scaleFactor.toDouble()) / Math.log(2.0))) }
     }
 
-    fun zoom(delta: Double) { map?.animateCamera(CameraUpdateFactory.zoomBy(delta), 300) }
+    fun zoom(delta: Double) { userZoomAt = System.currentTimeMillis(); map?.animateCamera(CameraUpdateFactory.zoomBy(delta), 300) }
 
-    fun recenter() { follow = true; redraw() }
+    fun recenter() { follow = true; userZoomAt = 0L; mapView?.post { redraw() } }
 
     fun update(t: TrackState, n: ActiveNav, g: GroupState) {
         lastTrack = t; lastNav = n; lastGroup = g
@@ -268,20 +277,103 @@ class CarMapRenderer(private val ctx: CarContext) : SurfaceCallback {
             }
             if (!follow && System.currentTimeMillis() - lastFollowOff > 12_000) follow = true
             if (follow) {
-                val bearing = if (loc.hasBearing() && loc.hasSpeed() && loc.speed > 1.5f) loc.bearing.toDouble() else m.cameraPosition.bearing
+                val bearing = when {
+                    viewMode == 0 -> 0.0
+                    loc.hasBearing() && loc.hasSpeed() && loc.speed > 1.5f -> loc.bearing.toDouble()
+                    else -> m.cameraPosition.bearing
+                }
+                val tilt = prefList("vistaTilt", listOf(0f, 0f, 45f))[viewMode].toDouble()
+                val zoom = if (System.currentTimeMillis() - userZoomAt < 30_000) m.cameraPosition.zoom else {
+                    if (prefs.getBoolean("zoomDinamico", true)) {
+                        val speeds = prefList("tramosVel", listOf(25f, 55f, 90f)); val zooms = prefList("tramosZoom", listOf(16.5f, 15.5f, 14.5f, 13.5f))
+                        val kmh = if (loc.hasSpeed()) loc.speed * 3.6 else 0.0
+                        val i = speeds.indexOfFirst { kmh <= it }.let { if (it < 0) speeds.size else it }
+                        zooms[i].toDouble()
+                    } else prefList("vistaZoom", listOf(16f, 16f, 16.5f))[viewMode].toDouble()
+                }
+                // Tu moto: centrada en NORTE; abajo (como en el móvil) en RUMBO y 3D, dentro de la zona que no tapan las tarjetas
+                val va = visible ?: android.graphics.Rect(0, 0, surfW, surfH)
+                val ax = va.exactCenterX().toDouble()
+                val ay = if (viewMode == 0) va.exactCenterY().toDouble() else va.top + va.height() * 0.80
+                val w = surfW.toDouble(); val h = surfH.toDouble()
+                val pad = doubleArrayOf((2 * ax - w).coerceAtLeast(0.0), (2 * ay - h).coerceAtLeast(0.0), (w - 2 * ax).coerceAtLeast(0.0), (h - 2 * ay).coerceAtLeast(0.0))
                 m.animateCamera(CameraUpdateFactory.newCameraPosition(
-                    CameraPosition.Builder().target(LatLng(loc.latitude, loc.longitude)).bearing(bearing).tilt(30.0)
-                        .zoom(m.cameraPosition.zoom.coerceIn(12.0, 18.0)).padding(0.0, 200.0, 0.0, 0.0).build()), 900)
+                    CameraPosition.Builder().target(LatLng(loc.latitude, loc.longitude)).bearing(bearing).tilt(tilt)
+                        .zoom(zoom.coerceIn(11.0, 19.0)).padding(pad[0], pad[1], pad[2], pad[3]).build()), 900)
             }
         }
+        drawCard(n)
         st.getSourceAs<GeoJsonSource>("riders")?.setGeoJson(FeatureCollection.fromFeatures(feats))
+    }
+
+    /** Tarjeta de giro de TrailSync (TbtHud del móvil): flecha naranja, distancia grande y la indicación. */
+    private fun drawCard(n: ActiveNav?) {
+        val iv = card ?: return
+        val info = n?.info
+        if (n == null || n.points.isEmpty() || info == null) { iv.visibility = android.view.View.GONE; return }
+        val res = iv.context.resources
+        val d = res.displayMetrics.density
+        val wPx = (170 * d).toInt(); val hPx = (if (info.offRoute) 70 else 190) * d
+        val bmp = android.graphics.Bitmap.createBitmap(wPx, hPx.toInt(), android.graphics.Bitmap.Config.ARGB_8888)
+        val c = android.graphics.Canvas(bmp)
+        val p = android.graphics.Paint(android.graphics.Paint.ANTI_ALIAS_FLAG)
+        val rect = android.graphics.RectF(2 * d, 2 * d, wPx - 2 * d, hPx - 2 * d)
+        val arrive = info.turn?.kind == TurnKind.ARRIVE
+        p.color = if (info.offRoute) AColor.parseColor("#DC2626") else AColor.parseColor("#141917")
+        c.drawRoundRect(rect, 18 * d, 18 * d, p)
+        p.style = android.graphics.Paint.Style.STROKE; p.strokeWidth = 3 * d
+        p.color = AColor.parseColor(if (arrive) "#22C55E" else "#E8A33D")
+        if (!info.offRoute) c.drawRoundRect(rect, 18 * d, 18 * d, p)
+        p.style = android.graphics.Paint.Style.FILL
+        p.textAlign = android.graphics.Paint.Align.CENTER
+        p.typeface = android.graphics.Typeface.DEFAULT_BOLD
+        if (info.offRoute) {
+            p.color = AColor.WHITE; p.textSize = 19 * d
+            c.drawText("🧭 Desvío de ruta", wPx / 2f, hPx / 2f + 7 * d, p)
+        } else {
+            val icon = when (info.turn?.kind) {
+                TurnKind.SLIGHT_LEFT -> R.drawable.ic_turn_slight_left
+                TurnKind.LEFT, TurnKind.SHARP_LEFT -> R.drawable.ic_turn_sharp_left
+                TurnKind.SLIGHT_RIGHT -> R.drawable.ic_turn_slight_right
+                TurnKind.RIGHT, TurnKind.SHARP_RIGHT -> R.drawable.ic_turn_sharp_right
+                TurnKind.UTURN -> R.drawable.ic_turn_uturn
+                TurnKind.ARRIVE -> R.drawable.ic_turn_finish
+                null -> R.drawable.ic_turn_straight
+            }
+            androidx.core.content.ContextCompat.getDrawable(iv.context, icon)?.mutate()?.let { dr ->
+                dr.setTint(AColor.parseColor(if (arrive) "#22C55E" else "#FF6A3D"))
+                val s = (80 * d).toInt(); val l = (wPx - s) / 2; val t = (10 * d).toInt()
+                dr.setBounds(l, t, l + s, t + s); dr.draw(c)
+            }
+            val dist = Geo.formatDistance(info.toTurnM ?: info.remainingM)
+            val num = dist.substringBeforeLast(' '); val unit = dist.substringAfterLast(' ', "")
+            p.color = AColor.WHITE; p.textSize = 44 * d
+            val numW = p.measureText(num)
+            val unitP = android.graphics.Paint(p).apply { color = AColor.parseColor("#AEB4B1"); textSize = 18 * d }
+            val total = numW + 4 * d + unitP.measureText(unit)
+            p.textAlign = android.graphics.Paint.Align.LEFT; unitP.textAlign = android.graphics.Paint.Align.LEFT
+            val x0 = (wPx - total) / 2f; val base = 138 * d
+            c.drawText(num, x0, base, p)
+            c.drawText(unit, x0 + numW + 4 * d, base, unitP)
+            val txt = info.turn?.text?.replaceFirstChar { it.uppercase() } ?: "Sigue la ruta"
+            val tp = android.graphics.Paint(p).apply { textSize = 15 * d; color = AColor.parseColor("#E5E7EB"); textAlign = android.graphics.Paint.Align.CENTER; typeface = android.graphics.Typeface.DEFAULT }
+            var line = txt
+            while (tp.measureText(line) > wPx - 20 * d && line.length > 4) line = line.dropLast(2) + "…"
+            c.drawText(line, wPx / 2f, 172 * d, tp)
+        }
+        iv.setImageBitmap(bmp)
+        val va = visible ?: android.graphics.Rect(0, 0, surfW, surfH)
+        (iv.layoutParams as? android.widget.FrameLayout.LayoutParams)?.let { lp ->
+            lp.leftMargin = va.left + (12 * d).toInt(); lp.topMargin = va.top + (12 * d).toInt(); iv.layoutParams = lp
+        }
+        iv.visibility = android.view.View.VISIBLE
     }
 
     fun release() {
         runCatching { mapView?.onPause(); mapView?.onStop(); mapView?.onDestroy() }
         runCatching { presentation?.dismiss() }
         runCatching { display?.release() }
-        mapView = null; map = null; style = null; presentation = null; display = null
+        mapView = null; map = null; style = null; presentation = null; display = null; card = null
     }
 }
 

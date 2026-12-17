@@ -165,6 +165,14 @@ class MainActivity : ComponentActivity() {
     private var lastSegment: Int? = null
     private var offRouteCount = 0
     private var rerouting = false
+    private var brujulaHooked = false
+    /** Si cambias la vista desde Android Auto, el móvil la sigue. */
+    private val brujulaListener = android.content.SharedPreferences.OnSharedPreferenceChangeListener { sp, key ->
+        if (key == "brujula") {
+            val v = sp.getInt("brujula", 0).coerceIn(0, 2)
+            if (v != compassMode.value) runOnUiThread { compassMode.value = v; applyCompassMode() }
+        }
+    }
     /** Tramos marcados como cortados durante esta navegación (lat, lon, radio m). */
     private val blockedNogos = mutableListOf<Triple<Double, Double, Double>>()
     private val announced = HashSet<String>()
@@ -386,6 +394,7 @@ class MainActivity : ComponentActivity() {
         Ts.dark = darkPanels.value
         mapDisplay.value = prefs.getString("estiloMapa", "normal") ?: "normal"
         compassMode.value = prefs.getInt("brujula", 0).coerceIn(0, 2)
+        if (!brujulaHooked) { prefs.registerOnSharedPreferenceChangeListener(brujulaListener); brujulaHooked = true }
         loadViewPrefs()
         routeColor.value = prefs.getString("colorRuta", "#22C55E") ?: "#22C55E"
         lagAlert.value = prefs.getBoolean("retraso", true)
