@@ -27,8 +27,8 @@ if (mapsUrl.isEmpty() || mapsKey.isEmpty()) {
 }
 
 // Versión de la app nativa: 0.<fase>.<n>. versionCode = fase * 1000 + n
-val nativeVersionName = "0.7.8"
-val nativeVersionCode = 7080
+val nativeVersionName = "0.7.9"
+val nativeVersionCode = 7090
 
 android {
     namespace = "com.trailsync.nativo"

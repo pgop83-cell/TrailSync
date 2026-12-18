@@ -968,10 +968,6 @@ class MainActivity : ComponentActivity() {
                 plannerDest.value = null
                 val title = prof.label + " · " + Geo.formatDistance(res.lengthM)
                 startNavigation(res.points, title, prof.color, listOf(dest), fit = true)
-                if (GroupManager.state.value.code != null) {
-                    GroupManager.shareRoute(res.points, title, prof.color)
-                    toast(getString(R.string.route_shared))
-                }
             }.onFailure { toast(getString(R.string.route_error, it.message ?: "")) }
         }
     }
@@ -1337,7 +1333,16 @@ class MainActivity : ComponentActivity() {
             following.value = false
         }
         speak(getString(R.string.nav_started, Geo.formatDistance(route.lengthM)))
+        // Como en la PWA: toda ruta nueva (BRouter, circular, asistente, GPX, guardada) se comparte con el grupo.
+        // No se comparten los recálculos por desvío (fit = false) ni seguir la ruta de otro.
+        if (fit) shareWithGroup(points, title, color)
         TrackRepository.state.value.location?.let { onNavLocation(it) }
+    }
+
+    private fun shareWithGroup(points: List<TrackPoint>, title: String, color: String) {
+        if (GroupManager.state.value.code == null || points.size < 2) return
+        GroupManager.shareRoute(points, title, color)
+        toast(getString(R.string.route_shared))
     }
 
     private fun stopNavigation() {
@@ -1442,6 +1447,7 @@ class MainActivity : ComponentActivity() {
             }
             val (m, r) = best
             startNavigation(r.points + route.pointsFrom(m), title, color, stops, fit = false)
+            if (GroupManager.state.value.route?.author == GroupManager.state.value.nick) shareWithGroup(r.points + route.pointsFrom(m), title, color)
             val txt = "Desvío de ${Geo.formatDistance(r.lengthM)} para volver al track"
             toast("⛔ $txt"); speak(txt)
         }
@@ -1738,7 +1744,7 @@ class MainActivity : ComponentActivity() {
         gpxJoin.value = null
         val track = g.allPoints
         val title = g.name ?: "Ruta GPX"
-        if (mode == "only") return
+        if (mode == "only") { shareWithGroup(track, title, routeColor.value); return }
         val from = currentPos() ?: run { startNavigation(track, title, routeColor.value, emptyList(), fit = true); return }
         val idx = if (mode == "start") 0 else track.indices.minByOrNull { Geo.distanceM(from.first, from.second, track[it].lat, track[it].lon) } ?: 0
         val rest = track.drop(idx)
