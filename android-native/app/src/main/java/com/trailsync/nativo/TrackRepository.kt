@@ -32,31 +32,18 @@ object TrackRepository {
 
     private var file: File? = null
 
-    /** La app se cerró con una ruta grabándose: al volver se pregunta si continuarla o guardarla. */
-    @Volatile var interrupted = false
-
-    fun markInterrupted() { if (_state.value.recording) interrupted = true }
+    /** Al cerrar la app (no al minimizarla) se olvida la grabación en curso: la próxima vez arranca de cero. */
+    fun discard() {
+        file?.delete()
+        _state.update { TrackState(location = it.location) }
+    }
 
     fun init(context: Context) {
         if (file != null) return
         val f = File(context.filesDir, "current_track.csv")
         file = f
-        if (f.exists()) {
-            val lines = f.readLines()
-            val started = lines.firstOrNull()?.removePrefix("#")?.toLongOrNull()
-            val pts = lines.drop(1).mapNotNull(::parseLine)
-            if (started != null) {
-                interrupted = true
-                _state.value = TrackState(
-                    recording = true,
-                    startedAt = started,
-                    points = pts,
-                    distanceM = Geo.lengthM(pts),
-                    elevationGainM = Geo.elevationGainM(pts),
-                    maxSpeedMs = pts.maxOfOrNull { it.speed ?: 0f } ?: 0f,
-                )
-            }
-        }
+        // Si quedó una grabación de una sesión anterior (app cerrada o matada), se descarta
+        if (f.exists()) f.delete()
     }
 
     fun startRecording() {

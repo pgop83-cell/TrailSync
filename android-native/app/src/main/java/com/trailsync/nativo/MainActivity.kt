@@ -204,7 +204,6 @@ class MainActivity : ComponentActivity() {
     private val bandSpeeds = mutableStateListOf(25f, 55f, 90f)
     private val bandZooms = mutableStateListOf(16.5f, 15.5f, 14.5f, 13.5f)
     private val showViewSettings = mutableStateOf(false)
-    private val showResume = mutableStateOf(false)
     private var movingFast = false
     private var lastSelfLoc: android.location.Location? = null
     private var lastCompassDraw = 0L
@@ -394,6 +393,9 @@ class MainActivity : ComponentActivity() {
         darkPanels.value = prefs.getBoolean("oscuro", false)
         Ts.dark = darkPanels.value
         mapDisplay.value = prefs.getString("estiloMapa", "normal") ?: "normal"
+        // El último mapa elegido (capa base o mapa descargado) vuelve a salir al abrir la app
+        prefs.getString("capaBase", null)?.let { n -> BaseLayer.entries.firstOrNull { it.name == n } }?.let { baseLayer.value = it }
+        prefs.getString("mapaOffline", null)?.let { File(it) }?.takeIf { it.exists() }?.let { offlineFile.value = it }
         compassMode.value = prefs.getInt("brujula", 0).coerceIn(0, 2)
         if (!brujulaHooked) { prefs.registerOnSharedPreferenceChangeListener(brujulaListener); brujulaHooked = true }
         loadViewPrefs()
@@ -492,10 +494,6 @@ class MainActivity : ComponentActivity() {
     }
 
     private fun onLocationPermission() {
-        if (TrackRepository.interrupted && TrackRepository.state.value.recording) {
-            if (TrackRepository.state.value.points.size < 5) TrackRepository.interrupted = false
-            else { showResume.value = true; style?.let { enableLocationComponent(it) }; return }
-        }
         TrackingService.start(this)
         if (!showLobby.value && !TrackRepository.state.value.recording && TrackRepository.state.value.points.isEmpty()) startRideIfNeeded()
         style?.let { enableLocationComponent(it) }
@@ -521,7 +519,8 @@ class MainActivity : ComponentActivity() {
     override fun onDestroy() {
         // Cerrar la app (no girar la pantalla): se suelta el GPS aunque se estuviera grabando
         if (isFinishing && !isChangingConfigurations) {
-            TrackRepository.markInterrupted()
+            TrackRepository.discard()
+            NavState.stop()
             TrackingService.stop(this)
         }
         tts?.shutdown()
@@ -539,6 +538,7 @@ class MainActivity : ComponentActivity() {
 
     private fun loadStyle() {
         val off = offlineFile.value
+        prefs.edit().putString("capaBase", baseLayer.value.name).putString("mapaOffline", off?.absolutePath).apply()
         if (off != null) {
             lifecycleScope.launch {
                 val json = withContext(Dispatchers.IO) {
@@ -1213,7 +1213,9 @@ class MainActivity : ComponentActivity() {
             }
         }
         st.getSourceAs<GeoJsonSource>(SRC_GROUP)?.setGeoJson(FeatureCollection.fromFeatures(features))
-        val route = g.route
+        // Tu propia ruta (o la del grupo que ya sigues) ya se pinta como ruta de navegación con tu color:
+        // si se pintara también la del grupo, discontinua encima, saldría a tramos de dos colores
+        val route = g.route?.takeUnless { r -> r.author == g.nick || (nav.value != null && navTitle.value == r.title) }
         val rf = if (route == null) FeatureCollection.fromFeatures(emptyList())
         else FeatureCollection.fromFeature(
             Feature.fromGeometry(LineString.fromLngLats(route.points.map { Point.fromLngLat(it.lon, it.lat) }))
@@ -1336,6 +1338,7 @@ class MainActivity : ComponentActivity() {
         // Como en la PWA: toda ruta nueva (BRouter, circular, asistente, GPX, guardada) se comparte con el grupo.
         // No se comparten los recálculos por desvío (fit = false) ni seguir la ruta de otro.
         if (fit) shareWithGroup(points, title, color)
+        updateGroupLayers(GroupManager.state.value)
         TrackRepository.state.value.location?.let { onNavLocation(it) }
     }
 
@@ -1353,6 +1356,7 @@ class MainActivity : ComponentActivity() {
         applyTrackingPadding()
         navInfo.value = null
         navStops = emptyList()
+        updateGroupLayers(GroupManager.state.value)
         style?.getSourceAs<GeoJsonSource>(SRC_ROUTE)?.setGeoJson(FeatureCollection.fromFeatures(emptyList()))
     }
 
@@ -1944,7 +1948,6 @@ class MainActivity : ComponentActivity() {
         if (showPois.value) PoiDialog()
         if (showSettings.value) SettingsDialog()
         if (showViewSettings.value) ViewSettingsScreen()
-        if (showResume.value) ResumeDialog()
         if (showLayers.value) LayersDialog()
         if (showRoutes.value) TracksDialog()
         if (showTelemetry.value) TelemetryDialog(s, now)
@@ -1955,59 +1958,50 @@ class MainActivity : ComponentActivity() {
         pendingSaveName.value?.let { SaveFinishedDialog(it) }
     }
 
-    /** La app se cerró a mitad de ruta: continuar grabando o guardarla. */
-    @Composable
-    private fun ResumeDialog() {
-        val s = TrackRepository.state.value
-        AlertDialog(
-            onDismissRequest = { showResume.value = false; TrackRepository.interrupted = false; TrackingService.start(this@MainActivity) },
-            title = { Text("Ruta a medias", Modifier.fillMaxWidth(), textAlign = TextAlign.Center) },
-            text = {
-                Column(horizontalAlignment = Alignment.CenterHorizontally) {
-                    Text("La app se cerró mientras grababas (${Geo.formatDistance(s.distanceM)}). ¿Quieres seguir grabándola o guardarla ya?", textAlign = TextAlign.Center)
-                    Spacer(Modifier.height(14.dp))
-                    Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
-                        SolidButton("▶️ Continuar", Ts.emerald, Modifier.weight(1f)) {
-                            showResume.value = false; TrackRepository.interrupted = false; TrackingService.start(this@MainActivity); recenter()
-                        }
-                        SolidButton("💾 Guardar", Ts.blue, Modifier.weight(1f)) {
-                            showResume.value = false; TrackRepository.interrupted = false; finishRide(thenLobby = false)
-                        }
-                    }
-                }
-            },
-            confirmButton = {},
-        )
-    }
-
+    /** Barra superior: los 6 botones y el título se reparten el ancho de la pantalla (en proporción, no en
+     *  píxeles fijos), así que en un móvil pequeño o con letra grande no desaparece ninguno ni se pisan,
+     *  y en uno grande no se quedan diminutos. */
     @Composable
     private fun TopBar(gs: GroupState) {
         Surface(color = Ts.bg, contentColor = Ts.text, shadowElevation = 1.dp) {
-            Row(
-                Modifier.fillMaxWidth().statusBarsPadding().padding(horizontal = 4.dp, vertical = 4.dp),
-                verticalAlignment = Alignment.CenterVertically,
-            ) {
-                TopIconRes(R.drawable.ic_back, desc = "Atrás", tint = Ts.text) { onBackArrow() }
-                Spacer(Modifier.width(4.dp))
-                if (gs.code != null) {
-                    Pill("#${gs.code}", Ts.accent, Ts.card2, Modifier.clickable { showGroup.value = true })
-                } else {
-                    Text("TRAILSYNC", fontWeight = FontWeight.Black, fontSize = 17.sp, letterSpacing = 2.sp, color = Ts.text)
+            androidx.compose.foundation.layout.BoxWithConstraints(Modifier.fillMaxWidth().statusBarsPadding().padding(horizontal = 4.dp, vertical = 4.dp)) {
+                val w = maxWidth
+                // 6 botones de ~11 % del ancho cada uno (en horizontal, del alto que haya) y el resto para el título
+                val slot = (w * 0.11f).coerceIn(36.dp, 64.dp)
+                val icon = slot * 0.54f
+                val density = androidx.compose.ui.platform.LocalDensity.current
+                // Tamaño del texto en proporción al botón, sin que lo agrande la «letra grande» del sistema
+                val titleSize = with(density) { (slot * 0.38f).toSp() }
+                Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
+                    TopIconRes(R.drawable.ic_back, desc = "Atrás", tint = Ts.text, slot = slot, icon = icon) { onBackArrow() }
+                    Spacer(Modifier.width(4.dp))
+                    Box(Modifier.weight(1f), contentAlignment = Alignment.CenterStart) {
+                        if (gs.code != null) {
+                            Surface(onClick = { showGroup.value = true }, shape = RoundedCornerShape(50), color = Ts.card2, border = BorderStroke(1.dp, Ts.accent.copy(alpha = 0.35f))) {
+                                Text("#${gs.code}", Modifier.padding(horizontal = 10.dp, vertical = 4.dp), color = Ts.accent, fontWeight = FontWeight.ExtraBold,
+                                    fontSize = titleSize, maxLines = 1, softWrap = false, overflow = androidx.compose.ui.text.style.TextOverflow.Ellipsis)
+                            }
+                        } else {
+                            Text("TRAILSYNC", fontWeight = FontWeight.Black, fontSize = titleSize, letterSpacing = with(density) { (slot * 0.04f).toSp() }, color = Ts.text,
+                                maxLines = 1, softWrap = false, overflow = androidx.compose.ui.text.style.TextOverflow.Clip)
+                        }
+                    }
+                    TopIconRes(R.drawable.ic_search, desc = "Buscar", tint = null, slot = slot, icon = icon) { showPlaceSearch.value = true }
+                    TopIconRes(R.drawable.ic_family, desc = "Familia", tint = null, slot = slot, icon = icon) { showFamily.value = true }
+                    Surface(onClick = { voiceOn.value = !voiceOn.value; savePrefs() }, shape = CircleShape, color = Color.Transparent, modifier = Modifier.size(slot)) {
+                        Box(contentAlignment = Alignment.Center) { Text(if (voiceOn.value) "🔊" else "🔇", fontSize = with(density) { (icon * 0.9f).toSp() }) }
+                    }
+                    TopIconRes(R.drawable.ic_settings, desc = "Ajustes", tint = Ts.text, slot = slot, icon = icon) { showSettings.value = true }
+                    TopIconRes(R.drawable.ic_layers, desc = "Capas", tint = Ts.text, slot = slot, icon = icon) { showLayers.value = true }
                 }
-                Spacer(Modifier.weight(1f))
-                TopIconRes(R.drawable.ic_search, desc = "Buscar", tint = null) { showPlaceSearch.value = true }
-                TopIconRes(R.drawable.ic_family, desc = "Familia", tint = null) { showFamily.value = true }
-                TopIcon(if (voiceOn.value) "🔊" else "🔇") { voiceOn.value = !voiceOn.value; savePrefs() }
-                TopIconRes(R.drawable.ic_settings, desc = "Ajustes", tint = Ts.text) { showSettings.value = true }
-                TopIconRes(R.drawable.ic_layers, desc = "Capas", tint = Ts.text) { showLayers.value = true }
             }
         }
     }
 
     @Composable
-    private fun TopIconRes(res: Int, tint: Color?, desc: String = "", onClick: () -> Unit) {
-        Surface(onClick = onClick, shape = CircleShape, color = Color.Transparent, modifier = Modifier.size(46.dp).semantics { contentDescription = desc }) {
-            Box(contentAlignment = Alignment.Center) { Ico(res, 24.dp, tint) }
+    private fun TopIconRes(res: Int, tint: Color?, desc: String = "", slot: androidx.compose.ui.unit.Dp = 46.dp, icon: androidx.compose.ui.unit.Dp = 24.dp, onClick: () -> Unit) {
+        Surface(onClick = onClick, shape = CircleShape, color = Color.Transparent, modifier = Modifier.size(slot).semantics { contentDescription = desc }) {
+            Box(contentAlignment = Alignment.Center) { Ico(res, icon, tint) }
         }
     }
 

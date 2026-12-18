@@ -86,11 +86,12 @@ class TrackingService : Service(), LocationListener {
     override fun onProviderEnabled(provider: String) {}
     override fun onProviderDisabled(provider: String) {}
 
-    /** Han cerrado la app (deslizada en recientes): se suelta el GPS y se quita el aviso.
-     *  Los puntos ya están guardados en el fichero de la ruta en curso. */
+    /** Han cerrado la app (deslizada en recientes): se suelta el GPS, se quita el aviso
+     *  y se olvidan la grabación y la ruta abierta, como si se arrancara de cero. */
     override fun onTaskRemoved(rootIntent: Intent?) {
         AppLog.log("gps", "App cerrada: se suelta el GPS")
-        TrackRepository.markInterrupted()
+        TrackRepository.discard()
+        NavState.stop()
         lm.removeUpdates(this)
         ServiceCompat.stopForeground(this, ServiceCompat.STOP_FOREGROUND_REMOVE)
         stopSelf()
