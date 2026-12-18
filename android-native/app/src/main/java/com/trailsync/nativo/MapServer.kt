@@ -29,7 +29,7 @@ object MapServer {
         if (u.isEmpty()) return ""
         if (!u.startsWith("http://") && !u.startsWith("https://")) u = "https://$u"
         u = u.trimEnd('/')
-        u = u.replace(Regex("/(index\\.json|health|[a-z]{2}\\.pmtiles)$"), "")
+        u = u.replace(Regex("/(index\\.json|health|[a-z]{2}(-[nseoc])?\\.pmtiles)$"), "")
         return u.trimEnd('/')
     }
     val key: String by lazy { deobf(BuildConfig.MAPS_KEY) }

@@ -2953,10 +2953,17 @@ class MainActivity : ComponentActivity() {
         val groupCountries = remember(serverIndex, pmtiles.value) {
             val files = LinkedHashMap<String, String>()
             MapServer.countries.forEach { (cc, f) -> files[f.lowercase()] = cc }
-            serverIndex?.keys?.filter { Regex("^[a-z]{2}$").matches(it) }?.forEach { f -> files.getOrPut(f) { f.uppercase() } }
-            pmtiles.value.map { it.nameWithoutExtension.lowercase() }.filter { Regex("^[a-z]{2}$").matches(it) }.forEach { f -> files.getOrPut(f) { f.uppercase() } }
+            // Un país grande (más de 5 GB) llega en zonas: de-n, de-s, de-e, de-o, de-c
+            val rx = Regex("^[a-z]{2}(-[nseoc])?$")
+            serverIndex?.keys?.filter { rx.matches(it) }?.forEach { f -> files.getOrPut(f) { f.take(2).uppercase() } }
+            pmtiles.value.map { it.nameWithoutExtension.lowercase() }.filter { rx.matches(it) }.forEach { f -> files.getOrPut(f) { f.take(2).uppercase() } }
+            // Si el servidor ya trae el país en zonas, el fichero entero de fábrica sobra (salvo que ya lo tengas)
+            val zoned = files.keys.filter { it.length == 4 }.map { it.take(2) }.toSet()
+            zoned.forEach { cc -> if (pmtiles.value.none { it.nameWithoutExtension.lowercase() == cc }) files.remove(cc) }
             val first = listOf("ES", "IC", "PT", "AD", "FR", "MA")
-            files.map { (f, cc) -> cc to f }.sortedWith(compareBy<Pair<String, String>> { first.indexOf(it.first).let { i -> if (i < 0) 99 else i } }.thenBy { serverCountryName(it.first) })
+            val zoneOrder = listOf("", "n", "s", "e", "o", "c")
+            files.map { (f, cc) -> cc to f }.sortedWith(compareBy<Pair<String, String>> { first.indexOf(it.first).let { i -> if (i < 0) 99 else i } }
+                .thenBy { serverCountryName(it.first) }.thenBy { zoneOrder.indexOf(it.second.substringAfter('-', "")) })
         }
         var q by remember { mutableStateOf("") }
         val prio = listOf("ES", "PT", "AD", "FR")
@@ -3047,10 +3054,11 @@ class MainActivity : ComponentActivity() {
                         Spacer(Modifier.height(12.dp))
                         if (MapServer.configured) SectionLabel("Países del grupo")
                     }
-                    items(if (MapServer.configured) groupCountries else emptyList(), key = { it.first }) { (cc, file) ->
+                    items(if (MapServer.configured) groupCountries else emptyList(), key = { it.second }) { (cc, file) ->
                         val f = pmtiles.value.firstOrNull { it.name == MapServer.fileName(file) }
                         val active = f != null && offlineFile.value?.absolutePath == f.absolutePath
-                        val name = serverCountryName(cc)
+                        val zone = when (file.substringAfter('-', "")) { "n" -> "Norte"; "s" -> "Sur"; "e" -> "Este"; "o" -> "Oeste"; "c" -> "Centro"; else -> null }
+                        val name = serverCountryName(cc) + (zone?.let { " · $it" } ?: "")
                         val remote = serverIndex?.get(file.lowercase())?.takeIf { it > 0 }?.let { " · ${it / 1_048_576} MB" } ?: ""
                         CountryRow(countryFlag(cc), name, f?.let { "${it.length() / 1_048_576} MB" + if (active) " · en uso" else "" } ?: "No descargado$remote",
                             when { f == null -> "Descargar"; active -> "Quitar"; else -> "Usar" }, Ts.orange) {
