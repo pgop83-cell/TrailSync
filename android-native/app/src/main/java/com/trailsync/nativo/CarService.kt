@@ -172,6 +172,49 @@ class CarMapRenderer(private val ctx: CarContext) : SurfaceCallback {
         mapView?.post { redraw() }
     }
 
+    // Brújula del móvil: parado o despacio, en RUMBO y 3D el mapa gira hacia donde apunta el móvil (como en la app)
+    private var compassDeg: Double? = null
+    private var lastCompassMove = 0L
+    private val sensorListener = object : android.hardware.SensorEventListener {
+        private val rot = FloatArray(9); private val remap = FloatArray(9); private val ori = FloatArray(3)
+        override fun onSensorChanged(e: android.hardware.SensorEvent) {
+            android.hardware.SensorManager.getRotationMatrixFromVector(rot, e.values)
+            val r = runCatching { ctx.getSystemService(DisplayManager::class.java).getDisplay(android.view.Display.DEFAULT_DISPLAY).rotation }.getOrDefault(0)
+            val (ax, ay) = when (r) {
+                android.view.Surface.ROTATION_90 -> android.hardware.SensorManager.AXIS_Y to android.hardware.SensorManager.AXIS_MINUS_X
+                android.view.Surface.ROTATION_180 -> android.hardware.SensorManager.AXIS_MINUS_X to android.hardware.SensorManager.AXIS_MINUS_Y
+                android.view.Surface.ROTATION_270 -> android.hardware.SensorManager.AXIS_MINUS_Y to android.hardware.SensorManager.AXIS_X
+                else -> android.hardware.SensorManager.AXIS_X to android.hardware.SensorManager.AXIS_Y
+            }
+            android.hardware.SensorManager.remapCoordinateSystem(rot, ax, ay, remap)
+            android.hardware.SensorManager.getOrientation(remap, ori)
+            var deg = Math.toDegrees(ori[0].toDouble())
+            if (deg < 0) deg += 360.0
+            val prev = compassDeg
+            // Suavizado para que no tiemble
+            compassDeg = if (prev == null) deg else { val d = ((deg - prev + 540) % 360) - 180; (prev + d * 0.25 + 360) % 360 }
+            val now = System.currentTimeMillis()
+            if (now - lastCompassMove > 120 && usingCompass()) { lastCompassMove = now; mapView?.post { applyCompassBearing() } }
+        }
+        override fun onAccuracyChanged(s: android.hardware.Sensor?, a: Int) {}
+    }
+    private fun usingCompass(): Boolean {
+        if (viewMode == 0 || !follow || compassDeg == null) return false
+        val loc = lastTrack?.location ?: return false
+        return !(loc.hasBearing() && loc.hasSpeed() && loc.speed > 2.8f)
+    }
+    private fun applyCompassBearing() {
+        val m = map ?: return
+        val b = compassDeg ?: return
+        if (Math.abs(((m.cameraPosition.bearing - b + 540) % 360) - 180) > 1.0) m.moveCamera(CameraUpdateFactory.bearingTo(b))
+    }
+    private fun startCompass() {
+        val sm = ctx.getSystemService(android.hardware.SensorManager::class.java) ?: return
+        val sen = sm.getDefaultSensor(android.hardware.Sensor.TYPE_ROTATION_VECTOR) ?: return
+        sm.registerListener(sensorListener, sen, android.hardware.SensorManager.SENSOR_DELAY_UI)
+    }
+    private fun stopCompass() { runCatching { ctx.getSystemService(android.hardware.SensorManager::class.java)?.unregisterListener(sensorListener) } }
+
     override fun onVisibleAreaChanged(visibleArea: android.graphics.Rect) { visible = android.graphics.Rect(visibleArea); mapView?.post { redraw() } }
 
     override fun onSurfaceAvailable(c: SurfaceContainer) {
@@ -194,6 +237,7 @@ class CarMapRenderer(private val ctx: CarContext) : SurfaceCallback {
         presentation = p
         mapView = mv
         mv.onCreate(null); mv.onStart(); mv.onResume()
+        startCompass()
         mv.getMapAsync { m ->
             map = m
             m.uiSettings.isAttributionEnabled = false
@@ -272,14 +316,17 @@ class CarMapRenderer(private val ctx: CarContext) : SurfaceCallback {
         val loc = t?.location
         if (loc != null) {
             feats += Feature.fromGeometry(Point.fromLngLat(loc.longitude, loc.latitude)).apply {
-                addStringProperty("icon", "ts-self"); addNumberProperty("heading", if (loc.hasBearing()) loc.bearing else 0f)
+                addStringProperty("icon", "ts-self")
+                val fast = loc.hasBearing() && loc.hasSpeed() && loc.speed > 2.8f
+                addNumberProperty("heading", if (fast) loc.bearing.toDouble() else compassDeg ?: if (loc.hasBearing()) loc.bearing.toDouble() else 0.0)
                 addStringProperty("label", "")
             }
             if (!follow && System.currentTimeMillis() - lastFollowOff > 12_000) follow = true
             if (follow) {
                 val bearing = when {
                     viewMode == 0 -> 0.0
-                    loc.hasBearing() && loc.hasSpeed() && loc.speed > 1.5f -> loc.bearing.toDouble()
+                    loc.hasBearing() && loc.hasSpeed() && loc.speed > 2.8f -> loc.bearing.toDouble()
+                    compassDeg != null -> compassDeg!!
                     else -> m.cameraPosition.bearing
                 }
                 val tilt = prefList("vistaTilt", listOf(0f, 0f, 45f))[viewMode].toDouble()
@@ -293,13 +340,15 @@ class CarMapRenderer(private val ctx: CarContext) : SurfaceCallback {
                 }
                 // Tu moto: centrada en NORTE; abajo (como en el móvil) en RUMBO y 3D, dentro de la zona que no tapan las tarjetas
                 val va = visible ?: android.graphics.Rect(0, 0, surfW, surfH)
-                val ax = va.exactCenterX().toDouble()
+                val ax = surfW / 2.0
                 val ay = if (viewMode == 0) va.exactCenterY().toDouble() else va.top + va.height() * 0.80
                 val w = surfW.toDouble(); val h = surfH.toDouble()
                 val pad = doubleArrayOf((2 * ax - w).coerceAtLeast(0.0), (2 * ay - h).coerceAtLeast(0.0), (w - 2 * ax).coerceAtLeast(0.0), (h - 2 * ay).coerceAtLeast(0.0))
-                m.animateCamera(CameraUpdateFactory.newCameraPosition(
+                val upd = CameraUpdateFactory.newCameraPosition(
                     CameraPosition.Builder().target(LatLng(loc.latitude, loc.longitude)).bearing(bearing).tilt(tilt)
-                        .zoom(zoom.coerceIn(11.0, 19.0)).padding(pad[0], pad[1], pad[2], pad[3]).build()), 900)
+                        .zoom(zoom.coerceIn(11.0, 19.0)).padding(pad[0], pad[1], pad[2], pad[3]).build())
+                // Con la brújula girando el mapa, sin animación (si no, cada giro cortaría el desplazamiento)
+                if (usingCompass()) m.moveCamera(upd) else m.animateCamera(upd, 900)
             }
         }
         drawCard(n)
@@ -362,14 +411,15 @@ class CarMapRenderer(private val ctx: CarContext) : SurfaceCallback {
             c.drawText(line, wPx / 2f, 172 * d, tp)
         }
         iv.setImageBitmap(bmp)
-        val va = visible ?: android.graphics.Rect(0, 0, surfW, surfH)
         (iv.layoutParams as? android.widget.FrameLayout.LayoutParams)?.let { lp ->
-            lp.leftMargin = va.left + (12 * d).toInt(); lp.topMargin = va.top + (12 * d).toInt(); iv.layoutParams = lp
+            lp.gravity = android.view.Gravity.TOP or android.view.Gravity.START
+            lp.leftMargin = (12 * d).toInt(); lp.topMargin = (12 * d).toInt(); iv.layoutParams = lp
         }
         iv.visibility = android.view.View.VISIBLE
     }
 
     fun release() {
+        stopCompass()
         runCatching { mapView?.onPause(); mapView?.onStop(); mapView?.onDestroy() }
         runCatching { presentation?.dismiss() }
         runCatching { display?.release() }
