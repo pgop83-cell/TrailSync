@@ -1861,6 +1861,17 @@ class MainActivity : ComponentActivity() {
         }
     }
 
+    /** Nombre en castellano de un país del servidor (Canarias y Kosovo no son países ISO estándar). */
+    private fun serverCountryName(cc: String): String = when (cc.uppercase()) {
+        "IC" -> "Canarias"
+        "XK" -> "Kosovo"
+        "GB" -> "Reino Unido"
+        "BA" -> "Bosnia y Herzegovina"
+        "MK" -> "Macedonia del Norte"
+        "CZ" -> "Chequia"
+        else -> countryName(cc.uppercase())
+    }
+
     private fun countryName(cc: String): String = Locale("", cc).getDisplayCountry(Locale("es", "ES")).replaceFirstChar { it.uppercase() }
     private fun countryFlag(cc: String): String = String(Character.toChars(0x1F1E6 + cc[0].code - 65)) + String(Character.toChars(0x1F1E6 + cc[1].code - 65))
 
@@ -2937,6 +2948,16 @@ class MainActivity : ComponentActivity() {
             serverIndex = null
             serverIndex = withContext(Dispatchers.IO) { MapServer.index() } ?: emptyMap()
         }
+        // Países del servidor: los que anuncia index.json (se va ampliando sin recompilar), más los de fábrica
+        // y los que ya tengas descargados aunque el PC esté apagado
+        val groupCountries = remember(serverIndex, pmtiles.value) {
+            val files = LinkedHashMap<String, String>()
+            MapServer.countries.forEach { (cc, f) -> files[f.lowercase()] = cc }
+            serverIndex?.keys?.filter { Regex("^[a-z]{2}$").matches(it) }?.forEach { f -> files.getOrPut(f) { f.uppercase() } }
+            pmtiles.value.map { it.nameWithoutExtension.lowercase() }.filter { Regex("^[a-z]{2}$").matches(it) }.forEach { f -> files.getOrPut(f) { f.uppercase() } }
+            val first = listOf("ES", "IC", "PT", "AD", "FR", "MA")
+            files.map { (f, cc) -> cc to f }.sortedWith(compareBy<Pair<String, String>> { first.indexOf(it.first).let { i -> if (i < 0) 99 else i } }.thenBy { serverCountryName(it.first) })
+        }
         var q by remember { mutableStateOf("") }
         val prio = listOf("ES", "PT", "AD", "FR")
         val list = remember(q) {
@@ -3017,7 +3038,7 @@ class MainActivity : ComponentActivity() {
                                 OfflineMaps.deleteZone(z) { runOnUiThread { refreshOffline() } }
                             }
                         }
-                        pmtiles.value.filter { f -> MapServer.countries.none { f.name == MapServer.fileName(it.second) } }.forEach { f ->
+                        pmtiles.value.filter { f -> groupCountries.none { f.name == MapServer.fileName(it.second) } }.forEach { f ->
                             val active = offlineFile.value?.absolutePath == f.absolutePath
                             CountryRow("🗂️", f.nameWithoutExtension, "${f.length() / 1_048_576} MB" + if (active) " · en uso" else "", if (active) "Quitar" else "Usar", Ts.orange) {
                                 offlineFile.value = if (active) null else f; showOffline.value = false; loadStyle()
@@ -3026,10 +3047,10 @@ class MainActivity : ComponentActivity() {
                         Spacer(Modifier.height(12.dp))
                         if (MapServer.configured) SectionLabel("Países del grupo")
                     }
-                    items(if (MapServer.configured) MapServer.countries else emptyList(), key = { it.first }) { (cc, file) ->
+                    items(if (MapServer.configured) groupCountries else emptyList(), key = { it.first }) { (cc, file) ->
                         val f = pmtiles.value.firstOrNull { it.name == MapServer.fileName(file) }
                         val active = f != null && offlineFile.value?.absolutePath == f.absolutePath
-                        val name = if (cc == "IC") "Canarias" else countryName(cc)
+                        val name = serverCountryName(cc)
                         val remote = serverIndex?.get(file.lowercase())?.takeIf { it > 0 }?.let { " · ${it / 1_048_576} MB" } ?: ""
                         CountryRow(countryFlag(cc), name, f?.let { "${it.length() / 1_048_576} MB" + if (active) " · en uso" else "" } ?: "No descargado$remote",
                             when { f == null -> "Descargar"; active -> "Quitar"; else -> "Usar" }, Ts.orange) {
