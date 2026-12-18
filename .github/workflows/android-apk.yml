@@ -1,0 +1,99 @@
+name: APK Android
+
+# Compila el APK de TrailSync (Capacitor) y lo publica:
+#  - como artefacto de cada ejecución
+#  - en la release "apk-latest" (enlace fijo de descarga para el móvil) cuando se ejecuta en main
+#    o a mano desde la pestaña Actions
+on:
+  push:
+    branches: [main, 'claude/**']
+    paths-ignore: ['**.md', 'tools/**', 'android-native/**', '.github/workflows/android-native.yml']
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+concurrency:
+  group: apk-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v5
+
+      - uses: actions/setup-node@v5
+        with:
+          node-version: 24
+          cache: npm
+
+      - uses: actions/setup-java@v5
+        with:
+          distribution: temurin
+          java-version: 21
+
+      # ubuntu-latest ya trae el SDK de Android (ANDROID_HOME); Gradle descarga la plataforma que falte
+      - name: SDK de Android
+        run: |
+          echo "ANDROID_HOME=$ANDROID_HOME"
+          yes | "$ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager" --licenses > /dev/null || true
+
+      - name: Dependencias y copia de la web al proyecto Android
+        run: |
+          set -o pipefail
+          { npm ci && npm run sync; } 2>&1 | tee -a "$RUNNER_TEMP/build.log"
+
+      - name: Clave de firma (secretos, si están configurados)
+        env:
+          KEYSTORE_B64: ${{ secrets.TRAILSYNC_KEYSTORE_BASE64 }}
+        run: |
+          if [ -n "$KEYSTORE_B64" ]; then
+            echo "$KEYSTORE_B64" | base64 -d > "$RUNNER_TEMP/trailsync.keystore"
+            echo "TRAILSYNC_KEYSTORE=$RUNNER_TEMP/trailsync.keystore" >> "$GITHUB_ENV"
+          fi
+
+      - name: Compilar APK
+        working-directory: android
+        env:
+          TRAILSYNC_KEYSTORE_PASSWORD: ${{ secrets.TRAILSYNC_KEYSTORE_PASSWORD }}
+          TRAILSYNC_KEY_ALIAS: ${{ secrets.TRAILSYNC_KEY_ALIAS }}
+          TRAILSYNC_KEY_PASSWORD: ${{ secrets.TRAILSYNC_KEY_PASSWORD }}
+        run: |
+          set -o pipefail
+          chmod +x gradlew
+          ./gradlew --no-daemon --stacktrace assembleRelease 2>&1 | tee -a "$RUNNER_TEMP/build.log"
+          VERSION=$(node -p "require('../package.json').version")
+          cp app/build/outputs/apk/release/app-release.apk "$RUNNER_TEMP/TrailSync-$VERSION.apk"
+          cp app/build/outputs/apk/release/app-release.apk "$RUNNER_TEMP/TrailSync.apk"
+          echo "VERSION=$VERSION" >> "$GITHUB_ENV"
+
+      - uses: actions/upload-artifact@v4
+        with:
+          name: TrailSync-${{ env.VERSION }}-apk
+          path: ${{ runner.temp }}/TrailSync-${{ env.VERSION }}.apk
+
+      - name: Publicar en la release apk-latest
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          TAG=apk-latest
+          if [ "${{ github.ref_name }}" != "main" ]; then TAG="apk-${{ github.ref_name }}"; TAG="${TAG//\//-}"; fi
+          NOTES="APK de TrailSync ${VERSION} (commit ${GITHUB_SHA::7}, rama ${{ github.ref_name }}). Descarga TrailSync.apk desde el móvil e instálalo."
+          if gh release view "$TAG" >/dev/null 2>&1; then
+            gh release edit "$TAG" --title "TrailSync ${VERSION} (Android)" --notes "$NOTES" --target "$GITHUB_SHA"
+          else
+            PRE=""; [ "$TAG" != "apk-latest" ] && PRE="--prerelease"
+            gh release create "$TAG" --title "TrailSync ${VERSION} (Android)" --notes "$NOTES" --target "$GITHUB_SHA" $PRE
+          fi
+          gh release upload "$TAG" "$RUNNER_TEMP/TrailSync.apk" "$RUNNER_TEMP/TrailSync-${VERSION}.apk" --clobber
+
+      - name: Guardar el registro si falla (release apk-build-log)
+        if: failure()
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          echo "run ${GITHUB_RUN_ID} ${GITHUB_SHA}" >> "$RUNNER_TEMP/build.log"
+          tail -c 900000 "$RUNNER_TEMP/build.log" > "$RUNNER_TEMP/build-log.txt"
+          gh release view apk-build-log >/dev/null 2>&1 || gh release create apk-build-log --prerelease --title "Registro de la última compilación fallida del APK" --notes "Se sobrescribe en cada fallo."
+          gh release upload apk-build-log "$RUNNER_TEMP/build-log.txt" --clobber
