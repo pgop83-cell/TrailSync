@@ -204,6 +204,7 @@ class MainActivity : ComponentActivity() {
     private val bandSpeeds = mutableStateListOf(25f, 55f, 90f)
     private val bandZooms = mutableStateListOf(16.5f, 15.5f, 14.5f, 13.5f)
     private val showViewSettings = mutableStateOf(false)
+    private val showResume = mutableStateOf(false)
     private var movingFast = false
     private var lastSelfLoc: android.location.Location? = null
     private var lastCompassDraw = 0L
@@ -491,6 +492,10 @@ class MainActivity : ComponentActivity() {
     }
 
     private fun onLocationPermission() {
+        if (TrackRepository.interrupted && TrackRepository.state.value.recording) {
+            if (TrackRepository.state.value.points.size < 5) TrackRepository.interrupted = false
+            else { showResume.value = true; style?.let { enableLocationComponent(it) }; return }
+        }
         TrackingService.start(this)
         if (!showLobby.value && !TrackRepository.state.value.recording && TrackRepository.state.value.points.isEmpty()) startRideIfNeeded()
         style?.let { enableLocationComponent(it) }
@@ -514,6 +519,11 @@ class MainActivity : ComponentActivity() {
 
     override fun onLowMemory() { super.onLowMemory(); mapView.onLowMemory() }
     override fun onDestroy() {
+        // Cerrar la app (no girar la pantalla): se suelta el GPS aunque se estuviera grabando
+        if (isFinishing && !isChangingConfigurations) {
+            TrackRepository.markInterrupted()
+            TrackingService.stop(this)
+        }
         tts?.shutdown()
         mapView.onDestroy()
         super.onDestroy()
@@ -1917,6 +1927,7 @@ class MainActivity : ComponentActivity() {
         if (showPois.value) PoiDialog()
         if (showSettings.value) SettingsDialog()
         if (showViewSettings.value) ViewSettingsScreen()
+        if (showResume.value) ResumeDialog()
         if (showLayers.value) LayersDialog()
         if (showRoutes.value) TracksDialog()
         if (showTelemetry.value) TelemetryDialog(s, now)
@@ -1925,6 +1936,31 @@ class MainActivity : ComponentActivity() {
         if (showPlaceSearch.value) PlaceSearchDialog()
         gpxJoin.value?.let { GpxJoinDialog(it) }
         pendingSaveName.value?.let { SaveFinishedDialog(it) }
+    }
+
+    /** La app se cerró a mitad de ruta: continuar grabando o guardarla. */
+    @Composable
+    private fun ResumeDialog() {
+        val s = TrackRepository.state.value
+        AlertDialog(
+            onDismissRequest = { showResume.value = false; TrackRepository.interrupted = false; TrackingService.start(this@MainActivity) },
+            title = { Text("Ruta a medias", Modifier.fillMaxWidth(), textAlign = TextAlign.Center) },
+            text = {
+                Column(horizontalAlignment = Alignment.CenterHorizontally) {
+                    Text("La app se cerró mientras grababas (${Geo.formatDistance(s.distanceM)}). ¿Quieres seguir grabándola o guardarla ya?", textAlign = TextAlign.Center)
+                    Spacer(Modifier.height(14.dp))
+                    Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
+                        SolidButton("▶️ Continuar", Ts.emerald, Modifier.weight(1f)) {
+                            showResume.value = false; TrackRepository.interrupted = false; TrackingService.start(this@MainActivity); recenter()
+                        }
+                        SolidButton("💾 Guardar", Ts.blue, Modifier.weight(1f)) {
+                            showResume.value = false; TrackRepository.interrupted = false; finishRide(thenLobby = false)
+                        }
+                    }
+                }
+            },
+            confirmButton = {},
+        )
     }
 
     @Composable
@@ -3650,9 +3686,10 @@ class MainActivity : ComponentActivity() {
         var nick by remember { mutableStateOf(GroupManager.savedNick()) }
         var code by remember { mutableStateOf("") }
         var error by remember { mutableStateOf<String?>(null) }
-        Box(Modifier.fillMaxSize().background(Ts.bg).pointerInput(Unit) {
-            awaitPointerEventScope { while (true) { awaitPointerEvent().changes.forEach { it.consume() } } }
-        }) {
+        // Tapa el mapa sin robar el arrastre al scroll ni los toques a los campos de texto
+        Box(Modifier.fillMaxSize().background(Ts.bg).clickable(
+            interactionSource = remember { androidx.compose.foundation.interaction.MutableInteractionSource() }, indication = null,
+        ) {}) {
             Column(
                 Modifier.fillMaxSize().verticalScroll(rememberScrollState()).statusBarsPadding().navigationBarsPadding().padding(horizontal = 20.dp, vertical = 16.dp),
                 verticalArrangement = Arrangement.spacedBy(14.dp),

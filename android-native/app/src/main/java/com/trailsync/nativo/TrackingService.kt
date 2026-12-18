@@ -51,7 +51,8 @@ class TrackingService : Service(), LocationListener {
         }
         requestUpdates()
         AppLog.log("gps", "Servicio de GPS en marcha (proveedores: ${lm.getProviders(true)})")
-        return START_STICKY
+        // Si Android cierra la app, no se vuelve a arrancar solo con el aviso de "grabando"
+        return START_NOT_STICKY
     }
 
     @SuppressLint("MissingPermission")
@@ -84,6 +85,17 @@ class TrackingService : Service(), LocationListener {
     override fun onStatusChanged(provider: String?, status: Int, extras: android.os.Bundle?) {}
     override fun onProviderEnabled(provider: String) {}
     override fun onProviderDisabled(provider: String) {}
+
+    /** Han cerrado la app (deslizada en recientes): se suelta el GPS y se quita el aviso.
+     *  Los puntos ya están guardados en el fichero de la ruta en curso. */
+    override fun onTaskRemoved(rootIntent: Intent?) {
+        AppLog.log("gps", "App cerrada: se suelta el GPS")
+        TrackRepository.markInterrupted()
+        lm.removeUpdates(this)
+        ServiceCompat.stopForeground(this, ServiceCompat.STOP_FOREGROUND_REMOVE)
+        stopSelf()
+        super.onTaskRemoved(rootIntent)
+    }
 
     override fun onDestroy() {
         lm.removeUpdates(this)

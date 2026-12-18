@@ -32,6 +32,11 @@ object TrackRepository {
 
     private var file: File? = null
 
+    /** La app se cerró con una ruta grabándose: al volver se pregunta si continuarla o guardarla. */
+    @Volatile var interrupted = false
+
+    fun markInterrupted() { if (_state.value.recording) interrupted = true }
+
     fun init(context: Context) {
         if (file != null) return
         val f = File(context.filesDir, "current_track.csv")
@@ -41,6 +46,7 @@ object TrackRepository {
             val started = lines.firstOrNull()?.removePrefix("#")?.toLongOrNull()
             val pts = lines.drop(1).mapNotNull(::parseLine)
             if (started != null) {
+                interrupted = true
                 _state.value = TrackState(
                     recording = true,
                     startedAt = started,
