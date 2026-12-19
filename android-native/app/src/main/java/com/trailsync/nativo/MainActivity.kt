@@ -138,7 +138,10 @@ class MainActivity : ComponentActivity() {
 
     private lateinit var mapView: MapView
     private var map: MapLibreMap? = null
-    private var style: Style? = null
+    private var loadedStyle: Style? = null
+    /** Solo el estilo actual y ya cargado: mientras se carga otro (cambio de capa, girar la pantalla, tamaño de
+     *  letra) MapLibre lanza una excepción si se toca el anterior, y la brújula o el GPS cerraban la app. */
+    private val style: Style? get() = loadedStyle?.takeIf { it.isFullyLoaded }
 
     private val baseLayer = mutableStateOf(BaseLayer.VECTOR)
     private val following = mutableStateOf(true)
@@ -325,6 +328,7 @@ class MainActivity : ComponentActivity() {
         GroupManager.init(this)
         VoiceChat.init(this)
         if (GroupManager.state.value.code != null) showLobby.value = false
+        if (savedInstanceState?.getBoolean("enMapa") == true) showLobby.value = false
         MapLibre.getInstance(this)
         mapView = MapView(this)
         mapView.onCreate(savedInstanceState)
@@ -474,6 +478,11 @@ class MainActivity : ComponentActivity() {
         lifecycleScope.launch {
             GroupManager.state.collectLatest { g -> updateGroupLayers(g); checkLaggards(g) }
         }
+        // Las chinchetas siguen a los puntos que vas añadiendo, quitando o reordenando en el asistente
+        lifecycleScope.launch {
+            androidx.compose.runtime.snapshotFlow { listOf(navPts.toList(), showNav.value, pickingOnMap.value, nav.value != null) }
+                .collect { updateNavPins() }
+        }
     }
 
     override fun onNewIntent(intent: Intent) {
@@ -527,7 +536,12 @@ class MainActivity : ComponentActivity() {
         mapView.onDestroy()
         super.onDestroy()
     }
-    override fun onSaveInstanceState(outState: Bundle) { super.onSaveInstanceState(outState); mapView.onSaveInstanceState(outState) }
+    override fun onSaveInstanceState(outState: Bundle) {
+        super.onSaveInstanceState(outState)
+        // Si cambia el tamaño de letra o el tema con la app abierta, se vuelve al mapa y no a la portada
+        outState.putBoolean("enMapa", !showLobby.value)
+        mapView.onSaveInstanceState(outState)
+    }
 
     private fun applyKeepScreenOn() {
         if (keepScreenOn.value) window.addFlags(WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON)
@@ -559,7 +573,7 @@ class MainActivity : ComponentActivity() {
     private fun applyStyle(builder: Style.Builder) {
         val m = map ?: return
         m.setStyle(builder) { st ->
-            style = st
+            loadedStyle = st
             applyMapPalette(st)
             st.addSource(GeoJsonSource(SRC_GPX))
             st.addLayer(
@@ -595,6 +609,16 @@ class MainActivity : ComponentActivity() {
                     PropertyFactory.circleColor(AColor.parseColor("#1D4ED8")),
                     PropertyFactory.circleStrokeColor(AColor.WHITE),
                     PropertyFactory.circleStrokeWidth(3f),
+                )
+            )
+            st.addSource(GeoJsonSource(SRC_NAV_PINS))
+            st.addLayer(
+                SymbolLayer(LAYER_NAV_PINS, SRC_NAV_PINS).withProperties(
+                    PropertyFactory.iconImage(Expression.get("icon")),
+                    PropertyFactory.iconAnchor(Property.ICON_ANCHOR_BOTTOM),
+                    PropertyFactory.iconAllowOverlap(true),
+                    PropertyFactory.iconIgnorePlacement(true),
+                    PropertyFactory.iconPitchAlignment(Property.ICON_PITCH_ALIGNMENT_VIEWPORT),
                 )
             )
             st.addSource(GeoJsonSource(SRC_GROUP_ROUTE))
@@ -682,6 +706,7 @@ class MainActivity : ComponentActivity() {
             updateTrackLine(TrackRepository.state.value.points)
             nav.value?.let { showRouteLine(it.points) }
             updateStopsLayer()
+            updateNavPins()
             updateGroupLayers(GroupManager.state.value)
             poiOriginalFilters.clear()
             applyPoiFilter()
@@ -1153,6 +1178,46 @@ class MainActivity : ComponentActivity() {
         return bmp
     }
 
+    /** Chincheta numerada (gota naranja con el número en blanco) para los puntos de la ruta que vas marcando. */
+    private fun pinBitmap(n: Int): android.graphics.Bitmap {
+        val d = resources.displayMetrics.density
+        val w = 34f * d; val h = 46f * d; val r = w / 2 - 2f * d
+        val bmp = android.graphics.Bitmap.createBitmap(w.toInt(), h.toInt(), android.graphics.Bitmap.Config.ARGB_8888)
+        val c = android.graphics.Canvas(bmp)
+        val cx = w / 2; val cy = r + 2f * d
+        val drop = android.graphics.Path().apply {
+            addCircle(cx, cy, r, android.graphics.Path.Direction.CW)
+            moveTo(cx - r * 0.62f, cy + r * 0.78f); lineTo(cx, h - 1.5f * d); lineTo(cx + r * 0.62f, cy + r * 0.78f); close()
+        }
+        val p = android.graphics.Paint(android.graphics.Paint.ANTI_ALIAS_FLAG)
+        p.style = android.graphics.Paint.Style.FILL; p.color = AColor.parseColor("#EA580C"); c.drawPath(drop, p)
+        p.style = android.graphics.Paint.Style.STROKE; p.color = AColor.WHITE; p.strokeWidth = 2.5f * d; p.strokeJoin = android.graphics.Paint.Join.ROUND
+        c.drawPath(drop, p)
+        val tp = android.graphics.Paint(android.graphics.Paint.ANTI_ALIAS_FLAG).apply {
+            color = AColor.WHITE; typeface = android.graphics.Typeface.DEFAULT_BOLD; textAlign = android.graphics.Paint.Align.CENTER
+            textSize = (if (n >= 10) 13f else 16f) * d
+        }
+        c.drawText(n.toString(), cx, cy - (tp.descent() + tp.ascent()) / 2, tp)
+        return bmp
+    }
+
+    /** Puntos de la ruta que se está navegando (asistente «Navegar»), para dejar sus chinchetas puestas. */
+    private var wizardPins: List<NavPoint> = emptyList()
+
+    /** Chinchetas en el mapa: mientras marcas los puntos (hasta 10) y durante la ruta que se generó con ellos. */
+    private fun updateNavPins() {
+        val st = style ?: return
+        val pts = when {
+            nav.value != null -> wizardPins
+            showNav.value || pickingOnMap.value -> navPts.toList()
+            else -> emptyList()
+        }
+        pts.indices.forEach { i -> if (st.getImage("pin-${i + 1}") == null) st.addImage("pin-${i + 1}", pinBitmap(i + 1)) }
+        st.getSourceAs<GeoJsonSource>(SRC_NAV_PINS)?.setGeoJson(FeatureCollection.fromFeatures(pts.mapIndexed { i, p ->
+            Feature.fromGeometry(Point.fromLngLat(p.lon, p.lat)).apply { addStringProperty("icon", "pin-${i + 1}") }
+        }))
+    }
+
     private fun selfLabelBitmap(text: String): android.graphics.Bitmap {
         val d = resources.displayMetrics.density
         val tp = android.graphics.Paint(android.graphics.Paint.ANTI_ALIAS_FLAG).apply {
@@ -1325,6 +1390,7 @@ class MainActivity : ComponentActivity() {
         navTitle.value = title
         navColor.value = color
         navStops = pendingStops
+        if (fit) { wizardPins = emptyList(); updateNavPins() } // ruta nueva: sus chinchetas las pone quien la generó
         lastSegment = null
         offRouteCount = 0
         announced.clear()
@@ -1356,6 +1422,7 @@ class MainActivity : ComponentActivity() {
         applyTrackingPadding()
         navInfo.value = null
         navStops = emptyList()
+        wizardPins = emptyList(); updateNavPins()
         updateGroupLayers(GroupManager.state.value)
         style?.getSourceAs<GeoJsonSource>(SRC_ROUTE)?.setGeoJson(FeatureCollection.fromFeatures(emptyList()))
     }
@@ -1739,6 +1806,7 @@ class MainActivity : ComponentActivity() {
                 showNav.value = false; navStep.value = 1
                 val title = (if (navMode.value == "loop") "Ida y vuelta" else pts.last().name.take(40)) + " · " + Geo.formatDistance(res.lengthM)
                 startNavigation(res.points, title, prof.color, chain.drop(1), fit = true)
+                wizardPins = pts; updateNavPins()
             }.onFailure { toast(getString(R.string.route_error, it.message ?: "")) }
         }
     }
@@ -1923,7 +1991,12 @@ class MainActivity : ComponentActivity() {
                     }
 
                     SosAlert(gs, Modifier.align(Alignment.Center).padding(24.dp))
-                    MapOverlay(s, gs, now)
+                    // Los botones y datos sobre el mapa ya van en proporción a la pantalla: la «letra grande» del
+                    // sistema no los agranda, porque cortaba sus textos (DÍA, BLOQ, STOP, km/h…)
+                    val dens = androidx.compose.ui.platform.LocalDensity.current
+                    androidx.compose.runtime.CompositionLocalProvider(
+                        androidx.compose.ui.platform.LocalDensity provides androidx.compose.ui.unit.Density(dens.density, 1f)
+                    ) { MapOverlay(s, gs, now) }
 
                     if (showMenu.value) QuickMenu(gs)
                 }
@@ -3912,6 +3985,8 @@ class MainActivity : ComponentActivity() {
         private const val LAYER_ROUTE_CASE = "ts-route-case"
         private const val SRC_STOPS = "ts-stops"
         private const val LAYER_STOPS = "ts-stops-circle"
+        private const val SRC_NAV_PINS = "ts-nav-pins"
+        private const val LAYER_NAV_PINS = "ts-nav-pins-symbol"
         private const val OFF_ROUTE_M = 60.0
         private const val SRC_GROUP = "ts-group"
         private const val LAYER_GROUP = "ts-group-circle"
