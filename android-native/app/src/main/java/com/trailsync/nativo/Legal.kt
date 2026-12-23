@@ -5,7 +5,6 @@ import kotlin.math.abs
 import kotlin.math.cos
 import kotlin.math.floor
 import kotlinx.coroutines.Dispatchers
-import kotlinx.coroutines.delay
 import kotlinx.coroutines.withContext
 
 /** Situación de un tramo de la ruta para circular con moto. */
@@ -390,19 +389,13 @@ object Legal {
         return best
     }
 
-    private suspend fun routeRetry(a: TrackPoint, b: TrackPoint, prof: RouteProfile, idx: Int, barrier: String): RouteResult? {
-        for (attempt in 1..2) {
-            try {
-                return Brouter.route(listOf(a.lat to a.lon, b.lat to b.lon), prof, idx, polylines = barrier).takeIf { it.points.size >= 2 && it.lengthM > 0 }
-            } catch (e: Exception) {
-                AppLog.log("legal", "alternativa ${prof.brouter}/$idx: ${e.message}")
-                val busy = e.message.orEmpty().let { it.contains("watchdog") || it.contains("html", ignoreCase = true) || it.contains("403") }
-                if (!busy || attempt == 2) return null
-                delay(2_000)
-            }
+    /** Los reintentos con el servidor saturado los hace [Brouter]. */
+    private fun routeRetry(a: TrackPoint, b: TrackPoint, prof: RouteProfile, idx: Int, barrier: String): RouteResult? =
+        try {
+            Brouter.route(listOf(a.lat to a.lon, b.lat to b.lon), prof, idx, polylines = barrier).takeIf { it.points.size >= 2 && it.lengthM > 0 }
+        } catch (e: Exception) {
+            AppLog.log("legal", "alternativa ${prof.brouter}/$idx: ${e.message}"); null
         }
-        return null
-    }
 
     private fun same(x: LegalAlt, y: LegalAlt): Boolean {
         if (abs(x.lengthM - y.lengthM) > maxOf(60.0, x.lengthM * 0.03)) return false

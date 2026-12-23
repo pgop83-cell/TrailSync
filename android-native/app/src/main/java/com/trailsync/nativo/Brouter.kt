@@ -30,18 +30,61 @@ object Brouter {
         val lonlats = stops.joinToString("|") { (lat, lon) -> String.format(Locale.ROOT, "%.6f,%.6f", lon, lat) }
         val nogo = if (nogos.isEmpty()) "" else "&nogos=" + nogos.joinToString("|") { (lat, lon, r) -> String.format(Locale.ROOT, "%.6f,%.6f,%d", lon, lat, r.toInt()) }
         val lines = if (polylines.isEmpty()) "" else "&polylines=$polylines"
-        val url = URL("$BASE?lonlats=$lonlats&profile=${profile.brouter}&alternativeidx=$alternative&format=geojson$nogo$lines")
-        val conn = (url.openConnection() as HttpURLConnection).apply {
-            connectTimeout = 15_000
-            readTimeout = 60_000
+        val query = "lonlats=$lonlats&profile=${profile.brouter}&alternativeidx=$alternative&format=geojson$nogo$lines"
+        val label = "${profile.brouter} ${stops.size} puntos"
+        // Primero el servidor propio; si está apagado o no tiene los datos de la zona, el público
+        if (MapServer.configured && MapServer.hasKey && System.currentTimeMillis() > ownDownUntil) {
+            try {
+                return parse(get("${MapServer.baseUrl}/rutas?$query", MapServer.headers(), "propio $label", 6_000))
+            } catch (e: RouteError) {
+                if (!e.tryOther) throw IllegalStateException(friendly(e.message.orEmpty()))
+                if (e.code != 400) ownDownUntil = System.currentTimeMillis() + OWN_RETRY_MS
+            } catch (e: java.io.IOException) {
+                AppLog.log("brouter", "servidor propio sin respuesta: ${e.javaClass.simpleName}")
+                ownDownUntil = System.currentTimeMillis() + OWN_RETRY_MS
+            }
+        }
+        for (wait in RETRY_MS) {
+            try {
+                return parse(get("$BASE?$query", emptyMap(), "público $label", 15_000))
+            } catch (e: RouteError) {
+                if (!e.busy || wait == 0L) throw IllegalStateException(friendly(e.message.orEmpty()))
+                Thread.sleep(wait)
+            }
+        }
+        error("sin respuesta")
+    }
+
+    /** Fallo del servidor de rutas. [busy]: está saturado, vale la pena repetir. [tryOther]: otro servidor puede poder. */
+    class RouteError(val code: Int, message: String) : Exception(message) {
+        val busy = "watchdog" in message || code in listOf(403, 429, 502, 503, 504)
+        val tryOther = code != 400 || busy || "datafile" in message || "mismatch" in message
+    }
+
+    /** El motivo, en palabras que se entiendan. */
+    fun friendly(m: String) = when {
+        "watchdog" in m || "HTTP 403" in m || "HTTP 429" in m || "HTTP 50" in m -> "el servidor de rutas está saturado. Prueba otra vez en un minuto"
+        "not mapped" in m || "island" in m -> "no hay camino hasta alguno de los puntos. Muévelo un poco"
+        else -> m
+    }
+
+    private val RETRY_MS = listOf(2_000L, 4_000L, 7_000L, 0L)
+    private const val OWN_RETRY_MS = 5 * 60_000L
+    @Volatile private var ownDownUntil = 0L
+
+    private fun get(address: String, headers: Map<String, String>, label: String, connectMs: Int): String {
+        val conn = (URL(address).openConnection() as HttpURLConnection).apply {
+            connectTimeout = connectMs
+            readTimeout = 90_000
             setRequestProperty("User-Agent", "TrailSync-Android")
+            headers.forEach { (k, v) -> setRequestProperty(k, v) }
         }
         try {
             val code = conn.responseCode
             val body = (if (code in 200..299) conn.inputStream else conn.errorStream)?.use { it.readBytes().toString(Charsets.UTF_8) } ?: ""
-            AppLog.log("brouter", "${profile.brouter} ${stops.size} puntos -> HTTP $code")
-            if (code !in 200..299) error(body.lineSequence().firstOrNull()?.take(160)?.ifBlank { null } ?: "BRouter respondió $code")
-            return parse(body)
+            AppLog.log("brouter", "$label -> HTTP $code")
+            if (code !in 200..299) throw RouteError(code, body.lineSequence().firstOrNull()?.take(160)?.takeIf { it.isNotBlank() && '<' !in it } ?: "HTTP $code")
+            return body
         } finally {
             conn.disconnect()
         }
