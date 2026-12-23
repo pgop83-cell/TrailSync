@@ -63,6 +63,8 @@ data class LegalReview(
 ) {
     val route: NavRoute by lazy { routeFor(points) }
     val forbidden = segments.filter { it.level == LegalLevel.FORBIDDEN }
+    /** En una ruta ya aceptada bastan los colores (y Menú, Legal). El cartel queda para lo que está sin decidir. */
+    val showsChip get() = gpxOnly || !applied || needsMap
     fun metres(l: LegalLevel) = segments.filter { it.level == l }.sumOf { it.lengthM }
 
     fun itemOf(s: LegalSegment): LegalItem? = items.firstOrNull { it.status != LegalStatus.AVOIDED && inside(it, s) }

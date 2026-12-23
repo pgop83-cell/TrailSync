@@ -111,12 +111,13 @@ tap "Volver"; sleep 2
 for i in 1 2 3 4 5; do tap "Dejarlo así"; sleep 2; done
 tap "Cerrar"; sleep 3
 # De una vez: cada tramo prohibido con su mejor alternativa
-tap "prohibid"; need "Esquivar"; tap "Esquivar"; sleep 2; shot legal-06-esquivando 0
+shot legal-05b-sin-cartel 2
+tap "Menú"; need "Legal"; tap "Legal"; need "Esquivar"; tap "Esquivar"; sleep 2; shot legal-06-esquivando 0
 need "Revisión terminada" 300; shot legal-07-resultado 4
 tap "Usar esta ruta"; shot legal-08-navegando 6
 adb shell settings put system accelerometer_rotation 0; adb shell settings put system user_rotation 1; sleep 6
 shot legal-09-horizontal 2
-tap "prohibi"; shot legal-10-horizontal-panel 4
+tap "Menú"; sleep 2; tap "Legal"; shot legal-10-horizontal-panel 4
 adb shell settings put system user_rotation 0; sleep 5
 tap "Ajustes"; sleep 2; adb shell input swipe 540 1800 540 300 300; sleep 1; adb shell input swipe 540 1800 540 300 300; sleep 1
 shot legal-11-ajustes 1

@@ -1479,7 +1479,7 @@ class MainActivity : ComponentActivity() {
     @Composable
     private fun LegalStatusChip(modifier: Modifier) {
         val r = legal.value ?: return
-        if (r.screen == LegalScreen.CLOSED) LegalChip(r, modifier) { openLegal() }
+        if (r.screen == LegalScreen.CLOSED && r.showsChip) LegalChip(r, modifier) { openLegal() }
     }
 
     @Composable

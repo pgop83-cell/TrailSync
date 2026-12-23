@@ -23,6 +23,14 @@ class LegalTest {
 
     private fun levels(way: String?, r: Int, b: Int, day: String = "12-23") = Legal.classifyRoute(east(-3.0, -2.99, way = way), data(r, b, day = day)).map { it.level }.distinct()
 
+    /** Con la ruta aceptada no hay cartel; sí si queda algo por decidir o falta el mapa. */
+    @Test
+    fun chipOnlyWhilePending() {
+        val r = LegalReview("Ruta", emptyList(), emptyList(), gpxOnly = false)
+        assertEquals(false, r.showsChip)
+        assertTrue(r.copy(applied = false).showsChip && r.copy(needsMap = true).showsChip && r.copy(gpxOnly = true).showsChip)
+    }
+
     @Test
     fun wayKinds() {
         assertEquals(WayKind.ROAD, Legal.kindOf("reversedirection=yes highway=secondary surface=asphalt"))
