@@ -176,7 +176,7 @@ fun LegalPanel(r: LegalReview, maxH: Dp, modifier: Modifier, a: LegalActions) {
                     r.screen == LegalScreen.DONE ->
                         if (r.applied) Go("Cerrar", w, true, a.close) else { Go("Deshacer", w, false, a.undo); Go("Usar esta ruta", w, true, a.apply) }
                     r.nextPending() != null -> { Go("Repasar uno a uno", w, false, a.review); Go(if (r.forbidden.size == 1) "Esquivarlo" else "Esquivar todos", w, true, a.avoidAll) }
-                    r.forbidden.isNotEmpty() -> { Go("Repasar otra vez", w, false, a.again); Go("Cerrar", w, true, a.close) }
+                    r.forbidden.isNotEmpty() -> { Go("Repasar otra vez", w, false, a.again); Go(if (r.forbidden.size == 1) "Esquivarlo" else "Esquivar todos", w, true, a.avoidAll) }
                     else -> Go("Cerrar", w, true, a.close)
                 }
             }

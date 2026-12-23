@@ -1301,6 +1301,7 @@ class MainActivity : ComponentActivity() {
     /** «Esquivar todos»: pone en cada tramo prohibido la mejor alternativa y enseña el resultado antes de usarlo. */
     private fun avoidAll() {
         var r = legal.value ?: return
+        if (r.nextPending() == null) r = r.reopened()
         val map = Updates.map(this) ?: return
         val prof = profile.value
         legalJob?.cancel()

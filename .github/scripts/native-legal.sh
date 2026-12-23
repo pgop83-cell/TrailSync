@@ -96,9 +96,12 @@ need "prohibido" 120; shot legal-02-resumen 4
 tap "Repasar uno a uno"; shot legal-03-ficha 4
 tap "Buscar alternativa"; sleep 2; shot legal-04-buscando 0
 waitfor "esquivarlo\|No encuentro" 120; shot legal-05-alternativas 4
-tap "Usar la"; sleep 5; shot legal-06-siguiente 4
+tap "Volver"; sleep 2
 for i in 1 2 3 4 5; do tap "Dejarlo así"; sleep 2; done
-shot legal-07-resultado 4
+tap "Cerrar"; sleep 3
+# De una vez: cada tramo prohibido con su mejor alternativa
+tap "prohibid"; need "Esquivar"; tap "Esquivar"; sleep 2; shot legal-06-esquivando 0
+need "Revisión terminada" 300; shot legal-07-resultado 4
 tap "Usar esta ruta"; shot legal-08-navegando 6
 adb shell settings put system accelerometer_rotation 0; adb shell settings put system user_rotation 1; sleep 6
 shot legal-09-horizontal 2
