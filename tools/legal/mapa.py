@@ -3,7 +3,7 @@
 Capas: zona (r = comunidad, b = 1 forestal + 2 monte público + 4 espacio protegido + 8 Red Natura),
 nombre (montes y espacios con su nombre, para la ficha) y pecuaria (eje, con h = mitad de la anchura legal).
 Uso: mapa.py CARPETA SALIDA.pmtiles"""
-import concurrent.futures as cf, gzip, json, os, subprocess, sys
+import concurrent.futures as cf, gzip, json, multiprocessing, os, subprocess, sys
 import numpy as np, rasterio.features as rf
 from pyproj import Transformer
 from rasterio.transform import from_origin
@@ -17,6 +17,7 @@ SIDE = PX * TILE
 ZONES = {"pen": (25830, -30000, 3850000, 29, 25), "can": (32628, 180000, 3040000, 13, 6)}
 ONLY = set(filter(None, os.environ.get("SOLO", "").split(",")))  # para probar con unas pocas celdas
 DEG_12M = 0.00012
+LEVELS = ((1, 9, 12), (8, 7, 8), (32, 5, 6))  # de lejos, una versión gruesa (160 y 640 m) para que se dibuje deprisa
 MIN_PX = 12  # manchas de menos de media hectárea: se funden con lo que las rodea
 
 
@@ -30,8 +31,8 @@ def geojson(g):
     return to_geojson(transform(g, lambda xy: np.round(xy, 5)))
 
 
-def feature(layer, props, g, minzoom=None):
-    tip = {"layer": layer, **({"minzoom": minzoom} if minzoom else {})}
+def feature(layer, props, g, minzoom=None, maxzoom=None):
+    tip = {"layer": layer, **({"minzoom": minzoom} if minzoom else {}), **({"maxzoom": maxzoom} if maxzoom else {})}
     return f'{{"type":"Feature","tippecanoe":{json.dumps(tip)},"properties":{json.dumps(props, ensure_ascii=False)},"geometry":{geojson(g)}}}'
 
 
@@ -76,12 +77,13 @@ def one(job):
         if gs:
             bits |= rf.rasterize(gs, (TILE, TILE), transform=t, dtype=np.uint8, default_value=1) * bit
     code = np.where(region > 0, region.astype(np.uint16) * 16 + bits, 0).astype(np.int32)
-    code = rf.sieve(code, MIN_PX)
     back = warp(srs, 4326)
     lines = []
-    for g, v in rf.shapes(code, mask=(code > 0), transform=t):
-        v = int(v)
-        lines.append(feature("zona", {"r": v // 16, "b": v % 16}, transform(simplify(shape(g), 15), back)))
+    for step, zmin, zmax in LEVELS:
+        im = rf.sieve(code[step // 2::step, step // 2::step].copy(), MIN_PX if step == 1 else 3)
+        for g, v in rf.shapes(im, mask=(im > 0), transform=from_origin(x, y + SIDE, PX * step, PX * step)):
+            v = int(v)
+            lines.append(feature("zona", {"r": v // 16, "b": v % 16}, transform(simplify(shape(g), 0.75 * PX * step), back), zmin, zmax))
     return "\n".join(lines) + "\n"
 
 
@@ -100,7 +102,7 @@ def main():
                     continue
                 b = box(x0 + c * SIDE, y0 + r * SIDE, x0 + (c + 1) * SIDE, y0 + (r + 1) * SIDE)
                 jobs.append((zone, c, r, [proj[i] for i in tree.query(b)]))
-    with cf.ProcessPoolExecutor(3) as ex, open(f"{SRC}/zona.geojsonl", "w") as f:
+    with cf.ProcessPoolExecutor(os.cpu_count(), mp_context=multiprocessing.get_context("fork")) as ex, open(f"{SRC}/zona.geojsonl", "w") as f:
         for i, s in enumerate(ex.map(one, jobs, chunksize=4)):
             f.write(s)
             if i % 100 == 0:
@@ -117,11 +119,12 @@ def main():
             k = (p.get("nb_tipo_vp") or n).lower()
             h = 37.5 if "cañada" in k else 18.75 if "cordel" in k else 10  # Ley 3/1995, art. 4
             f.write(feature("pecuaria", {"n": n, "h": h}, simplify(shape(x["geometry"]), 0.00003), 9) + "\n")
-    subprocess.check_call(["tippecanoe", "-f", "-o", OUT, "-Z5", "-z12", "--no-feature-limit", "-M", "400000", "--coalesce-smallest-as-needed", "--no-tiny-polygon-reduction-at-maximum-zoom",
-        "--coalesce", "--reorder", "--detect-shared-borders", "--simplification=4", "--simplify-only-low-zooms", "-P", "-q",
+    subprocess.check_call(["tippecanoe", "-f", "-o", OUT, "-Z5", "-z12", "--no-feature-limit", "--no-tile-size-limit", "--no-tiny-polygon-reduction-at-maximum-zoom",
+        "--coalesce", "--reorder", "--no-simplification-of-shared-nodes", "--simplification=4", "--simplify-only-low-zooms", "-P", "-q",
         "-A", "MITECO · Banco de Datos de la Naturaleza y Mapa Forestal de España", "-n", "Mapa legal TrailSync",
         f"{SRC}/zona.geojsonl", f"{SRC}/nombre.geojsonl", f"{SRC}/pecuaria.geojsonl"])
     print("LISTO", os.path.getsize(OUT) // 1_000_000, "MB", flush=True)
 
 
-main()
+if __name__ == "__main__":
+    main()
