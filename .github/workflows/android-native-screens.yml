@@ -5,6 +5,12 @@ name: Capturas de la app nativa
 # Solo bajo demanda (ya no se lanza en cada cambio).
 on:
   workflow_dispatch:
+    inputs:
+      guion:
+        description: Guion de .github/scripts que se ejecuta en el emulador
+        type: choice
+        default: native-screens
+        options: [native-screens, native-legal]
 
 permissions:
   contents: write
@@ -50,7 +56,7 @@ jobs:
           profile: pixel_6
           disable-animations: true
           emulator-options: -no-window -gpu swiftshader_indirect -no-snapshot -noaudio -no-boot-anim
-          script: bash .github/scripts/native-screens.sh "$RUNNER_TEMP/app.apk"
+          script: bash .github/scripts/${{ inputs.guion }}.sh "$RUNNER_TEMP/app.apk"
 
       - name: Publicar capturas
         if: always()

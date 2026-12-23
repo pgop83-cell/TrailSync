@@ -178,6 +178,12 @@ class MainActivity : ComponentActivity() {
     }
     /** Tramos marcados como cortados durante esta navegación (lat, lon, radio m). */
     private val blockedNogos = mutableListOf<Triple<Double, Double, Double>>()
+    /** Repaso legal de la ruta del mapa, y si se revisa sola al cargar una ruta. */
+    private val legal = mutableStateOf<LegalReview?>(null)
+    private val legalOn = mutableStateOf(true)
+    private var legalJob: kotlinx.coroutines.Job? = null
+    /** Tramos esquivados en la ruta que se navega: los recálculos tampoco pasan por ellos. */
+    private var legalBarriers: List<String> = emptyList()
     private val announced = HashSet<String>()
     private val showGroup = mutableStateOf(false)
     private val showOffline = mutableStateOf(false)
@@ -380,7 +386,7 @@ class MainActivity : ComponentActivity() {
                     if (navMode.value == "dest") while (navPts.size > 1) navPts.removeAt(0)
                     showNav.value = true
                     true
-                } else false
+                } else onLegalTap(p)
             }
             m.addOnMapLongClickListener { p ->
                 // Como la PWA: mantener pulsado abre directamente «Crear ruta rutable para el grupo»
@@ -394,6 +400,7 @@ class MainActivity : ComponentActivity() {
         keepScreenOn.value = prefs.getBoolean("pantalla", true)
         voiceOn.value = prefs.getBoolean("voz", true)
         zoneAlerts.value = prefs.getBoolean("zonas", true)
+        legalOn.value = prefs.getBoolean("legalidad", true)
         darkPanels.value = prefs.getBoolean("oscuro", false)
         Ts.dark = darkPanels.value
         mapDisplay.value = prefs.getString("estiloMapa", "normal") ?: "normal"
@@ -611,6 +618,25 @@ class MainActivity : ComponentActivity() {
                     PropertyFactory.circleStrokeWidth(3f),
                 )
             )
+            // Repaso legal: la ruta por colores, el tramo bloqueado a puntos y los números de los tramos
+            st.addSource(GeoJsonSource(SRC_LEGAL))
+            fun kind(k: String) = Expression.eq(Expression.get("kind"), Expression.literal(k))
+            st.addLayer(LineLayer(LAYER_LEGAL_CASE, SRC_LEGAL).withProperties(
+                PropertyFactory.lineColor(AColor.parseColor("#1C2230")), PropertyFactory.lineWidth(11f),
+                PropertyFactory.lineCap(Property.LINE_CAP_ROUND), PropertyFactory.lineJoin(Property.LINE_JOIN_ROUND),
+            ).withFilter(kind("line")))
+            st.addLayer(LineLayer(LAYER_LEGAL_CUT, SRC_LEGAL).withProperties(
+                PropertyFactory.lineColor(Expression.get("color")), PropertyFactory.lineWidth(4f),
+                PropertyFactory.lineDasharray(arrayOf(1f, 1.5f)),
+            ).withFilter(kind("cut")))
+            st.addLayer(LineLayer(LAYER_LEGAL, SRC_LEGAL).withProperties(
+                PropertyFactory.lineColor(Expression.get("color")), PropertyFactory.lineWidth(7f),
+                PropertyFactory.lineCap(Property.LINE_CAP_ROUND), PropertyFactory.lineJoin(Property.LINE_JOIN_ROUND),
+            ).withFilter(kind("line")))
+            st.addLayer(SymbolLayer(LAYER_LEGAL_PINS, SRC_LEGAL).withProperties(
+                PropertyFactory.iconImage(Expression.get("icon")),
+                PropertyFactory.iconAllowOverlap(true), PropertyFactory.iconIgnorePlacement(true),
+            ).withFilter(kind("pin")))
             st.addSource(GeoJsonSource(SRC_NAV_PINS))
             st.addLayer(
                 SymbolLayer(LAYER_NAV_PINS, SRC_NAV_PINS).withProperties(
@@ -707,6 +733,7 @@ class MainActivity : ComponentActivity() {
             nav.value?.let { showRouteLine(it.points) }
             updateStopsLayer()
             updateNavPins()
+            drawLegal()
             updateGroupLayers(GroupManager.state.value)
             poiOriginalFilters.clear()
             applyPoiFilter()
@@ -1121,12 +1148,277 @@ class MainActivity : ComponentActivity() {
     }
 
     private fun savePrefs() {
-        prefs.edit().putBoolean("pantalla", keepScreenOn.value).putBoolean("voz", voiceOn.value).putBoolean("zonas", zoneAlerts.value)
+        prefs.edit().putBoolean("pantalla", keepScreenOn.value).putBoolean("voz", voiceOn.value).putBoolean("zonas", zoneAlerts.value).putBoolean("legalidad", legalOn.value)
             .putBoolean("oscuro", darkPanels.value)
             .putString("colorRuta", routeColor.value).putBoolean("retraso", lagAlert.value).putBoolean("zoomDinamico", dynZoom.value)
             .putBoolean("guante", gloveMode.value).putBoolean("desvio", offRouteAlert.value).putBoolean("pasoAPaso", tbtOn.value)
             .putString("sosFamilia", familySos.value).putString("servidorMapas", vecBase.value)
             .putBoolean("repostaje", fuelOn.value).putInt("repostajeKm", fuelKm.value).putStringSet("pois", activePois.value.map { it.name }.toSet()).apply()
+    }
+
+    // ---------- Legalidad de la ruta ----------
+
+    private fun setLegal(r: LegalReview?) { legal.value = r; drawLegal() }
+
+    private fun clearLegal() { legalJob?.cancel(); legalJob = null; if (legal.value != null) setLegal(null) }
+
+    /** Revisa la ruta en segundo plano y la pinta por colores. [open]: enseña el resumen si hay tramos prohibidos. */
+    private fun startLegal(points: List<TrackPoint>, title: String, gpxOnly: Boolean, open: Boolean, force: Boolean = false) {
+        legalJob?.cancel()
+        if ((!legalOn.value && !force) || points.size < 2) { setLegal(null); return }
+        setLegal(LegalReview(title, points, points, gpxOnly, busy = "Revisando la legalidad…", screen = if (force) LegalScreen.SUMMARY else LegalScreen.CLOSED))
+        legalJob = lifecycleScope.launch {
+            val res = try {
+                val data = withContext(Dispatchers.IO) {
+                    Legal.fetch(listOf(points)) { pct -> runOnUiThread { legal.value?.takeIf { it.points === points && it.busy != null }?.let { legal.value = it.copy(busy = "Revisando la legalidad… $pct %") } } }
+                }
+                withContext(Dispatchers.Default) {
+                    LegalReview(title, points, points, gpxOnly, data, Legal.classifyRoute(points, data)).numbered()
+                }
+            } catch (e: kotlinx.coroutines.CancellationException) { throw e } catch (e: Exception) {
+                AppLog.log("legal", "Sin revisar: ${e.message}")
+                val cur = legal.value ?: return@launch
+                setLegal(cur.copy(busy = null, error = "No responde el servidor de caminos o no hay cobertura. La ruta funciona igual, pero sin colores."))
+                return@launch
+            }
+            val moving = (TrackRepository.state.value.location?.takeIf { it.hasSpeed() }?.speed ?: 0f) * 3.6f > 10
+            val wasOpen = legal.value?.let { it.screen != LegalScreen.CLOSED } ?: false
+            val show = wasOpen || (open && !moving && res.forbidden.isNotEmpty())
+            setLegal(res.copy(screen = if (show) LegalScreen.SUMMARY else LegalScreen.CLOSED))
+            if (show) showOnMap(points)
+            AppLog.log("legal", "${res.segments.size} tramos, ${res.forbidden.size} prohibidos")
+        }
+    }
+
+    private fun openLegal() {
+        val r = legal.value
+        when {
+            r == null -> nav.value?.let { startLegal(it.points, navTitle.value, gpxOnly = false, open = true, force = true) }
+            r.error != null -> retryLegal()
+            r.busy != null -> legal.value = r.copy(screen = if (r.screen == LegalScreen.CLOSED) LegalScreen.SUMMARY else r.screen)
+            // Con el repaso a medias se vuelve donde estaba
+            !r.applied -> nextLegal(r)
+            else -> { setLegal(r.copy(screen = LegalScreen.SUMMARY, seg = null, alts = null)); showOnMap(r.points) }
+        }
+    }
+
+    private fun retryLegal() { legal.value?.let { startLegal(it.points, it.title, it.gpxOnly, open = true, force = true) } }
+
+    /** Cierra el panel. Si la búsqueda de alternativas estaba en marcha, se cancela. */
+    private fun closeLegal() {
+        val r = legal.value ?: return
+        if (r.busy != null && r.data != null) legalJob?.cancel()
+        setLegal(r.copy(screen = LegalScreen.CLOSED, seg = null, alts = null, busy = if (r.data != null) null else r.busy))
+        if (nav.value != null && !r.gpxOnly) recenter()
+    }
+
+    private fun openSegment(r: LegalReview, s: LegalSegment) {
+        setLegal(r.copy(screen = LegalScreen.SEGMENT, seg = s, alts = null))
+        showOnMap(portion(r.route, s.fromM - 150, s.toM + 150))
+    }
+
+    private fun nextLegal(r: LegalReview) {
+        val item = r.nextPending()
+        val seg = item?.let { r.segOf(it) }
+        if (seg != null) openSegment(r, seg)
+        else { setLegal(r.copy(screen = LegalScreen.DONE, seg = null, alts = null)); showOnMap(r.points) }
+    }
+
+    private fun keepSegment() {
+        val r = legal.value ?: return
+        val item = r.seg?.let { r.itemOf(it) }
+        // Un tramo por comprobar que se ha tocado en el mapa no entra en el repaso: se vuelve al resumen
+        if (item == null) { setLegal(r.copy(screen = LegalScreen.SUMMARY, seg = null, alts = null)); showOnMap(r.points); return }
+        nextLegal(r.mark(item.no, LegalStatus.KEPT, "${Geo.formatDistance(r.seg.lengthM)} · te avisará por voz antes de llegar"))
+    }
+
+    private fun searchAlternatives() {
+        val r = legal.value ?: return
+        val seg = r.seg ?: return
+        val data = r.data ?: return
+        setLegal(r.copy(busy = "Buscando alternativas…"))
+        val prof = profile.value
+        legalJob?.cancel()
+        legalJob = lifecycleScope.launch {
+            val res = try { withContext(Dispatchers.Default) { Legal.alternatives(r.route, seg, prof, r.barriers, data) } }
+            catch (e: kotlinx.coroutines.CancellationException) { throw e }
+            catch (e: Exception) { AppLog.log("legal", "Alternativas: ${e.message}"); emptyList<LegalAlt>() to data }
+            setLegal(r.copy(busy = null, screen = LegalScreen.ALTS, alts = res.first, alt = 0, data = res.second))
+            showOnMap(res.first.flatMap { it.points } + portion(r.route, seg.fromM - 150, seg.toM + 150))
+        }
+    }
+
+    private fun useAlternative() {
+        val r = legal.value ?: return
+        val seg = r.seg ?: return
+        val data = r.data ?: return
+        val alt = r.alts?.getOrNull(r.alt) ?: return
+        setLegal(r.copy(busy = "Cambiando la ruta…"))
+        legalJob?.cancel()
+        legalJob = lifecycleScope.launch {
+            val next = withContext(Dispatchers.Default) {
+                val withItem = if (r.itemOf(seg) != null) r
+                    else r.copy(items = r.items + LegalItem(r.items.size + 1, r.route.pointAt((seg.fromM + seg.toM) / 2), seg.lengthM))
+                val no = withItem.itemOf(seg)!!.no
+                val pts = Legal.splice(r.route, alt)
+                withItem.mark(no, LegalStatus.AVOIDED, legalAltNote(alt)).copy(
+                    points = pts, segments = Legal.classifyRoute(pts, data), applied = false, busy = null,
+                    barriers = r.barriers + Legal.barriers(r.route, seg.fromM, seg.toM),
+                ).numbered()
+            }
+            nextLegal(next)
+        }
+    }
+
+    private fun undoLegal() {
+        val r = legal.value ?: return
+        val data = r.data ?: return
+        legalJob?.cancel()
+        legalJob = lifecycleScope.launch {
+            val segs = withContext(Dispatchers.Default) { Legal.classifyRoute(r.original, data) }
+            setLegal(r.copy(points = r.original, segments = segs, items = emptyList(), barriers = emptyList(), applied = true, screen = LegalScreen.SUMMARY, seg = null, alts = null).numbered())
+            showOnMap(r.original)
+        }
+    }
+
+    /** «Usar esta ruta»: sustituye la que se navega (o el GPX que se está viendo) y la comparte si era la del grupo. */
+    private fun applyLegal() {
+        val r = legal.value ?: return
+        val done = r.copy(original = r.points, applied = true, screen = LegalScreen.CLOSED, seg = null, alts = null)
+        if (r.gpxOnly) {
+            val g = loadedGpx.value ?: return
+            loadedGpx.value = g.copy(segments = listOf(r.points))
+            loadedGpx.value?.let { showGpxOnMap(it, fit = true) }
+            setLegal(done)
+        } else {
+            legalBarriers = legalBarriers + r.barriers
+            startNavigation(r.points, navTitle.value, navColor.value, navStops, fit = false, review = done)
+            recenter()
+        }
+        if (GroupManager.state.value.route?.author == GroupManager.state.value.nick) shareWithGroup(r.points, r.title, routeColor.value)
+        toast("⚖️ Ruta cambiada: ${Geo.formatDistance(Geo.lengthM(r.points))}")
+    }
+
+    /** Avisa por voz 300 m antes de cada tramo prohibido que siga en la ruta. */
+    private fun warnForbiddenAhead(route: NavRoute, alongM: Double) {
+        val r = legal.value?.takeIf { !it.gpxOnly && it.applied && it.points === route.points } ?: return
+        val s = r.forbidden.firstOrNull { it.fromM - alongM in 0.0..300.0 } ?: return
+        speakOnce("legal-${s.fromM.toInt()}", "${NavRoute.spokenDistance(s.fromM - alongM)}, tramo prohibido")
+    }
+
+    private fun portion(route: NavRoute, from: Double, to: Double): List<TrackPoint> {
+        val a = from.coerceAtLeast(0.0); val b = to.coerceAtMost(route.lengthM)
+        return listOf(route.pointAt(a)) + route.points.filterIndexed { i, _ -> route.cumM[i] > a && route.cumM[i] < b } + route.pointAt(b)
+    }
+
+    /** Encuadra [pts] en la parte del mapa que el panel deja libre. */
+    private fun showOnMap(pts: List<TrackPoint>) {
+        val m = map ?: return
+        if (pts.size < 2 || mapView.height <= 0) return
+        following.value = false
+        m.locationComponent.takeIf { it.isLocationComponentActivated }?.cameraMode = CameraMode.NONE
+        val d = resources.displayMetrics.density
+        val land = mapView.width > mapView.height * 1.15
+        val edge = (48 * d).toInt()
+        val box = LatLngBounds.Builder().includes(pts.map { LatLng(it.lat, it.lon) }).build()
+        // El relleno que deja el seguimiento de la moto descolocaría el encuadre
+        m.moveCamera(CameraUpdateFactory.paddingTo(0.0, 0.0, 0.0, 0.0))
+        m.animateCamera(
+            if (land) CameraUpdateFactory.newLatLngBounds(box, 0.0, 0.0, edge, edge, mapView.width / 2 + edge / 2, edge)
+            else CameraUpdateFactory.newLatLngBounds(box, 0.0, 0.0, edge, edge, edge, mapView.height / 2 + edge / 2), 700)
+    }
+
+    private fun legalPin(n: Int): android.graphics.Bitmap {
+        val d = resources.displayMetrics.density
+        val size = 32f * d
+        val bmp = android.graphics.Bitmap.createBitmap(size.toInt(), size.toInt(), android.graphics.Bitmap.Config.ARGB_8888)
+        val c = android.graphics.Canvas(bmp)
+        val p = android.graphics.Paint(android.graphics.Paint.ANTI_ALIAS_FLAG)
+        p.color = AColor.WHITE; c.drawCircle(size / 2, size / 2, size / 2, p)
+        p.color = AColor.parseColor(LegalLevel.FORBIDDEN.color); c.drawCircle(size / 2, size / 2, size / 2 - 2.5f * d, p)
+        p.color = AColor.WHITE; p.typeface = android.graphics.Typeface.DEFAULT_BOLD; p.textAlign = android.graphics.Paint.Align.CENTER
+        p.textSize = (if (n >= 10) 13f else 16f) * d
+        c.drawText(n.toString(), size / 2, size / 2 - (p.descent() + p.ascent()) / 2, p)
+        return bmp
+    }
+
+    /** Pinta el repaso: la ruta por colores o, buscando alternativa, el tramo a puntos y las opciones. */
+    private fun drawLegal() {
+        val st = style ?: return
+        val r = legal.value
+        val on = r != null && r.segments.isNotEmpty()
+        val base = PropertyFactory.visibility(if (on && !r!!.gpxOnly) Property.NONE else Property.VISIBLE)
+        st.getLayer(LAYER_ROUTE)?.setProperties(base); st.getLayer(LAYER_ROUTE_CASE)?.setProperties(base)
+        st.getLayer(LAYER_GPX)?.setProperties(PropertyFactory.visibility(if (on && r!!.gpxOnly) Property.NONE else Property.VISIBLE))
+        val out = ArrayList<Feature>()
+        if (on && r != null) {
+            fun line(pts: List<TrackPoint>, kind: String, color: String, key: String? = null, i: Int = 0) {
+                if (pts.size < 2) return
+                out += Feature.fromGeometry(LineString.fromLngLats(pts.map { Point.fromLngLat(it.lon, it.lat) })).apply {
+                    addStringProperty("kind", kind); addStringProperty("color", color); if (key != null) addNumberProperty(key, i)
+                }
+            }
+            val choosing = r.screen == LegalScreen.ALTS && !r.alts.isNullOrEmpty()
+            if (r.points !== r.original) line(r.original, "cut", "#6B7080")
+            r.segments.forEachIndexed { i, s ->
+                line(portion(r.route, s.fromM, s.toM), if (choosing && s == r.seg) "cut" else "line", s.level.color, "seg", i)
+            }
+            // La elegida, la última: queda encima
+            if (choosing) r.alts!!.indices.sortedBy { it == r.alt }.forEach { i -> line(r.alts[i].points, "line", LEGAL_ALT_COLORS[i % LEGAL_ALT_COLORS.size], "alt", i) }
+            r.forbidden.forEach { s ->
+                val item = r.itemOf(s) ?: return@forEach
+                val id = "legal-${item.no}"
+                if (st.getImage(id) == null) st.addImage(id, legalPin(item.no))
+                val p = r.route.pointAt((s.fromM + s.toM) / 2)
+                out += Feature.fromGeometry(Point.fromLngLat(p.lon, p.lat)).apply {
+                    addStringProperty("kind", "pin"); addStringProperty("icon", id); addNumberProperty("seg", r.segments.indexOf(s))
+                }
+            }
+        }
+        st.getSourceAs<GeoJsonSource>(SRC_LEGAL)?.setGeoJson(FeatureCollection.fromFeatures(out))
+    }
+
+    /** Toque en el mapa: abre la ficha del tramo o elige la alternativa tocada. */
+    private fun onLegalTap(p: LatLng): Boolean {
+        val r = legal.value?.takeIf { it.busy == null && it.segments.isNotEmpty() } ?: return false
+        val m = map ?: return false
+        val at = m.projection.toScreenLocation(p)
+        val d = 18 * resources.displayMetrics.density
+        val hits = m.queryRenderedFeatures(android.graphics.RectF(at.x - d, at.y - d, at.x + d, at.y + d), LAYER_LEGAL_PINS, LAYER_LEGAL)
+        if (r.screen == LegalScreen.ALTS) {
+            val i = hits.firstOrNull { it.hasProperty("alt") }?.getNumberProperty("alt")?.toInt() ?: return false
+            setLegal(r.copy(alt = i)); return true
+        }
+        val seg = hits.filter { it.hasProperty("seg") }.mapNotNull { r.segments.getOrNull(it.getNumberProperty("seg").toInt()) }
+            .filter { it.level != LegalLevel.OK }.maxByOrNull { it.level.ordinal } ?: return false
+        openSegment(r, seg)
+        return true
+    }
+
+    @Composable
+    private fun LegalStatusChip(modifier: Modifier) {
+        val r = legal.value ?: return
+        if (r.screen == LegalScreen.CLOSED) LegalChip(r, modifier) { openLegal() }
+    }
+
+    @Composable
+    private fun LegalOverlay() {
+        val r = legal.value ?: return
+        if (r.screen == LegalScreen.CLOSED) return
+        androidx.activity.compose.BackHandler { closeLegal() }
+        androidx.compose.foundation.layout.BoxWithConstraints(Modifier.fillMaxSize()) {
+            val land = maxWidth > maxHeight * 1.15f
+            LegalPanel(
+                r, if (land) maxHeight * 0.92f else maxHeight * 0.52f,
+                if (land) Modifier.align(Alignment.BottomEnd).width(maxWidth * 0.5f) else Modifier.align(Alignment.BottomCenter).fillMaxWidth(),
+                LegalActions(
+                    close = { closeLegal() }, retry = { retryLegal() }, review = { legal.value?.let { nextLegal(it) } },
+                    keep = { keepSegment() }, search = { searchAlternatives() }, pick = { i -> legal.value?.let { setLegal(it.copy(alt = i)) } },
+                    useAlt = { useAlternative() }, back = { legal.value?.let { v -> v.seg?.let { openSegment(v, it) } } },
+                    undo = { undoLegal() }, apply = { applyLegal() },
+                ),
+            )
+        }
     }
 
     // ---------- Zonas prohibidas ----------
@@ -1380,7 +1672,7 @@ class MainActivity : ComponentActivity() {
         toast("🎨 Color de la pista cambiado")
     }
 
-    private fun startNavigation(points: List<TrackPoint>, title: String, @Suppress("UNUSED_PARAMETER") profileColor: String, pendingStops: List<Pair<Double, Double>>, fit: Boolean) {
+    private fun startNavigation(points: List<TrackPoint>, title: String, @Suppress("UNUSED_PARAMETER") profileColor: String, pendingStops: List<Pair<Double, Double>>, fit: Boolean, review: LegalReview? = null) {
         val color = routeColor.value
         val route = NavRoute(points)
         nav.value = route
@@ -1405,6 +1697,10 @@ class MainActivity : ComponentActivity() {
         // No se comparten los recálculos por desvío (fit = false) ni seguir la ruta de otro.
         if (fit) shareWithGroup(points, title, color)
         updateGroupLayers(GroupManager.state.value)
+        if (review != null) setLegal(review) else {
+            if (fit) legalBarriers = emptyList()
+            startLegal(points, title, gpxOnly = false, open = fit)
+        }
         TrackRepository.state.value.location?.let { onNavLocation(it) }
     }
 
@@ -1416,7 +1712,9 @@ class MainActivity : ComponentActivity() {
 
     private fun stopNavigation() {
         blockedNogos.clear()
+        legalBarriers = emptyList()
         nav.value = null
+        clearLegal()
         NavState.stop()
         navAlongM.value = 0.0
         applyTrackingPadding()
@@ -1456,6 +1754,7 @@ class MainActivity : ComponentActivity() {
             if (offRouteAlert.value) speakOnce("off-${prog.segment / 50}", getString(R.string.off_route))
             if (navStops.isNotEmpty()) reroute(loc)
         }
+        if (offRouteCount < 3) warnForbiddenAhead(route, prog.alongM)
         if (tbtOn.value && turn != null && toTurn != null && offRouteCount < 3) {
             val speedKmh = if (loc.hasSpeed()) loc.speed * 3.6 else 0.0
             val far = if (speedKmh > 70) 1000.0 else 400.0
@@ -1501,7 +1800,7 @@ class MainActivity : ComponentActivity() {
                 rejoins.map { m ->
                     async {
                         val p = route.pointAt(m)
-                        runCatching { Brouter.route(listOf(loc.latitude to loc.longitude, p.lat to p.lon), prof, nogos = nogos) }.getOrNull()?.let { m to it }
+                        runCatching { Brouter.route(listOf(loc.latitude to loc.longitude, p.lat to p.lon), prof, nogos = nogos, polylines = legalBarriers.joinToString("|")) }.getOrNull()?.let { m to it }
                     }
                 }.awaitAll().filterNotNull()
             }
@@ -1529,8 +1828,9 @@ class MainActivity : ComponentActivity() {
         rerouting = true
         val pending = navStops
         val prof = profile.value
+        val barriers = legalBarriers.joinToString("|")
         lifecycleScope.launch {
-            val r = withContext(Dispatchers.IO) { runCatching { Brouter.route(listOf(loc.latitude to loc.longitude) + pending, prof) } }
+            val r = withContext(Dispatchers.IO) { runCatching { Brouter.route(listOf(loc.latitude to loc.longitude) + pending, prof, polylines = barriers) } }
             rerouting = false
             r.onSuccess { res ->
                 if (nav.value != null) {
@@ -1596,6 +1896,7 @@ class MainActivity : ComponentActivity() {
             }
             result.onSuccess { gpx ->
                 loadedGpx.value = gpx
+                if (legal.value?.gpxOnly == true) clearLegal()
                 showGpxOnMap(gpx, fit = true)
                 refreshRoutes()
                 gpxJoin.value = gpx
@@ -1609,6 +1910,7 @@ class MainActivity : ComponentActivity() {
             val gpx = withContext(Dispatchers.IO) { runCatching { Gpx.parse(f.readText()) }.getOrNull() }
             if (gpx == null) { toast(getString(R.string.gpx_error, f.name)); return@launch }
             loadedGpx.value = gpx.copy(name = gpx.name ?: f.nameWithoutExtension)
+            if (legal.value?.gpxOnly == true) clearLegal()
             showGpxOnMap(gpx, fit = true)
             gpxJoin.value = loadedGpx.value
         }
@@ -1816,7 +2118,7 @@ class MainActivity : ComponentActivity() {
         gpxJoin.value = null
         val track = g.allPoints
         val title = g.name ?: "Ruta GPX"
-        if (mode == "only") { shareWithGroup(track, title, routeColor.value); return }
+        if (mode == "only") { shareWithGroup(track, title, routeColor.value); if (nav.value == null) startLegal(track, title, gpxOnly = true, open = true); return }
         val from = currentPos() ?: run { startNavigation(track, title, routeColor.value, emptyList(), fit = true); return }
         val idx = if (mode == "start") 0 else track.indices.minByOrNull { Geo.distanceM(from.first, from.second, track[it].lat, track[it].lon) } ?: 0
         val rest = track.drop(idx)
@@ -1999,6 +2301,7 @@ class MainActivity : ComponentActivity() {
                     ) { MapOverlay(s, gs, now) }
 
                     if (showMenu.value) QuickMenu(gs)
+                    LegalOverlay()
                 }
             }
             if (showDisplayMenu.value) DisplayMenu()
@@ -2235,6 +2538,7 @@ class MainActivity : ComponentActivity() {
                     TbtHud(info, Modifier.align(Alignment.TopStart).padding(top = edge + topPad, start = teleLeft + ((W * 0.27f).coerceIn(220.dp, 300.dp) - (H * 0.30f).coerceIn(100.dp, 140.dp)) / 2),
                         (H * 0.30f).coerceIn(100.dp, 140.dp))
                 }
+                if (navBusy.value == null) LegalStatusChip(Modifier.align(Alignment.TopCenter).padding(top = edge))
                 // Avisos de ruta (desvío, cálculo) sin tapar el mapa
                 if (!navigating) Box(Modifier.align(Alignment.BottomCenter).padding(start = teleLeft + (W * 0.42f).coerceIn(260.dp, 420.dp) + 8.dp, end = btn * 2 + edge * 2, bottom = edge)) { InfoStrip(gs) }
                 else navBusy.value?.let { b -> Surface(Modifier.align(Alignment.TopCenter).padding(top = edge), shape = RoundedCornerShape(50), color = Ts.panel) { Text("⏳ $b", Modifier.padding(horizontal = 14.dp, vertical = 6.dp), color = Ts.accent, fontWeight = FontWeight.Bold) } }
@@ -2265,6 +2569,7 @@ class MainActivity : ComponentActivity() {
                         }
                     }
                     Spacer(Modifier.height(gap))
+                    LegalStatusChip(Modifier.align(Alignment.CenterHorizontally).padding(bottom = gap))
                     if (!navigating) InfoStrip(gs)
                     else navBusy.value?.let { b -> InfoStrip(gs) }
                     Row(verticalAlignment = Alignment.Bottom) {
@@ -2459,6 +2764,7 @@ class MainActivity : ComponentActivity() {
                                 Spacer(Modifier.height(8.dp))
                                 Row(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
                                     MiniPill("Ver ruta") { go { openSummary() } }
+                                    MiniPill("⚖️ Legal") { go { openLegal() } }
                                     nav.value?.let { r -> MiniPill("Guardar") { go { saveRouteFile(navTitle.value, r.points) } } }
                                     MiniPill("Terminar", Ts.red) { go { stopNavigation() } }
                                 }
@@ -2532,6 +2838,7 @@ class MainActivity : ComponentActivity() {
                 TextButton(onClick = { gpxJoin.value = g }) { Text("Seguir", fontWeight = FontWeight.Bold) }
                 TextButton(onClick = {
                     loadedGpx.value = null
+                    if (legal.value?.gpxOnly == true) clearLegal()
                     style?.getSourceAs<GeoJsonSource>(SRC_GPX)?.setGeoJson(FeatureCollection.fromFeatures(emptyList()))
                 }) { Text("Quitar", color = Ts.muted) }
             }
@@ -3335,6 +3642,10 @@ class MainActivity : ComponentActivity() {
                     CheckRow("🧭 Aviso de desvío de track (> 60 m fuera de ruta)", offRouteAlert.value) { offRouteAlert.value = it; savePrefs() }
                     CheckRow("↪️ Navegación paso a paso (HUD y voz)", tbtOn.value) { tbtOn.value = it; savePrefs() }
                     CheckRow("⛔ Avisar de zonas prohibidas al grabar", zoneAlerts.value) { zoneAlerts.value = it; savePrefs() }
+                    CheckRow("⚖️ Revisar la legalidad de cada ruta y pintarla por colores", legalOn.value) {
+                        legalOn.value = it; savePrefs()
+                        if (!it) clearLegal() else nav.value?.let { r -> startLegal(r.points, navTitle.value, gpxOnly = false, open = false) }
+                    }
                     Spacer(Modifier.height(10.dp))
                     RouteColorPicker(routeColor.value) { setRouteColor(it) }
                     Spacer(Modifier.height(12.dp))
@@ -3985,6 +4296,11 @@ class MainActivity : ComponentActivity() {
         private const val LAYER_ROUTE_CASE = "ts-route-case"
         private const val SRC_STOPS = "ts-stops"
         private const val LAYER_STOPS = "ts-stops-circle"
+        private const val SRC_LEGAL = "ts-legal"
+        private const val LAYER_LEGAL = "ts-legal-line"
+        private const val LAYER_LEGAL_CASE = "ts-legal-case"
+        private const val LAYER_LEGAL_CUT = "ts-legal-cut"
+        private const val LAYER_LEGAL_PINS = "ts-legal-pins"
         private const val SRC_NAV_PINS = "ts-nav-pins"
         private const val LAYER_NAV_PINS = "ts-nav-pins-symbol"
         private const val OFF_ROUTE_M = 60.0
