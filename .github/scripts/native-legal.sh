@@ -11,6 +11,8 @@ adb shell settings put global window_animation_scale 0
 adb shell settings put global transition_animation_scale 0
 adb shell settings put global animator_duration_scale 0
 adb shell settings put global hide_error_dialogs 1 || true
+# Sin el aviso «Viewing full screen» del sistema, que tapa la app
+adb shell settings put secure immersive_mode_confirmations confirmed
 sleep 20
 adb shell input keyevent KEYCODE_WAKEUP; adb shell input keyevent KEYCODE_MENU
 adb install -r -g "$APK"
@@ -64,6 +66,7 @@ waitfor() {
 
 adb shell am start -n $PKG/.MainActivity
 sleep 12
+tap "Got it"; sleep 1
 tap "Ir al mapa sin grupo"
 for i in 1 2 3 4; do adb emu geo fix -2.11439 40.20949 1000; sleep 2; done
 sleep 6
@@ -84,7 +87,7 @@ shot legal-07-resultado 4
 tap "Usar esta ruta"; shot legal-08-navegando 6
 adb shell settings put system accelerometer_rotation 0; adb shell settings put system user_rotation 1; sleep 6
 shot legal-09-horizontal 2
-tap "⚖\|⛔"; tap "prohibi"; shot legal-10-horizontal-panel 4
+tap "prohibi"; shot legal-10-horizontal-panel 4
 adb shell settings put system user_rotation 0; sleep 5
 tap "Ajustes"; sleep 2; adb shell input swipe 540 1800 540 300 300; sleep 1; adb shell input swipe 540 1800 540 300 300; sleep 1
 shot legal-11-ajustes 1
