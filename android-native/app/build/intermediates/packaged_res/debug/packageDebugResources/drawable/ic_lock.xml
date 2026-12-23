@@ -1,8 +1,0 @@
-<?xml version="1.0" encoding="utf-8"?>
-<!-- Icono copiado de la PWA (index.html) -->
-<vector xmlns:android="http://schemas.android.com/apk/res/android"
-    android:width="24dp" android:height="24dp"
-    android:viewportWidth="24" android:viewportHeight="24">
-    <path android:pathData="M 12 2 a 5 5 0 0 0 -5 5 v 3 H 6 a 2 2 0 0 0 -2 2 v 8 a 2 2 0 0 0 2 2 h 12 a 2 2 0 0 0 2 -2 v -8 a 2 2 0 0 0 -2 -2 h -1 V 7 a 5 5 0 0 0 -5 -5 z m -3 5 a 3 3 0 1 1 6 0 v 3 H 9 V 7 z"
-        android:fillColor="#FBBF24" />
-</vector>

@@ -1,8 +1,0 @@
-com.trailsync.nativo.app-pngs-0 /home/user/TrailSync/android-native/app/build/generated/res/pngs/debug
-com.trailsync.nativo.app-updated_navigation_xml-1 /home/user/TrailSync/android-native/app/build/generated/updated_navigation_xml/debug
-com.trailsync.nativo.app-packageDebugResources-2 /home/user/TrailSync/android-native/app/build/intermediates/incremental/debug/packageDebugResources/merged.dir
-com.trailsync.nativo.app-packageDebugResources-3 /home/user/TrailSync/android-native/app/build/intermediates/incremental/debug/packageDebugResources/stripped.dir
-com.trailsync.nativo.app-debug-4 /home/user/TrailSync/android-native/app/build/intermediates/merged_res/debug/mergeDebugResources
-com.trailsync.nativo.app-debug-5 /home/user/TrailSync/android-native/app/src/debug/res
-com.trailsync.nativo.app-main-6 /home/user/TrailSync/android-native/app/src/main/res
-gradleHome-0 /root/.gradle
