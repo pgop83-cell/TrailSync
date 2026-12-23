@@ -78,6 +78,7 @@ import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.material3.lightColorScheme
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateListOf
@@ -181,6 +182,8 @@ class MainActivity : ComponentActivity() {
     /** Repaso legal de la ruta del mapa, y si se revisa sola al cargar una ruta. */
     private val legal = mutableStateOf<LegalReview?>(null)
     private val legalOn = mutableStateOf(true)
+    private val legalMapOn = mutableStateOf(false)
+    private val skipUpdate = mutableStateOf(false)
     private var legalJob: kotlinx.coroutines.Job? = null
     /** Tramos esquivados en la ruta que se navega: los recálculos tampoco pasan por ellos. */
     private var legalBarriers: List<String> = emptyList()
@@ -401,6 +404,7 @@ class MainActivity : ComponentActivity() {
         voiceOn.value = prefs.getBoolean("voz", true)
         zoneAlerts.value = prefs.getBoolean("zonas", true)
         legalOn.value = prefs.getBoolean("legalidad", true)
+        legalMapOn.value = prefs.getBoolean("capaLegal", false)
         darkPanels.value = prefs.getBoolean("oscuro", false)
         Ts.dark = darkPanels.value
         mapDisplay.value = prefs.getString("estiloMapa", "normal") ?: "normal"
@@ -420,6 +424,15 @@ class MainActivity : ComponentActivity() {
         vecBase.value = prefs.getString("servidorMapas", "") ?: ""
         MapServer.override = vecBase.value
         lifecycleScope.launch { MapDownloads.status.collect { st -> if (st != null) offlineStatus.value = st } }
+        lifecycleScope.launch(Dispatchers.IO) { Updates.check(applicationContext) }
+        lifecycleScope.launch {
+            Updates.legalChanged.collect { n ->
+                if (n == 0) return@collect
+                style?.let { addLegalOverlay(it) }
+                // El mapa o las normas han cambiado: la ruta abierta se vuelve a revisar si no está a medias
+                legal.value?.takeIf { it.busy == null && it.applied && it.screen == LegalScreen.CLOSED }?.let { startLegal(it.points, it.title, it.gpxOnly, open = it.needsMap) }
+            }
+        }
         lifecycleScope.launch { MapDownloads.finished.collect { if (it > 0) refreshOffline() } }
         fuelOn.value = prefs.getBoolean("repostaje", false)
         fuelKm.value = prefs.getInt("repostajeKm", 150)
@@ -618,6 +631,7 @@ class MainActivity : ComponentActivity() {
                     PropertyFactory.circleStrokeWidth(3f),
                 )
             )
+            addLegalOverlay(st)
             // Repaso legal: la ruta por colores, el tramo bloqueado a puntos y los números de los tramos
             st.addSource(GeoJsonSource(SRC_LEGAL))
             fun kind(k: String) = Expression.eq(Expression.get("kind"), Expression.literal(k))
@@ -1148,7 +1162,7 @@ class MainActivity : ComponentActivity() {
     }
 
     private fun savePrefs() {
-        prefs.edit().putBoolean("pantalla", keepScreenOn.value).putBoolean("voz", voiceOn.value).putBoolean("zonas", zoneAlerts.value).putBoolean("legalidad", legalOn.value)
+        prefs.edit().putBoolean("pantalla", keepScreenOn.value).putBoolean("voz", voiceOn.value).putBoolean("zonas", zoneAlerts.value).putBoolean("legalidad", legalOn.value).putBoolean("capaLegal", legalMapOn.value)
             .putBoolean("oscuro", darkPanels.value)
             .putString("colorRuta", routeColor.value).putBoolean("retraso", lagAlert.value).putBoolean("zoomDinamico", dynZoom.value)
             .putBoolean("guante", gloveMode.value).putBoolean("desvio", offRouteAlert.value).putBoolean("pasoAPaso", tbtOn.value)
@@ -1170,15 +1184,23 @@ class MainActivity : ComponentActivity() {
         legalJob = lifecycleScope.launch {
             val res = try {
                 val data = withContext(Dispatchers.IO) {
-                    Legal.fetch(listOf(points)) { pct -> runOnUiThread { legal.value?.takeIf { it.points === points && it.busy != null }?.let { legal.value = it.copy(busy = "Revisando la legalidad… $pct %") } } }
-                }
+                    val map = Updates.map(this@MainActivity)
+                    if (map == null) {
+                        withContext(Dispatchers.Main) {
+                            legal.value?.let { setLegal(it.copy(busy = null, needsMap = true, error = "La ruta se revisa con un mapa legal de toda España que se descarga una sola vez" +
+                                (Updates.legal.value?.let { m -> " (${m.bytes / 1_048_576} MB)" } ?: "") + ". Después funciona también sin cobertura.")) }
+                        }
+                        return@withContext null
+                    }
+                    map.around(listOf(points), Updates.rules(this@MainActivity))
+                } ?: return@launch
                 withContext(Dispatchers.Default) {
                     LegalReview(title, points, points, gpxOnly, data, Legal.classifyRoute(points, data)).numbered()
                 }
             } catch (e: kotlinx.coroutines.CancellationException) { throw e } catch (e: Exception) {
                 AppLog.log("legal", "Sin revisar: ${e.message}")
                 val cur = legal.value ?: return@launch
-                setLegal(cur.copy(busy = null, error = "No responde el servidor de caminos o no hay cobertura. La ruta funciona igual, pero sin colores."))
+                setLegal(cur.copy(busy = null, error = "No he podido leer el mapa legal del móvil. La ruta funciona igual, pero sin colores."))
                 return@launch
             }
             val moving = (TrackRepository.state.value.location?.takeIf { it.hasSpeed() }?.speed ?: 0f) * 3.6f > 10
@@ -1202,7 +1224,12 @@ class MainActivity : ComponentActivity() {
         }
     }
 
-    private fun retryLegal() { legal.value?.let { startLegal(it.points, it.title, it.gpxOnly, open = true, force = true) } }
+    private fun retryLegal() {
+        if (legal.value?.needsMap == true && Updates.map(this) == null) { downloadLegalMap(); closeLegal(); toast("Descargando el mapa legal. La ruta se revisará sola al terminar."); return }
+        legal.value?.let { startLegal(it.points, it.title, it.gpxOnly, open = true, force = true) }
+    }
+
+    private fun downloadLegalMap() { lifecycleScope.launch(Dispatchers.IO) { Updates.downloadLegal(applicationContext) } }
 
     /** Cierra el panel. Si la búsqueda de alternativas estaba en marcha, se cancela. */
     private fun closeLegal() {
@@ -1240,7 +1267,7 @@ class MainActivity : ComponentActivity() {
         val prof = profile.value
         legalJob?.cancel()
         legalJob = lifecycleScope.launch {
-            val res = try { withContext(Dispatchers.Default) { Legal.alternatives(r.route, seg, prof, r.barriers, data) } }
+            val res = try { withContext(Dispatchers.Default) { Legal.alternatives(r.route, seg, prof, r.barriers, data, Updates.map(this@MainActivity)!!) } }
             catch (e: kotlinx.coroutines.CancellationException) { throw e }
             catch (e: Exception) { AppLog.log("legal", "Alternativas: ${e.message}"); emptyList<LegalAlt>() to data }
             setLegal(r.copy(busy = null, screen = LegalScreen.ALTS, alts = res.first, alt = 0, data = res.second))
@@ -1343,6 +1370,35 @@ class MainActivity : ComponentActivity() {
     }
 
     /** Pinta el repaso: la ruta por colores o, buscando alternativa, el tramo a puntos y las opciones. */
+    private fun legalOverlayColors(): Expression {
+        val stops = Updates.rules(this).levels(LegalRules.today()).filterValues { it == LegalLevel.FORBIDDEN || it == LegalLevel.CHECK }
+            .map { (k, l) -> Expression.stop(k.first * 16 + k.second, Expression.color(AColor.parseColor(if (l == LegalLevel.FORBIDDEN) "#66DC2626" else "#40F59E0B"))) }
+        val code = Expression.sum(Expression.product(Expression.toNumber(Expression.get("r")), Expression.literal(16)), Expression.toNumber(Expression.get("b")))
+        return Expression.match(code, Expression.color(AColor.TRANSPARENT), *stops.toTypedArray())
+    }
+
+    /** Capa «Mapa legal»: zonas en rojo o naranja según la norma de cada comunidad, y las vías pecuarias. Va debajo de las rutas. */
+    private fun addLegalOverlay(st: Style) {
+        listOf(LAYER_LEGALMAP_LINE, LAYER_LEGALMAP).forEach { st.removeLayer(it) }
+        st.getSource(SRC_LEGALMAP)?.let { st.removeSource(it) }
+        if (!legalMapOn.value) return
+        val f = Updates.legalFile(this) ?: return
+        st.addSource(org.maplibre.android.style.sources.VectorSource(SRC_LEGALMAP, "pmtiles://file://" + f.absolutePath))
+        val zones = org.maplibre.android.style.layers.FillLayer(LAYER_LEGALMAP, SRC_LEGALMAP).withSourceLayer("zona")
+            .withProperties(PropertyFactory.fillColor(legalOverlayColors()), PropertyFactory.fillAntialias(false))
+        val droves = LineLayer(LAYER_LEGALMAP_LINE, SRC_LEGALMAP).withSourceLayer("pecuaria").withProperties(
+            PropertyFactory.lineColor(AColor.parseColor("#B91C1C")), PropertyFactory.lineOpacity(0.85f),
+            PropertyFactory.lineWidth(Expression.interpolate(Expression.exponential(1.6f), Expression.zoom(), Expression.stop(7, 0.4f), Expression.stop(11, 1.6f), Expression.stop(15, 6f))),
+        )
+        st.addLayerBelow(zones, LAYER_GPX); st.addLayerBelow(droves, LAYER_GPX)
+    }
+
+    private fun setLegalOverlay(on: Boolean) {
+        legalMapOn.value = on; savePrefs()
+        if (on && Updates.legalFile(this) == null) { downloadLegalMap(); toast("Descargando el mapa legal. La capa aparecerá al terminar.") }
+        style?.let { addLegalOverlay(it) }
+    }
+
     private fun drawLegal() {
         val st = style ?: return
         val r = legal.value
@@ -2328,6 +2384,7 @@ class MainActivity : ComponentActivity() {
         if (showSettings.value) SettingsDialog()
         if (showViewSettings.value) ViewSettingsScreen()
         if (showLayers.value) LayersDialog()
+        if (nav.value == null) UpdateDialog()
         if (showRoutes.value) TracksDialog()
         if (showTelemetry.value) TelemetryDialog(s, now)
         if (showLog.value) LogDialog()
@@ -3624,11 +3681,16 @@ class MainActivity : ComponentActivity() {
                         Row(Modifier.padding(14.dp), verticalAlignment = Alignment.CenterVertically) {
                             Column(Modifier.weight(1f)) {
                                 Text("Versión instalada: ${BuildConfig.VERSION_NAME}", fontWeight = FontWeight.Black, color = Ts.text, fontSize = 16.sp)
-                                Text("App nativa de Android. Las nuevas versiones llegan como APK.", fontSize = 13.sp, color = Ts.muted)
+                                Text("App nativa de Android. Avisa sola cuando hay una versión nueva.", fontSize = 13.sp, color = Ts.muted)
                             }
                             Spacer(Modifier.width(8.dp))
                             SolidButton("🔄 Buscar", Color(0xFF16A34A), Modifier.width(120.dp)) {
-                                startActivity(Intent(Intent.ACTION_VIEW, Uri.parse("https://github.com/pgop83-cell/TrailSync/releases")))
+                                skipUpdate.value = false
+                                lifecycleScope.launch {
+                                    val ok = withContext(Dispatchers.IO) { Updates.check(applicationContext, force = true) }
+                                    if (Updates.app.value != null) showSettings.value = false
+                                    else toast(if (ok) "Ya tienes la última versión" else "No se ha podido comprobar. Revisa la conexión.")
+                                }
                             }
                         }
                     }
@@ -3671,6 +3733,58 @@ class MainActivity : ComponentActivity() {
         )
     }
 
+    /** Capa «Mapa legal de España»: descarga, encendido y leyenda. */
+    @Composable
+    private fun LegalMapCard() {
+        val status by Updates.legalStatus.collectAsState()
+        val remote by Updates.legal.collectAsState()
+        val changed by Updates.legalChanged.collectAsState()
+        val file = remember(changed) { Updates.legalFile(this) }
+        val rules = remember(changed) { Updates.rules(this) }
+        SectionLabel("⚖️ Mapa legal de España (se superpone a cualquier mapa)", Ts.muted)
+        Surface(Modifier.fillMaxWidth(), shape = RoundedCornerShape(14.dp), color = Ts.card, border = BorderStroke(1.dp, Ts.border)) {
+            Column(Modifier.padding(12.dp)) {
+                CheckRow("Ver zonas no aptas para moto", legalMapOn.value) { setLegalOverlay(it) }
+                listOf("#DC2626" to "Prohibido por norma, salvo señal que lo autorice", "#F59E0B" to "Depende de señales, anchura o permiso", "#B91C1C" to "Línea: vía pecuaria, prohibida").forEach { (c, t) ->
+                    Row(Modifier.padding(vertical = 2.dp), verticalAlignment = Alignment.CenterVertically) {
+                        Box(Modifier.size(width = 22.dp, height = if (t.startsWith("Línea")) 4.dp else 14.dp).background(Color(AColor.parseColor(c))))
+                        Spacer(Modifier.width(8.dp)); Text(t, fontSize = 13.sp, color = Ts.text2)
+                    }
+                }
+                Text("Las carreteras siguen abiertas aunque crucen una zona de color. Es orientativo: manda la señal del sitio. Normas del ${rules.date}.", fontSize = 12.sp, color = Ts.muted)
+                status?.let { Text(it, Modifier.padding(top = 6.dp), fontSize = 13.sp, fontWeight = FontWeight.Bold, color = Ts.accent) }
+                val downloading = status?.startsWith("Descargando") == true
+                if (!downloading && (file == null || (remote != null && Updates.legalOutdated(this@MainActivity)))) {
+                    Spacer(Modifier.height(8.dp))
+                    SolidButton((if (file == null) "⬇️ Descargar mapa legal" else "🔄 Actualizar mapa legal") + (remote?.let { " (${it.bytes / 1_048_576} MB)" } ?: ""), Ts.orange) { downloadLegalMap() }
+                }
+            }
+        }
+    }
+
+    /** Aviso de versión nueva de la app. */
+    @Composable
+    private fun UpdateDialog() {
+        val r by Updates.app.collectAsState()
+        val status by Updates.appStatus.collectAsState()
+        val v = r ?: return
+        if (skipUpdate.value) return
+        AlertDialog(
+            onDismissRequest = { skipUpdate.value = true },
+            title = { Text("Hay una versión nueva: ${v.name}") },
+            text = {
+                Column {
+                    if (v.notes.isNotBlank()) { Text(v.notes, color = Ts.text2); Spacer(Modifier.height(10.dp)) }
+                    Text(status ?: "Se descarga aquí mismo. La primera vez Android te pedirá permiso para que TrailSync instale aplicaciones.", fontSize = 13.sp, color = Ts.muted)
+                    Spacer(Modifier.height(12.dp))
+                    if (status?.startsWith("Descargando") != true) SolidButton("⬇️ Actualizar ahora", Ts.orange) { lifecycleScope.launch(Dispatchers.IO) { Updates.installApp(applicationContext) } }
+                    Spacer(Modifier.height(8.dp))
+                    OutlineAction("Más tarde", Ts.muted) { skipUpdate.value = true }
+                }
+            },
+        )
+    }
+
     /** Capas del mapa (#layersModal). */
     @Composable
     private fun LayersDialog() {
@@ -3688,6 +3802,8 @@ class MainActivity : ComponentActivity() {
                         }
                         RadioOption(l.label, l.desc, sel, tags) { baseLayer.value = l; offlineFile.value = null; showLayers.value = false; loadStyle() }
                     }
+                    Spacer(Modifier.height(10.dp))
+                    LegalMapCard()
                     Spacer(Modifier.height(10.dp))
                     SectionLabel("📦 Mapas offline (detección automática en TrailSync)", Ts.muted)
                     if (pmtiles.value.isEmpty()) Text("Todavía no hay mapas descargados. Descárgalos en «Descarga de mapas».", fontSize = 13.sp, color = Ts.muted)
@@ -4299,6 +4415,9 @@ class MainActivity : ComponentActivity() {
         private const val LAYER_ROUTE_CASE = "ts-route-case"
         private const val SRC_STOPS = "ts-stops"
         private const val LAYER_STOPS = "ts-stops-circle"
+        private const val SRC_LEGALMAP = "ts-mapa-legal"
+        private const val LAYER_LEGALMAP = "ts-mapa-legal-zonas"
+        private const val LAYER_LEGALMAP_LINE = "ts-mapa-legal-pecuarias"
         private const val SRC_LEGAL = "ts-legal"
         private const val LAYER_LEGAL = "ts-legal-line"
         private const val LAYER_LEGAL_CASE = "ts-legal-case"

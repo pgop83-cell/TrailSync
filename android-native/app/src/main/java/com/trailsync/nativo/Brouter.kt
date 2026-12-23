@@ -50,10 +50,18 @@ object Brouter {
     fun parse(geojson: String): RouteResult {
         val feat = JSONObject(geojson).getJSONArray("features").getJSONObject(0)
         val coords = feat.getJSONObject("geometry").getJSONArray("coordinates")
+        // Cada fila dice por qué tipo de vía se va hasta el punto en el que acaba
+        val rows = feat.optJSONObject("properties")?.optJSONArray("messages")
+        val head = rows?.optJSONArray(0)?.let { h -> (0 until h.length()).associateBy { h.getString(it) } }
+        val cLon = head?.get("Longitude"); val cLat = head?.get("Latitude"); val cTags = head?.get("WayTags")
+        var row = 1
         val pts = ArrayList<TrackPoint>(coords.length())
         for (i in 0 until coords.length()) {
             val c = coords.getJSONArray(i)
-            pts += TrackPoint(c.getDouble(1), c.getDouble(0), if (c.length() > 2) c.optDouble(2).takeIf { !it.isNaN() } else null)
+            val r = if (cLon != null && cLat != null && cTags != null) rows.optJSONArray(row) else null
+            pts += TrackPoint(c.getDouble(1), c.getDouble(0), if (c.length() > 2) c.optDouble(2).takeIf { !it.isNaN() } else null, way = r?.optString(cTags!!))
+            if (r != null && i > 0 && row < rows!!.length() - 1 &&
+                abs(r.getString(cLon!!).toLong() - Math.round(c.getDouble(0) * 1e6)) <= 1 && abs(r.getString(cLat!!).toLong() - Math.round(c.getDouble(1) * 1e6)) <= 1) row++
         }
         val props = feat.optJSONObject("properties")
         fun num(k: String) = props?.optString(k)?.toDoubleOrNull()

@@ -43,7 +43,7 @@ class NavRoute(val points: List<TrackPoint>) {
     val turns: List<Turn> = detectTurns()
 
     /** Índice del punto de la ruta a [m] metros del inicio. */
-    private fun indexAt(m: Double): Int {
+    fun indexAt(m: Double): Int {
         var lo = 0
         var hi = points.size - 1
         while (lo < hi) {

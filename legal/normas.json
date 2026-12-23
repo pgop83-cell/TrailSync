@@ -1,0 +1,375 @@
+{
+ "version": 1,
+ "fecha": "2026-12-23",
+ "pecuaria": {
+  "nivel": "rojo",
+  "motivo": "Vía pecuaria: cerrada a vehículos a motor salvo autorización excepcional.",
+  "norma": "Ley 3/1995 de Vías Pecuarias, art. 16"
+ },
+ "natura": {
+  "nivel": "naranja",
+  "motivo": "Está en la Red Natura 2000. Puede haber limitaciones para circular a motor.",
+  "norma": "Ley 42/2007 del Patrimonio Natural"
+ },
+ "sendero": {
+  "nivel": "rojo",
+  "motivo": "Sendero: no es una vía para vehículos a motor.",
+  "norma": "Ley 43/2003 de Montes, art. 67 k)"
+ },
+ "fuera": {
+  "nivel": "gris",
+  "motivo": "Fuera de España: no hay datos legales.",
+  "norma": ""
+ },
+ "regiones": {
+  "11": {
+   "nombre": "Galicia",
+   "monte": {
+    "nivel": "rojo",
+    "motivo": "Pista forestal: cerrada al tránsito a motor salvo servidumbres de paso y gestión del monte, o si los titulares la han abierto y hay señal.",
+    "norma": "Ley 7/2012 de Montes de Galicia, art. 98"
+   },
+   "publico": {
+    "nivel": "rojo",
+    "motivo": "Pista forestal: cerrada al tránsito a motor salvo servidumbres de paso y gestión del monte, o si los titulares la han abierto y hay señal.",
+    "norma": "Ley 7/2012 de Montes de Galicia, art. 98"
+   },
+   "protegido": {
+    "nivel": "naranja",
+    "motivo": "Está en un espacio protegido. Por dónde se puede circular lo fijan las normas de ese espacio y las señales.",
+    "norma": "Ley 7/2012 de Montes de Galicia, art. 98"
+   }
+  },
+  "12": {
+   "nombre": "Asturias",
+   "monte": {
+    "nivel": "rojo",
+    "motivo": "En los montes solo se puede circular a motor por los viales expresamente autorizados.",
+    "norma": "Ley 3/2004 de Montes de Asturias, art. 48 e)"
+   },
+   "publico": {
+    "nivel": "rojo",
+    "motivo": "En los montes solo se puede circular a motor por los viales expresamente autorizados.",
+    "norma": "Ley 3/2004 de Montes de Asturias, art. 48 e)"
+   },
+   "protegido": {
+    "nivel": "naranja",
+    "motivo": "Está en un espacio protegido. Por dónde se puede circular lo fijan las normas de ese espacio y las señales.",
+    "norma": "Ley 3/2004 de Montes de Asturias, art. 48 e)"
+   }
+  },
+  "13": {
+   "nombre": "Cantabria",
+   "monte": {
+    "nivel": "naranja",
+    "motivo": "Se puede circular por pistas que no sean de circulación restringida. Mira la señal de la entrada.",
+    "norma": "Ley 4/2006 de Conservación de la Naturaleza de Cantabria"
+   },
+   "publico": {
+    "nivel": "naranja",
+    "motivo": "Se puede circular por pistas que no sean de circulación restringida. Mira la señal de la entrada.",
+    "norma": "Ley 4/2006 de Conservación de la Naturaleza de Cantabria"
+   },
+   "protegido": {
+    "nivel": "naranja",
+    "motivo": "Está en un espacio protegido. Por dónde se puede circular lo fijan las normas de ese espacio y las señales.",
+    "norma": "Ley 4/2006 de Conservación de la Naturaleza de Cantabria"
+   }
+  },
+  "21": {
+   "nombre": "País Vasco",
+   "monte": {
+    "nivel": "naranja",
+    "motivo": "Solo se puede circular por los caminos y pistas del monte donde esté autorizado. Cada territorio tiene su norma foral.",
+    "norma": "Normas forales de montes: Álava 11/2007, Bizkaia 3/1994 y Gipuzkoa 7/2006"
+   },
+   "publico": {
+    "nivel": "naranja",
+    "motivo": "Solo se puede circular por los caminos y pistas del monte donde esté autorizado. Cada territorio tiene su norma foral.",
+    "norma": "Normas forales de montes: Álava 11/2007, Bizkaia 3/1994 y Gipuzkoa 7/2006"
+   },
+   "protegido": {
+    "nivel": "naranja",
+    "motivo": "Está en un espacio protegido. Por dónde se puede circular lo fijan las normas de ese espacio y las señales.",
+    "norma": "Normas forales de montes: Álava 11/2007, Bizkaia 3/1994 y Gipuzkoa 7/2006"
+   }
+  },
+  "22": {
+   "nombre": "Navarra",
+   "monte": {
+    "nivel": "naranja",
+    "motivo": "Permitido por pistas y caminos de 2 metros o más de ancho. Prohibido campo a través y por caminos más estrechos.",
+    "norma": "Decreto Foral 36/1994 de Navarra"
+   },
+   "publico": {
+    "nivel": "naranja",
+    "motivo": "Permitido por pistas y caminos de 2 metros o más de ancho. Prohibido campo a través y por caminos más estrechos.",
+    "norma": "Decreto Foral 36/1994 de Navarra"
+   },
+   "protegido": {
+    "nivel": "naranja",
+    "motivo": "Está en un espacio protegido. Por dónde se puede circular lo fijan las normas de ese espacio y las señales.",
+    "norma": "Decreto Foral 36/1994 de Navarra"
+   }
+  },
+  "23": {
+   "nombre": "La Rioja",
+   "monte": {
+    "nivel": "naranja",
+    "motivo": "Permitido salvo en las pistas señalizadas como de uso restringido. Máximo 20 km/h y, en montes de utilidad pública, prohibido de noche.",
+    "norma": "Normativa de montes de La Rioja (Ley 2/1995)"
+   },
+   "publico": {
+    "nivel": "naranja",
+    "motivo": "Permitido salvo en las pistas señalizadas como de uso restringido. Máximo 20 km/h y, en montes de utilidad pública, prohibido de noche.",
+    "norma": "Normativa de montes de La Rioja (Ley 2/1995)"
+   },
+   "protegido": {
+    "nivel": "naranja",
+    "motivo": "Está en un espacio protegido. Por dónde se puede circular lo fijan las normas de ese espacio y las señales.",
+    "norma": "Normativa de montes de La Rioja (Ley 2/1995)"
+   }
+  },
+  "24": {
+   "nombre": "Aragón",
+   "monte": {
+    "nivel": "naranja",
+    "motivo": "Hace falta permiso del titular si la pista no está abierta al tránsito.",
+    "norma": "Ley de Montes de Aragón (DL 1/2017), art. 92"
+   },
+   "publico": {
+    "nivel": "naranja",
+    "motivo": "Permitido si la pista está abierta al tránsito: hasta 5 vehículos juntos y 30 km/h. Mira la señal de la entrada.",
+    "norma": "Ley de Montes de Aragón (DL 1/2017), art. 92"
+   },
+   "protegido": {
+    "nivel": "naranja",
+    "motivo": "Está en un espacio protegido. Por dónde se puede circular lo fijan las normas de ese espacio y las señales.",
+    "norma": "Ley de Montes de Aragón (DL 1/2017), art. 92"
+   }
+  },
+  "30": {
+   "nombre": "Comunidad de Madrid",
+   "monte": {
+    "nivel": "naranja",
+    "motivo": "La circulación a motor por el monte está muy limitada. En fincas privadas hace falta permiso del propietario.",
+    "norma": "Ley 16/1995 Forestal de Madrid, art. 88"
+   },
+   "publico": {
+    "nivel": "rojo",
+    "motivo": "Monte público: solo se puede circular a motor por las vías autorizadas y señalizadas para ello.",
+    "norma": "Ley 16/1995 Forestal de Madrid, art. 88, y Decreto 110/1988"
+   },
+   "protegido": {
+    "nivel": "naranja",
+    "motivo": "Está en un espacio protegido. Por dónde se puede circular lo fijan las normas de ese espacio y las señales.",
+    "norma": "Ley 16/1995 Forestal de Madrid, art. 88"
+   }
+  },
+  "41": {
+   "nombre": "Castilla y León",
+   "monte": {
+    "nivel": "verde",
+    "motivo": "Permitido por las pistas. Prohibido campo a través.",
+    "norma": "Ley 3/2009 de Montes de Castilla y León, art. 60.4, y Ley 4/2015, art. 8"
+   },
+   "publico": {
+    "nivel": "verde",
+    "motivo": "Permitido por las pistas. Prohibido campo a través.",
+    "norma": "Ley 3/2009 de Montes de Castilla y León, art. 60.4, y Ley 4/2015, art. 8"
+   },
+   "protegido": {
+    "nivel": "naranja",
+    "motivo": "Está en un espacio protegido. Por dónde se puede circular lo fijan las normas de ese espacio y las señales.",
+    "norma": "Ley 3/2009 de Montes de Castilla y León, art. 60.4, y Ley 4/2015, art. 8"
+   }
+  },
+  "42": {
+   "nombre": "Castilla-La Mancha",
+   "monte": {
+    "nivel": "naranja",
+    "motivo": "Las pistas forestales están cerradas al tránsito a motor, salvo que estén autorizadas y señalizadas. Los caminos públicos sí están abiertos, pero el mapa no distingue unos de otros.",
+    "norma": "Ley 3/2008 de Montes de Castilla-La Mancha, art. 44"
+   },
+   "publico": {
+    "nivel": "rojo",
+    "motivo": "Pista de monte público: cerrada al tránsito a motor salvo autorización señalizada o que sea un camino público.",
+    "norma": "Ley 3/2008 de Montes de Castilla-La Mancha, art. 44"
+   },
+   "protegido": {
+    "nivel": "naranja",
+    "motivo": "Está en un espacio protegido. Por dónde se puede circular lo fijan las normas de ese espacio y las señales.",
+    "norma": "Ley 3/2008 de Montes de Castilla-La Mancha, art. 44"
+   }
+  },
+  "43": {
+   "nombre": "Extremadura",
+   "monte": {
+    "nivel": "naranja",
+    "motivo": "No he encontrado una norma clara de Extremadura para las pistas forestales. Los caminos rurales públicos son de libre tránsito; en el monte, sigue las señales.",
+    "norma": "Ley 6/2015 Agraria de Extremadura y Ley 43/2003 de Montes, art. 54 bis"
+   },
+   "publico": {
+    "nivel": "naranja",
+    "motivo": "No he encontrado una norma clara de Extremadura para las pistas forestales. Los caminos rurales públicos son de libre tránsito; en el monte, sigue las señales.",
+    "norma": "Ley 6/2015 Agraria de Extremadura y Ley 43/2003 de Montes, art. 54 bis"
+   },
+   "protegido": {
+    "nivel": "naranja",
+    "motivo": "Está en un espacio protegido. Por dónde se puede circular lo fijan las normas de ese espacio y las señales.",
+    "norma": "Ley 6/2015 Agraria de Extremadura y Ley 43/2003 de Montes, art. 54 bis"
+   }
+  },
+  "51": {
+   "nombre": "Cataluña",
+   "monte": {
+    "nivel": "naranja",
+    "motivo": "Permitido por pistas asfaltadas o de 4 metros o más de ancho. En las más estrechas, solo si están autorizadas. Máximo 30 km/h.",
+    "norma": "Ley 9/1995 de Cataluña, art. 6"
+   },
+   "publico": {
+    "nivel": "naranja",
+    "motivo": "Permitido por pistas asfaltadas o de 4 metros o más de ancho. En las más estrechas, solo si están autorizadas. Máximo 30 km/h.",
+    "norma": "Ley 9/1995 de Cataluña, art. 6"
+   },
+   "protegido": {
+    "nivel": "naranja",
+    "motivo": "En los espacios de protección especial solo se circula por las pistas que marca su plan de gestión.",
+    "norma": "Ley 9/1995 de Cataluña, art. 6 y 8"
+   }
+  },
+  "52": {
+   "nombre": "Comunitat Valenciana",
+   "monte": {
+    "nivel": "naranja",
+    "motivo": "Fuera de los montes públicos, la pista tiene que estar abierta al público. Máximo 30 km/h.",
+    "norma": "Decreto 91/2023, Reglamento forestal valenciano, art. 113"
+   },
+   "publico": {
+    "nivel": "naranja",
+    "motivo": "Solo por pistas abiertas al público, a 30 km/h. Prohibidas las motos de enduro y trial, los neumáticos de motocross en la rueda motriz y los quads.",
+    "norma": "Decreto 91/2023, Reglamento forestal valenciano, art. 113"
+   },
+   "protegido": {
+    "nivel": "naranja",
+    "motivo": "Está en un espacio protegido. Por dónde se puede circular lo fijan las normas de ese espacio y las señales.",
+    "norma": "Decreto 91/2023, Reglamento forestal valenciano, art. 113"
+   }
+  },
+  "53": {
+   "nombre": "Illes Balears",
+   "monte": {
+    "nivel": "naranja",
+    "motivo": "La circulación de motos por terreno forestal está muy limitada: sigue solo carreteras y caminos abiertos a vehículos.",
+    "norma": "Ley 5/2005 (LECO), art. 50, y Ley 13/2005 de Illes Balears"
+   },
+   "publico": {
+    "nivel": "naranja",
+    "motivo": "La circulación de motos por terreno forestal está muy limitada: sigue solo carreteras y caminos abiertos a vehículos.",
+    "norma": "Ley 5/2005 (LECO), art. 50, y Ley 13/2005 de Illes Balears"
+   },
+   "protegido": {
+    "nivel": "naranja",
+    "motivo": "Está en un espacio protegido. Por dónde se puede circular lo fijan las normas de ese espacio y las señales.",
+    "norma": "Ley 5/2005 (LECO), art. 50, y Ley 13/2005 de Illes Balears"
+   }
+  },
+  "61": {
+   "nombre": "Andalucía",
+   "monte": {
+    "nivel": "naranja",
+    "motivo": "Motos: solo por caminos públicos de 2 metros o más de ancho. No cuentan los viales forestales, los cortafuegos ni las vías pecuarias.",
+    "norma": "Decreto 23/2012 de Andalucía"
+   },
+   "publico": {
+    "nivel": "naranja",
+    "motivo": "Motos: solo por caminos públicos de 2 metros o más de ancho. No cuentan los viales forestales, los cortafuegos ni las vías pecuarias.",
+    "norma": "Decreto 23/2012 de Andalucía"
+   },
+   "protegido": {
+    "nivel": "naranja",
+    "motivo": "Está en un espacio protegido. Por dónde se puede circular lo fijan las normas de ese espacio y las señales.",
+    "norma": "Decreto 23/2012 de Andalucía"
+   },
+   "temporada": {
+    "desde": "06-01",
+    "hasta": "10-15",
+    "nivel": "rojo",
+    "motivo": "Del 1 de junio al 15 de octubre está prohibido circular a motor por las pistas forestales, por el riesgo de incendio.",
+    "norma": "Orden de 21 de mayo de 2009 de Andalucía, art. 5"
+   }
+  },
+  "62": {
+   "nombre": "Región de Murcia",
+   "monte": {
+    "nivel": "naranja",
+    "motivo": "No he encontrado una norma general de Murcia para las pistas forestales. Sigue las señales y, si es una finca, hace falta permiso.",
+    "norma": "Ley 43/2003 de Montes, art. 54 bis"
+   },
+   "publico": {
+    "nivel": "naranja",
+    "motivo": "No he encontrado una norma general de Murcia para las pistas forestales. Sigue las señales y, si es una finca, hace falta permiso.",
+    "norma": "Ley 43/2003 de Montes, art. 54 bis"
+   },
+   "protegido": {
+    "nivel": "naranja",
+    "motivo": "Está en un espacio protegido. Por dónde se puede circular lo fijan las normas de ese espacio y las señales.",
+    "norma": "Ley 43/2003 de Montes, art. 54 bis"
+   }
+  },
+  "63": {
+   "nombre": "Ceuta",
+   "monte": {
+    "nivel": "naranja",
+    "motivo": "No hay una norma propia para las pistas. Sigue las señales.",
+    "norma": "Ley 43/2003 de Montes, art. 54 bis"
+   },
+   "publico": {
+    "nivel": "naranja",
+    "motivo": "No hay una norma propia para las pistas. Sigue las señales.",
+    "norma": "Ley 43/2003 de Montes, art. 54 bis"
+   },
+   "protegido": {
+    "nivel": "naranja",
+    "motivo": "Está en un espacio protegido. Por dónde se puede circular lo fijan las normas de ese espacio y las señales.",
+    "norma": "Ley 43/2003 de Montes, art. 54 bis"
+   }
+  },
+  "64": {
+   "nombre": "Melilla",
+   "monte": {
+    "nivel": "naranja",
+    "motivo": "No hay una norma propia para las pistas. Sigue las señales.",
+    "norma": "Ley 43/2003 de Montes, art. 54 bis"
+   },
+   "publico": {
+    "nivel": "naranja",
+    "motivo": "No hay una norma propia para las pistas. Sigue las señales.",
+    "norma": "Ley 43/2003 de Montes, art. 54 bis"
+   },
+   "protegido": {
+    "nivel": "naranja",
+    "motivo": "Está en un espacio protegido. Por dónde se puede circular lo fijan las normas de ese espacio y las señales.",
+    "norma": "Ley 43/2003 de Montes, art. 54 bis"
+   }
+  },
+  "70": {
+   "nombre": "Canarias",
+   "monte": {
+    "nivel": "naranja",
+    "motivo": "Fuera de los espacios protegidos, sigue las señales y las normas del cabildo de cada isla.",
+    "norma": "Ley 43/2003 de Montes, art. 54 bis"
+   },
+   "publico": {
+    "nivel": "naranja",
+    "motivo": "Fuera de los espacios protegidos, sigue las señales y las normas del cabildo de cada isla.",
+    "norma": "Ley 43/2003 de Montes, art. 54 bis"
+   },
+   "protegido": {
+    "nivel": "naranja",
+    "motivo": "Permitido por carreteras y pistas a 30 km/h y sin caravanas de más de 3 vehículos. Prohibido en reservas integrales y zonas de uso restringido.",
+    "norma": "Decreto 124/1995 de Canarias"
+   }
+  }
+ }
+}

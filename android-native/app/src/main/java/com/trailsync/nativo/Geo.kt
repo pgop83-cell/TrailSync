@@ -13,6 +13,8 @@ data class TrackPoint(
     val ele: Double? = null,
     val time: Long? = null,
     val speed: Float? = null,
+    /** Tipo de vía por el que se llega a este punto, tal como lo da el cálculo de rutas («highway=track tracktype=grade3»). */
+    val way: String? = null,
 )
 
 object Geo {

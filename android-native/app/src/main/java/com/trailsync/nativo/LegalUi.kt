@@ -56,6 +56,8 @@ data class LegalReview(
     val alt: Int = 0,
     val busy: String? = null,
     val error: String? = null,
+    /** Falta descargar el mapa legal en el móvil. */
+    val needsMap: Boolean = false,
     /** Las alternativas elegidas ya están en la ruta. */
     val applied: Boolean = true,
 ) {
@@ -106,6 +108,7 @@ fun LegalChip(r: LegalReview, modifier: Modifier = Modifier, onClick: () -> Unit
     val bad = r.forbidden.size
     val text = when {
         r.busy != null -> "⏳ ${r.busy}"
+        r.needsMap -> "⚖️ Falta el mapa legal · Descargar"
         r.error != null -> "⚠️ Legalidad sin revisar · Reintentar"
         !r.applied -> "⚖️ Repaso a medias · Continuar"
         bad > 0 -> "⛔ $bad ${if (bad == 1) "tramo prohibido" else "tramos prohibidos"} · ${km(r.metres(LegalLevel.FORBIDDEN))}"
@@ -133,6 +136,7 @@ fun LegalPanel(r: LegalReview, maxH: Dp, modifier: Modifier, a: LegalActions) {
                 Text(
                     when {
                         r.busy != null -> r.busy
+                        r.needsMap -> "Falta el mapa legal"
                         r.error != null -> "No he podido revisar la ruta"
                         r.screen == LegalScreen.SEGMENT -> item?.let { "Tramo ${it.no} de ${r.items.size}" } ?: "Tramo de la ruta"
                         r.screen == LegalScreen.ALTS -> r.alts.orEmpty().size.let { if (it == 0) "No encuentro alternativa" else if (it == 1) "1 forma de esquivarlo" else "$it formas de esquivarlo" }
@@ -150,7 +154,7 @@ fun LegalPanel(r: LegalReview, maxH: Dp, modifier: Modifier, a: LegalActions) {
             Spacer(Modifier.height(10.dp))
             Column(Modifier.weight(1f, fill = false).verticalScroll(rememberScrollState()), verticalArrangement = Arrangement.spacedBy(8.dp)) {
                 when {
-                    r.busy != null -> Note(if (r.screen == LegalScreen.CLOSED || r.screen == LegalScreen.SUMMARY) "Comparo tu ruta con los caminos y las capas oficiales." else "Busco caminos que salgan y vuelvan a tu ruta sin pisar el tramo. Puede tardar medio minuto.")
+                    r.busy != null -> Note(if (r.screen == LegalScreen.CLOSED || r.screen == LegalScreen.SUMMARY) "Comparo tu ruta con el mapa legal del móvil." else "Busco caminos que salgan y vuelvan a tu ruta sin pisar el tramo. Puede tardar medio minuto.")
                     r.error != null -> Note(r.error)
                     r.screen == LegalScreen.SEGMENT && r.seg != null -> SegmentBody(r.seg)
                     r.screen == LegalScreen.ALTS -> AltsBody(r, a.pick)
@@ -163,7 +167,7 @@ fun LegalPanel(r: LegalReview, maxH: Dp, modifier: Modifier, a: LegalActions) {
                 val w = Modifier.weight(1f)
                 when {
                     r.busy != null -> {}
-                    r.error != null -> Go("Reintentar", w, true, a.retry)
+                    r.error != null -> Go(if (r.needsMap) "Descargar mapa legal" else "Reintentar", w, true, a.retry)
                     r.screen == LegalScreen.SEGMENT -> { Go("Dejarlo así", w, false, a.keep); Go("Buscar alternativa", w, true, a.search) }
                     r.screen == LegalScreen.ALTS -> {
                         Go("Volver", w, false, a.back)
@@ -208,8 +212,7 @@ private fun SummaryBody(r: LegalReview) {
             }
         }
     }
-    r.data?.missing?.takeIf { it.isNotEmpty() }?.let { Note("No han respondido: ${it.joinToString(", ")}. Vuelve a abrir la ruta más tarde para completarlo.") }
-    Note("Toca un tramo de color en el mapa para ver el motivo. Es orientativo y manda la señal que haya en el sitio. Las capas oficiales solo cubren España.")
+    Note("Toca un tramo de color en el mapa para ver el motivo. Es orientativo y manda la señal que haya en el sitio. Solo cubre España.")
 }
 
 @Composable
@@ -224,7 +227,7 @@ private fun SegmentBody(s: LegalSegment) {
     }
     Text(v.reason, fontSize = 15.sp, lineHeight = 20.sp, color = Ts.text2)
     s.others.forEach { Note("También: $it") }
-    listOfNotNull(v.wayType?.let { "Tipo de vía" to it }, v.grade?.let { "Firme" to it }, v.layer?.let { "Capa oficial" to it }, "Fuente" to v.source).chunked(2).forEach { row ->
+    listOfNotNull(v.wayType?.let { "Tipo de vía" to it }, v.grade?.let { "Firme" to it }, v.layer?.let { "Zona" to it }, "Fuente" to v.source, v.law?.let { "Norma" to it }).chunked(2).forEach { row ->
         Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
             row.forEach { (k, value) ->
                 Surface(Modifier.weight(1f), shape = RoundedCornerShape(12.dp), color = Ts.card, border = BorderStroke(1.dp, Ts.border)) {
