@@ -140,6 +140,8 @@ object Legal {
     /** Error del trazado oficial y del mapa que se da por bueno, y franja en la que ya solo se avisa de que está cerca. */
     private const val MAP_ERROR_M = 15.0
     private const val NEAR_M = 35.0
+    private const val MAX_BARRIERS = 120
+    private const val ROUNDS = 3
     private val ROADS = setOf(
         "motorway", "trunk", "primary", "secondary", "tertiary", "motorway_link", "trunk_link", "primary_link",
         "secondary_link", "tertiary_link", "residential", "living_street", "unclassified", "road",
@@ -330,18 +332,62 @@ object Legal {
         val other = if (profile.brouter == "trekking") RouteProfile.TRAIL_EASY else RouteProfile.TRAIL_MEDIUM
         val found = ArrayList<LegalAlt>()
         // De una en una: el servidor público de BRouter rechaza varias peticiones a la vez
+        var all = data
+        suspend fun look(prof: RouteProfile, idx: Int, lines: String) {
+            val r = withContext(Dispatchers.IO) { routeRetry(a, b, prof, idx, lines) } ?: return
+            val alt = trim(route, seg, r.points) ?: return
+            if (found.any { same(it, alt) }) return
+            all = all.plus(withContext(Dispatchers.IO) { map.around(listOf(alt.points), data.rules, data.day) })
+            found += alt.copy(segments = withContext(Dispatchers.Default) { classifyRoute(alt.points, all) })
+        }
         for ((prof, idx) in listOf(profile to 0, other to 0, profile to 1, other to 1)) {
             if (found.size >= 3) break
-            val r = withContext(Dispatchers.IO) { routeRetry(a, b, prof, idx, barrier) } ?: continue
-            val alt = trim(route, seg, r.points) ?: continue
-            if (found.none { same(it, alt) }) found += alt
+            look(prof, idx, barrier)
         }
-        if (found.isEmpty()) return emptyList<LegalAlt>() to data
-        val all = data.plus(withContext(Dispatchers.IO) { map.around(found.map { it.points }, data.rules, data.day) })
-        val checked = withContext(Dispatchers.Default) { found.map { it.copy(segments = classifyRoute(it.points, all)) } }
+        // Si todas pisan otra zona prohibida, el mapa legal la cierra también y se busca otra vez
+        if (found.isNotEmpty() && found.none { it.metres(LegalLevel.FORBIDDEN) == 0.0 }) {
+            val best = found.minBy { it.metres(LegalLevel.FORBIDDEN) }
+            look(profile, 0, limit(listOf(barrier) + forbiddenBarriers(best.points, best.segments)))
+        }
+        val checked = found
             .filter { it.metres(LegalLevel.FORBIDDEN) < seg.lengthM * 0.5 }
             .sortedBy { it.metres(LegalLevel.FORBIDDEN) * 10 + it.metres(LegalLevel.UNKNOWN) + it.metres(LegalLevel.CHECK) * 0.3 + it.extraM }
+            .take(3)
         return checked to all
+    }
+
+    private fun forbiddenBarriers(points: List<TrackPoint>, segments: List<LegalSegment>): List<String> {
+        val route = NavRoute(points)
+        return segments.filter { it.level == LegalLevel.FORBIDDEN }.map { barriers(route, it.fromM, it.toM) }
+    }
+
+    /** Las rayas viajan en la dirección de la consulta: como mucho [MAX_BARRIERS], quitando de todas por igual. */
+    fun limit(barriers: List<String>): String {
+        val all = barriers.flatMap { it.split('|') }.filter { it.isNotEmpty() }.distinct()
+        val step = (all.size + MAX_BARRIERS - 1) / MAX_BARRIERS
+        return if (step <= 1) all.joinToString("|") else all.filterIndexed { i, _ -> i % step == 0 }.joinToString("|")
+    }
+
+    /**
+     * Recalcula hasta la meta sin pisar zonas prohibidas: calcula, mira la ruta en el mapa legal, cierra lo prohibido
+     * y vuelve a calcular, hasta [ROUNDS] veces. [fetch] pide una ruta con esas rayas cerradas. Devuelve la que menos
+     * metros prohibidos tiene sin dar un rodeo desmedido; falla solo si no hay ni la primera.
+     */
+    fun legalRoute(blocked: List<String>, map: (List<TrackPoint>) -> LegalData, fetch: (String) -> RouteResult): RouteResult {
+        val first = fetch(limit(blocked))
+        fun review(r: RouteResult) = classifyRoute(r.points, map(r.points)).let { it to it.filter { s -> s.level == LegalLevel.FORBIDDEN }.sumOf { s -> s.lengthM } }
+        var best = first; var (segs, bad) = review(first)
+        var closed = blocked; var last = first
+        repeat(ROUNDS) {
+            if (bad == 0.0) return best
+            closed = closed + forbiddenBarriers(last.points, segs)
+            val r = runCatching { fetch(limit(closed)) }.getOrNull() ?: return best
+            if (r.lengthM > first.lengthM * 2 + 3_000) return best
+            val (s, b) = review(r)
+            if (b < bad) { best = r; bad = b }
+            segs = s; last = r
+        }
+        return best
     }
 
     private suspend fun routeRetry(a: TrackPoint, b: TrackPoint, prof: RouteProfile, idx: Int, barrier: String): RouteResult? {

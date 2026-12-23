@@ -123,7 +123,7 @@ fun LegalChip(r: LegalReview, modifier: Modifier = Modifier, onClick: () -> Unit
 
 class LegalActions(
     val close: () -> Unit, val retry: () -> Unit, val review: () -> Unit, val keep: () -> Unit, val search: () -> Unit,
-    val pick: (Int) -> Unit, val useAlt: () -> Unit, val back: () -> Unit, val undo: () -> Unit, val apply: () -> Unit, val again: () -> Unit,
+    val pick: (Int) -> Unit, val useAlt: () -> Unit, val back: () -> Unit, val undo: () -> Unit, val apply: () -> Unit, val again: () -> Unit, val avoidAll: () -> Unit,
 )
 
 /** Panel de abajo con el repaso: resumen, ficha del tramo, alternativas y resultado. */
@@ -175,7 +175,7 @@ fun LegalPanel(r: LegalReview, maxH: Dp, modifier: Modifier, a: LegalActions) {
                     }
                     r.screen == LegalScreen.DONE ->
                         if (r.applied) Go("Cerrar", w, true, a.close) else { Go("Deshacer", w, false, a.undo); Go("Usar esta ruta", w, true, a.apply) }
-                    r.nextPending() != null -> Go("Repasar uno a uno", w, true, a.review)
+                    r.nextPending() != null -> { Go("Repasar uno a uno", w, false, a.review); Go(if (r.forbidden.size == 1) "Esquivarlo" else "Esquivar todos", w, true, a.avoidAll) }
                     r.forbidden.isNotEmpty() -> { Go("Repasar otra vez", w, false, a.again); Go("Cerrar", w, true, a.close) }
                     else -> Go("Cerrar", w, true, a.close)
                 }

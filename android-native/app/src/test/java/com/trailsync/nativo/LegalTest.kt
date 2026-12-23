@@ -70,6 +70,23 @@ class LegalTest {
         assertEquals(ZoneLevel.GREEN, level(emptyList(), data(11, 1)))
     }
 
+    /** El recálculo cierra lo que el mapa da por prohibido y vuelve a pedir la ruta. */
+    @Test
+    fun rerouteAvoidsForbidden() {
+        val drove = data(41, 0, listOf(LegalLine("Cañada", listOf(40.0 to -3.0, 40.0 to -2.9), 37.5)))
+        val asked = ArrayList<String>()
+        val bad = RouteResult(east(-3.0, -2.99), 852.0, 0.0, 0.0)
+        val good = RouteResult(east(-3.0, -2.99, lat = 40.01), 900.0, 0.0, 0.0)
+        val r = Legal.legalRoute(emptyList(), { drove }) { lines -> asked += lines; if (lines.isEmpty()) bad else good }
+        assertEquals(900.0, r.lengthM, 0.1)
+        assertEquals(2, asked.size)
+        assertTrue(asked[1].isNotEmpty())
+        // Sin salida legal razonable se queda con la primera
+        assertEquals(852.0, Legal.legalRoute(emptyList(), { drove }) { lines -> if (lines.isEmpty()) bad else error("sin ruta") }.lengthM, 0.1)
+        assertEquals(852.0, Legal.legalRoute(emptyList(), { drove }) { lines -> if (lines.isEmpty()) bad else good.copy(lengthM = 9_000.0) }.lengthM, 0.1)
+        assertTrue(Legal.limit((1..500).map { "$it,1,2,3" }).split('|').size <= 120)
+    }
+
     @Test
     fun splitsRouteAndIgnoresCrossings() {
         // Coincide con la ruta en el tercio central; la otra solo la cruza

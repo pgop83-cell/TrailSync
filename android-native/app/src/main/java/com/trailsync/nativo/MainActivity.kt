@@ -184,6 +184,7 @@ class MainActivity : ComponentActivity() {
     private val legalOn = mutableStateOf(true)
     private val legalMapOn = mutableStateOf(false)
     private val skipUpdate = mutableStateOf(false)
+    private val skipLegalUpdate = mutableStateOf(false)
     private var legalJob: kotlinx.coroutines.Job? = null
     /** Tramos esquivados en la ruta que se navega: los recálculos tampoco pasan por ellos. */
     private var legalBarriers: List<String> = emptyList()
@@ -1282,18 +1283,41 @@ class MainActivity : ComponentActivity() {
         val alt = r.alts?.getOrNull(r.alt) ?: return
         setLegal(r.copy(busy = "Cambiando la ruta…"))
         legalJob?.cancel()
+        legalJob = lifecycleScope.launch { nextLegal(withContext(Dispatchers.Default) { withAlternative(r, seg, alt, data) }) }
+    }
+
+    /** La revisión con [alt] puesta en lugar de [seg]. */
+    private fun withAlternative(r: LegalReview, seg: LegalSegment, alt: LegalAlt, data: LegalData): LegalReview {
+        val withItem = if (r.itemOf(seg) != null) r
+            else r.copy(items = r.items + LegalItem(r.items.size + 1, r.route.pointAt((seg.fromM + seg.toM) / 2), seg.lengthM))
+        val no = withItem.itemOf(seg)!!.no
+        val pts = Legal.splice(r.route, alt)
+        return withItem.mark(no, LegalStatus.AVOIDED, legalAltNote(alt)).copy(
+            points = pts, data = data, segments = Legal.classifyRoute(pts, data), applied = false, busy = null,
+            barriers = r.barriers + Legal.barriers(r.route, seg.fromM, seg.toM),
+        ).numbered()
+    }
+
+    /** «Esquivar todos»: pone en cada tramo prohibido la mejor alternativa y enseña el resultado antes de usarlo. */
+    private fun avoidAll() {
+        var r = legal.value ?: return
+        val map = Updates.map(this) ?: return
+        val prof = profile.value
+        legalJob?.cancel()
         legalJob = lifecycleScope.launch {
-            val next = withContext(Dispatchers.Default) {
-                val withItem = if (r.itemOf(seg) != null) r
-                    else r.copy(items = r.items + LegalItem(r.items.size + 1, r.route.pointAt((seg.fromM + seg.toM) / 2), seg.lengthM))
-                val no = withItem.itemOf(seg)!!.no
-                val pts = Legal.splice(r.route, alt)
-                withItem.mark(no, LegalStatus.AVOIDED, legalAltNote(alt)).copy(
-                    points = pts, segments = Legal.classifyRoute(pts, data), applied = false, busy = null,
-                    barriers = r.barriers + Legal.barriers(r.route, seg.fromM, seg.toM),
-                ).numbered()
-            }
-            nextLegal(next)
+            try {
+                for (round in 1..25) {
+                    val item = r.nextPending() ?: break
+                    val seg = r.segOf(item) ?: break
+                    val data = r.data ?: break
+                    setLegal(r.copy(screen = LegalScreen.SEGMENT, seg = null, alts = null, busy = "Esquivando el tramo ${item.no} de ${r.items.size}…"))
+                    val (alts, more) = withContext(Dispatchers.Default) { Legal.alternatives(r.route, seg, prof, r.barriers, data, map) }
+                    r = if (alts.isEmpty()) r.mark(item.no, LegalStatus.KEPT, "${Geo.formatDistance(seg.lengthM)} · sin alternativa, te avisará por voz antes de llegar")
+                        else withContext(Dispatchers.Default) { withAlternative(r, seg, alts.first(), more) }
+                }
+            } catch (e: kotlinx.coroutines.CancellationException) { throw e }
+            catch (e: Exception) { AppLog.log("legal", "Esquivar todos: ${e.message}") }
+            nextLegal(r.copy(busy = null))
         }
     }
 
@@ -1471,7 +1495,7 @@ class MainActivity : ComponentActivity() {
                     close = { closeLegal() }, retry = { retryLegal() }, review = { legal.value?.let { nextLegal(it) } },
                     keep = { keepSegment() }, search = { searchAlternatives() }, pick = { i -> legal.value?.let { setLegal(it.copy(alt = i)) } },
                     useAlt = { useAlternative() }, back = { legal.value?.let { v -> v.seg?.let { openSegment(v, it) } } },
-                    undo = { undoLegal() }, apply = { applyLegal() }, again = { legal.value?.let { nextLegal(it.reopened()) } },
+                    undo = { undoLegal() }, apply = { applyLegal() }, avoidAll = { avoidAll() }, again = { legal.value?.let { nextLegal(it.reopened()) } },
                 ),
             )
         }
@@ -1860,7 +1884,7 @@ class MainActivity : ComponentActivity() {
                 rejoins.map { m ->
                     async {
                         val p = route.pointAt(m)
-                        runCatching { Brouter.route(listOf(loc.latitude to loc.longitude, p.lat to p.lon), prof, nogos = nogos, polylines = legalBarriers.joinToString("|")) }.getOrNull()?.let { m to it }
+                        runCatching { Brouter.route(listOf(loc.latitude to loc.longitude, p.lat to p.lon), prof, nogos = nogos, polylines = Legal.limit(legalBarriers)) }.getOrNull()?.let { m to it }
                     }
                 }.awaitAll().filterNotNull()
             }
@@ -1888,9 +1912,16 @@ class MainActivity : ComponentActivity() {
         rerouting = true
         val pending = navStops
         val prof = profile.value
-        val barriers = legalBarriers.joinToString("|")
+        val barriers = legalBarriers
         lifecycleScope.launch {
-            val r = withContext(Dispatchers.IO) { runCatching { Brouter.route(listOf(loc.latitude to loc.longitude) + pending, prof, polylines = barriers) } }
+            val r = withContext(Dispatchers.IO) {
+                runCatching {
+                    val fetch = { lines: String -> Brouter.route(listOf(loc.latitude to loc.longitude) + pending, prof, polylines = lines) }
+                    val legalMap = if (legalOn.value) Updates.map(this@MainActivity) else null
+                    if (legalMap == null) fetch(Legal.limit(barriers))
+                    else Legal.legalRoute(barriers, { legalMap.around(listOf(it), Updates.rules(this@MainActivity)) }, fetch)
+                }
+            }
             rerouting = false
             r.onSuccess { res ->
                 if (nav.value != null) {
@@ -2388,7 +2419,7 @@ class MainActivity : ComponentActivity() {
         if (showSettings.value) SettingsDialog()
         if (showViewSettings.value) ViewSettingsScreen()
         if (showLayers.value) LayersDialog()
-        if (nav.value == null) UpdateDialog()
+        if (nav.value == null) { UpdateDialog(); LegalUpdateDialog() }
         if (showRoutes.value) TracksDialog()
         if (showTelemetry.value) TelemetryDialog(s, now)
         if (showLog.value) LogDialog()
@@ -3785,6 +3816,31 @@ class MainActivity : ComponentActivity() {
                     if (status?.startsWith("Descargando") != true) SolidButton("⬇️ Actualizar ahora", Ts.orange) { lifecycleScope.launch(Dispatchers.IO) { Updates.installApp(applicationContext) } }
                     Spacer(Modifier.height(8.dp))
                     OutlineAction("Más tarde", Ts.muted) { skipUpdate.value = true }
+                }
+            },
+        )
+    }
+
+    /** Aviso de mapa legal nuevo en el servidor. */
+    @Composable
+    private fun LegalUpdateDialog() {
+        val r by Updates.legal.collectAsState()
+        val app by Updates.app.collectAsState()
+        val status by Updates.legalStatus.collectAsState()
+        val changed by Updates.legalChanged.collectAsState()
+        val v = r ?: return
+        val outdated = remember(changed, v) { Updates.legalOutdated(this) }
+        if (!outdated || skipLegalUpdate.value || status != null || (app != null && !skipUpdate.value)) return
+        AlertDialog(
+            onDismissRequest = { skipLegalUpdate.value = true },
+            title = { Text("Hay un mapa legal nuevo") },
+            text = {
+                Column {
+                    Text("Las zonas del MITECO han cambiado. El mapa nuevo ocupa ${v.bytes / 1_048_576} MB; mientras se descarga puedes seguir usando el que tienes.", color = Ts.text2)
+                    Spacer(Modifier.height(12.dp))
+                    SolidButton("⬇️ Descargar mapa legal", Ts.orange) { downloadLegalMap(); toast("Descargando el mapa legal. Verás el avance en Capas.") }
+                    Spacer(Modifier.height(8.dp))
+                    OutlineAction("Más tarde", Ts.muted) { skipLegalUpdate.value = true }
                 }
             },
         )

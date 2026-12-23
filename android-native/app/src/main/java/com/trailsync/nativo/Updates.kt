@@ -17,10 +17,10 @@ data class LegalRelease(val version: String, val url: String, val bytes: Long, v
 
 /**
  * Lo que se renueva sin instalar una APK a mano: el mapa legal, las normas de cada comunidad y la propia app.
- * Todo sale de la release «actualizaciones» del repositorio; el archivo estado.json dice qué hay publicado.
+ * Todo sale del servidor de mapas propio, con su clave; actualizaciones/estado.json dice qué hay publicado.
  */
 object Updates {
-    private const val BASE = "https://github.com/pgop83-cell/TrailSync/releases/download/actualizaciones"
+    private val BASE get() = MapServer.baseUrl + "/actualizaciones"
     private const val HOUR = 3_600_000L
 
     val app = MutableStateFlow<AppRelease?>(null)
@@ -58,10 +58,11 @@ object Updates {
     fun check(ctx: Context, force: Boolean = false): Boolean {
         val p = prefs(ctx)
         if (!force && legal.value != null && System.currentTimeMillis() - p.getLong("mirado", 0) < 6 * HOUR) return true
+        if (!MapServer.configured) return false
         return try {
             val o = JSONObject(text("$BASE/estado.json"))
-            o.optJSONObject("mapa")?.let { legal.value = LegalRelease(it.getString("version"), it.getString("url"), it.getLong("bytes"), it.getString("sha256")) }
-            app.value = o.optJSONObject("app")?.let { AppRelease(it.getInt("codigo"), it.getString("version"), it.getString("url"), it.getString("sha256"), it.optString("novedades")) }
+            o.optJSONObject("mapa")?.let { legal.value = LegalRelease(it.getString("version"), "$BASE/${it.getString("archivo")}", it.getLong("bytes"), it.getString("sha256")) }
+            app.value = o.optJSONObject("app")?.let { AppRelease(it.getInt("codigo"), it.getString("version"), "$BASE/${it.getString("archivo")}", it.getString("sha256"), it.optString("novedades")) }
                 ?.takeIf { it.code > BuildConfig.VERSION_CODE }
             if (o.optInt("normas") > rules(ctx).version) {
                 val t = text("$BASE/normas.json")
@@ -119,6 +120,7 @@ object Updates {
     private fun open(url: String, from: Long = 0) = (URL(url).openConnection() as HttpURLConnection).apply {
         connectTimeout = 15_000; readTimeout = 30_000; useCaches = false
         setRequestProperty("User-Agent", "TrailSync-Android")
+        if (url.startsWith(MapServer.baseUrl)) MapServer.headers().forEach { (k, v) -> setRequestProperty(k, v) }
         if (from > 0) setRequestProperty("Range", "bytes=$from-")
     }
 
