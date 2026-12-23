@@ -136,7 +136,10 @@ class TrackingService : Service(), LocationListener {
         private const val ACTION_STOP = "com.trailsync.nativo.STOP"
 
         fun start(context: Context) {
-            ContextCompat.startForegroundService(context, Intent(context, TrackingService::class.java))
+            val i = Intent(context, TrackingService::class.java)
+            // Con la app a la vista basta startService, que no tiene plazo: con startForegroundService Android
+            // cierra la app si el móvil va lento y tarda en arrancar el servicio, o si se para antes de arrancar
+            try { context.startService(i) } catch (e: IllegalStateException) { ContextCompat.startForegroundService(context, i) }
         }
 
         fun stop(context: Context) {
