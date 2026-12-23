@@ -3753,6 +3753,7 @@ class MainActivity : ComponentActivity() {
                 }
                 Text("Las carreteras siguen abiertas aunque crucen una zona de color. Es orientativo: manda la señal del sitio. Normas del ${rules.date}.", fontSize = 12.sp, color = Ts.muted)
                 status?.let { Text(it, Modifier.padding(top = 6.dp), fontSize = 13.sp, fontWeight = FontWeight.Bold, color = Ts.accent) }
+                if (status == null && file != null) Text("✅ Mapa legal listo · ${file.length() / 1_048_576} MB, funciona sin conexión", Modifier.padding(top = 6.dp), fontSize = 13.sp, fontWeight = FontWeight.Bold, color = Ts.text2)
                 val downloading = status?.startsWith("Descargando") == true
                 if (!downloading && (file == null || (remote != null && Updates.legalOutdated(this@MainActivity)))) {
                     Spacer(Modifier.height(8.dp))

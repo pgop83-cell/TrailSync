@@ -79,6 +79,12 @@ adb shell input swipe 540 1800 540 300 300; sleep 2
 need "Ir al mapa sin grupo"; tap "Ir al mapa sin grupo"
 for i in 1 2 3 4; do adb emu geo fix -2.11439 40.20949 1000; sleep 2; done
 sleep 6
+# El mapa legal de verdad, descargado de la release «actualizaciones», y su capa encima del mapa
+tap "Capas"; need "Descargar mapa legal" 60; shot legal-00a-capas 1
+tap "Descargar mapa legal"; sleep 5; shot legal-00b-descargando 0
+need "Mapa legal listo" 400; tap "Ver zonas no aptas"; shot legal-00c-listo 2
+back; sleep 8; shot legal-00d-zonas-cerca 2
+for i in 1 2 3; do tap "−"; sleep 1; done; shot legal-00e-zonas-lejos 8
 need "Menú"; tap "Menú"; need "Destino o ida y vuelta"; tap "Destino o ida y vuelta"; sleep 2
 adb shell input swipe 540 1800 540 700 300; sleep 1
 need "Continuar"; tap "Continuar"; need "Coordenadas"; tap "Coordenadas"; sleep 2

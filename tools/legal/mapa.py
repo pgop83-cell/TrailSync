@@ -116,8 +116,8 @@ def main():
             n = (p.get("nb_via") or p.get("nb_tipo_vp") or "Vía pecuaria").strip()
             k = (p.get("nb_tipo_vp") or n).lower()
             h = 37.5 if "cañada" in k else 18.75 if "cordel" in k else 10  # Ley 3/1995, art. 4
-            f.write(feature("pecuaria", {"n": n, "h": h}, simplify(shape(x["geometry"]), 0.00003)) + "\n")
-    subprocess.check_call(["tippecanoe", "-f", "-o", OUT, "-Z5", "-z12", "--no-feature-limit", "--no-tile-size-limit", "--no-tiny-polygon-reduction-at-maximum-zoom",
+            f.write(feature("pecuaria", {"n": n, "h": h}, simplify(shape(x["geometry"]), 0.00003), 9) + "\n")
+    subprocess.check_call(["tippecanoe", "-f", "-o", OUT, "-Z5", "-z12", "--no-feature-limit", "-M", "400000", "--coalesce-smallest-as-needed", "--no-tiny-polygon-reduction-at-maximum-zoom",
         "--coalesce", "--reorder", "--detect-shared-borders", "--simplification=4", "--simplify-only-low-zooms", "-P", "-q",
         "-A", "MITECO · Banco de Datos de la Naturaleza y Mapa Forestal de España", "-n", "Mapa legal TrailSync",
         f"{SRC}/zona.geojsonl", f"{SRC}/nombre.geojsonl", f"{SRC}/pecuaria.geojsonl"])
