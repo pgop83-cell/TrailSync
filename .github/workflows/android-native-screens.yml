@@ -35,6 +35,10 @@ jobs:
 
       - name: APK con x86_64
         working-directory: android-native
+        env:
+          TRAILSYNC_MAPS_URL: ${{ secrets.TRAILSYNC_MAPS_URL }}
+          TRAILSYNC_MAPS_KEY: ${{ secrets.TRAILSYNC_MAPS_KEY }}
+          TRAILSYNC_MAPS_FILES: ${{ secrets.TRAILSYNC_MAPS_FILES }}
         run: |
           yes | "$ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager" --licenses > /dev/null || true
           chmod +x gradlew
