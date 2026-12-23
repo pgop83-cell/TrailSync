@@ -1313,7 +1313,7 @@ class MainActivity : ComponentActivity() {
                     val data = r.data ?: break
                     setLegal(r.copy(screen = LegalScreen.SEGMENT, seg = null, alts = null, busy = "Esquivando el tramo ${item.no} de ${r.items.size}…"))
                     val (alts, more) = withContext(Dispatchers.Default) { Legal.alternatives(r.route, seg, prof, r.barriers, data, map) }
-                    r = if (alts.isEmpty()) r.mark(item.no, LegalStatus.KEPT, "${Geo.formatDistance(seg.lengthM)} · sin alternativa, te avisará por voz antes de llegar")
+                    r = if (alts.isEmpty()) r.mark(item.no, LegalStatus.KEPT, "${Geo.formatDistance(seg.lengthM)} · sin alternativa; te avisará por voz antes de llegar")
                         else withContext(Dispatchers.Default) { withAlternative(r, seg, alts.first(), more) }
                 }
             } catch (e: kotlinx.coroutines.CancellationException) { throw e }

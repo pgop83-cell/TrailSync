@@ -74,6 +74,17 @@ need() {
 
 adb shell am start -n $PKG/.MainActivity
 sleep 12
+# Si el servidor ofrece una versión más nueva de la app, se prueba la actualización hasta la pantalla de Android
+if waitfor "Hay una versión nueva" 12; then
+  shot legal-20-version-nueva 0
+  adb shell appops set $PKG REQUEST_INSTALL_PACKAGES allow
+  tap "Actualizar ahora"; sleep 8; shot legal-21-descargando-app 0
+  waitfor "Update\|Install\|Actualizar\|Instalar" 90; sleep 15; shot legal-22-instalador 0
+  tap "Update"; sleep 25; shot legal-23-actualizada 0
+  adb shell dumpsys package $PKG | grep -E "versionCode|lastUpdateTime"
+  adb shell am force-stop $PKG; adb shell am start -n $PKG/.MainActivity; sleep 12
+  waitfor "Más tarde" 12 && tap "Más tarde"; sleep 2
+fi
 # El botón está al final de la portada
 adb shell input swipe 540 1800 540 300 300; sleep 2
 need "Ir al mapa sin grupo"; tap "Ir al mapa sin grupo"

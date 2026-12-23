@@ -285,7 +285,7 @@ private fun DoneBody(r: LegalReview) {
                 }
                 Spacer(Modifier.width(12.dp))
                 Column {
-                    Text(if (i.status == LegalStatus.AVOIDED) "Esquivado" else "Mantenido por ti", fontWeight = FontWeight.Bold, fontSize = 15.sp)
+                    Text(when { i.status == LegalStatus.AVOIDED -> "Esquivado"; "sin alternativa" in i.note -> "Sin alternativa"; else -> "Mantenido por ti" }, fontWeight = FontWeight.Bold, fontSize = 15.sp)
                     Text(i.note, fontSize = 13.sp, color = Ts.text2)
                 }
             }
