@@ -27,6 +27,7 @@ import androidx.compose.ui.draw.rotate
 import androidx.compose.ui.graphics.asImageBitmap
 import androidx.compose.ui.res.painterResource
 import com.journeyapps.barcodescanner.ScanContract
+import androidx.compose.ui.layout.onGloballyPositioned
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
 import com.journeyapps.barcodescanner.ScanOptions
@@ -225,6 +226,10 @@ class MainActivity : ComponentActivity() {
     private var userZoomAt = 0L
     private var selfLabelKey = ""
     private val showSettings = mutableStateOf(false)
+    private val showObd = mutableStateOf(false)
+    /** Altura a la que empiezan los botones de abajo a la izquierda, para la barra de revoluciones en vertical. */
+    private val leftButtonsTop = mutableStateOf(0f)
+    private var overlayCoords: androidx.compose.ui.layout.LayoutCoordinates? = null
     private val darkPanels = mutableStateOf(false)
     private val showLobby = mutableStateOf(true)
     private val showMenu = mutableStateOf(false)
@@ -335,6 +340,7 @@ class MainActivity : ComponentActivity() {
         super.onCreate(savedInstanceState)
         enableEdgeToEdge()
         TrackRepository.init(this)
+        ObdManager.init(this)
         GroupManager.init(this)
         VoiceChat.init(this)
         if (GroupManager.state.value.code != null) showLobby.value = false
@@ -532,6 +538,7 @@ class MainActivity : ComponentActivity() {
     override fun onStart() {
         super.onStart()
         mapView.onStart()
+        ObdManager.resume()
         if (hasLocationPermission()) onLocationPermission() else requestPermissions()
     }
 
@@ -541,7 +548,7 @@ class MainActivity : ComponentActivity() {
     override fun onStop() {
         mapView.onStop()
         // Si no se está grabando, el GPS se apaga al salir de la app para no gastar batería
-        if (!TrackRepository.state.value.recording) TrackingService.stop(this)
+        if (!TrackRepository.state.value.recording) { TrackingService.stop(this); if (!isChangingConfigurations) ObdManager.pause() }
         super.onStop()
     }
 
@@ -552,6 +559,7 @@ class MainActivity : ComponentActivity() {
             TrackRepository.discard()
             NavState.stop()
             TrackingService.stop(this)
+            ObdManager.pause()
         }
         tts?.shutdown()
         mapView.onDestroy()
@@ -2419,6 +2427,7 @@ class MainActivity : ComponentActivity() {
         if (showPois.value) PoiDialog()
         if (showSettings.value) SettingsDialog()
         if (showViewSettings.value) ViewSettingsScreen()
+        if (showObd.value) ObdDialog { showObd.value = false }
         if (showLayers.value) LayersDialog()
         if (nav.value == null) { UpdateDialog(); LegalUpdateDialog() }
         if (showRoutes.value) TracksDialog()
@@ -2508,7 +2517,7 @@ class MainActivity : ComponentActivity() {
         val safe = androidx.compose.foundation.layout.WindowInsets.safeDrawing.only(
             if (fullscreen.value || (isLand && nav.value != null)) androidx.compose.foundation.layout.WindowInsetsSides.Horizontal + androidx.compose.foundation.layout.WindowInsetsSides.Vertical
             else androidx.compose.foundation.layout.WindowInsetsSides.Horizontal + androidx.compose.foundation.layout.WindowInsetsSides.Bottom)
-        androidx.compose.foundation.layout.BoxWithConstraints(Modifier.fillMaxSize().windowInsetsPadding(safe)) {
+        androidx.compose.foundation.layout.BoxWithConstraints(Modifier.fillMaxSize().windowInsetsPadding(safe).onGloballyPositioned { overlayCoords = it }) {
             val W = maxWidth; val H = maxHeight
             val land = W > H * 1.15f
             val navigating = nav.value != null
@@ -2518,6 +2527,7 @@ class MainActivity : ComponentActivity() {
             val edge = if (land) 10.dp else 12.dp
             val topPad = if (gs.stopAlert != null) 56.dp else 0.dp
             val speedKmh = (s.location?.takeIf { it.hasSpeed() }?.speed ?: 0f) * 3.6f
+            val obd = ObdManager.config.collectAsStateWithLifecycle().value.enabled
 
             val compass: @Composable () -> Unit = {
                 Column(horizontalAlignment = Alignment.CenterHorizontally) {
@@ -2592,9 +2602,15 @@ class MainActivity : ComponentActivity() {
             val zoomOut = { map?.animateCamera(CameraUpdateFactory.zoomOut(), 250); userZoomAt = System.currentTimeMillis() }
 
             if (land) {
+                // Con el lector OBD2, la barra de revoluciones va por fuera de los botones: aprovecha el margen que
+                // Android deja junto a la cámara y, si la cámara está en ese lado, se pone justo a su derecha
+                val railCenter = cutoutRight().let { if (it > 0.dp) it else 4.dp } + RPM_RAIL_WIDTH / 2
+                val safeLeft = with(androidx.compose.ui.platform.LocalDensity.current) { safe.getLeft(this, androidx.compose.ui.unit.LayoutDirection.Ltr).toDp() }
+                val left = if (obd) maxOf(edge, railCenter + RPM_RAIL_WIDTH / 2 + 4.dp - safeLeft) else edge
+                if (obd) RpmRail(true, Modifier.align(Alignment.TopStart).offset(x = railCenter - RPM_RAIL_WIDTH / 2 - safeLeft).fillMaxHeight().padding(top = edge + topPad, bottom = edge))
                 // Columna izquierda única
                 Column(
-                    Modifier.align(Alignment.TopStart).fillMaxHeight().padding(start = edge, top = edge + topPad, bottom = edge),
+                    Modifier.align(Alignment.TopStart).fillMaxHeight().padding(start = left, top = edge + topPad, bottom = edge),
                     verticalArrangement = Arrangement.spacedBy(gap), horizontalAlignment = Alignment.CenterHorizontally,
                 ) {
                     fullscreenBtn(); display()
@@ -2622,15 +2638,19 @@ class MainActivity : ComponentActivity() {
                     }
                 }
                 // Telemetría y tarjeta de giro centrada encima
-                val teleLeft = edge + btn + 8.dp
+                val teleLeft = left + btn + 8.dp
                 Column(
                     Modifier.align(Alignment.BottomStart).padding(start = teleLeft, bottom = edge),
                     horizontalAlignment = Alignment.CenterHorizontally,
                 ) {
                     if (navigating) NavTelemetryGrid(s, speedKmh, Modifier.width((W * 0.27f).coerceIn(220.dp, 300.dp)))
-                    else TelemetryPill(s, now, speedKmh, Modifier.width((W * 0.42f).coerceIn(260.dp, 420.dp)).height(56.dp))
+                    else {
+                        if (obd) ObdPanel(Modifier.padding(bottom = 6.dp).width((W * 0.42f).coerceIn(260.dp, 420.dp)))
+                        TelemetryPill(s, now, speedKmh, Modifier.width((W * 0.42f).coerceIn(260.dp, 420.dp)).height(56.dp))
+                    }
                 }
-                navInfo.value?.let { info ->
+                if (obd) TurnAndSpeed(speedKmh, (H * 0.30f).coerceIn(100.dp, 124.dp), Modifier.align(Alignment.TopStart).padding(top = edge + topPad, start = teleLeft))
+                else navInfo.value?.let { info ->
                     TbtHud(info, Modifier.align(Alignment.TopStart).padding(top = edge + topPad, start = teleLeft + ((W * 0.27f).coerceIn(220.dp, 300.dp) - (H * 0.30f).coerceIn(100.dp, 140.dp)) / 2),
                         (H * 0.30f).coerceIn(100.dp, 140.dp))
                 }
@@ -2641,6 +2661,12 @@ class MainActivity : ComponentActivity() {
             } else {
                 // Vertical: pantalla completa arriba a la izquierda, columna derecha, acciones abajo a la izquierda
                 Box(Modifier.align(Alignment.TopStart).padding(start = edge, top = edge + topPad)) { fullscreenBtn() }
+                if (obd) {
+                    // La barra llena el hueco entre pantalla completa y los botones de abajo, tengan el alto que tengan
+                    val top = edge + topPad + btn + 10.dp
+                    val room = with(androidx.compose.ui.platform.LocalDensity.current) { leftButtonsTop.value.toDp() } - top - 10.dp
+                    if (room >= 90.dp) RpmRail(false, Modifier.align(Alignment.TopStart).padding(start = edge, top = top).height(room))
+                }
                 Column(
                     Modifier.align(Alignment.TopEnd).padding(top = edge + topPad, end = edge),
                     verticalArrangement = Arrangement.spacedBy(gap), horizontalAlignment = Alignment.CenterHorizontally,
@@ -2649,12 +2675,13 @@ class MainActivity : ComponentActivity() {
                     iconBtn(R.drawable.ic_lock, "BLOQ") { rainLock.value = true }
                     iconBtn(R.drawable.ic_poi, "POIs") { showPois.value = true }
                 }
-                navInfo.value?.let { info ->
+                if (obd) TurnAndSpeed(speedKmh, (W * 0.27f).coerceIn(92.dp, 124.dp), Modifier.align(Alignment.TopCenter).padding(top = edge + topPad))
+                else navInfo.value?.let { info ->
                     TbtHud(info, Modifier.align(Alignment.TopCenter).padding(top = edge + topPad), (W * 0.30f).coerceIn(104.dp, 132.dp))
                 }
                 Column(Modifier.align(Alignment.BottomCenter).fillMaxWidth().padding(horizontal = edge).padding(bottom = edge)) {
                     Row(verticalAlignment = Alignment.Bottom) {
-                        Column(verticalArrangement = Arrangement.spacedBy(gap)) { if (navigating) blockedBtn(); centerBtn(); stopBtn() }
+                        Column(Modifier.onGloballyPositioned { leftButtonsTop.value = overlayCoords?.takeIf { o -> o.isAttached }?.localPositionOf(it, Offset.Zero)?.y ?: 0f }, verticalArrangement = Arrangement.spacedBy(gap)) { if (navigating) blockedBtn(); centerBtn(); stopBtn() }
                         Spacer(Modifier.weight(1f))
                         Surface(shape = RoundedCornerShape(btn * 0.32f), color = Ts.panel, contentColor = Ts.text, shadowElevation = 6.dp, border = BorderStroke(1.dp, Ts.border)) {
                             Column(Modifier.width(btn)) {
@@ -2668,6 +2695,7 @@ class MainActivity : ComponentActivity() {
                     LegalStatusChip(Modifier.align(Alignment.CenterHorizontally).padding(bottom = gap))
                     if (!navigating) InfoStrip(gs)
                     else navBusy.value?.let { b -> InfoStrip(gs) }
+                    if (obd && !navigating) ObdPanel(Modifier.padding(start = btn + 10.dp, bottom = 6.dp).fillMaxWidth())
                     Row(verticalAlignment = Alignment.Bottom) {
                         menuBtn()
                         Spacer(Modifier.width(10.dp))
@@ -2695,6 +2723,39 @@ class MainActivity : ComponentActivity() {
         }
     }
 
+    /** Tarjeta del giro y, a su lado, la de velocidad de la moto. */
+    @Composable
+    private fun TurnAndSpeed(speedKmh: Float, width: androidx.compose.ui.unit.Dp, modifier: Modifier) {
+        val info = navInfo.value
+        if (info?.offRoute == true) {
+            Column(modifier, horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                TbtHud(info, Modifier, width); ObdSpeedCard(speedKmh, width)
+            }
+        } else Row(modifier.height(androidx.compose.foundation.layout.IntrinsicSize.Max), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+            info?.let { TbtHud(it, Modifier.fillMaxHeight(), width) }
+            ObdSpeedCard(speedKmh, width, Modifier.fillMaxHeight())
+        }
+    }
+
+    /** Datos de la moto sobre la telemetría cuando no hay ruta en marcha. */
+    @Composable
+    private fun ObdPanel(modifier: Modifier) {
+        if (ObdManager.config.collectAsStateWithLifecycle().value.shown.isEmpty()) return
+        Surface(onClick = { showObd.value = true }, modifier = modifier, shape = RoundedCornerShape(18.dp), color = Ts.panel, contentColor = Ts.text,
+            shadowElevation = 6.dp, border = BorderStroke(1.dp, Ts.border)) {
+            Column(Modifier.padding(8.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) { ObdCells() }
+        }
+    }
+
+    /** Hasta dónde llega por la izquierda el hueco de la cámara (0 si no está en ese lado). */
+    @Composable
+    private fun cutoutRight(): androidx.compose.ui.unit.Dp {
+        if (Build.VERSION.SDK_INT < 28) return 0.dp
+        val view = androidx.compose.ui.platform.LocalView.current
+        val r = view.rootWindowInsets?.displayCutout?.boundingRects?.filter { it.left < view.width / 4 && it.height() < view.height * 0.8 && it.top > 0 }?.maxOfOrNull { it.right } ?: 0
+        return with(androidx.compose.ui.platform.LocalDensity.current) { r.toDp() }
+    }
+
     /** Telemetría 2x2 durante la navegación: desnivel, llegada estimada, velocidad y km que quedan. */
     @Composable
     private fun NavTelemetryGrid(s: TrackState, speedKmh: Float, modifier: Modifier) {
@@ -2710,7 +2771,10 @@ class MainActivity : ComponentActivity() {
                     GridCell(R.drawable.ic_tele_alt, "+${s.elevationGainM.toInt()}m", Color(0xFF16A34A), Modifier.weight(1f))
                     GridCell(R.drawable.ic_tele_time, eta, Color(0xFFEA580C), Modifier.weight(1f))
                 }
-                Row(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+                if (ObdManager.config.collectAsStateWithLifecycle().value.enabled) {
+                    // La velocidad pasa a su tarjeta y su sitio lo ocupan los datos de la moto
+                    ObdCells { GridCell(R.drawable.ic_tele_dist, rem, Color(0xFF0369A1), it) }
+                } else Row(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
                     GridCell(R.drawable.ic_tele_speed, "${speedKmh.toInt()}", Color(0xFF16A34A), Modifier.weight(1f))
                     GridCell(R.drawable.ic_tele_dist, rem, Color(0xFF0369A1), Modifier.weight(1f))
                 }
@@ -3732,6 +3796,8 @@ class MainActivity : ComponentActivity() {
                     }
                     Spacer(Modifier.height(12.dp))
                     SolidButton("🎛️ Vistas y zoom: inclinación, zoom y tramos por velocidad", Ts.sky) { showSettings.value = false; showViewSettings.value = true }
+                    Spacer(Modifier.height(10.dp))
+                    SolidButton("🏍️ Lector OBD2 de la moto: buscar, activar y errores", Ts.accent) { showSettings.value = false; showObd.value = true }
                     Spacer(Modifier.height(14.dp))
                     Text("Tu indicativo en el mapa", color = Ts.muted)
                     OutlinedTextField(nick, { nick = it.take(40) }, Modifier.fillMaxWidth(), singleLine = true, shape = RoundedCornerShape(14.dp))

@@ -91,6 +91,7 @@ class TrackingService : Service(), LocationListener {
     override fun onTaskRemoved(rootIntent: Intent?) {
         AppLog.log("gps", "App cerrada: se suelta el GPS")
         TrackRepository.discard()
+        ObdManager.pause()
         NavState.stop()
         lm.removeUpdates(this)
         ServiceCompat.stopForeground(this, ServiceCompat.STOP_FOREGROUND_REMOVE)

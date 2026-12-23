@@ -10,7 +10,7 @@ on:
         description: Guion de .github/scripts que se ejecuta en el emulador
         type: choice
         default: native-screens
-        options: [native-screens, native-legal]
+        options: [native-screens, native-legal, native-obd]
 
 permissions:
   contents: write

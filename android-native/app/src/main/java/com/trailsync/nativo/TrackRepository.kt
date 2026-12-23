@@ -64,7 +64,9 @@ object TrackRepository {
         _state.update { it.copy(points = emptyList(), distanceM = 0.0, elevationGainM = 0.0, maxSpeedMs = 0f) }
     }
 
-    fun onLocation(loc: Location) {
+    fun onLocation(fix: Location) {
+        // Con el lector OBD2 en marcha, la velocidad es la de la moto en toda la app
+        val loc = ObdManager.trackSpeedMs(if (fix.hasSpeed()) fix.speed else null)?.let { v -> Location(fix).apply { speed = v } } ?: fix
         _state.update { s ->
             if (!s.recording) return@update s.copy(location = loc)
             if (loc.hasAccuracy() && loc.accuracy > MAX_ACCURACY_M) return@update s.copy(location = loc)
