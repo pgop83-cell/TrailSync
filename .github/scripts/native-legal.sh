@@ -82,7 +82,7 @@ sleep 6
 need "Menú"; tap "Menú"; need "Destino o ida y vuelta"; tap "Destino o ida y vuelta"; sleep 2
 adb shell input swipe 540 1800 540 700 300; sleep 1
 need "Continuar"; tap "Continuar"; need "Coordenadas"; tap "Coordenadas"; sleep 2
-need "43.3420"; tap "43.3420"; sleep 1; adb shell input text "40.19713,-2.11791"; adb shell input keyevent KEYCODE_BACK; sleep 1
+need "43.3420"; tap "43.3420"; sleep 1; adb shell input text "40.19713,-2.11"; adb shell input keyevent KEYCODE_BACK; sleep 1
 shot legal-00-coordenadas 1
 need "Ir a estas coordenadas"; tap "Ir a estas coordenadas"; need "Generar ruta"; tap "Generar ruta"
 waitfor "legalidad" 30; shot legal-01-revisando 0
