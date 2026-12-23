@@ -64,20 +64,29 @@ waitfor() {
   echo "No aparece: $1"; return 1
 }
 
+# Si falta un paso imprescindible se corta aquí, con captura y los textos que había en pantalla
+need() {
+  waitfor "$1" "${2:-16}" && return 0
+  grep -oE '(text|content-desc)="[^"]+"' /tmp/ui.xml | head -60
+  adb logcat -d -b crash | tail -40
+  shot legal-99-fallo 0; exit 1
+}
+
 adb shell am start -n $PKG/.MainActivity
 sleep 12
-tap "Got it"; sleep 1
-tap "Ir al mapa sin grupo"
+# El botón está al final de la portada
+adb shell input swipe 540 1800 540 300 300; sleep 2
+need "Ir al mapa sin grupo"; tap "Ir al mapa sin grupo"
 for i in 1 2 3 4; do adb emu geo fix -2.11439 40.20949 1000; sleep 2; done
 sleep 6
-tap "Menú"; sleep 1; tap "Navegar"; sleep 2
+need "Menú"; tap "Menú"; need "Destino o ida y vuelta"; tap "Destino o ida y vuelta"; sleep 2
 adb shell input swipe 540 1800 540 700 300; sleep 1
-tap "Continuar"; sleep 1; tap "Coordenadas"; sleep 2
-tap "43.3420"; sleep 1; adb shell input text "40.19713,-2.11791"; adb shell input keyevent KEYCODE_BACK; sleep 1
+need "Continuar"; tap "Continuar"; need "Coordenadas"; tap "Coordenadas"; sleep 2
+need "43.3420"; tap "43.3420"; sleep 1; adb shell input text "40.19713,-2.11791"; adb shell input keyevent KEYCODE_BACK; sleep 1
 shot legal-00-coordenadas 1
-tap "Ir a estas coordenadas"; sleep 2; tap "Generar ruta"
+need "Ir a estas coordenadas"; tap "Ir a estas coordenadas"; need "Generar ruta"; tap "Generar ruta"
 waitfor "legalidad" 30; shot legal-01-revisando 0
-waitfor "prohibido" 90; shot legal-02-resumen 4
+need "prohibido" 120; shot legal-02-resumen 4
 tap "Repasar uno a uno"; shot legal-03-ficha 4
 tap "Buscar alternativa"; sleep 2; shot legal-04-buscando 0
 waitfor "esquivarlo\|No encuentro" 120; shot legal-05-alternativas 4
