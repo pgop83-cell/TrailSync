@@ -43,8 +43,8 @@ data class LegalSegment(val fromM: Double, val toM: Double, val verdict: LegalVe
     val level get() = verdict.level
 }
 
-/** Vía pecuaria oficial: nombre y línea (lat, lon). */
-data class LegalLine(val name: String, val points: List<Pair<Double, Double>>)
+/** Vía pecuaria oficial: nombre y línea (lat, lon). [halfWidthM]: la mitad de su anchura legal, porque la línea es solo el eje. */
+data class LegalLine(val name: String, val points: List<Pair<Double, Double>>, val halfWidthM: Double = 10.0)
 
 /** Superficie oficial (monte público, espacio protegido, Red Natura): anillos [lat, lon, lat, lon…]. */
 class LegalArea(val layer: String, val name: String, val rings: List<DoubleArray>) {
@@ -143,6 +143,9 @@ object Legal {
     private const val WFS = "https://iepnb.gob.es/geoserver"
     private const val STEP_M = 20.0
     private const val WAY_RADIUS_M = 25.0
+    /** Error del trazado oficial y del mapa que se da por bueno, y franja en la que ya solo se avisa de que está cerca. */
+    private const val MAP_ERROR_M = 15.0
+    private const val NEAR_M = 35.0
     private const val OSM = "OpenStreetMap"
     private val OVERPASS = listOf(
         "https://overpass-api.de/api/interpreter",
@@ -205,7 +208,7 @@ object Legal {
     }
 
     /** Une lo que dice la vía con las capas oficiales. [way] nulo: no hay camino en el mapa bajo la ruta. */
-    fun combine(way: OsmWay?, pecuaria: String?, areas: List<Pair<String, String>>, missing: Set<String>): LegalVerdict {
+    fun combine(way: OsmWay?, pecuaria: String?, areas: List<Pair<String, String>>, missing: Set<String>, nearPecuaria: String? = null): LegalVerdict {
         val v = way?.let { classifyWay(it.tags) }
         if (v?.level == LegalLevel.FORBIDDEN && pecuaria == null) return v.copy(layer = areas.firstOrNull()?.second)
         val road = way != null && isRoad(way.tags)
@@ -218,6 +221,7 @@ object Legal {
         }
         if (v == null) return LegalVerdict(LegalLevel.UNKNOWN, "No hay ningún camino en el mapa por aquí. Puede ser campo a través.", layer = areas.firstOrNull()?.second)
         if (road || v.level != LegalLevel.OK) return v
+        if (nearPecuaria != null) return v.copy(level = LegalLevel.CHECK, reason = "Va muy cerca de una vía pecuaria y el trazado oficial no es exacto. Mira si hay mojones o señales.", layer = nearPecuaria, source = "MITECO y $OSM")
         areas.firstOrNull()?.let { (layer, name) ->
             val why = if (layer == MONTES) "Está dentro de un monte público" else "Está dentro de un espacio protegido"
             return v.copy(level = LegalLevel.CHECK, reason = "$why. Si se puede circular depende de sus normas y de la comunidad autónoma.", layer = name, source = "MITECO y $OSM")
@@ -243,7 +247,8 @@ object Legal {
             val a = route.pointAt(m - 8); val b = route.pointAt(m + 8)
             val heading = GeoExt.bearingDeg(a.lat, a.lon, b.lat, b.lon)
             if (i % 3 == 0) areas = data.areas.filter { it.contains(p.lat, p.lon) }.map { it.layer to it.name }
-            combine(pickWay(p.lat, p.lon, heading, data), pickPecuaria(p.lat, p.lon, heading, data), areas, data.missing)
+            val (inside, near) = pickPecuaria(p.lat, p.lon, heading, data)
+            combine(pickWay(p.lat, p.lon, heading, data), inside, areas, data.missing, near)
         }
         // Tramos seguidos del mismo nivel
         class Run(var from: Int, var to: Int, var level: LegalLevel)
@@ -265,6 +270,16 @@ object Legal {
         }
         absorb(30.0) { it.level == LegalLevel.FORBIDDEN }
         absorb(45.0) { it.level != LegalLevel.FORBIDDEN }
+        // Al acabar una vía pecuaria quedan unos metros «cerca de ella»: no merecen tramo propio
+        var k = 1
+        while (k < runs.size - 1) {
+            val r = runs[k]; val prev = runs[k - 1]; val next = runs[k + 1]
+            if (r.level == LegalLevel.CHECK && (r.to - r.from) * step < 60) {
+                if (prev.level == LegalLevel.FORBIDDEN && next.level == LegalLevel.OK) { next.from = r.from; runs.removeAt(k); continue }
+                if (next.level == LegalLevel.FORBIDDEN && prev.level == LegalLevel.OK) { prev.to = r.to; runs.removeAt(k); continue }
+            }
+            k++
+        }
         return runs.map { r ->
             val inRun = verdicts.subList(r.from, r.to).filter { it.level == r.level }
             val groups = inRun.groupingBy { it.reason to it.layer }.eachCount().entries.sortedByDescending { it.value }
@@ -283,8 +298,19 @@ object Legal {
             .minByOrNull { classifyWay(data.ways[it.line].tags).level.ordinal * 1000 + it.distM }?.let { data.ways[it.line] }
     }
 
-    private fun pickPecuaria(lat: Double, lon: Double, heading: Double, data: LegalData): String? =
-        data.lineIndex.near(lat, lon, WAY_RADIUS_M, heading).firstOrNull()?.let { data.lines[it.line].name }
+    /** Vía pecuaria por la que va la ruta y, si no, la que tiene muy cerca. */
+    private fun pickPecuaria(lat: Double, lon: Double, heading: Double, data: LegalData): Pair<String?, String?> {
+        val hits = data.lineIndex.near(lat, lon, 37.5 + MAP_ERROR_M + NEAR_M, heading).map { data.lines[it.line] to it.distM }
+        val inside = hits.firstOrNull { (l, d) -> d <= l.halfWidthM + MAP_ERROR_M }?.first?.name
+        return inside to if (inside != null) null else hits.firstOrNull { (l, d) -> d <= l.halfWidthM + MAP_ERROR_M + NEAR_M }?.first?.name
+    }
+
+    /** Mitad de la anchura máxima de cada tipo (Ley 3/1995, art. 4: cañada 75 m, cordel 37,5 m, vereda 20 m). */
+    private fun halfWidth(type: String): Double = when {
+        type.contains("cañada", ignoreCase = true) -> 37.5
+        type.contains("cordel", ignoreCase = true) -> 18.75
+        else -> 10.0
+    }
 
     // ---------- Descarga ----------
 
@@ -328,8 +354,8 @@ object Legal {
         paths.joinToString(" OR ") { p -> "INTERSECTS(geom,LINESTRING(" + p.joinToString(",") { f(it.lat) + " " + f(it.lon) } + "))" }
 
     fun boxFilter(paths: List<List<TrackPoint>>): String = paths.flatMap { chunks(it, 5_000.0, 400) }.joinToString(" OR ") { c ->
-        val s = f(c.minOf { it.lat } - 0.0005); val n = f(c.maxOf { it.lat } + 0.0005)
-        val w = f(c.minOf { it.lon } - 0.0007); val e = f(c.maxOf { it.lon } + 0.0007)
+        val s = f(c.minOf { it.lat } - 0.001); val n = f(c.maxOf { it.lat } + 0.001)
+        val w = f(c.minOf { it.lon } - 0.0013); val e = f(c.maxOf { it.lon } + 0.0013)
         "INTERSECTS(geom,POLYGON(($s $w,$s $e,$n $e,$n $w,$s $w)))"
     }
 
@@ -443,7 +469,7 @@ object Legal {
                 fun p(k: String) = props[k]?.takeIf { it.isNotBlank() }
                 when (layer) {
                     PECUARIAS -> rings.filter { it.size >= 4 }.forEach { g ->
-                        lines += LegalLine(p("nb_via") ?: p("nb_tipo_vp") ?: "Vía pecuaria", (g.indices step 2).map { g[it] to g[it + 1] })
+                        lines += LegalLine(p("nb_via") ?: p("nb_tipo_vp") ?: "Vía pecuaria", (g.indices step 2).map { g[it] to g[it + 1] }, halfWidth(p("nb_tipo_vp") ?: p("nb_via") ?: ""))
                     }
                     MONTES -> {
                         val mup = props["nombre_afeccion"].orEmpty().contains("Utilidad P", ignoreCase = true)

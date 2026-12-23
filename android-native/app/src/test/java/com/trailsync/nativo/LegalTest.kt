@@ -55,6 +55,17 @@ class LegalTest {
     }
 
     @Test
+    fun widthOfOfficialDroveRoads() {
+        val track = listOf(way("highway" to "track", geom = listOf(40.0 to -3.0, 40.0 to -2.99)))
+        // El eje oficial pasa a unos 44 m del camino: dentro de una cañada, cerca de una vereda, fuera si está a 100 m
+        fun lv(half: Double, dLat: Double) = Legal.classifyRoute(east(-3.0, -2.99), LegalData(track, listOf(LegalLine("X", listOf(40.0 + dLat to -3.0, 40.0 + dLat to -2.99), half)), emptyList())).map { it.level }
+        assertEquals(listOf(LegalLevel.FORBIDDEN), lv(37.5, 0.0004))
+        assertEquals(listOf(LegalLevel.CHECK), lv(10.0, 0.0004))
+        assertEquals(listOf(LegalLevel.OK), lv(37.5, 0.0009))
+        assertEquals(37.5, Legal.parseLines("""{"features":[{"geometry":{"type":"LineString","coordinates":[[-2.1,40.2],[-2.2,40.3]]},"properties":{"nb_via":"X","nb_tipo_vp":"Cañada"}}]}""")[0].halfWidthM, 0.0)
+    }
+
+    @Test
     fun pavementNextToRoad() {
         val data = LegalData(listOf(
             way("highway" to "footway", geom = listOf(40.00004 to -3.0, 40.00004 to -2.99)),

@@ -73,6 +73,9 @@ data class LegalReview(
 
     fun nextPending(): LegalItem? = items.firstOrNull { it.status == LegalStatus.PENDING && segOf(it) != null }
 
+    /** Vuelve a poner en el repaso los tramos que se dejaron como estaban. */
+    fun reopened() = copy(items = items.map { if (it.status == LegalStatus.KEPT) it.copy(status = LegalStatus.PENDING, note = "") else it })
+
     /** Da número a los tramos prohibidos que aún no lo tienen. */
     fun numbered(): LegalReview {
         var out = items
@@ -117,7 +120,7 @@ fun LegalChip(r: LegalReview, modifier: Modifier = Modifier, onClick: () -> Unit
 
 class LegalActions(
     val close: () -> Unit, val retry: () -> Unit, val review: () -> Unit, val keep: () -> Unit, val search: () -> Unit,
-    val pick: (Int) -> Unit, val useAlt: () -> Unit, val back: () -> Unit, val undo: () -> Unit, val apply: () -> Unit,
+    val pick: (Int) -> Unit, val useAlt: () -> Unit, val back: () -> Unit, val undo: () -> Unit, val apply: () -> Unit, val again: () -> Unit,
 )
 
 /** Panel de abajo con el repaso: resumen, ficha del tramo, alternativas y resultado. */
@@ -169,6 +172,7 @@ fun LegalPanel(r: LegalReview, maxH: Dp, modifier: Modifier, a: LegalActions) {
                     r.screen == LegalScreen.DONE ->
                         if (r.applied) Go("Cerrar", w, true, a.close) else { Go("Deshacer", w, false, a.undo); Go("Usar esta ruta", w, true, a.apply) }
                     r.nextPending() != null -> Go("Repasar uno a uno", w, true, a.review)
+                    r.forbidden.isNotEmpty() -> { Go("Repasar otra vez", w, false, a.again); Go("Cerrar", w, true, a.close) }
                     else -> Go("Cerrar", w, true, a.close)
                 }
             }

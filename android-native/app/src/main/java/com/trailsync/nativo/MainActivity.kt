@@ -1415,7 +1415,7 @@ class MainActivity : ComponentActivity() {
                     close = { closeLegal() }, retry = { retryLegal() }, review = { legal.value?.let { nextLegal(it) } },
                     keep = { keepSegment() }, search = { searchAlternatives() }, pick = { i -> legal.value?.let { setLegal(it.copy(alt = i)) } },
                     useAlt = { useAlternative() }, back = { legal.value?.let { v -> v.seg?.let { openSegment(v, it) } } },
-                    undo = { undoLegal() }, apply = { applyLegal() },
+                    undo = { undoLegal() }, apply = { applyLegal() }, again = { legal.value?.let { nextLegal(it.reopened()) } },
                 ),
             )
         }
@@ -2298,7 +2298,10 @@ class MainActivity : ComponentActivity() {
                     val dens = androidx.compose.ui.platform.LocalDensity.current
                     androidx.compose.runtime.CompositionLocalProvider(
                         androidx.compose.ui.platform.LocalDensity provides androidx.compose.ui.unit.Density(dens.density, 1f)
-                    ) { MapOverlay(s, gs, now) }
+                    ) {
+                        // Durante el repaso legal solo se ve el mapa: los botones y el giro taparían la ruta
+                        if (legal.value.let { it == null || it.screen == LegalScreen.CLOSED }) MapOverlay(s, gs, now)
+                    }
 
                     if (showMenu.value) QuickMenu(gs)
                     LegalOverlay()
