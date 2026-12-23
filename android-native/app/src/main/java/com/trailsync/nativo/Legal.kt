@@ -263,7 +263,7 @@ object Legal {
     }
 
     /** Vía pecuaria por la que va la ruta y, si no, la que tiene muy cerca. */
-    private fun pickPecuaria(lat: Double, lon: Double, heading: Double, data: LegalData): Pair<String?, String?> {
+    fun pickPecuaria(lat: Double, lon: Double, heading: Double, data: LegalData): Pair<String?, String?> {
         val hits = data.lineIndex.near(lat, lon, 37.5 + MAP_ERROR_M + NEAR_M, heading).map { data.lines[it.line] to it.distM }
         val inside = hits.firstOrNull { (l, d) -> d <= l.halfWidthM + MAP_ERROR_M }?.first?.name
         return inside to if (inside != null) null else hits.firstOrNull { (l, d) -> d <= l.halfWidthM + MAP_ERROR_M + NEAR_M }?.first?.name

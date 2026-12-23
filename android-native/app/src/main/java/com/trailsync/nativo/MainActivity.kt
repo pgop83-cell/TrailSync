@@ -1489,7 +1489,11 @@ class MainActivity : ComponentActivity() {
         lastZoneCheckTs = now
         zoneCheckRunning = true
         lifecycleScope.launch {
-            val v = runCatching { Zones.check(loc.latitude, loc.longitude) }.getOrNull()
+            val v = runCatching {
+                val map = withContext(Dispatchers.IO) { Updates.map(this@MainActivity) }
+                if (map == null) Zones.check(loc.latitude, loc.longitude)
+                else Zones.checkLegal(loc.latitude, loc.longitude, if (loc.hasBearing()) loc.bearing.toDouble() else null, map, Updates.rules(this@MainActivity))
+            }.getOrNull()
             zoneCheckRunning = false
             if (v == null || v.level == ZoneLevel.GREEN) return@launch
             val key = "${v.level}|${v.reason}"

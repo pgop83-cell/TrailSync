@@ -55,6 +55,21 @@ class LegalTest {
         for (r in listOf(11, 12, 13, 21, 22, 23, 24, 30, 41, 42, 43, 51, 52, 53, 61, 62, 63, 64, 70)) assertTrue(rules.regionName(r) != null && rules.forTrack(r, 1, "01-01")!!.law.isNotEmpty())
     }
 
+    /** Aviso al grabar: la norma sale del mapa legal y la vía solo dice si es carretera, pista o sendero. */
+    @Test
+    fun alertWhileRecording() {
+        val drove = listOf(LegalLine("Cañada", listOf(40.0 to -3.0, 40.0 to -2.9), 37.5))
+        fun way(hw: String) = listOf(OsmWay(mapOf("highway" to hw, "motor_vehicle" to "no"), listOf(40.0 to -3.0, 40.0 to -2.9)))
+        fun level(ways: List<OsmWay>, d: LegalData) = Zones.legalVerdict(40.0, -2.95, 90.0, ways, d).level
+        assertEquals(ZoneLevel.RED, level(way("track"), data(41, 0, drove)))
+        assertEquals(ZoneLevel.GREEN, level(way("tertiary"), data(41, 0, drove)))
+        assertEquals(ZoneLevel.GREEN, level(way("track"), data(41, 0)))
+        assertEquals(ZoneLevel.GREEN, level(way("track") + way("tertiary"), data(11, 1)))
+        // Sin cobertura no se sabe la vía: avisa de la vía pecuaria, pero no de cada monte
+        assertEquals(ZoneLevel.AMBER, level(emptyList(), data(41, 0, drove)))
+        assertEquals(ZoneLevel.GREEN, level(emptyList(), data(11, 1)))
+    }
+
     @Test
     fun splitsRouteAndIgnoresCrossings() {
         // Coincide con la ruta en el tercio central; la otra solo la cruza

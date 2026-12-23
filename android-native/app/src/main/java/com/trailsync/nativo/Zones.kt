@@ -5,9 +5,11 @@ import java.net.URL
 import java.net.URLEncoder
 import java.util.Locale
 import kotlin.math.cos
+import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.async
 import kotlinx.coroutines.coroutineScope
 import kotlinx.coroutines.selects.select
+import kotlinx.coroutines.withContext
 import kotlinx.coroutines.withTimeoutOrNull
 import org.json.JSONObject
 
@@ -132,6 +134,36 @@ object Zones {
         val (highways, protectedAreas) = runCatching { parseElements(body) }.getOrNull() ?: return null
         val protectedName = protectedAreas.firstOrNull { pointInPolygon(lat, lon, it.geometry) }?.let { it.tags["name"] ?: "Espacio Natural Protegido" }
         return verdictFor(lat, lon, highways, protectedName)
+    }
+
+    /**
+     * Lo mismo con el mapa legal guardado en el móvil. La red solo se usa para saber si se va por carretera, pista o
+     * sendero; sin ella se avisa de las vías pecuarias y de los espacios protegidos, no de cada monte.
+     */
+    suspend fun checkLegal(lat: Double, lon: Double, heading: Double?, map: LegalMap, rules: LegalRules): ZoneVerdict {
+        val s = String.format(Locale.ROOT, "%.5f", lat - 0.0008); val n = String.format(Locale.ROOT, "%.5f", lat + 0.0008)
+        val w = String.format(Locale.ROOT, "%.5f", lon - 0.0011); val e = String.format(Locale.ROOT, "%.5f", lon + 0.0011)
+        val body = withTimeoutOrNull(6_000) { fastest("[out:json][timeout:6];way[\"highway\"]($s,$w,$n,$e);out tags geom;") }
+        val highways = body?.let { runCatching { parseElements(it).first }.getOrNull() }.orEmpty()
+        return withContext(Dispatchers.IO) { legalVerdict(lat, lon, heading, highways, map.around(listOf(listOf(TrackPoint(lat, lon))), rules)) }
+    }
+
+    /** Entre las vías a menos de 35 m gana la más permisiva y luego la más cercana. */
+    fun legalVerdict(lat: Double, lon: Double, heading: Double?, highways: List<OsmWay>, data: LegalData): ZoneVerdict {
+        val ways = highways.mapNotNull { w ->
+            val d = w.geometry.zipWithNext { (a1, o1), (a2, o2) -> pointToSegmentM(lat, lon, a1, o1, a2, o2) }.minOrNull() ?: return@mapNotNull null
+            if (d <= 35) w.tags.filterKeys { it == "highway" || it == "surface" || it == "tracktype" }.entries.joinToString(" ") { "${it.key}=${it.value}" } to d else null
+        }.sortedBy { it.second }.map { it.first }
+        val (inside, near) = if (heading != null) Legal.pickPecuaria(lat, lon, heading, data) else null to null
+        val zone = data.zoneAt(lat, lon); val names = data.namesAt(lat, lon)
+        val v = ways.ifEmpty { listOf(null) }.map { Legal.verdict(it, inside, near, zone, names, data.rules, data.day) }.minBy { it.level.ordinal }
+        val quiet = ways.isEmpty() && inside == null && names.none { it.bits == LegalRules.PROTECTED }
+        val level = when {
+            v.level == LegalLevel.OK || v.level == LegalLevel.UNKNOWN || quiet -> ZoneLevel.GREEN
+            v.level == LegalLevel.FORBIDDEN && ways.isNotEmpty() -> ZoneLevel.RED
+            else -> ZoneLevel.AMBER
+        }
+        return ZoneVerdict(level, listOfNotNull(v.layer, v.reason).joinToString(". "))
     }
 
     private suspend fun fastest(query: String): String? = coroutineScope {
