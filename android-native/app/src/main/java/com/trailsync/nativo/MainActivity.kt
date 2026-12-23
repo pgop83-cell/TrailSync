@@ -2714,8 +2714,11 @@ class MainActivity : ComponentActivity() {
             shadowElevation = 6.dp, border = BorderStroke(1.dp, Ts.border),
         ) {
             Row(Modifier.padding(horizontal = 6.dp), verticalAlignment = Alignment.CenterVertically) {
-                TeleCell(R.drawable.ic_tele_speed, speedKmh.toInt().toString(), "km/h", Modifier.weight(1f))
-                Box(Modifier.width(1.dp).height(30.dp).background(Ts.border))
+                // Con el lector OBD2 la velocidad va en su tarjeta grande
+                if (!ObdManager.config.collectAsStateWithLifecycle().value.enabled) {
+                    TeleCell(R.drawable.ic_tele_speed, speedKmh.toInt().toString(), "km/h", Modifier.weight(1f))
+                    Box(Modifier.width(1.dp).height(30.dp).background(Ts.border))
+                }
                 TeleCell(R.drawable.ic_tele_alt, s.location?.takeIf { it.hasAltitude() }?.altitude?.let { "${it.toInt()}m" } ?: "--m", "+${s.elevationGainM.toInt()}m", Modifier.weight(1f))
                 Box(Modifier.width(1.dp).height(30.dp).background(Ts.border))
                 TeleCell(R.drawable.ic_tele_dist, String.format(Locale.ROOT, "%.1f km", s.distanceM / 1000.0), s.startedAt?.let { Geo.formatDuration(now - it) } ?: "00:00", Modifier.weight(1f))

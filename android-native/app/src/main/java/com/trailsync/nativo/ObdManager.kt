@@ -185,22 +185,18 @@ object ObdManager {
             job.ensureActive()
             val t = SystemClock.elapsedRealtime()
             tasks.poll()?.invoke(s)
-            var answered = false
-            if (rpm.id in s.supported) { val v = s.read(rpm); if (v != null) answered = true; publish(job) { it.copy(rpm = v) } }
-            if (speed.id in s.supported) {
-                val v = s.read(speed)
-                if (v != null) { answered = true; speedAt = SystemClock.elapsedRealtime() }
-                publish(job) { it.copy(speedKmh = v) }
-            }
+            val r = if (rpm.id in s.supported) s.read(rpm) else null
+            val v = if (speed.id in s.supported) s.read(speed) else null
+            if (v != null) speedAt = SystemClock.elapsedRealtime()
+            var answered = r != null || v != null
             // La batería siempre se puede leer; los demás, solo si la moto los admite
             val others = _config.value.shown.filter { it == ObdPids.BATTERY || it in s.supported }
-            if (others.isNotEmpty()) {
-                val pid = ObdPids[others[turn++ % others.size]]
-                if (pid != null) {
-                    val v = s.read(pid)
-                    if (v != null && pid.id != ObdPids.BATTERY) answered = true
-                    publish(job) { it.copy(values = if (v != null) it.values + (pid.id to v) else it.values - pid.id) }
-                }
+            val pid = if (others.isEmpty()) null else ObdPids[others[turn++ % others.size]]
+            val x = pid?.let { s.read(it) }
+            if (x != null && pid.id != ObdPids.BATTERY) answered = true
+            // Una sola actualización por vuelta, para no redibujar de más
+            publish(job) { st ->
+                st.copy(rpm = r, speedKmh = v, values = if (pid == null) st.values else if (x != null) st.values + (pid.id to x) else st.values - pid.id)
             }
             misses = if (answered) 0 else misses + 1
             if (misses >= 6) return

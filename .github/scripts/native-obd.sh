@@ -102,7 +102,7 @@ adb shell settings put system user_rotation 0; sleep 6
 need "Menú"; tap "Menú"; need "Destino o ida y vuelta"; tap "Destino o ida y vuelta"; sleep 2
 adb shell input swipe 540 1800 540 700 300; sleep 1
 need "Continuar"; tap "Continuar"; need "Coordenadas"; tap "Coordenadas"; sleep 2
-need "43.3420"; tap "43.3420"; sleep 1; adb shell input text "40.19713,-2.11"; adb shell input keyevent KEYCODE_BACK; sleep 1
+need "43.3420"; tap "43.3420"; sleep 1; for t in 40.197 13,-2 .11; do adb shell input text "$t"; sleep 2; done; adb shell input keyevent KEYCODE_BACK; sleep 1
 need "Ir a estas coordenadas"; tap "Ir a estas coordenadas"; need "Generar ruta"; tap "Generar ruta"
 waitfor "Repasar uno a uno\|Legalidad sin revisar" 90; grep -q "Repasar uno a uno" /tmp/ui.xml && back
 sleep 4
