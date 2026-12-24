@@ -2643,18 +2643,21 @@ class MainActivity : ComponentActivity() {
                     Modifier.align(Alignment.BottomStart).padding(start = teleLeft, bottom = edge),
                     horizontalAlignment = Alignment.CenterHorizontally,
                 ) {
-                    if (navigating) NavTelemetryGrid(s, speedKmh, Modifier.width((W * 0.27f).coerceIn(220.dp, 300.dp)))
+                    if (navigating) NavTelemetryGrid(s, speedKmh, Modifier.width(if (obd) (W * 0.31f).coerceIn(270.dp, 330.dp) else (W * 0.27f).coerceIn(220.dp, 300.dp)))
                     else {
                         if (obd) ObdPanel(Modifier.padding(bottom = 6.dp).width((W * 0.42f).coerceIn(260.dp, 420.dp)))
                         TelemetryPill(s, now, speedKmh, Modifier.width((W * 0.42f).coerceIn(260.dp, 420.dp)).height(56.dp))
                     }
                 }
-                if (obd) TurnAndSpeed(speedKmh, (H * 0.30f).coerceIn(100.dp, 124.dp), Modifier.align(Alignment.TopStart).padding(top = edge + topPad, start = teleLeft))
+                val card = (H * 0.30f).coerceIn(100.dp, 124.dp)
+                if (obd) TurnAndSpeed(speedKmh, card, Modifier.align(Alignment.TopStart).padding(top = edge + topPad, start = teleLeft))
                 else navInfo.value?.let { info ->
                     TbtHud(info, Modifier.align(Alignment.TopStart).padding(top = edge + topPad, start = teleLeft + ((W * 0.27f).coerceIn(220.dp, 300.dp) - (H * 0.30f).coerceIn(100.dp, 140.dp)) / 2),
                         (H * 0.30f).coerceIn(100.dp, 140.dp))
                 }
-                if (navBusy.value == null) LegalStatusChip(Modifier.align(Alignment.TopCenter).padding(top = edge))
+                // Con el lector, centrado en el hueco que dejan las dos tarjetas y la brújula
+                if (navBusy.value == null) LegalStatusChip(Modifier.align(Alignment.TopCenter).padding(top = edge)
+                    .let { if (obd) it.padding(start = teleLeft + card * 2 + 16.dp, end = btn + edge * 2) else it })
                 // Avisos de ruta (desvío, cálculo) sin tapar el mapa
                 if (!navigating) Box(Modifier.align(Alignment.BottomCenter).padding(start = teleLeft + (W * 0.42f).coerceIn(260.dp, 420.dp) + 8.dp, end = btn * 2 + edge * 2, bottom = edge)) { InfoStrip(gs) }
                 else navBusy.value?.let { b -> Surface(Modifier.align(Alignment.TopCenter).padding(top = edge), shape = RoundedCornerShape(50), color = Ts.panel) { Text("⏳ $b", Modifier.padding(horizontal = 14.dp, vertical = 6.dp), color = Ts.accent, fontWeight = FontWeight.Bold) } }
