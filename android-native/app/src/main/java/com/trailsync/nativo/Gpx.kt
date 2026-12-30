@@ -96,7 +96,7 @@ object Gpx {
         sb.append("</metadata>\n")
         sb.append("  <trk><name>").append(esc(name)).append("</name>")
         // La inclinación se calibra sola en marcha; dónde va el móvil no se sabe y no se pone
-        if (recorded) sb.append("<extensions><moto:info version=\"1\" calibration=\"auto\"/></extensions>")
+        if (recorded) sb.append("<extensions><moto:recording version=\"1\" calibration=\"auto\"/></extensions>")
         sb.append("<trkseg>\n")
         val iso = isoFormat("")
         val isoMs = isoFormat(".SSS")

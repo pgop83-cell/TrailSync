@@ -71,7 +71,7 @@ class GpxTest {
         assertEquals("1.84", all(Gpx.NS_MOTO, "gMax").single().textContent)
         assertEquals("-6.2", all(Gpx.NS_MOTO, "accMin").single().textContent)
         assertEquals("4.2", all(Gpx.NS_MOTO, "hAcc").single().textContent)
-        assertEquals("1", all(Gpx.NS_MOTO, "info").single().getAttribute("version"))
+        assertEquals("1", all(Gpx.NS_MOTO, "recording").single().getAttribute("version"))
         assertEquals("0.62", all(Gpx.NS_MOTO, "jump").single().getAttribute("air"))
         assertEquals("2.4", all(Gpx.NS_MOTO, "jump").single().getAttribute("impact"))
         assertEquals("3", all(Gpx.NS_MOTO, "gear").single().textContent)
