@@ -84,6 +84,8 @@ ride() {
     adb emu geo fix -2.11439 "$LAT" 1000 10 29 >/dev/null; sleep 0.9
   done
 }
+# Última posición que ha dado Android, para distinguir un fallo de la app de uno del GPS del emulador
+gps() { echo "[$1] $(date +%T) enviada $LAT; Android:"; adb shell dumpsys location | grep -iE 'last location=|last .*location.*gps' | head -4; }
 { set +x; } 2>/dev/null
 sensor acceleration 0:9.81:0; sensor gyroscope 0:0:0
 adb shell am start -n $PKG/.MainActivity
@@ -91,13 +93,13 @@ sleep 12
 adb shell input swipe 540 1800 540 300 300; sleep 2
 need "Ir al mapa sin grupo"; tap "Ir al mapa sin grupo"; sleep 4
 ride 25
-sensor gyroscope 0:0.4:0; ride 6; sensor gyroscope 0:0:0; ride 5
-sensor acceleration 0:0:0; sleep 0.5; sensor acceleration 0:28:0; sensor acceleration 0:9.81:0; ride 5
+gps recta; sensor gyroscope 0:0.4:0; ride 6; gps curva; sensor gyroscope 0:0:0; ride 5
+sensor acceleration 0:0:0; sleep 0.5; sensor acceleration 0:28:0; sensor acceleration 0:9.81:0; ride 5; gps salto
 shot moto-01-mapa 1
 need "KM/H"; tap "KM/H"; need "Telemetría del trayecto"; sleep 1
 adb shell input swipe 540 1700 540 700 400; shot moto-02-telemetria 2
 # Pantalla apagada: se sigue grabando
-back; adb shell input keyevent KEYCODE_SLEEP; ride 10; adb shell input keyevent KEYCODE_WAKEUP; adb shell wm dismiss-keyguard; sleep 3
+back; adb shell input keyevent KEYCODE_SLEEP; ride 10; gps apagada; adb shell input keyevent KEYCODE_WAKEUP; adb shell wm dismiss-keyguard; sleep 3
 need "Atrás"; tap "Atrás"
 need "Guardar solo en mis rutas"; shot moto-03-guardar 1; tap "Guardar solo en mis rutas"; sleep 4
 adb root; sleep 5; adb wait-for-device
@@ -111,6 +113,7 @@ M = '{urn:moto-telemetry:1}'
 r = ET.parse(sys.argv[1]).getroot()
 v = lambda n: [float(e.text) for e in r.iter(M + n)]
 pts = len(list(r.iter('{http://www.topografix.com/GPX/1/1}trkpt')))
+print('hora de cada punto', [e.text[11:19] for e in r.iter('{http://www.topografix.com/GPX/1/1}time')])
 print('puntos', pts, 'lean', v('leanMax'), 'saltos', [e.attrib for e in r.iter(M + 'jump')])
 assert pts > 30 and -45 < min(v('leanMax')) < -25 and len(list(r.iter(M + 'jump'))) == 1
 print('TELEMETRÍA CORRECTA')
