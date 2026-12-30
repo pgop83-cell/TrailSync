@@ -98,7 +98,7 @@ need "KM/H"; tap "KM/H"; need "Telemetría del trayecto"; sleep 1
 adb shell input swipe 540 1700 540 700 400; shot moto-02-telemetria 2
 # Pantalla apagada: se sigue grabando
 back; adb shell input keyevent KEYCODE_SLEEP; ride 10; adb shell input keyevent KEYCODE_WAKEUP; adb shell wm dismiss-keyguard; sleep 3
-back; waitfor "Guardar solo en mis rutas" 12 || back
+need "Atrás"; tap "Atrás"
 need "Guardar solo en mis rutas"; shot moto-03-guardar 1; tap "Guardar solo en mis rutas"; sleep 4
 adb root; sleep 5; adb wait-for-device
 F=$(adb shell "ls -t /data/data/$PKG/files/rutas/*.gpx | head -1" | tr -d '\r')
