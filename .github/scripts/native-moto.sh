@@ -94,7 +94,7 @@ ride 25
 sensor gyroscope 0:0.4:0; ride 6; sensor gyroscope 0:0:0; ride 5
 sensor acceleration 0:0:0; sleep 0.5; sensor acceleration 0:28:0; sensor acceleration 0:9.81:0; ride 5
 shot moto-01-mapa 1
-need "km/h"; tap "km/h"; need "Telemetría del trayecto"; sleep 1
+need "KM/H"; tap "KM/H"; need "Telemetría del trayecto"; sleep 1
 adb shell input swipe 540 1700 540 700 400; shot moto-02-telemetria 2
 # Pantalla apagada: se sigue grabando
 back; adb shell input keyevent KEYCODE_SLEEP; ride 10; adb shell input keyevent KEYCODE_WAKEUP; adb shell wm dismiss-keyguard; sleep 3
