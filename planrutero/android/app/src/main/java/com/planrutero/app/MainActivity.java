@@ -21,6 +21,7 @@ public class MainActivity extends Activity {
     static final String HOST = "appassets.androidplatform.net", INICIO = "https://" + HOST + "/index.html"; // dominio reservado por Android para contenido local
     private static final int VOZ = 1, ARCHIVO = 2;
     final AtomicReference<Uri> pendiente = new AtomicReference<>();
+    private static int caidas; private static long ultima; // cierres seguidos del navegador interno
     private WebView w; private Puente p; private String voz; private ValueCallback<Uri[]> elige;
 
     @Override protected void onCreate(Bundle b) {
@@ -36,7 +37,7 @@ public class MainActivity extends Activity {
         w.setWebViewClient(new WebViewClient() {
             @Override public WebResourceResponse shouldInterceptRequest(WebView v, WebResourceRequest r) { return HOST.equals(r.getUrl().getHost()) ? local(r.getUrl().getPath()) : null; }
             @Override public boolean shouldOverrideUrlLoading(WebView v, WebResourceRequest r) { Uri u = r.getUrl(); if (HOST.equals(u.getHost())) return false; fuera(u); return true; }
-            @Override public boolean onRenderProcessGone(WebView v, RenderProcessGoneDetail d) { recreate(); return true; }
+            @Override public boolean onRenderProcessGone(WebView v, RenderProcessGoneDetail d) { long t = SystemClock.elapsedRealtime(); if (t - ultima > 120000) caidas = 0; ultima = t; if (++caidas < 3) recreate(); else avisaWebView(); return true; }
         });
         w.setWebChromeClient(new WebChromeClient() {
             @Override public boolean onShowFileChooser(WebView v, ValueCallback<Uri[]> cb, FileChooserParams q) {
@@ -50,6 +51,11 @@ public class MainActivity extends Activity {
         if (b == null) recibe(getIntent());
         if (Build.VERSION.SDK_INT >= 33) getOnBackInvokedDispatcher().registerOnBackInvokedCallback(0, this::atras);
         w.loadUrl(INICIO);
+    }
+
+    private void avisaWebView() {
+        TextView t = new TextView(this); t.setText("El navegador interno del móvil (Android System WebView) se cierra solo. Actualízalo en Play Store y vuelve a abrir PlanRutero."); t.setTextColor(Color.WHITE); t.setTextSize(18); t.setPadding(60, 160, 60, 60);
+        FrameLayout f = (FrameLayout) w.getParent(); f.removeView(w); f.addView(t); caidas = 0;
     }
 
     private static final Map<String, String> TIPO = Map.of("html", "text/html", "js", "text/javascript", "css", "text/css", "json", "application/json", "webp", "image/webp", "woff2", "font/woff2");
@@ -98,9 +104,9 @@ public class MainActivity extends Activity {
         }
     }
 
-    private void atras() { w.evaluateJavascript("!!(window.__prback&&__prback())", v -> { if (!"true".equals(v)) moveTaskToBack(true); }); }
+    private void atras() { if (w.getParent() == null) { moveTaskToBack(true); return; } w.evaluateJavascript("!!(window.__prback&&__prback())", v -> { if (!"true".equals(v)) moveTaskToBack(true); }); }
     @Override public void onBackPressed() { atras(); }
     @Override protected void onPause() { super.onPause(); w.onPause(); }
     @Override protected void onResume() { super.onResume(); w.onResume(); }
-    @Override protected void onDestroy() { p.cerrar(); w.destroy(); super.onDestroy(); }
+    @Override protected void onDestroy() { p.cerrar(); if (w.getParent() != null) ((ViewGroup) w.getParent()).removeView(w); w.destroy(); super.onDestroy(); }
 }
