@@ -1,0 +1,66 @@
+---context:global
+assign downhillcost = 0
+assign uphillcost = 0
+assign downhillcutoff = 0
+assign uphillcutoff = 0
+assign turnInstructionMode = 0
+assign considerTurnRestrictions = false
+assign processUnusedTags = true
+assign pass1coefficient = 1.5
+assign pass2coefficient = 1
+assign sendero = false
+assign legal = false
+
+---context:way
+assign turncost = 0
+assign initialcost = 0
+# acceso de una moto: manda la etiqueta más concreta
+assign no_moto =
+  switch motorcycle= switch motor_vehicle= switch vehicle= access=no
+      vehicle=no motor_vehicle=no motorcycle=no
+assign restringido =
+  switch motorcycle= switch motor_vehicle= switch vehicle= or access=private or access=permit or access=customers or access=delivery or access=military access=agricultural
+      or vehicle=private or vehicle=permit or vehicle=military vehicle=agricultural
+      or motor_vehicle=private or motor_vehicle=permit motor_vehicle=agricultural
+      or motorcycle=private or motorcycle=permit motorcycle=agricultural
+assign permitido = or motorcycle=yes|designated|permissive|destination motor_vehicle=yes|designated|permissive|destination
+assign suelo = surface=unpaved|gravel|ground|dirt|grass|compacted|sand|fine_gravel|earth|mud|clay|rock|stone|pebblestone
+assign tierra = surface=ground|dirt|grass|sand|earth|mud|clay|rock|stone
+assign duro = or smoothness=horrible|very_horrible|impassable tracktype=grade5
+assign base =
+  switch route=ferry 10000
+  switch highway= 10000
+  switch highway=motorway|motorway_link 1.000
+  switch highway=trunk|trunk_link 1.182
+  switch highway=primary|primary_link 1.545
+  switch highway=secondary|secondary_link 1.818
+  switch highway=tertiary|tertiary_link switch suelo 2.091 2.091
+  switch highway=unclassified|road switch suelo 2.727 2.727
+  switch highway=residential|living_street switch suelo 3.636 3.636
+  switch highway=service switch service=driveway|parking_aisle|parking 36.364 switch suelo 7.273 7.273
+  switch highway=track multiply 109.091 multiply switch tierra 1 1 switch legal switch permitido 1 2.5 1
+  switch and highway=path|bridleway sendero 5.455
+  10000
+assign costfactor
+  switch no_moto 10000
+  switch restringido switch legal 10000 add 5 multiply base 5
+  switch duro multiply base 1.6
+  base
+assign priorityclassifier = 0
+assign isbadoneway = 0
+assign isgoodoneway = 0
+assign isroundabout = 0
+assign islinktype = 0
+assign isgoodforcars = 0
+
+assign onewaypenalty =
+  switch reversedirection=yes
+     switch or oneway=yes|true|1 or junction=roundabout highway=motorway|motorway_link switch oneway=no 0 10000 0
+     switch oneway=-1 10000 0
+
+---context:node
+assign initialcost =
+  switch motorcycle=yes|designated|permissive 0
+  switch or motorcycle=no|private or motor_vehicle=no|private access=no|private 1000000
+  switch barrier=bollard|block 1000000
+  0

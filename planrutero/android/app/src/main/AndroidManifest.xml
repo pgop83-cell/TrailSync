@@ -1,0 +1,29 @@
+<?xml version="1.0" encoding="utf-8"?>
+<manifest xmlns:android="http://schemas.android.com/apk/res/android">
+    <uses-permission android:name="android.permission.INTERNET"/>
+    <uses-permission android:name="android.permission.ACCESS_NETWORK_STATE"/>
+    <queries>
+        <intent><action android:name="android.intent.action.VIEW"/><data android:scheme="content" android:mimeType="*/*"/></intent>
+        <intent><action android:name="android.speech.action.RECOGNIZE_SPEECH"/></intent>
+    </queries>
+    <application android:label="PlanRutero" android:icon="@mipmap/ic_launcher" android:roundIcon="@mipmap/ic_launcher" android:theme="@style/App"
+        android:allowBackup="true" android:fullBackupContent="@xml/copia_antigua" android:dataExtractionRules="@xml/copia" android:largeHeap="true" android:hardwareAccelerated="true" android:networkSecurityConfig="@xml/red">
+        <activity android:name=".MainActivity" android:exported="true" android:launchMode="singleTask" android:windowSoftInputMode="adjustResize"
+            android:configChanges="orientation|screenSize|smallestScreenSize|screenLayout|keyboard|keyboardHidden|uiMode|density|navigation">
+            <intent-filter><action android:name="android.intent.action.MAIN"/><category android:name="android.intent.category.LAUNCHER"/></intent-filter>
+            <intent-filter android:label="Abrir en PlanRutero">
+                <action android:name="android.intent.action.VIEW"/><category android:name="android.intent.category.DEFAULT"/>
+                <data android:scheme="content"/><data android:mimeType="application/gpx+xml"/><data android:mimeType="application/gpx"/>
+            </intent-filter>
+            <intent-filter android:label="Abrir en PlanRutero">
+                <action android:name="android.intent.action.VIEW"/><category android:name="android.intent.category.DEFAULT"/>
+                <data android:scheme="content" android:host="*" android:mimeType="*/*" android:pathPattern=".*\\.gpx"/>
+            </intent-filter>
+            <intent-filter android:label="PlanRutero">
+                <action android:name="android.intent.action.SEND"/><category android:name="android.intent.category.DEFAULT"/>
+                <data android:mimeType="application/gpx+xml"/><data android:mimeType="application/gpx"/><data android:mimeType="application/octet-stream"/><data android:mimeType="application/xml"/><data android:mimeType="text/xml"/>
+            </intent-filter>
+        </activity>
+        <provider android:name=".Archivos" android:authorities="com.planrutero.app.archivos" android:exported="false" android:grantUriPermissions="true"/>
+    </application>
+</manifest>

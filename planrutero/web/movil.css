@@ -1,0 +1,8 @@
+/* barra de estado y gestos del móvil */
+#top{top:calc(10px + env(safe-area-inset-top))}
+.pop{top:calc(68px + env(safe-area-inset-top))}
+#busy{top:calc(70px + env(safe-area-inset-top))}
+#body{padding-bottom:calc(24px + env(safe-area-inset-bottom))}
+#tip .place small{overflow-wrap:anywhere}
+#tip input[type=search]{margin-bottom:8px}
+body{-webkit-user-select:none;user-select:none;-webkit-tap-highlight-color:transparent}input,textarea{-webkit-user-select:text;user-select:text}
