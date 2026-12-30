@@ -10,7 +10,7 @@ on:
         description: Guion de .github/scripts que se ejecuta en el emulador
         type: choice
         default: native-screens
-        options: [native-screens, native-legal, native-obd]
+        options: [native-screens, native-legal, native-obd, native-moto]
 
 permissions:
   contents: write
@@ -70,4 +70,5 @@ jobs:
           TAG=nativa-capturas
           gh release view "$TAG" >/dev/null 2>&1 || gh release create "$TAG" --prerelease --title "Capturas de la app nativa" --notes "Se sobrescriben en cada compilación."
           gh release edit "$TAG" --notes "Capturas del commit ${GITHUB_SHA::7} (rama ${{ github.ref_name }})."
+          if ls "$RUNNER_TEMP/screens"/*.gpx; then gh release upload "$TAG" "$RUNNER_TEMP"/screens/*.gpx --clobber; fi
           ls "$RUNNER_TEMP/screens"/*.png && gh release upload "$TAG" "$RUNNER_TEMP"/screens/*.png --clobber

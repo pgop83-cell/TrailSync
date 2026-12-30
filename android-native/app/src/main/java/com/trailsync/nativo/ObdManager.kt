@@ -190,7 +190,8 @@ object ObdManager {
             if (v != null) speedAt = SystemClock.elapsedRealtime()
             var answered = r != null || v != null
             // La batería siempre se puede leer; los demás, solo si la moto los admite
-            val others = _config.value.shown.filter { it == ObdPids.BATTERY || it in s.supported }
+            val wanted = _config.value.shown.let { if (TrackRepository.state.value.recording) it.union(ObdPids.RECORDED).toList() else it }
+            val others = wanted.filter { it == ObdPids.BATTERY || it in s.supported }
             val pid = if (others.isEmpty()) null else ObdPids[others[turn++ % others.size]]
             val x = pid?.let { s.read(it) }
             if (x != null && pid.id != ObdPids.BATTERY) answered = true
@@ -245,6 +246,9 @@ object ObdManager {
         if (v == 0.0 && (gpsKmh ?: 0f) > 12f) return null
         return v
     }
+
+    /** Revoluciones, acelerador y marcha para el track; null sin moto o con la simulada. */
+    fun trackValues(): ObdState? = _state.value.takeIf { _config.value.enabled && !_config.value.demo && it.phase == ObdPhase.LIVE }
 
     /** La misma velocidad para el track, el grupo y el zoom; la simulada no se mezcla con los datos reales. */
     fun trackSpeedMs(gpsMs: Float?): Float? = if (_config.value.demo) null else bikeSpeed(gpsMs?.times(3.6f))?.let { (it / 3.6).toFloat() }

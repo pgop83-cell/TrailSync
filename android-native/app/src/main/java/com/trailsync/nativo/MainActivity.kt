@@ -4078,6 +4078,8 @@ class MainActivity : ComponentActivity() {
                     }
                     Spacer(Modifier.height(10.dp))
                     val f1 = { v: Double -> String.format(Locale.ROOT, "%.1f", v) }
+                    val moto = remember(s.points) { MotoSummary.of(s.points) }
+                    val deg = { v: Double? -> v?.let { "${it.toInt()}°" } ?: "--" }
                     val tiles = listOf(
                         Triple("Kilometraje", String.format(Locale.ROOT, "%.2f km", t.km), Ts.text),
                         Triple("Tiempo total", Geo.formatDuration(t.totalMs), Ts.text),
@@ -4088,6 +4090,9 @@ class MainActivity : ComponentActivity() {
                         Triple("Desnivel + / −", "+${t.up.toInt()}m / -${t.down.toInt()}m", Ts.green),
                         Triple("Inclinación máx", "+${f1(t.maxIncl)}%", Ts.red),
                         Triple("Inclinación mín", "${f1(t.minIncl)}%", Ts.sky),
+                        Triple("Tumbada izq / der", "${deg(moto.left)} / ${deg(moto.right)}", Ts.accent),
+                        Triple("Saltos", if (moto.sensors) "${moto.jumps}" else "--", Ts.text),
+                        Triple("Golpe máx", if (moto.sensors) "${f1(moto.maxG)} g" else "--", Ts.red),
                     )
                     tiles.chunked(3).forEach { row ->
                         Row(Modifier.padding(vertical = 4.dp), horizontalArrangement = Arrangement.spacedBy(8.dp)) {

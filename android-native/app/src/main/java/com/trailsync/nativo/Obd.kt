@@ -33,6 +33,9 @@ object ObdPids {
     const val RPM = 0x0C
     const val SPEED = 0x0D
     const val GEAR = 0xA4
+    const val THROTTLE = 0x11
+    /** Lo que se lee siempre al grabar, aunque no esté en el panel. */
+    val RECORDED = listOf(THROTTLE, GEAR)
 
     private fun word(b: IntArray) = b[0] * 256 + b[1]
     private fun percent(b: IntArray): Double = b[0] * 100 / 255.0
@@ -45,7 +48,7 @@ object ObdPids {
         ObdPid(RPM, "Revoluciones", "RPM", "rpm", 2) { word(it) / 4.0 },
         ObdPid(SPEED, "Velocidad", "Vel.", "km/h", 1) { it[0].toDouble() },
         ObdPid(0x04, "Carga del motor", "Carga", "%", 1) { percent(it) },
-        ObdPid(0x11, "Posición del acelerador", "Gas", "%", 1) { percent(it) },
+        ObdPid(THROTTLE, "Posición del acelerador", "Gas", "%", 1) { percent(it) },
         // Byte A: qué partes son válidas. La marcha va en los 4 bits altos del byte B
         ObdPid(GEAR, "Marcha", "Marcha", "", 4) { b -> if (b[0] and 0x01 != 0) (b[1] shr 4).toDouble() else null },
         ObdPid(0x5C, "Temperatura del aceite", "Aceite", "°C", 1) { temp(it) },

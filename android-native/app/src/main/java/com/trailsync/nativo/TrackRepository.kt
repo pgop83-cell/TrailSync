@@ -34,12 +34,14 @@ object TrackRepository {
 
     /** Al cerrar la app (no al minimizarla) se olvida la grabación en curso: la próxima vez arranca de cero. */
     fun discard() {
+        MotionRecorder.stop()
         file?.delete()
         _state.update { TrackState(location = it.location) }
     }
 
     fun init(context: Context) {
         if (file != null) return
+        MotionRecorder.init(context)
         val f = File(context.filesDir, "current_track.csv")
         file = f
         // Si quedó una grabación de una sesión anterior (app cerrada o matada), se descarta
@@ -49,11 +51,13 @@ object TrackRepository {
     fun startRecording() {
         val now = System.currentTimeMillis()
         file?.writeText("#$now\n")
+        MotionRecorder.start()
         _state.update { it.copy(recording = true, startedAt = now, points = emptyList(), distanceM = 0.0, elevationGainM = 0.0, maxSpeedMs = 0f) }
     }
 
     /** Para la grabación y devuelve los puntos grabados. */
     fun stopRecording(): List<TrackPoint> {
+        MotionRecorder.stop()
         val pts = _state.value.points
         file?.delete()
         _state.update { it.copy(recording = false, startedAt = null) }
@@ -67,6 +71,7 @@ object TrackRepository {
     fun onLocation(fix: Location) {
         // Con el lector OBD2 en marcha, la velocidad es la de la moto en toda la app
         val loc = ObdManager.trackSpeedMs(if (fix.hasSpeed()) fix.speed else null)?.let { v -> Location(fix).apply { speed = v } } ?: fix
+        MotionRecorder.onSpeed(if (loc.hasSpeed()) loc.speed else null)
         _state.update { s ->
             if (!s.recording) return@update s.copy(location = loc)
             if (loc.hasAccuracy() && loc.accuracy > MAX_ACCURACY_M) return@update s.copy(location = loc)
@@ -76,12 +81,15 @@ object TrackRepository {
                 ele = if (loc.hasAltitude()) loc.altitude else null,
                 time = loc.time,
                 speed = if (loc.hasSpeed()) loc.speed else null,
+                // Parado, el rumbo del GPS no dice nada
+                course = if (loc.hasBearing() && loc.hasSpeed() && loc.speed > 1f) loc.bearing else null,
+                accuracy = if (loc.hasAccuracy()) loc.accuracy else null,
             )
             val last = s.points.lastOrNull()
             val step = if (last == null) 0.0 else Geo.distanceM(last, p)
             if (last != null && step < MIN_STEP_M) return@update s.copy(location = loc)
             file?.appendText(toLine(p))
-            val pts = s.points + p
+            val pts = s.points + p.copy(moto = MotionRecorder.take())
             s.copy(
                 location = loc,
                 points = pts,

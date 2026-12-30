@@ -53,6 +53,37 @@ class GpxTest {
     }
 
     @Test
+    fun writesTelemetry() {
+        val m = MotionSample(-23.46, -31.0, -18.2, 1.843, -6.24, 1.5, 0.21, listOf(Jump(0.62, 2.44)))
+        val pts = listOf(
+            TrackPoint(40.0, -3.0, 650.0, 1777622400250L, 13.42f, course = 359.97f, accuracy = 4.2f, moto = MotoData(m, 4812.5, 35.3, 3)),
+            TrackPoint(40.001, -3.0, 651.0, 1777622401000L, moto = MotoData(MotionSample(leanDeg = -0.01))),
+            TrackPoint(40.002, -3.0),
+        )
+        val xml = Gpx.write("Ruta", pts)
+        val doc = javax.xml.parsers.DocumentBuilderFactory.newInstance().apply { isNamespaceAware = true }
+            .newDocumentBuilder().parse(xml.byteInputStream())
+        fun all(ns: String, name: String) = doc.getElementsByTagNameNS(ns, name).let { l -> (0 until l.length).map { l.item(it) as org.w3c.dom.Element } }
+        assertEquals("13.42", all(Gpx.NS_GARMIN, "speed").single().textContent)
+        assertEquals("0.0", all(Gpx.NS_GARMIN, "course").single().textContent)
+        assertEquals(listOf("-23.5", "0.0"), all(Gpx.NS_MOTO, "lean").map { it.textContent })
+        assertEquals(listOf("-31.0"), all(Gpx.NS_MOTO, "leanMax").map { it.textContent })
+        assertEquals("1.84", all(Gpx.NS_MOTO, "gMax").single().textContent)
+        assertEquals("-6.2", all(Gpx.NS_MOTO, "accMin").single().textContent)
+        assertEquals("4.2", all(Gpx.NS_MOTO, "hAcc").single().textContent)
+        assertEquals("1", all(Gpx.NS_MOTO, "info").single().getAttribute("version"))
+        assertEquals("0.62", all(Gpx.NS_MOTO, "jump").single().getAttribute("air"))
+        assertEquals("2.4", all(Gpx.NS_MOTO, "jump").single().getAttribute("impact"))
+        assertEquals("3", all(Gpx.NS_MOTO, "gear").single().textContent)
+        assertEquals("35", all(Gpx.NS_MOTO, "throttle").single().textContent)
+        assertTrue(xml.contains("2026-05-01T08:00:00.250Z") && xml.contains("2026-05-01T08:00:01Z"))
+        // La app lo vuelve a abrir como una ruta normal
+        assertEquals(pts.map { TrackPoint(it.lat, it.lon, it.ele, it.time) }, Gpx.parse(xml).allPoints)
+        // Una ruta calculada, sin nada medido, sale igual que siempre
+        assertTrue(!Gpx.write("Ruta", listOf(TrackPoint(40.0, -3.0, 1.0, 0L))).contains("moto"))
+    }
+
+    @Test
     fun rejectsDoctype() {
         val evil = "<?xml version=\"1.0\"?><!DOCTYPE gpx [<!ENTITY x SYSTEM \"file:///etc/passwd\">]><gpx><wpt lat=\"1\" lon=\"1\"><name>&x;</name></wpt></gpx>"
         val r = runCatching { Gpx.parse(evil) }

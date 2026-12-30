@@ -15,7 +15,15 @@ data class TrackPoint(
     val speed: Float? = null,
     /** Tipo de vía por el que se llega a este punto, tal como lo da el cálculo de rutas («highway=track tracktype=grade3»). */
     val way: String? = null,
+    /** Rumbo del GPS en grados (0 = norte) y sensores de la moto, solo en lo grabado. */
+    val course: Float? = null,
+    /** Precisión horizontal del GPS en metros. */
+    val accuracy: Float? = null,
+    val moto: MotoData? = null,
 )
+
+/** Telemetría de un punto grabado: sensores del móvil y, con lector OBD2, datos de la moto. */
+data class MotoData(val motion: MotionSample, val rpm: Double? = null, val throttle: Double? = null, val gear: Int? = null)
 
 object Geo {
     private const val EARTH_RADIUS_M = 6_371_000.0
