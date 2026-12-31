@@ -14,6 +14,11 @@ La aplicación es la web de la previa dentro de un WebView, con un motor de ruta
 
 La clave de firma **no** está en el repositorio, que es público. Sin ella no se pueden publicar actualizaciones que se instalen encima.
 
+Con `PLANRUTERO_SERVIDOR` (dirección https) y `PLANRUTERO_CLAVE` la APK sale ya conectada al servidor del grupo, con los dos datos cifrados. No se guardan en el repositorio. Quien tenga la APK podría sacarlos: si se filtran, hay que cambiar `clave.txt` en el servidor y repartir otra versión.
+
+## Carpeta de mapas
+Con permiso de acceso a todos los archivos, los caminos van a `MapasMoto/rd5` en el almacenamiento del móvil, con el nombre original de BRouter (`W5_N40.rd5`). La carpeta es común con Rodybook. Cada aplicación baja en `<zona>.rd5.<aplicación>.parte` y renombra al acabar. Sin permiso, se usa la carpeta privada.
+
 ## Servidor
 `python3 planrutero_servidor.py` crea la base y la clave del grupo y escucha en el puerto 8765. Para usarlo fuera de casa, ponlo detrás de un túnel o proxy con https y arráncalo con `--solo-local`.
 

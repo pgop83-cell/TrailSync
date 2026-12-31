@@ -24,6 +24,7 @@ def rx(a,b):
     s,n=re.subn(a,lambda m:b,s,count=1,flags=re.S)
     if n!=1: sys.exit(f'La previa ha cambiado y no encuentro el patrón: {a[:120]}')
 # zona y motor
+r("bottom:{low:140,mid:innerHeight*.46+25,high:innerHeight*.5}[$('#sheet').dataset.h]","bottom:PRN.panel()??{low:140,mid:innerHeight*.46+25,high:innerHeight*.5}[$('#sheet').dataset.h]")
 r("const Z={w:-4.05,e:2.3,s:41.3,n:43.6}","const Z={w:-18.4,e:4.5,s:27.4,n:43.95}")
 r("memo.set(k,ask({a:[a.lon,a.lat],b:[b.lon,b.lat],style,o}))","memo.set(k,PRN.leg({a:[a.lon,a.lat],b:[b.lon,b.lat],style,o},ask))")
 r("await ask({match:I.map(i=>[S.q[i].lon,S.q[i].lat])})","await PRN.match(I.map(i=>[S.q[i].lon,S.q[i].lat]),ask)")
@@ -69,7 +70,7 @@ for a,b in [
  ("No encuentro ese pueblo en la zona de la previa.","No encuentro ese pueblo.")]: r(a,b)
 rx(r"<p class=\"mut\">En la aplicación Android,.*?</p>",'<p class="mut">El plan se guarda solo. «Sacar GPX» abre la lista de aplicaciones del móvil para elegir con cuál navegar.</p>')
 r("pistas y senderos, un poco más cerca.</p>`","pistas y senderos, un poco más cerca.</p><div class=\"row\"><button data-prn=\"srv\">Tu servidor</button><button data-prn=\"zonas\">Zonas sin cobertura</button></div>`")
-rx(r"<h3>Invitar al grupo</h3>.*?(?=`|\$\{)",'<h3>Invitar al grupo</h3><p>Cada uno instala PlanRutero y pone tu mismo servidor y clave en «Tu servidor». Después abre el plan en «Mis planes» y vota desde su móvil.</p><button data-prn="srv" style="width:100%">Tu servidor</button>')
+rx(r"<h3>Invitar al grupo</h3>.*?(?=`|\$\{)",'<h3>Invitar al grupo</h3><p>Cada uno instala PlanRutero. Después abre el plan en «Mis planes» y vota desde su móvil.</p><button data-prn="srv" style="width:100%">Tu servidor</button>')
 r('Flow, inclinación y sectores para picaros con el grupo</small></button></div>`','Flow, inclinación y tramos para picaros con el grupo</small></button><button data-prn="rutas" style="grid-column:1/-1">Rutas de moteros<small>Sacadas de foros y webs, listas para editar</small></button><button data-prn="srv">Tu servidor</button><button data-prn="zonas">Zonas sin cobertura</button></div>`')
 (out/'app.js').write_text(s)
 h=(out/'index.html').read_text()

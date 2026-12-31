@@ -19,7 +19,7 @@ import org.json.JSONObject;
 
 public class MainActivity extends Activity {
     static final String HOST = "appassets.androidplatform.net", INICIO = "https://" + HOST + "/index.html"; // dominio reservado por Android para contenido local
-    private static final int VOZ = 1, ARCHIVO = 2;
+    private static final int VOZ = 1, ARCHIVO = 2, CARPETA = 3;
     final AtomicReference<Uri> pendiente = new AtomicReference<>();
     private static int caidas; private static long ultima; // cierres seguidos del navegador interno
     private WebView w; private Puente p; private String voz; private ValueCallback<Uri[]> elige;
@@ -107,6 +107,10 @@ public class MainActivity extends Activity {
     private void atras() { if (w.getParent() == null) { moveTaskToBack(true); return; } w.evaluateJavascript("!!(window.__prback&&__prback())", v -> { if (!"true".equals(v)) moveTaskToBack(true); }); }
     @Override public void onBackPressed() { atras(); }
     @Override protected void onPause() { super.onPause(); w.onPause(); }
-    @Override protected void onResume() { super.onResume(); w.onResume(); }
+    @Override protected void onResume() { super.onResume(); w.onResume(); if (!p.mapas.esComun()) p.prepara(); }
+    @SuppressWarnings("deprecation") void pideCarpeta() {
+        if (Build.VERSION.SDK_INT < 30) { requestPermissions(new String[]{android.Manifest.permission.WRITE_EXTERNAL_STORAGE}, CARPETA); return; }
+        try { startActivity(Mapas.ajustes(this)); } catch (ActivityNotFoundException e) { try { startActivity(new Intent(android.provider.Settings.ACTION_MANAGE_ALL_FILES_ACCESS_PERMISSION)); } catch (ActivityNotFoundException x) { Toast.makeText(this, "Este móvil no deja dar ese permiso", Toast.LENGTH_LONG).show(); } }
+    }
     @Override protected void onDestroy() { p.cerrar(); if (w.getParent() != null) ((ViewGroup) w.getParent()).removeView(w); w.destroy(); super.onDestroy(); }
 }

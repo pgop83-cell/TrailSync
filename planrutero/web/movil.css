@@ -6,3 +6,6 @@
 #tip .place small{overflow-wrap:anywhere}
 #tip input[type=search]{margin-bottom:8px}
 body{-webkit-user-select:none;user-select:none;-webkit-tap-highlight-color:transparent}input,textarea{-webkit-user-select:text;user-select:text}
+/* tirador del panel: sin touch-action el navegador se queda el gesto */
+#grab{touch-action:none;height:36px;min-height:36px;cursor:grab}#grab i{width:56px;height:6px;background:var(--mut)}
+body[style*="--panel"] .maplibregl-ctrl-bottom-right{bottom:min(var(--panel),70%);transition:none}

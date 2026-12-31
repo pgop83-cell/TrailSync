@@ -22,11 +22,11 @@ public class Puente {
     static final String SEG = "https://brouter.de/brouter/segments4/";
     private final MainActivity a;
     private final ExecutorService ruta = Executors.newFixedThreadPool(2), io = Executors.newFixedThreadPool(4), baja = Executors.newSingleThreadExecutor();
-    private final File zonas, perfiles;
+    private final File perfiles; final Mapas mapas;
 
     interface Tarea { String hacer() throws Exception; }
 
-    Puente(MainActivity a) { this.a = a; zonas = new File(a.getFilesDir(), "zonas"); zonas.mkdirs(); perfiles = new File(a.getFilesDir(), "perfiles"); Moto.hilos(2); copiaPerfiles(); }
+    Puente(MainActivity a) { this.a = a; mapas = new Mapas(a); perfiles = new File(a.getFilesDir(), "perfiles"); Moto.hilos(2); copiaPerfiles(); prepara(); }
 
     void cerrar() { Moto.cancel(); ruta.shutdownNow(); io.shutdownNow(); baja.shutdownNow(); }
 
@@ -49,30 +49,38 @@ public class Puente {
     @JavascriptInterface public void route(String id, String j) {
         en(ruta, id, () -> {
             JSONObject o = new JSONObject(j); String p = o.getString("perfil"); if (!p.matches("[a-z]+")) throw new IllegalArgumentException("perfil");
-            return Moto.route(zonas.getPath(), new File(perfiles, p + ".brf").getPath(), o.optBoolean("sen"), o.optBoolean("legal"), nums(o.getJSONArray("p")), nums(o.getJSONArray("av")), 180000);
+            return Moto.route(mapas.dir().getPath(), new File(perfiles, p + ".brf").getPath(), o.optBoolean("sen"), o.optBoolean("legal"), nums(o.getJSONArray("p")), nums(o.getJSONArray("av")), 180000);
         });
     }
-    @JavascriptInterface public void match(String id, String j) { en(ruta, id, () -> Moto.match(zonas.getPath(), new File(perfiles, "mixta.brf").getPath(), nums(new JSONArray(j)))); }
+    @JavascriptInterface public void match(String id, String j) { en(ruta, id, () -> Moto.match(mapas.dir().getPath(), new File(perfiles, "mixta.brf").getPath(), nums(new JSONArray(j)))); }
 
     // ---- zonas ----
-    @JavascriptInterface public void zones(String id) { en(io, id, () -> { JSONArray l = new JSONArray(); File[] f = zonas.listFiles(); if (f != null) for (File x : f) if (x.getName().endsWith(".rd5")) l.put(x.getName().replace(".rd5", "")); return l.toString(); }); }
+    @JavascriptInterface public void zones(String id) { en(io, id, () -> { JSONArray l = new JSONArray(); for (File x : Mapas.zonas(mapas.dir())) l.put(x.getName().replace(".rd5", "")); return l.toString(); }); }
     @JavascriptInterface public void zoneSize(String id, String z) { en(io, id, () -> { HttpURLConnection c = (HttpURLConnection) new URL(SEG + zona(z) + ".rd5").openConnection(); c.setRequestMethod("HEAD"); c.setConnectTimeout(10000); c.setReadTimeout(10000); try { return c.getResponseCode() == 200 ? String.valueOf(c.getContentLengthLong()) : "0"; } finally { c.disconnect(); } }); }
-    @JavascriptInterface public void zoneDel(String id, String z) { en(ruta, id, () -> { new File(zonas, zona(z) + ".rd5").delete(); return ""; }); }
+    @JavascriptInterface public void zoneDel(String id, String z) { en(ruta, id, () -> { new File(mapas.dir(), zona(z) + ".rd5").delete(); return ""; }); }
+    /** «comun», «privada» o «mal» (hay permiso, pero no se pudo pasar lo descargado). */
+    @JavascriptInterface public void folder(String id) { en(io, id, () -> mapas.esComun() ? "comun" : mapas.permiso() ? "mal" : "privada"); }
+    @JavascriptInterface public void askFolder(String id) { a.runOnUiThread(a::pideCarpeta); a.js(id, null, ""); }
+    /** Pasa a la carpeta común en cuanto hay permiso. En el hilo de descargas, para no mover a la vez que se baja. */
+    void prepara() {
+        if (!mapas.permiso()) return;
+        baja.execute(() -> { try { if (mapas.prepara()) a.eval("window.__prcarpeta&&__prcarpeta()"); } catch (Exception e) { android.util.Log.w("PlanRutero", "carpeta", e); a.eval("window.__prcarpeta&&__prcarpeta()"); } });
+    }
     @JavascriptInterface public void zoneGet(String id, String z) {
         zona(z); a.js(id, null, "");
         baja.execute(() -> { for (int i = 0; ; i++) try { baja(z); a.eval("__przona('" + z + "',0,0,'ok')"); return; } catch (Exception e) { android.util.Log.w("PlanRutero", "zona " + z, e); if (i >= 3) { a.eval("__przona('" + z + "',0,0,'err')"); return; } try { Thread.sleep(2000L << i); } catch (InterruptedException x) { return; } } });
     }
     /** Descarga reanudable: si el fichero del servidor ha cambiado entre medias, empieza de cero. */
     private void baja(String z) throws IOException {
-        File fin = new File(zonas, z + ".rd5"), tmp = new File(zonas, z + ".parte"), et = new File(zonas, z + ".etag");
-        if (fin.exists()) return;
+        File d = mapas.dir(), fin = new File(d, z + ".rd5"), tmp = new File(d, z + ".rd5.planrutero.parte"), et = new File(d, z + ".rd5.planrutero.etag");
+        if (fin.length() > 0) return;
         String tag = et.exists() && tmp.exists() ? leer(new FileInputStream(et), 1000) : ""; long ya = tag.isEmpty() ? 0 : tmp.length();
         HttpURLConnection c = (HttpURLConnection) new URL(SEG + z + ".rd5").openConnection(); c.setConnectTimeout(20000); c.setReadTimeout(30000); c.setRequestProperty("User-Agent", "PlanRutero"); c.setRequestProperty("Accept-Encoding", "identity");
         if (ya > 0) { c.setRequestProperty("Range", "bytes=" + ya + "-"); c.setRequestProperty("If-Range", tag); }
         try {
             int s = c.getResponseCode(); if (s != 200 && s != 206) { if (s == 416) { tmp.delete(); et.delete(); } throw new IOException("HTTP " + s); }
             if (s == 200) ya = 0; long tot = ya + c.getContentLengthLong(); String e = c.getHeaderField("ETag"); if (e == null || e.startsWith("W/")) e = c.getHeaderField("Last-Modified");
-            if (tot - ya + (64L << 20) > zonas.getUsableSpace()) throw new IOException("no queda espacio");
+            if (tot - ya + (64L << 20) > d.getUsableSpace()) throw new IOException("no queda espacio");
             try (OutputStream o = new FileOutputStream(et)) { if (e != null) o.write(e.getBytes(StandardCharsets.UTF_8)); }
             long hecho = ya, aviso = 0;
             try (InputStream i = c.getInputStream(); OutputStream o = new FileOutputStream(tmp, ya > 0)) {
@@ -84,10 +92,14 @@ public class Puente {
     }
 
     // ---- servidor del grupo ----
+    /** Si la APK trae el servidor puesto. La web usa «grupo:» como dirección y nunca ve la clave. */
+    @JavascriptInterface public boolean hasGroup() { return Grupo.datos(a).length == 2; }
     @JavascriptInterface public void http(String id, String m, String u, String clave, String cuerpo) {
         en(io, id, () -> {
-            if (!u.matches("(?i)https?://.+")) throw new IOException("dirección");
-            HttpURLConnection c = (HttpURLConnection) new URL(u).openConnection(); c.setConnectTimeout(6000); c.setReadTimeout(20000); c.setInstanceFollowRedirects(false); c.setRequestMethod(m); c.setRequestProperty("X-PlanRutero-Key", clave);
+            boolean g = u.startsWith("grupo:"); String[] gr = g ? Grupo.datos(a) : null; if (g && gr.length != 2) throw new IOException("sin grupo");
+            String dir = g ? gr[0] + u.substring(6) : u, cl = g ? gr[1] : clave;
+            if (!dir.matches("(?i)https?://.+")) throw new IOException("dirección");
+            HttpURLConnection c = (HttpURLConnection) new URL(dir).openConnection(); c.setConnectTimeout(6000); c.setReadTimeout(20000); c.setInstanceFollowRedirects(false); c.setRequestMethod(m); c.setRequestProperty("X-PlanRutero-Key", cl);
             try {
                 if (!cuerpo.isEmpty()) { c.setDoOutput(true); c.setRequestProperty("Content-Type", "application/json"); try (OutputStream o = c.getOutputStream()) { o.write(cuerpo.getBytes(StandardCharsets.UTF_8)); } }
                 int s = c.getResponseCode(); InputStream i = s < 400 ? c.getInputStream() : c.getErrorStream();
