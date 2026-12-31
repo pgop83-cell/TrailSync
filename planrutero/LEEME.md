@@ -52,5 +52,6 @@ Las APK publicadas están en `apps`, junto al servidor, con `apps.json`. `servid
 - Una ruta está hecha cuando mis salidas pasan por el 85 % de su trazado (`linea`, que se guarda con cada plan). Los planes de antes no lo llevan: se comparan por el nombre hasta que se abren una vez.
 - El recorrido de cada salida se baja del servidor una vez y se queda en el móvil. Con datos móviles solo se bajan los que hacen falta.
 - Retos: colección `retos`. Un documento por reto y otro por persona con su mejor nota, `res-<reto>-<persona>`, que calcula cada móvil con sus salidas. Borrar un reto es marcarlo con `borrado`.
+- Consumibles (`CONS` en `portada.js`): se ven siempre, aunque no haya plan ni km. El plazo sale, por este orden, de lo que ponga la persona, del fabricante si manda cambiarlo, o de la estimación general de `est` en `mantenimiento.json`. En `log`, `c:1` es una pieza nueva y `m` su marca; sin `c` son apuntes de la 0.5.0.
 - Garaje: se queda en el móvil (`planrutero-portada`). Los km suben con las salidas hechas después de apuntarlos.
 - Para abrir TrailSync o Rodybook se usa `openIn` en `Puente.java`, que manda también el nick y el id de la persona. El paquete de Rodybook sale de `apps.json`.
