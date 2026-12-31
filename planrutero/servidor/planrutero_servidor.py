@@ -10,6 +10,8 @@ Opciones: --puerto 8765  --datos carpeta  --solo-local (si va detrás de un tún
 Las salidas grabadas llegan a /api/salidas y las analiza bot/bot.js, de una en una. Para eso hacen falta Node, Java y los
 mapas .rd5, que se indican en datos/config.json: {"node": "...", "java": "...", "mapas": "...", "clave_trailsync": "archivo"}.
 
+El muro, los puntos, las medallas y los retos del grupo están en grupo.py, con las cuentas en cuentas.py y los retos del bot en retos.py.
+
 Las fotos de las motos se dejan en la carpeta «fotos-motos», sueltas o dentro de un zip. Cada una se une a su modelo de motos.json
 por el nombre del archivo. Las que no casen solas se apuntan en fotos-motos/nombres.json: {"archivo.png": "id de la moto"}.
 
@@ -105,6 +107,7 @@ class Bot(threading.Thread):
         self.base, self.dir, self.cfg, self.aviso = base, datos / "salidas", cfg, threading.Event()
         self.dir.mkdir(exist_ok=True)
         self.js = Path(__file__).resolve().parent / "bot" / "bot.js"
+        self.grupo, self.hecho = None, 0      # el muro, los puntos y los retos: ver grupo.py
 
     def archivo(self, id_):
         return self.dir / (id_ + ".gpx.gz")
@@ -115,8 +118,12 @@ class Bot(threading.Thread):
                 f = self.base.sql("SELECT id, by, who, name, app, montado, intentos FROM salidas WHERE estado IN ('nueva', 'repaso') ORDER BY estado, intentos, t LIMIT 1")
                 if f and self.cfg.get("node") and self.js.exists():
                     self.una(*f[0])
+                    self.hecho = 0
                     time.sleep(.2)      # que el PC respire
                     continue
+                if self.grupo and time.time() - self.hecho > 600:
+                    self.grupo.tic()
+                    self.hecho = time.time()
             except Exception as e:
                 print("bot:", e)
             self.aviso.wait(60)
@@ -127,7 +134,7 @@ class Bot(threading.Thread):
             # si la han borrado mientras se analizaba, se queda borrada
             self.base.sql("UPDATE salidas SET estado=?, motivo=?, ride=?, intentos=? WHERE id=? AND estado=?", (estado, motivo[:300], ride, 0 if estado == "lista" else intentos + 1, id_, antes))
 
-        antes, vieja = self.base.sql("SELECT estado, ride FROM salidas WHERE id=?", (id_,))[0]
+        antes, vieja, visto = self.base.sql("SELECT estado, ride, t FROM salidas WHERE id=?", (id_,))[0]
         rides = [json.loads(j) for _, j in self.base.lista("rides")]
         t = self.dir / (id_ + ".trabajo.json")
         try:
@@ -147,6 +154,7 @@ class Bot(threading.Thread):
             t.unlink(missing_ok=True)
         if "error" in d:
             return fin("no", d["error"]) if antes == "nueva" else fin("lista", ride=vieja)
+        z = d.pop("traza", None)        # lleva la salida y la llegada: no puede ir en el documento que ve el grupo
         a, b = d["ts"], d["bot"]["fin"]
         gana = []
         for o in rides:     # la misma salida dos veces (con TrailSync y Rodybook, o guardada dos veces) solo cuenta una: la más larga
@@ -160,6 +168,14 @@ class Bot(threading.Thread):
             self.base.sql("DELETE FROM docs WHERE col='rides' AND id=?", (o,))
         if self.base.sql("SELECT 1 FROM salidas WHERE id=? AND estado=?", (id_, antes)):
             self.base.guarda("rides", d["id"], json.dumps(d, ensure_ascii=False, separators=(",", ":")))
+            if self.grupo:
+                o = next((o for o in rides if o.get("id") == d["id"]), None)
+                try:
+                    self.grupo.nueva(d, z, visto)
+                    if o and antes == "repaso":
+                        self.grupo.oro(o, d)
+                except Exception as e:      # el grupo no puede dejar a nadie sin su análisis
+                    print("grupo:", repr(e))
             fin("lista", ride=d["id"])
             if antes == "nueva":
                 junto = lambda p, q: math.hypot((p[0] - q[0]) * math.cos(math.radians(p[1])), p[1] - q[1]) * 111195 < 150
@@ -372,6 +388,20 @@ def manejador(base, clave, bot, clave_ts="", fotos=None, apps=None, enlace=""):
                 time.sleep(0.5)      # frena a quien pruebe claves
                 self.resp(401, b'{"error":"clave"}', True)
                 return None
+            if bot.grupo and grupo and p[:2] == ["api", "grupo"]:
+                d = None
+                if self.command != "GET" and int(self.headers.get("Content-Length") or 0):
+                    b = self.cuerpo(8000)
+                    if b is None:
+                        return None
+                    try:
+                        d = json.loads(b)
+                        assert isinstance(d, dict)
+                    except (ValueError, AssertionError):
+                        return self.json({"error": "formato"}, 400)
+                e, r = bot.grupo.pide(self.command, [unquote(x) for x in p[2:]], dict(parse_qsl(urlsplit(self.path).query)), d)
+                self.json(r, e)
+                return None
             if p[0] == "api" and p[1:2] in (["salidas"], ["moteros"]):
                 self.salidas([unquote(x) for x in p[1:]], dict(parse_qsl(urlsplit(self.path).query)))
                 return None
@@ -495,6 +525,8 @@ def manejador(base, clave, bot, clave_ts="", fotos=None, apps=None, enlace=""):
                 if f[0][1] in ("lista", "repaso"):
                     base.sql("DELETE FROM docs WHERE col='rides' AND id=?", (f[0][3],))
                     base.sql("DELETE FROM historial WHERE col='rides' AND id=?", (f[0][3],))
+                    if bot.grupo:
+                        bot.grupo.quita(f[0][3])
                 bot.archivo(id_).unlink(missing_ok=True)
                 return self.json({"ok": True})
             self.resp(404, b'{"error":"no existe"}', True)
@@ -563,6 +595,11 @@ def main():
         clave_ts = ""
     base = Base(d / "planrutero.db")
     bot = Bot(base, d, cfg)
+    try:
+        import grupo
+        bot.grupo = grupo.Grupo(base)
+    except Exception as e:      # sin el grupo, los planes y las salidas siguen funcionando
+        print("grupo:", repr(e))
     bot.start()
     aqui = Path(__file__).resolve().parent
     try:
