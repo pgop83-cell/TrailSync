@@ -218,8 +218,18 @@ class Tramos:
     def lista(self, yo, S):
         L = [self.corto(i, yo) for i in self.T]
         L = [t for t in L if t["n_"] or t["yo"]]
-        return {"l": sorted(L, key=lambda t: -t["ult"]), "midiendo": not self.listo, "rides": {r["id"]: r["tra"] for rs in S.values() for r in rs if r["tra"]},
-                "por": {r["id"]: sorted({i for i, x in self.tab.items() if any(m["ride"] == r["id"] for m in x["L"])}) for r in S.get(yo, [])}}
+        return {"l": sorted(L, key=lambda t: -t["ult"]), "midiendo": not self.listo, "rides": {r["id"]: r["tra"] for rs in S.values() for r in rs if r["tra"]}, "por": self.por(yo)}
+
+    def por(self, yo):
+        """Por qué tramos pasó cada salida mía: {salida: [[tramo, flow, tiempo que cuenta]]}, con la mejor pasada."""
+        o = {}
+        for i, x in self.tab.items():
+            for m in x["L"]:
+                if m["by"] == yo and m["no"] <= 10:
+                    q = o.setdefault(m["ride"], {}).get(i)
+                    if not q or m["flow"] > q[1]:
+                        o[m["ride"]][i] = [i, m["flow"], m["v"]["t"] if m["sirve"]["t"] else None]
+        return {r: sorted(x.values()) for r, x in o.items()}
 
     def uno(self, i, yo):
         t, x = self.T[i], self.tab.get(i, {"L": [], "tope": None})

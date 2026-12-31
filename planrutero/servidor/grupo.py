@@ -50,6 +50,7 @@ class Grupo:
         P = [(f"m:{i}", x["regla"]["si"]["punto"]["lon"], x["regla"]["si"]["punto"]["lat"]) for i, x in self.med.items() if "punto" in x["regla"]["si"]] + [("l:" + p["id"], *p["p"]) for p in self.lugares]
         self.mundo = {"prov": C.Provincias(json.loads(gzip.decompress((AQUI / "provincias.json.gz").read_bytes()))["prov"]), "lug": C.Sitios(P, 350), "mir": C.Sitios([(f"{p[1]:.4f},{p[2]:.4f}", p[1], p[2]) for p in s["sitios"] if p[0] == "v"], 100),
                       "pueblos": C.Sitios([(f"{x:.3f},{y:.3f}", x, y) for _, x, y in s["towns"]], 400)}
+        self.nombres = {}      # hasta el primer repaso
         self.calor, self.tramos = Calor(self), Tramos(self)
         self.abierto = float(self.meta("abierto", 0))
         if not self.abierto:

@@ -81,8 +81,8 @@ reloj[0] = T(2027, 2, 4, 10); G.repasa(); e = G.para("pablo111"); assert e["camp
 # borrar una salida la quita de todas partes, pero las medallas ganadas se quedan
 a0 = len(next(g for g in e["gente"] if g["n"] == "Pablo")["med"]); base.sql("DELETE FROM docs WHERE id=?", (r,)); G.quita(r); G.repasa(); e = G.para("pablo111"); assert not any(m.get("ride") == r for m in e["muro"]) and len(next(g for g in e["gente"] if g["n"] == "Pablo")["med"]) == a0
 # quitar un oro
-v = lambda q: {"id": "rA-ana", "by": "ana22222", "sec": [{"name": "X", "m": [-3, 43], "e": {"flow": 80}}], "bot": {"v": 2, "tramos": [{"n": "X", "med": [[q, "flow", "grupo"]]}]}}
-base.guarda("rides", "rB", json.dumps({"id": "rB", "by": "beto3333", "sec": [{"m": [-3, 43], "e": {"flow": 88}}]})); G.oro(v(1), v(2)); assert G.avisos("ana22222", 0)["l"][-1]["tit"] == "Beto te ha quitado un oro"; base.sql("DELETE FROM docs WHERE id='rB'")
+v = lambda q: {"id": "rA-ana", "by": "ana22222", "sec": [{"name": "X", "m": [-3, 43], "e": {"flow": 80}}], "bot": {"v": 2, "tramos": [{"n": "X", "med": [[q, "traz", "grupo"]]}]}}
+base.guarda("rides", "rB", json.dumps({"id": "rB", "by": "beto3333", "sec": [{"m": [-3, 43], "e": {"flow": 88, "traz": 88}}]})); G.oro(v(1), v(2)); assert G.avisos("ana22222", 0)["l"][-1]["tit"] == "Beto te ha quitado un oro"; base.sql("DELETE FROM docs WHERE id='rB'")
 assert C.racha({datetime(2027, 1, 4).date(), datetime(2027, 1, 18).date(), datetime(2027, 1, 25).date()}) == 3 and C.racha({datetime(2027, 1, 4).date(), datetime(2027, 1, 25).date()}) == 1
 r2 = [T(2026, 12, 31, 18)]; G2 = grupo.Grupo(srv.Base(":memory:"), lambda: r2[0]); e = G2.para("x")["bot"]; assert e["mes"]["ini"] == T(2027, 1, 1) and e["sem"]["ini"] == T(2026, 12, 28), e
 r2[0] = T(2027, 1, 30, 9); G2.repasa(); assert G2.para("x")["bot"]["mes"]["ini"] == T(2027, 1, 1); r2[0] = T(2027, 2, 1, 9); G2.repasa(); assert G2.para("x")["bot"]["mes"]["ini"] == T(2027, 2, 1)

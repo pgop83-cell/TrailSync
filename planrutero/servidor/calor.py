@@ -35,6 +35,8 @@ class Calor:
         return [p for (j,) in sql("SELECT z FROM puntas ORDER BY ride") for p in json.loads(j)]
 
     def sitios(self):
+        """Dónde empieza o acaba alguna salida, todas las que hay."""
+        self.zonas()
         return [list(p) for p in self.g.base.sql("SELECT lon, lat FROM zonas")]
 
     def zonas(self):
