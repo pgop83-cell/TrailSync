@@ -553,7 +553,7 @@ def main():
         raise SystemExit("La clave de clave.txt es demasiado corta")
     f = d / "enlace.txt"
     if not f.exists():
-        f.write_text(secrets.token_urlsafe(24))
+        f.write_text(secrets.token_hex(16))      # sin guiones: los chats cortan un enlace que acabe en guion
     enlace = f.read_text().strip()
     f = d / "config.json"
     cfg = json.loads(f.read_text(encoding="utf-8-sig")) if f.exists() else {}
