@@ -15,6 +15,9 @@ public final class Moto {
   static int surf(Map<String,String> t,int c){String s=t.get("surface");if(s==null)return c<=6||"grade1".equals(t.get("tracktype"))?1:0;
     switch(s){case"asphalt":case"paved":case"concrete":case"paving_stones":case"cobblestone":case"sett":case"metal":case"wood":return 1;case"gravel":case"fine_gravel":case"compacted":case"pebblestone":return 2;case"unpaved":return 3;default:return 4;}}
   static boolean priv(Map<String,String> t){for(String k:new String[]{"motorcycle","motor_vehicle","vehicle","access"}){String v=t.get(k);if(v!=null)return v.matches("private|permit|customers|delivery|military|agricultural");}return false;}
+  /** Para saber qué cuenta como off. 0 asfalto, 1 vía sin asfaltar abierta, 2 pista sin nada en contra en el mapa, 3 pista abierta a motos según el mapa, 4 prohibido, privado o sendero. */
+  static int via(Map<String,String> t,int c,int s){for(String k:new String[]{"motorcycle","motor_vehicle","vehicle","access"}){String v=t.get(k);if(v==null)continue;if(v.matches("no|private|permit|customers|delivery|military|agricultural|forestry"))return 4;if(k.startsWith("moto")&&v.matches("yes|designated|permissive"))return s==1?0:c<8?1:3;break;}
+    return c==9?4:s==1?0:c==8?2:s>1?1:0;}
   static double dist(double[] a,double[] b){double k=Math.cos((a[1]+b[1])*Math.PI/360),x=(b[0]-a[0])*k,y=b[1]-a[1];return Math.sqrt(x*x+y*y)*111.195;}
   /** nogos: lon,lat,radio en metros, de tres en tres. */
   /** Perfiles en memoria: uno por ruta que se calcule a la vez. */
@@ -51,18 +54,18 @@ public final class Moto {
   /** Vía por la que pasa cada punto de un recorrido grabado. Mismo resultado que match() de router.js. */
   public static String match(String segDir,String profile,double[] pts){
     RoutingContext rc=new RoutingContext();rc.localFunction=profile;rc.memoryclass=128;rc.keyValues=new HashMap<>();ProfileCache.parseProfile(rc);
-    double[] top={-9999};int N=pts.length/2;int[] cl=new int[N],sf=new int[N];Arrays.fill(cl,-1);Map<String,Map<String,String>> seen=new HashMap<>();
+    double[] top={-9999};int N=pts.length/2;int[] cl=new int[N],sf=new int[N];char[] vi=new char[N];Arrays.fill(vi,'5');Arrays.fill(cl,-1);Map<String,Map<String,String>> seen=new HashMap<>();
     try{for(int a=0;a<N;a+=60){int b=Math.min(N,a+60);NodesCache nc=new NodesCache(segDir,rc.expctxWay,false,128L*1024*1024/3,null,false);
       try{List<MatchedWaypoint> L=new ArrayList<>();for(int i=a;i<b;i++){MatchedWaypoint m=new MatchedWaypoint();m.waypoint=node(pts[2*i],pts[2*i+1],"p"+i);m.name="p"+i;L.add(m);}
         try{nc.matchWaypointsToNodes(L,40,new OsmNodePairSet(1));}catch(IllegalArgumentException fuera){/* algún punto sin camino: los demás quedan casados */}
         nc.close();nc=new NodesCache(segDir,rc.expctxWay,false,128L*1024*1024/3,null,true); // la que ha casado puntos ya no sirve nodos
         for(int i=a;i<b;i++){MatchedWaypoint m=L.get(i-a);if(m.crosspoint==null||m.node1==null)continue;double[] c={m.crosspoint.ilon/1e6-180,m.crosspoint.ilat/1e6-90},p={pts[2*i],pts[2*i+1]};if(dist(c,p)>.03)continue;
-          String id=m.node1.getIdFromPos()+"_"+m.node2.getIdFromPos();Map<String,String> t=seen.get(id);if(t==null&&!seen.containsKey(id)){nc=new NodesCache(segDir,rc.expctxWay,false,128L*1024*1024/3,nc,false);t=way(nc,rc,m.node1,m.node2,top);seen.put(id,t);}if(t==null)continue;cl[i]=cls(t);sf[i]=surf(t,cl[i]);}
+          String id=m.node1.getIdFromPos()+"_"+m.node2.getIdFromPos();Map<String,String> t=seen.get(id);if(t==null&&!seen.containsKey(id)){nc=new NodesCache(segDir,rc.expctxWay,false,128L*1024*1024/3,nc,false);t=way(nc,rc,m.node1,m.node2,top);seen.put(id,t);}if(t==null)continue;cl[i]=cls(t);sf[i]=surf(t,cl[i]);vi[i]=(char)('0'+via(t,cl[i],sf[i]));}
       }finally{nc.close();}}}finally{ProfileCache.releaseProfile(rc);}
     double road=0,base=0,send=0,fuera=0;StringBuilder lim=new StringBuilder();
     for(int i=1;i<N;i++){double l=dist(new double[]{pts[2*i-2],pts[2*i-1]},new double[]{pts[2*i],pts[2*i+1]});int c=cl[i],s=sf[i];if(c<0)fuera+=l;else if(c==9)send+=l;else if(c==8)base+=l;else road+=l;
       lim.append(i>1?",":"").append(c<0?30:c==0?120:c<=4?90:c==5?(s>1?30:90):c==8&&s==1?90:30);}
-    return "{\"lim\":["+lim+"],\"road\":"+f(road)+",\"base\":"+f(base)+",\"dud\":0,\"nueva\":0,\"send\":"+f(send)+",\"fuera\":"+f(fuera)+(top[0]>-9999?",\"top\":"+Math.round(top[0]):"")+"}";}
+    return "{\"via\":\""+new String(vi)+"\",\"lim\":["+lim+"],\"road\":"+f(road)+",\"base\":"+f(base)+",\"dud\":0,\"nueva\":0,\"send\":"+f(send)+",\"fuera\":"+f(fuera)+(top[0]>-9999?",\"top\":"+Math.round(top[0]):"")+"}";}
   private static Map<String,String> way(NodesCache nc,RoutingContext rc,OsmNode a,OsmNode b,double[] top){
     for(int k=0;k<2;k++){OsmNode u=k==0?a:b,v=k==0?b:a;OsmNode s=nc.nodesMap.get(u.ilon,u.ilat);if(s==null)s=nc.getStartNode(u.getIdFromPos());else if(s.isHollow()&&!nc.obtainNonHollowNode(s))s=null;if(s==null)continue;if(s.getSElev()!=Short.MIN_VALUE)top[0]=Math.max(top[0],s.getElev());
       for(OsmLink l=s.firstlink;l!=null;l=l.getNext(s)){OsmNode t=l.getTarget(s);if(t!=null&&t.ilon==v.ilon&&t.ilat==v.ilat&&l.descriptionBitmap!=null)return tags(rc.expctxWay.getKeyValueDescription(l.isReverse(s),l.descriptionBitmap));}}

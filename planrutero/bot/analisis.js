@@ -9,7 +9,7 @@ function leer(x,montado){
   const num=(e,n)=>{const m=new RegExp(`<(?:[\\w-]+:)?${n}>\\s*(-?[\\d.]+)\\s*<`).exec(e);return m&&isFinite(+m[1])?+m[1]:undefined},P=[];
   const rec=/<moto:recording\b[^>]*>/.exec(x)?.[0]||'',est=/lean="yaw-rate"/.test(rec),corte=/interrupted="1"/.test(rec);
   x.split(/<(?:[\w-]+:)?trkseg\b[^>]*>/).slice(1).forEach((g,s)=>{for(const m of g.matchAll(/<(?:[\w-]+:)?trkpt\b([^>]*?)(?:\/>|>([\s\S]*?)<\/(?:[\w-]+:)?trkpt>)/g)){
-    const at=n=>parseFloat(new RegExp(`\\b${n}=["']([^"']+)`).exec(m[1])?.[1]),e=m[2]||'',p={lon:at('lon'),lat:at('lat'),t:Date.parse(/<(?:[\w-]+:)?time>\s*([^<]+?)\s*</.exec(e)?.[1])/1000,speed:num(e,'speed'),seg:s};
+    const at=n=>parseFloat(new RegExp(`\\b${n}=["']([^"']+)`).exec(m[1])?.[1]),e=m[2]||'',p={lon:at('lon'),lat:at('lat'),t:Date.parse(/<(?:[\w-]+:)?time>\s*([^<]+?)\s*</.exec(e)?.[1])/1000,speed:num(e,'speed'),ele:num(e,'ele'),seg:s};
     p.jumps=[...e.matchAll(/<moto:jump\b([^>]*)>/g)].map(j=>({t:parseFloat(/air="([^"]+)/.exec(j[1])?.[1]),g:parseFloat(/impact="([^"]+)/.exec(j[1])?.[1])})).filter(z=>z.t>0);
     for(const f of['lean','leanMax','yaw','gMax','rough','hAcc','accMin','accMax'])p[f]=num(e,'moto:'+f)??undefined;
     if(isFinite(p.lon)&&isFinite(p.lat)&&!(p.hAcc>35))P.push(p)}});
@@ -22,6 +22,28 @@ function leer(x,montado){
 /** Puntos que hay que casar con el mapa, y lo que contesta puesto en la salida. */
 const casar=S=>{const I=[];S.q.forEach((p,i)=>{if(i%2===0&&!p.gap)I.push(i)});return I};
 function limites(S,I,m){S.lim=[];if(m?.lim)for(let k=1;k<I.length;k++)for(let i=I[k-1]+1;i<=I[k];i++)S.lim[i]=m.lim[k-1]}
+
+// Qué cuenta como off: pista o camino donde no consta que esté prohibido ir en moto. a asfalto, o off que cuenta, n off que no cuenta, x prohibido, ? sin camino en el mapa, - corte.
+// En las regiones de «abiertas» se puede ir por las pistas; en las demás, y dentro de «cerradas», solo valen las que el mapa marca como abiertas a motos.
+const dentroDe=(p,L)=>L.some(c=>{const b=c.caja??=c[0].reduce((q,[x,y])=>[Math.min(q[0],x),Math.min(q[1],y),Math.max(q[2],x),Math.max(q[3],y)],[180,90,-180,-90]);if(p[0]<b[0]||p[1]<b[1]||p[0]>b[2]||p[1]>b[3])return false;
+  let d=false;for(const r of c)for(let i=0,j=r.length-1;i<r.length;j=i++)if((r[i][1]>p[1])!==(r[j][1]>p[1])&&p[0]<(r[j][0]-r[i][0])*(p[1]-r[i][1])/(r[j][1]-r[i][1])+r[i][0])d=!d;return d});
+// Cantabria cierra las pistas a las motos de ocio en época de incendios (Orden DES/44/2007 y plan de 2026: se toman las fechas más amplias)
+const cierre=(p,t)=>{const d=new Date(t*1000),m=(d.getMonth()+1)*100+d.getDate();return m>=115&&m<=430||m>=801&&m<=1015&&(p[0]<-4.4||p[0]<-3.8&&p[1]<43.13)};
+function permiso(v,p,t,L){if(v==='0')return'a';if(v==='1'||v==='3')return'o';if(v==='4')return'x';if(v!=='2')return'?';
+  if(!L||Object.values(L.cerradas).some(z=>dentroDe(p,z)))return'n';const r=Object.keys(L.abiertas).find(k=>dentroDe(p,L.abiertas[k]));return!r||r==='cantabria'&&cierre(p,t)?'n':'o'}
+/** El recorrido cada 50 m, [lon, lat, hora, tipo, altitud], para los retos. No sale del servidor: lleva la salida y la llegada. */
+function traza(S,I,m,L,T){const V=[],E=T.filter(p=>p.ele!=null).length>T.length*.9?Flow.smooth(T.map(p=>p.ele??0),5):null;let e=0;if(m?.via)I.forEach((i,k)=>{V[i]=m.via[k]});const o=[];for(let i=0;i<S.q.length;i+=5){const q=S.q[i],c=[+q.lon.toFixed(5),+q.lat.toFixed(5)];let j=i;while(j<i+3&&V[j]===undefined)j++;if(E)while(e<T.length-1&&T[e+1].t<=q.t)e++;o.push([...c,Math.round(q.t),q.gap?'-':m?.via?permiso(V[j],c,q.t,L):'?',...(E?[Math.round(E[e])]:[])])}return o}
+/** Metros de subida, sin contar los vaivenes del GPS. */
+const sube=T=>{const E=T.map(p=>p.ele).filter(v=>v!=null);if(E.length<T.length*.9)return null;const A=Flow.smooth(E,5);let up=0,b=A[0];for(const v of A){if(v>b+12){up+=v-b;b=v}else if(v<b)b=v}return Math.round(up)};
+
+/** Lo que piden las medallas y necesita la salida entera: curvas y notas por asfalto (a) y por off que cuenta (o). */
+function extra(S,z){const n=S.q.length,cod=i=>z[Math.min(z.length-1,i/5|0)][3],C=Flow.curves(S,0,n-1),x={ca:0,co:0,horq:0,eses:0,seg:0,lim:0,limo:0,sf:0,sfo:0};let r=0,l=0,lo=0,p=null;
+  for(const[i,j]of C){let g=0,k=i,tv=0;for(let q=i;q<=j;q++){g+=S.k[q]*Flow.STEP;if(Math.abs(S.lean[q])>Math.abs(S.lean[k]))k=q;if(q>i)tv+=Math.abs(S.lean[q]-S.lean[q-1])}
+    const c=cod((i+j)>>1),pk=Math.abs(S.lean[k]),ok=tv-Math.abs(S.lean[k]-S.lean[i])-Math.abs(S.lean[k]-S.lean[j])<.25*Math.max(6,pk);
+    if(c==='a')x.ca++;if(c==='o')x.co++;if(Math.abs(g)*180/Math.PI>=150)x.horq++;if(p&&i-p[1]<6&&Math.sign(S.k[i])!==Math.sign(S.k[p[0]]))x.eses++;
+    r=p&&i-p[1]<=20?r+1:1;l=ok?l+1:0;lo=ok&&c==='o'?lo+1:0;x.seg=Math.max(x.seg,r);x.lim=Math.max(x.lim,l);x.limo=Math.max(x.limo,lo);p=[i,j]}
+  let a=0,b=0;for(let i=0;i<n;i++){if((S.q[i].brk!=null?S.q[i].brk<-3.5:S.acc[i]<-1.8)||S.q[i].gap)a=b=0;else{a++;b=cod(i)==='o'?b+1:0}x.sf=Math.max(x.sf,a);x.sfo=Math.max(x.sfo,b)}x.sf=Math.round(x.sf/10)/10;x.sfo=Math.round(x.sfo/10)/10;
+  for(const c of'ao'){let s=0,m=0;for(let i=0;i<n;){let j=i;while(j<n&&cod(j)===c)j++;if(j-i>=50){const f=Flow.score(S,i,j-1);if(f){s+=f.flow*(j-i);m+=j-i}}i=Math.max(j,i+1)}x['f'+c]=m*Flow.STEP>=(c==='a'?30000:10000)?Math.round(s/m):null}return x}
 
 const CAT={flow:['flow',(x,e)=>e.flow,1],t:['tiempo',(x,e)=>x.closed?e.raw:e.t,0],traz:['trazada',(x,e)=>e.traz,1],suave:['suavidad',(x,e)=>e.suave,1],reg:['frenada',(x,e)=>e.reg,1],imp:['mejora',(x,e)=>e.imp>0?e.imp:null,1]};
 const mio=x=>({...x.e,me:1,imp:x.prev!=null?x.r.flow-x.prev:null});
@@ -59,9 +81,12 @@ async function analiza(o,past,m,lug){
   const puertos=lug.sitios.filter(p=>p[0]==='p'&&p[1]>caja[0]-.01&&p[1]<caja[2]+.01&&p[2]>caja[1]-.01&&p[2]<caja[3]+.01).filter(p=>S.q.some((q,i)=>i%8===0&&hav([q.lon,q.lat],[p[1],p[2]])<.35)).filter(p=>!vistos.has(p[3])&&vistos.add(p[3]));
   const h=new Date(ts*1000).toLocaleTimeString('es',{timeZone:o.tz||'Europe/Madrid',hour:'2-digit',minute:'2-digit',hour12:false}).split(':').map(Number),a={S,tot,sec:ok,jumps,top:km?.top??null,puertos};
   const M=medSalida(a,h[0]%24+h[1]/60),med=[0,0,0];ok.forEach(x=>{x.med=medTramo(x);x.med.forEach(z=>med[z[0]-1]++)});M.forEach(z=>{if(z.med)med[z.med-1]++});
+  const z=traza(S,I,km,lug.legal,T),kms=t=>km?+(z.filter(p=>t.includes(p[3])).length*.05).toFixed(1):null;
   const c=i=>[+S.q[i].lon.toFixed(5),+S.q[i].lat.toFixed(5)];
   return{id:`r${Math.round(ts)}-${o.by.slice(0,6)}`,name:o.name,ts,km:S.q.length*Flow.STEP/1000,flow:tot.flow,by:o.by,who:o.who,med,
     sec:ok.map(x=>({name:x.name,a:c(x.i[0]),m:c((x.i[0]+x.i[1])>>1),b:c(x.i[1]),len:(x.i[1]-x.i[0])*Flow.STEP,flow:x.r.flow,e:x.e,closed:x.closed||false})),saved:Date.now(),
-    bot:{v:1,app:o.app,fin,h:(fin-ts)/3600,suave:tot.suave,reg:tot.reg,traz:tot.traz,hard:tot.hard,curvas:tot.curvas,l:tot.l,r:tot.r,saltos:jumps?jumps.length:null,medido:S.real,est,corte,montado:!!o.montado,mapa:!!km,
-      med:M,tramos:ok.map(x=>({n:x.name,flow:x.r.flow,prev:x.prev??null,med:x.med})),puertos:puertos.map(p=>p[3])}}}
-module.exports={analiza,leer};
+    bot:{v:2,app:o.app,fin,h:(fin-ts)/3600,suave:tot.suave,reg:tot.reg,traz:tot.traz,hard:tot.hard,curvas:tot.curvas,l:tot.l,r:tot.r,saltos:jumps?jumps.length:null,medido:S.real,est,corte,montado:!!o.montado,mapa:!!km,
+      med:M,tramos:ok.map(x=>({n:x.name,flow:x.r.flow,prev:x.prev??null,med:x.med})),puertos:puertos.map(p=>p[3]),
+      asf:kms('a'),off:kms('o'),offno:kms('nx'),top:km?.top??null,up:sube(T),dentro:S.lim.length?Math.round(Flow.inside(S)):null,x:extra(S,z)},
+    traza:z}}
+module.exports={analiza,leer,permiso};
