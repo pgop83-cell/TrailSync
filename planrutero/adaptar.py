@@ -12,6 +12,8 @@ shutil.copy(dat/'graph.bin',out);shutil.copytree(dat/'lib',out/'lib');shutil.cop
 for p in G: shutil.copy(p,out/'pois'/(p.stem+'.bin'))
 (out/'pois/indice.json').write_text(json.dumps([p.stem for p in G]))
 shutil.copy(sit/'towns.json',out);shutil.copy(aqui/'datos/es.json',out)
+# motos añadidas después de la previa
+M=json.load(open(out/'motos.json'));M['motos']+=[m for m in json.load(open(aqui/'datos/motos-nuevas.json')) if m['id'] not in {x['id'] for x in M['motos']}];(out/'motos.json').write_text(json.dumps(M,ensure_ascii=False))
 for f in('movil.js','movil.css'): shutil.copy(aqui/'web'/f,out/f)
 shutil.copytree(aqui/'web/fuente',out/'fuente')
 s=(prev/'app.js').read_text()

@@ -1,0 +1,20 @@
+[
+{"id": "bmw-hp2-enduro", "marca": "BMW", "modelo": "HP2 Enduro", "anios": "2005-2008", "deposito_l": 13.0, "consumo_l100": 5.5},
+{"id": "bmw-r-80-gs", "marca": "BMW", "modelo": "R 80 GS", "anios": "1987-1996", "deposito_l": 24.0, "consumo_l100": 6.3},
+{"id": "ducati-multistrada-v2-s", "marca": "Ducati", "modelo": "Multistrada V2 S", "anios": "2025-", "deposito_l": 19.0, "consumo_l100": 5.5},
+{"id": "ducati-multistrada-v4-rs", "marca": "Ducati", "modelo": "Multistrada V4 RS", "anios": "2024-", "deposito_l": 22.0},
+{"id": "fantic-caballero-125-scrambler", "marca": "Fantic", "modelo": "Caballero 125 Scrambler", "anios": "2023-", "deposito_l": 12.0, "consumo_l100": 2.0},
+{"id": "fantic-xef-450-rally", "marca": "Fantic", "modelo": "XEF 450 Rally", "anios": "2023-", "deposito_l": 30.0},
+{"id": "fb-mondial-hps-125-scrambler", "marca": "FB Mondial", "modelo": "HPS 125 Scrambler", "anios": "2021-2024", "deposito_l": 9.5, "deposito_nota": "Dato de la HPS 125; no he encontrado una versión Scrambler aparte"},
+{"id": "gasgas-sm-700", "marca": "GasGas", "modelo": "SM 700", "anios": "2022-", "deposito_l": 13.5, "consumo_l100": 4.1},
+{"id": "honda-crf1100l-africa-twin-adventure-sports-es", "marca": "Honda", "modelo": "CRF1100L Africa Twin Adventure Sports ES", "anios": "2020-", "deposito_l": 24.8, "consumo_l100": 4.9},
+{"id": "moto-guzzi-ntx-750", "marca": "Moto Guzzi", "modelo": "NTX 750", "anios": "1989-1995", "deposito_l": 33.0, "consumo_l100": 6.7, "deposito_nota": "Dato de una sola fuente; compruébalo en la tuya"},
+{"id": "suzuki-dr-650-s", "marca": "Suzuki", "modelo": "DR 650 S", "deposito_l": 13.0},
+{"id": "suzuki-v-strom-1000-xt", "marca": "Suzuki", "modelo": "V-Strom 1000 XT", "anios": "2017-2019", "deposito_l": 20.0},
+{"id": "suzuki-v-strom-800", "marca": "Suzuki", "modelo": "V-Strom 800", "anios": "2023-", "deposito_l": 20.0, "consumo_l100": 4.4},
+{"id": "suzuki-v-strom-sx-250", "marca": "Suzuki", "modelo": "V-Strom SX 250", "deposito_l": 12.0, "consumo_l100": 3.1},
+{"id": "yamaha-tenere-700-explore", "marca": "Yamaha", "modelo": "Ténéré 700 Explore", "anios": "2023-2025", "deposito_l": 16.0, "consumo_l100": 4.2},
+{"id": "yamaha-tenere-700-extreme", "marca": "Yamaha", "modelo": "Ténéré 700 Extreme", "anios": "2023-2025", "deposito_l": 16.0, "consumo_l100": 4.2},
+{"id": "yamaha-tenere-700-world-rally", "marca": "Yamaha", "modelo": "Ténéré 700 World Rally", "anios": "2023-", "deposito_l": 23.0},
+{"id": "yamaha-wr250f", "marca": "Yamaha", "modelo": "WR250F", "deposito_l": 7.6}
+]
