@@ -104,6 +104,14 @@ const tx=async(m,f)=>{const d=await idb;return new Promise((ok,ko)=>{const t=d.t
 const put=(k,v)=>tx('readwrite',s=>s.put(v,k)),all=c=>tx('readonly',s=>s.getAll(IDBKeyRange.bound(c+'/',c+'/\uffff'))),get1=k=>tx('readonly',s=>s.get(k)),del=k=>tx('readwrite',s=>s.delete(k));
 let srv={url:'',key:''},fija=false;try{fija=!!N.hasGroup()}catch{}if(fija)srv.url='grupo:';else try{srv=JSON.parse(localStorage.getItem('planrutero-servidor'))||srv}catch{}
 const http=async(m,p,b='')=>{if(!srv.url)throw Error('sin servidor');const r=JSON.parse(await nat('http',m,srv.url+p,srv.key,b));if(r.s<200||r.s>299)throw Object.assign(Error('HTTP '+r.s),{s:r.s});return r.b?JSON.parse(r.b):null};
+// foto de la moto: se baja del servidor la primera vez que hace falta, se guarda pequeña en el móvil y luego vale sin cobertura
+const FT=new Map();let fl=null;
+const pinta=()=>{const h=$('.pfh');if(A.panel==='perfil'&&h){h.querySelector('.ava')?.remove();h.insertAdjacentHTML('afterbegin',A.avaPf())}else soft()};
+const encoge=async u=>{const im=new Image();im.src=u;await im.decode();const k=Math.min(1,640/Math.max(im.width,im.height)),c=document.createElement('canvas');c.width=Math.max(1,Math.round(im.width*k));c.height=Math.max(1,Math.round(im.height*k));c.getContext('2d').drawImage(im,0,0,c.width,c.height);return c.toDataURL('image/webp',.88)};
+X.foto=b=>{const id=b?.id;if(!id)return'';if(FT.has(id))return FT.get(id);FT.set(id,'');
+  (async()=>{const o=await get1('foto/'+id).catch(()=>null);if(o){FT.set(id,o.foto);pinta()}
+    if(!srv.url)return;try{fl??=http('GET','/api/motos');const v=(await fl).fotos[id];if(!v||v===o?.v)return;const r=await http('GET','/api/motos/'+id),foto=await encoge(r.foto);await put('foto/'+id,{foto,v:r.v});FT.set(id,foto);pinta()}
+    catch{fl=null;if(!o)setTimeout(()=>FT.get(id)===''&&FT.delete(id),30000)}})();return''};
 let last='';const state=t=>{last=t;const e=$('#srvst');if(e)e.textContent=t};
 const push=async r=>{await http('PUT',`/api/${r.k}`,JSON.stringify(r.v));await put(r.k,{...r,dirty:0})};
 async function pull(c){const L=await http('GET','/api/'+c);for(const v of L){const k=c+'/'+v._id,o=await get1(k);delete v._id;if(!o||!o.dirty)await put(k,{k,v,dirty:0})}

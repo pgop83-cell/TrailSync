@@ -9,8 +9,11 @@ Opciones: --puerto 8765  --datos carpeta  --solo-local (si va detrás de un tún
 
 Las salidas grabadas llegan a /api/salidas y las analiza bot/bot.js, de una en una. Para eso hacen falta Node, Java y los
 mapas .rd5, que se indican en datos/config.json: {"node": "...", "java": "...", "mapas": "...", "clave_trailsync": "archivo"}.
+
+Las fotos de las motos se dejan en la carpeta «fotos-motos», sueltas o dentro de un zip. Cada una se une a su modelo de motos.json
+por el nombre del archivo. Las que no casen solas se apuntan en fotos-motos/nombres.json: {"archivo.png": "id de la moto"}.
 """
-import argparse, gzip, hmac, json, math, os, re, secrets, sqlite3, subprocess, threading, time, zlib
+import argparse, base64, gzip, hmac, json, math, os, re, secrets, sqlite3, subprocess, threading, time, unicodedata, zipfile, zlib
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from pathlib import Path
 from urllib.parse import parse_qsl, unquote, urlsplit
@@ -19,6 +22,7 @@ COLECCIONES = {"plans", "votes", "rides"}
 MAX = 5 * 1024 * 1024          # un plan normal ocupa menos de 100 KB
 MAX_GPX = 25 * 1024 * 1024     # comprimido; una salida de 5 horas ronda 0,6 MB
 MAX_GPX_ABIERTO = 200 * 1024 * 1024
+MAX_FOTO = 15 * 1024 * 1024
 ID = re.compile(r"[A-Za-z0-9_.-]{1,120}")
 
 
@@ -161,15 +165,99 @@ class Bot(threading.Thread):
                         self.base.sql("UPDATE salidas SET estado='repaso' WHERE ride=? AND estado='lista'", (o["id"],))
 
 
-def manejador(base, clave, bot, clave_ts=""):
+def llano(s):
+    return re.sub(r"[^a-z0-9]+", " ", unicodedata.normalize("NFD", s.lower()).encode("ascii", "ignore").decode()).strip()
+
+
+class Fotos:
+    """Fotos de las motos. Mira la carpeta en cada petición, así que basta con dejar los archivos: no hay que reiniciar nada."""
+    def __init__(self, carpeta, motos):
+        self.dir, self.lock, self.firma, self.hay, self.sin = Path(carpeta), threading.Lock(), None, {}, []
+        self.motos = {}                      # nombre pegado y sin adornos -> ids posibles
+        for id_, marca, modelo in motos:
+            for n in {marca + modelo, modelo, id_}:
+                self.motos.setdefault(llano(n).replace(" ", ""), set()).add(id_)
+        self.ids = {m[0] for m in motos}
+
+    def casa(self, nombre):
+        """El modelo de un archivo, solo si no hay duda: es mejor el hueco que la foto de otra moto."""
+        *sub, n = nombre.replace("\\", "/").split("/")
+        n = llano(n.rsplit(".", 1)[0])
+        sin_ano = re.sub(r"\b(19|20)\d\d\b", " ", n)       # «Tuareg 660 2024»
+        limpio = re.sub(r"\b(foto|imagen|image|img|moto|png|transparente|sin fondo|removebg|preview|copia|copy)\b", " ", sin_ano)
+        limpio = re.sub(r"^\s*\d{1,3}\s+(?=[a-z])", "", limpio)      # «012 honda nx500»
+        for x in (n, sin_ano, limpio):
+            x = x.replace(" ", "")
+            for y in ([llano(sub[-1]).replace(" ", "") + x] if sub else []) + [x]:
+                if len(self.motos.get(y, ())) == 1:
+                    return next(iter(self.motos[y]))
+        return None
+
+    def mira(self):
+        with self.lock:
+            try:
+                fs = sorted(f for f in self.dir.rglob("*") if f.is_file())
+                firma = [(str(f), f.stat().st_mtime_ns, f.stat().st_size) for f in fs]
+            except OSError:
+                return self.hay
+            if firma == self.firma:
+                return self.hay
+            hay, sin, todas = {}, [], []
+            for f in fs:
+                if f.suffix.lower() == ".zip":
+                    try:
+                        with zipfile.ZipFile(f) as z:
+                            todas += [(i.filename, f, i.filename, f"{i.CRC:08x}", i.file_size) for i in z.infolist() if not i.is_dir()]
+                    except (OSError, zipfile.BadZipFile):    # a medio copiar: cuando acabe cambia la firma y se vuelve a mirar
+                        pass
+                else:
+                    e = f.stat()
+                    todas.append((f.relative_to(self.dir).as_posix(), f, None, f"{e.st_mtime_ns:x}-{e.st_size:x}", e.st_size))
+            try:
+                a_mano = json.loads((self.dir / "nombres.json").read_text(encoding="utf-8-sig"))
+                a_mano = {str(k): v for k, v in a_mano.items() if v in self.ids}
+            except (OSError, ValueError, AttributeError, TypeError):
+                a_mano = {}
+            for n, f, dentro, v, tam in todas:
+                corto = n.replace("\\", "/").rsplit("/", 1)[-1]
+                if not corto.lower().endswith((".png", ".webp", ".jpg", ".jpeg")) or corto.startswith("._") or tam > MAX_FOTO:
+                    continue
+                m = a_mano.get(n) or a_mano.get(corto)
+                id_ = m or self.casa(n)
+                if not id_:
+                    sin.append(n)
+                elif m or id_ not in hay:
+                    hay[id_] = (f, dentro, v)
+            self.firma, self.hay, self.sin = firma, hay, sin
+            return hay
+
+    def lee(self, id_):
+        """(versión, tipo, bytes) o None."""
+        x = self.mira().get(id_)
+        if not x:
+            return None
+        f, dentro, v = x
+        try:
+            if dentro is None:
+                b = f.read_bytes()
+            else:
+                with zipfile.ZipFile(f) as z:
+                    b = z.read(dentro)
+        except (OSError, KeyError, RuntimeError, NotImplementedError, zipfile.BadZipFile, zlib.error):
+            return None
+        t = "image/png" if b[:8] == b"\x89PNG\r\n\x1a\n" else "image/jpeg" if b[:3] == b"\xff\xd8\xff" else "image/webp" if b[:4] == b"RIFF" and b[8:12] == b"WEBP" else None
+        return (v, t, b) if t else None
+
+
+def manejador(base, clave, bot, clave_ts="", fotos=None):
     class M(BaseHTTPRequestHandler):
         protocol_version = "HTTP/1.1"
         server_version = "PlanRutero"
         timeout = 30
 
-        def resp(self, estado, cuerpo=b"", cerrar=False):
+        def resp(self, estado, cuerpo=b"", cerrar=False, tipo="application/json; charset=utf-8"):
             self.send_response(estado)
-            self.send_header("Content-Type", "application/json; charset=utf-8")
+            self.send_header("Content-Type", tipo)
             self.send_header("Content-Length", str(len(cuerpo)))
             if cerrar:
                 self.send_header("Connection", "close")
@@ -193,6 +281,9 @@ def manejador(base, clave, bot, clave_ts=""):
             if p[0] == "api" and p[1:2] in (["salidas"], ["moteros"]):
                 self.salidas([unquote(x) for x in p[1:]], dict(parse_qsl(urlsplit(self.path).query)))
                 return None
+            if fotos and p[:2] == ["api", "motos"] and self.command == "GET" and len(p) < 4:
+                self.motos(unquote(p[2]) if len(p) == 3 else None)
+                return None
             if len(p) not in (2, 3) or p[0] != "api" or p[1] not in COLECCIONES or (len(p) == 3 and not ID.fullmatch(unquote(p[2]))):
                 self.resp(404, b'{"error":"no existe"}', True)
                 return None
@@ -200,6 +291,19 @@ def manejador(base, clave, bot, clave_ts=""):
 
         def json(self, d, estado=200):
             self.resp(estado, json.dumps(d, ensure_ascii=False).encode())
+
+        def motos(self, id_):
+            """/api/motos: qué motos tienen foto. /api/motos/<id>: la foto en JSON, para la aplicación. /api/motos/<id>.png: la foto tal cual."""
+            if not id_:
+                hay = fotos.mira()
+                return self.json({"fotos": {i: x[2] for i, x in sorted(hay.items())}, "sin_casar": fotos.sin})
+            tal = id_.endswith(".png")
+            x = fotos.lee(id_[:-4] if tal else id_)
+            if not x:
+                return self.resp(404, b'{"error":"no existe"}', True)
+            if tal:
+                return self.resp(200, x[2], tipo=x[1])
+            self.json({"v": x[0], "foto": f"data:{x[1]};base64,{base64.b64encode(x[2]).decode()}"})
 
         def cuerpo(self, tope):
             try:
@@ -351,7 +455,13 @@ def main():
     base = Base(d / "planrutero.db")
     bot = Bot(base, d, cfg)
     bot.start()
-    s = ThreadingHTTPServer(("127.0.0.1" if o.solo_local else "0.0.0.0", o.puerto), manejador(base, clave, bot, clave_ts))
+    aqui = Path(__file__).resolve().parent
+    try:
+        motos = json.loads((aqui / "motos.json").read_text(encoding="utf-8"))
+    except (OSError, ValueError):
+        motos = []
+    fotos = Fotos(cfg.get("fotos") or aqui / "fotos-motos", motos)
+    s = ThreadingHTTPServer(("127.0.0.1" if o.solo_local else "0.0.0.0", o.puerto), manejador(base, clave, bot, clave_ts, fotos))
     s.daemon_threads = True
     print(f"PlanRutero en marcha en el puerto {o.puerto}\nClave del grupo: {clave}\nBase de datos: {d / 'planrutero.db'}\nPara pararlo: Ctrl+C")
     try:

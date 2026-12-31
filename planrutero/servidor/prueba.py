@@ -3,7 +3,7 @@ import gzip, json, re, shutil, subprocess, sys, tempfile, time, urllib.error, ur
 from pathlib import Path
 srv, gpx, java, seg = map(Path, sys.argv[1:5]); d = Path(tempfile.mkdtemp()); K, M = "clave-de-prueba", "m" * 40
 (d / "clave.txt").write_text(K); (d / "maps.txt").write_text(M)
-(d / "config.json").write_text(json.dumps(dict(node=shutil.which("node"), java=str(java), mapas=str(seg), clave_trailsync=str(d / "maps.txt"))))
+(d / "config.json").write_text(json.dumps(dict(node=shutil.which("node"), java=str(java), mapas=str(seg), clave_trailsync=str(d / "maps.txt"), fotos=str(d / "fotos"))))
 P = subprocess.Popen([sys.executable, str(srv / "planrutero_servidor.py"), "--datos", str(d), "--puerto", "8799", "--solo-local"], stdout=subprocess.DEVNULL)
 def h(m, p, b=None, k={"X-PlanRutero-Key": K}):
     try:
@@ -19,6 +19,17 @@ try:
     for _ in range(50):
         try: h("GET", "/salud"); break
         except OSError: time.sleep(.1)
+    # fotos: en zip y sueltas, dudosas fuera, y a mano las que no casan
+    import io, zipfile
+    png = b"\x89PNG\r\n\x1a\n" + b"prueba"; F = d / "fotos"; F.mkdir(); assert h("GET", "/api/motos")[1] == {"fotos": {}, "sin_casar": []}
+    with zipfile.ZipFile(F / "motos.zip", "w") as z:
+        for n in ("motos/BMW R 1250 GS.png", "motos/cfmoto_450mt.png", "motos/Honda/NX500.png", "motos/012 Aprilia Tuareg-660 (2024).png", "motos/Derbi Mulhacén 125.png", "motos/BMW R1300GS Adventure.png", "motos/adventure.png", "__MACOSX/motos/._cfmoto_450mt.png", "LEEME.txt"): z.writestr(n, png)
+    r = h("GET", "/api/motos")[1]; assert sorted(r["fotos"]) == ["aprilia-tuareg-660", "bmw-r-1250-gs", "bmw-r-1300-gs-adventure", "cfmoto-450mt", "derbi-mulhacen-125", "honda-nx500"] and r["sin_casar"] == ["motos/adventure.png"], r
+    (F / "nombres.json").write_text('{"adventure.png": "ktm-390-adventure", "x.png": "no-existe"}'); (F / "a medias.zip").write_bytes(b"PK"); (F / "yamaha tenere 700.jpg").write_bytes(b"no es una foto")
+    r = h("GET", "/api/motos")[1]; assert "ktm-390-adventure" in r["fotos"] and not r["sin_casar"], r
+    r = h("GET", "/api/motos/cfmoto-450mt"); assert r[0] == 200 and r[1]["foto"].startswith("data:image/png;base64,") and r[1]["v"], r
+    assert h("GET", "/api/motos/yamaha-tenere-700")[0] == 404 and h("GET", "/api/motos/..%2fclave")[0] == 404 and h("GET", "/api/motos", k={})[0] == 401 and h("GET", "/api/motos", k={"X-TrailSync-Key": M})[0] == 401
+    x = urllib.request.urlopen(urllib.request.Request("http://127.0.0.1:8799/api/motos/cfmoto-450mt.png", headers={"X-PlanRutero-Key": K})); assert x.headers["Content-Type"] == "image/png" and x.read() == png
     T = {"X-TrailSync-Key": M}; g = gpx.read_bytes(); z = gzip.compress(g)
     q = lambda by, quien, app="trailsync": f"?yo={by}&quien={quien}&app={app}&montado=1&nombre=Vuelta%20de%20prueba"
     assert h("PUT", "/api/salidas/a1" + q("ana12345", "Ana"), z, {})[0] == 401
