@@ -79,6 +79,8 @@ try:
     y = h("GET", "/api/grupo?yo=ana12345"); assert y[0] == 200 and {x["n"] for x in y[1]["gente"]} == {"Ana", "Beto", "Dani"} and len(y[1]["bot"]["mes"]["l"]) == 10 and any(m["tipo"] == "salida" for m in y[1]["muro"]), y
     y = [x for x in y[1]["gente"] if x["n"] == "Ana"][0]; assert y["tot"]["n"] >= 10 and y["off"] > 5, y; assert all("traza" not in r and r["bot"]["v"] == 2 for r in h("GET", "/api/rides")[1])
     y = h("PUT", "/api/grupo/muro?yo=ana12345", '{"tx": "¡Aúpa!"}'.encode()); assert y[0] == 200 and any(m.get("tx") == "¡Aúpa!" for m in y[1]["muro"]) and h("PUT", "/api/grupo/muro?yo=ana12345", b"[1]")[0] == 400
+    # quien acaba de darse de alta ya puede escribir, aunque el servidor lo tuviera todo calculado
+    assert h("PUT", "/api/moteros/nuevo123", '{"name": "Eva"}'.encode())[0] == 200; y = h("PUT", "/api/grupo/muro?yo=nuevo123", '{"tx": "Hola, soy nueva"}'.encode()); assert y[0] == 200 and "Eva" in {x["n"] for x in y[1]["gente"]}, y
     # la 0.2.0 vuelve a guardar una salida sin perder lo del bot
     v = {k: x for k, x in R[0].items() if k not in ("bot", "_id")}; h("PUT", "/api/rides/" + R[0]["id"], json.dumps(v).encode()); assert any("bot" in r for r in h("GET", "/api/rides/" + R[0]["id"])[1])
     n = lambda y: len(re.findall("<trkpt", h("GET", "/api/salidas/a1/gpx?yo=" + y)[1]["gpx"]))

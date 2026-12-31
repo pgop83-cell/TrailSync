@@ -5,9 +5,12 @@ La aplicación es la web de la previa dentro de un WebView, con un motor de ruta
 - `web/movil.js`: une la web con el móvil (rutas, zonas, sitios, mapa en directo, tiempo, fotos, guardado, GPX).
 - `web/portada.js` y `portada.css`: lo primero que se ve. Perfil, rutas hechas y sin hacer, retos, medallas, garaje y los botones de abajo. Va encima del planificador, en su propio shadow, y usa `PRN.k` de `movil.js`. `mantenimiento.json` son los intervalos y manuales de cada moto.
 - `web/grupo.js`: la pestaña Grupo (muro, retos, ranking, medallas y mapa conquistado) y Navegar. Dibuja con las piezas de `portada.js` (`PRN.casa`) lo que calcula el servidor. `medallas.json` es el catálogo, el mismo para la aplicación y el servidor.
+- `web/planificador.js`: no es un archivo suelto de la web. `adaptar.py` lo mete dentro de `app.js`, en el sitio de la antigua `loop()`. Lleva los colores de la línea, el nuevo inicio, los sitios conocidos y la ruta de un día.
 - `adaptar.py`: monta la web final a partir de la previa. Si la previa cambia y un enganche no encaja, falla y dice cuál.
 - `motor/`: BRouter 1.6.1 (licencia MIT, https://brouter.de), `Moto.java` y los perfiles de moto (`perfiles.py`). Los caminos (`.rd5`) se descargan en la aplicación por zonas.
 - `datos/`: `descargar.py` y `sitios.py` sacan pueblos y sitios de Overture Maps; `es.json` es la máscara de España para la ortofoto.
+- `datos/lugares.json.gz`: 88.000 picos, miradores, puertos, embalses, cascadas y ermitas de España, sacados con `lugares.py`. Cada fila de `L` es `[tipo, lon, lat, nombre, altura, zoom, id]`: tipo `m` pico, `v` mirador, `p` puerto, `l` embalse, `w` cascada y `x` ermita; `zoom` es desde cuándo se ve y `id` es el de OpenStreetMap, que no cambia al regenerar. En la aplicación, `await PRN.lug.carga()` devuelve la lista.
+- `datos/niveles.bin.gz` y `datos/rutas-niveles.json`: nivel de cada camino del grafo y de cada ruta de moteros. Se rehacen con `datos/herramientas/` (`pts.js` o `rutas.py`, después `Niveles.java` y `junta.py`).
 - `servidor/`: Python con SQLite, sin nada más. `planrutero_servidor.py` guarda y analiza; `grupo.py` lleva el grupo, con las cuentas en `cuentas.py` y los retos del bot en `retos.py`. `archivos.sha256` dice qué archivos van al PC: hay que rehacerlo si cambia alguno.
 - `android/`: proyecto Gradle.
 
@@ -17,6 +20,11 @@ La aplicación es la web de la previa dentro de un WebView, con un motor de ruta
 La clave de firma **no** está en el repositorio, que es público. Sin ella no se pueden publicar actualizaciones que se instalen encima.
 
 Con `PLANRUTERO_SERVIDOR` (dirección https) y `PLANRUTERO_CLAVE` la APK sale ya conectada al servidor del grupo, con los dos datos cifrados. No se guardan en el repositorio. Quien tenga la APK podría sacarlos: si se filtran, hay que cambiar `clave.txt` en el servidor y repartir otra versión.
+
+## Niveles
+0 autovía, 1 carretera, 2 off fácil (grade1 y grade2, o grava), 3 off medio (grade3 y grade4), 4 off difícil (grade5, muy mal piso, o piedra, barro y arena), 5 sendero y 6 pista sin datos. Los calcula `nivel()` en `Moto.java` y los colores están en `NIV`, en `planificador.js`. Casi la mitad de las pistas no tienen dificultad en OpenStreetMap: van en amarillo, como «sin saber», y no se inventa el nivel.
+Las opciones (senderos, solo permitido, sin restringidos, sin autovías) no se le pueden pasar a BRouter 1.6.1: `Moto.perfil()` escribe una copia del perfil con ellas en `perfiles/op/`. Hasta la 0.5.0 se ignoraban en el móvil.
+Si se llega a un pico o a un sitio conocido, la ruta no usa accesos restringidos y para en el punto permitido más cercano.
 
 ## Carpeta de mapas
 Con permiso de acceso a todos los archivos, los caminos van a `MapasMoto/rd5` en el almacenamiento del móvil, con el nombre original de BRouter (`W5_N40.rd5`). La carpeta es común con Rodybook. Cada aplicación baja en `<zona>.rd5.<aplicación>.parte` y renombra al acabar. Sin permiso, se usa la carpeta privada.
@@ -30,7 +38,7 @@ Con permiso de acceso a todos los archivos, los caminos van a `MapasMoto/rd5` en
 La identidad es un id por persona sin contraseña: sirve para un grupo de confianza, no para protegerse de alguien del grupo.
 
 ## Datos y licencias
-Caminos: © colaboradores de OpenStreetMap (ODbL). Sitios: Overture Maps. Ortofoto: PNOA CC-BY 4.0 scne.es y Esri World Imagery. Tiempo: MET Norway. Las rutas de MotoRuta no se incluyen: hace falta permiso de sus autores.
+Caminos: © colaboradores de OpenStreetMap (ODbL). Sitios: Overture Maps; los picos, miradores y demás lugares conocidos vienen de OpenStreetMap a través de Overture (ODbL). Las direcciones se buscan en Nominatim, solo al pulsar buscar. Ortofoto: PNOA CC-BY 4.0 scne.es y Esri World Imagery. Tiempo: MET Norway. Las rutas de MotoRuta no se incluyen: hace falta permiso de sus autores.
 
 ### Fotos de las motos
 Se dejan en `fotos-motos`, junto al servidor, sueltas o en un zip, y no hay que reiniciar nada. Cada archivo se une a su modelo de `motos.json` por el nombre, solo si no hay duda; los demás salen en `sin_casar` y se apuntan en `fotos-motos/nombres.json` (`{"archivo.png": "id"}`). Con la clave del grupo: `GET /api/motos` (lista), `/api/motos/<id>` (JSON con la foto en base64, lo que usa la aplicación) y `/api/motos/<id>.png` (la foto tal cual).

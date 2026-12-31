@@ -625,6 +625,8 @@ class Grupo:
         yo = q.get("yo", "")
         if not re.fullmatch(r"[A-Za-z0-9_.-]{1,120}", yo):
             return 400, {"error": "quien"}
+        if yo not in self.nombres and self.base.sql("SELECT 1 FROM moteros WHERE id=?", (yo,)):      # acaba de darse de alta
+            self.repasa()
         if m == "GET":
             if not p:
                 return 200, self.para(yo)
