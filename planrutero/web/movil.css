@@ -24,3 +24,4 @@ body.rm #rm{display:block}body.rm #body,body.rm .mk{display:none!important}
 body{height:calc(100% - 64px);position:relative}body.tec,body.sinnav{height:100%}#sheet{max-height:100%}
 body.prt #busy{display:none}
 body.prt #tip{position:fixed;inset:auto 0 0;margin:auto;width:min(480px,100%);max-height:85%;border-radius:24px 24px 0 0;padding:20px 16px 18px;box-shadow:0 0 0 200vmax #000a}
+@media(max-width:799px){#sheet[data-h=high]{height:calc(100% - 124px)}}

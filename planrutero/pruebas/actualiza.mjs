@@ -34,5 +34,9 @@ let mal=0;try{
   if(!await toca(/^(update|install|actualizar|instalar)$/i,12)){console.log('el instalador no sigue solo: se vuelve a pulsar en la aplicación');sh('am','start','-n',P+'/.MainActivity');await espera(5000);await conecta();const n=rangos.length;r=await pide({});ok(!r[0]&&rangos.length===n,'al pulsar otra vez no descarga de nuevo');ok(await toca(/^(update|install|actualizar|instalar)$/i),'botón de instalar')}
   for(let i=0;i<30&&version()!==401;i++)await espera(2000);foto('4-final');ok(version()===401,'actualizada a la 401');
   sh('am','start','-n',P+'/.MainActivity');await espera(5000);await conecta();ok(JSON.parse((await js(`nat('installed','["${P}"]')`))[1])[P]===401,'la nueva arranca');
+  // abrir otra aplicación desde los botones de abajo
+  ok(/no está/.test((await js(`nat('openIn','com.trailsync.nativo','','Ana','ana1')`))[0]),'avisa si la otra aplicación no está');
+  await js(`nat('saveFile','ruta.gpx','application/gpx+xml',btoa('<gpx/>'))`);ok(/no abre rutas/.test((await js(`nat('openIn','com.android.settings','ruta.gpx','Ana','ana1')`))[0]),'no manda una ruta a quien no abre rutas');
+  ok(!(await js(`nat('openIn','com.android.settings','','Ana','ana1')`))[0],'abre otra aplicación');await espera(3000);ok(/settings/i.test((sh('dumpsys','window').match(/mCurrentFocus=.*/)||[''])[0]),'y queda delante');
 }catch(e){console.error(e);try{foto('error')}catch{}mal=1}
 s.kill();process.exit(mal);

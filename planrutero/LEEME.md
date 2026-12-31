@@ -3,6 +3,7 @@
 La aplicación es la web de la previa dentro de un WebView, con un motor de rutas propio en el móvil.
 
 - `web/movil.js`: une la web con el móvil (rutas, zonas, sitios, mapa en directo, tiempo, fotos, guardado, GPX).
+- `web/portada.js` y `portada.css`: lo primero que se ve. Perfil, rutas hechas y sin hacer, retos, medallas, garaje y los botones de abajo. Va encima del planificador, en su propio shadow, y usa `PRN.k` de `movil.js`. `mantenimiento.json` son los intervalos y manuales de cada moto.
 - `adaptar.py`: monta la web final a partir de la previa. Si la previa cambia y un enganche no encaja, falla y dice cuál.
 - `motor/`: BRouter 1.6.1 (licencia MIT, https://brouter.de), `Moto.java` y los perfiles de moto (`perfiles.py`). Los caminos (`.rd5`) se descargan en la aplicación por zonas.
 - `datos/`: `descargar.py` y `sitios.py` sacan pueblos y sitios de Overture Maps; `es.json` es la máscara de España para la ortofoto.
@@ -39,3 +40,10 @@ Las APK publicadas están en `apps`, junto al servidor, con `apps.json`. `servid
 - `/d/<datos/enlace.txt>` es la página para repartir PlanRutero al grupo. Si se filtra, se borra `enlace.txt` y se reinicia el servidor: sale otro enlace.
 - TrailSync se actualiza por su cuenta con `actualizaciones/estado.json` del servidor de mapas (`Updates.kt`). Al publicar una versión, la APK va a los dos sitios.
 - `pruebas/actualiza.mjs` prueba una actualización completa en un emulador (`planrutero-actualiza.yml`).
+
+### Portada
+- Una ruta está hecha cuando mis salidas pasan por el 85 % de su trazado (`linea`, que se guarda con cada plan). Los planes de antes no lo llevan: se comparan por el nombre hasta que se abren una vez.
+- El recorrido de cada salida se baja del servidor una vez y se queda en el móvil. Con datos móviles solo se bajan los que hacen falta.
+- Retos: colección `retos`. Un documento por reto y otro por persona con su mejor nota, `res-<reto>-<persona>`, que calcula cada móvil con sus salidas. Borrar un reto es marcarlo con `borrado`.
+- Garaje: se queda en el móvil (`planrutero-portada`). Los km suben con las salidas hechas después de apuntarlos.
+- Para abrir TrailSync o Rodybook se usa `openIn` en `Puente.java`, que manda también el nick y el id de la persona. El paquete de Rodybook sale de `apps.json`.
