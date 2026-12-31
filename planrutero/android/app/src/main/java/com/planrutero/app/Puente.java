@@ -49,7 +49,7 @@ public class Puente {
     @JavascriptInterface public void route(String id, String j) {
         en(ruta, id, () -> {
             JSONObject o = new JSONObject(j); String p = o.getString("perfil"); if (!p.matches("[a-z]+")) throw new IllegalArgumentException("perfil");
-            return Moto.route(mapas.dir().getPath(), new File(perfiles, p + ".brf").getPath(), o.optBoolean("sen"), o.optBoolean("legal"), nums(o.getJSONArray("p")), nums(o.getJSONArray("av")), 180000);
+            return Moto.route(mapas.dir().getPath(), new File(perfiles, p + ".brf").getPath(), new boolean[]{o.optBoolean("sen"), o.optBoolean("legal"), o.optBoolean("vet"), o.optBoolean("sinauto")}, nums(o.getJSONArray("p")), nums(o.getJSONArray("av")), 180000);
         });
     }
     @JavascriptInterface public void match(String id, String j) { en(ruta, id, () -> Moto.match(mapas.dir().getPath(), new File(perfiles, "mixta.brf").getPath(), nums(new JSONArray(j)))); }

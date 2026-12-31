@@ -1,0 +1,114 @@
+// Trozo de app.js que adaptar.py mete dentro del planificador, en el sitio de la antigua loop(): usa sus variables (P, legs, map, leg…).
+// ---------- la línea de la ruta, en colores ----------
+const NIV=[['Autovía','#b9a5ff'],['Carretera','#ffffff'],['Off fácil','#35d95b'],['Off medio','#ff9a1f'],['Off difícil','#ff3131'],['Sendero','#ff4fc3'],['Pista, nivel sin saber','#ffe14d']],ORD=[0,1,2,3,4,6,5];
+/** Trozos [nivel, desde, hasta] de un tramo para pintarlo. Los de menos de 120 m se juntan con el anterior: de lejos solo serían ruido. */
+function trozos(L){const o=[];if(L.c.length<2)return o;for(const[n,a,b]of L.niv||[[1,0,L.c.length-1]]){if(b<=a)continue;const u=o.at(-1);if(u&&u[0]===n){u[2]=b;continue}let d=0;for(let i=a;i<b&&d<.12;i++)d+=Plan.hav(L.c[i],L.c[i+1]);if(u&&d<.12)u[2]=b;else o.push([n,a,b])}return o}
+const suma=(t,L)=>(L.nk||[0,L.d]).forEach((v,i)=>t[i]+=v),MED='<p class="mut">OpenStreetMap no dice cómo están algunas pistas: van en amarillo.</p>';
+const mix=t=>{const s=t.n.reduce((a,b)=>a+b,0)||1,c=ORD.filter(i=>t.n[i]>.3);return`<div class="bar" aria-hidden="true">${c.map(i=>`<i style="width:${t.n[i]/s*100}%;background:${NIV[i][1]}"></i>`).join('')}</div><div class="key">${c.map(i=>`<span><i style="background:${NIV[i][1]}"></i>${NIV[i][0]} ${km(t.n[i])} km</span>`).join('')}</div>${t.n[6]>1?MED:''}`};
+/** Leyenda sobre el mapa: solo lo que lleva la ruta que se está viendo. */
+function leyenda(n,vet){let e=$('#ley');if(!e){e=document.createElement('div');e.id='ley';$('#sheet').append(e)}const c=n?ORD.filter(i=>n[i]>.3):[];e.hidden=!c.length;e.innerHTML=c.map(i=>`<span><i style="background:${NIV[i][1]}"></i>${NIV[i][0].replace('Pista, nivel sin saber','Sin saber')}</span>`).join('')+(vet?'<span><i class="vt"></i>Acceso restringido</span>':'')}
+function pintaRuta(D){const f=[],v=[];D.forEach((d,i)=>{const on=day===0||day===i+1;for(const x of d.items){for(const[n,a,b]of trozos(x.L))f.push(ln(x.L.c.slice(a,b+1),{col:x.L.err?'#ff3131':NIV[n][1],on,i}));if(on)for(const[k,a,b]of x.L.runs)if(k===4&&b>a)v.push(ln(x.L.c.slice(a,b+1)))}});
+  map.getSource('route').setData(fc(f.sort((a,b)=>a.properties.on-b.properties.on)));map.getSource('vet').setData(fc(v));map.getSource('kinds').setData(fc([]));const t=day?D[day-1]:total();leyenda(t&&t.d?t.n:null,v.length)}
+/** Quita del mapa el GPX importado (la línea blanca discontinua): solo vale mientras se decide qué hacer con él. */
+const sinImp=()=>{if(!imported)return;imported=null;map.getSource('imp')?.setData(fc([]))};
+
+// ---------- empezar o acabar donde se diga ----------
+/** El punto de la ruta más cercano a q: tramo, punto y distancia en km. */
+function pegado(q){let b={d:1e9};legs.forEach((L,i)=>L.c.forEach((p,j)=>{const d=Plan.hav(p,[q.lon,q.lat]);if(d<b.d)b={i,j,d,p}}));return b}
+const redonda=()=>Plan.hav([P.start.lon,P.start.lat],[P.end.lon,P.end.lat])<.4;
+const nights=L=>L.filter(s=>s.type==='night').length;
+/** modo: 'ini' quita lo de antes del punto, 'fin' lo de después, 'giro' (solo circulares) da la vuelta entera desde ahí. */
+function corta(q,modo){const h=pegado(q);if(h.d>2)return say('Ese punto queda lejos de la ruta. Toca encima de la línea.');mark();const t0=total().d,o={lon:+h.p[0].toFixed(5),lat:+h.p[1].toFixed(5)};o.name=q.name||near(o)||'Punto de la ruta';
+  const lejos=s=>Plan.hav([s.lon,s.lat],[o.lon,o.lat])>.06||s.type==='night',A=P.stops.slice(0,h.i),B=P.stops.slice(h.i),mueve=n=>{for(const k of['dayStyle','dayLunch','levels'])if(P[k]){const r={};for(const[i,v]of Object.entries(P[k]))if(i-n>=0)r[i-n]=v;P[k]=r}};
+  if(modo==='giro'){const s={...P.start};delete s.gps;delete s.def;P.stops=[...B,{id:uid(),type:'via',mine:true,...s},...A].filter(lejos);P.start=o;P.end={...o}}
+  else if(modo==='fin'){const e=P.stops[h.i]?.style;P.stops=A.filter(lejos);P.end=o;if(e)P.endStyle=e;P.days=Math.max(1,nights(A)+1)}
+  else{const n=nights(A);P.stops=B.filter(lejos);P.start=o;mueve(n);P.days=Math.max(1,nights(B)+1)}
+  if(P.mode==='dia'&&modo!=='giro'){P.forma='ida';P.dest={...P.end};P.meta='justo'}day=0;P.touched=true;
+  return reroute().then(()=>{focus();const d=t0-total().d;tip(`<b>${modo==='fin'?'La ruta acaba':'La ruta empieza'} ahora en ${esc(o.name)}</b><p>${modo==='giro'?'Haces la vuelta entera desde ahí.':d>.5?`He quitado ${km(d)} km. Quedan ${km(total().d)}.`:`Son ${km(total().d)} km.`} Para añadir puntos nuevos, toca el mapa.</p><div class="opts">${modo!=='fin'?'<button data-a="desdeaqui">Ir hasta ahí desde donde estoy</button>':''}<button data-a="undo">Deshacer</button></div><button data-a="tipx" style="width:100%">Seguir</button>`)})}
+const cortes=(i='')=>`<div class="opts"><button class="go" data-a="corta" data-v="ini" data-i="${i}">Empezar la ruta aquí<small style="color:#dce9fa">Quita lo que queda antes</small></button><button data-a="corta" data-v="fin" data-i="${i}">Acabar la ruta aquí<small>Quita lo que queda después</small></button>${redonda()&&!nights(P.stops)?`<button data-a="corta" data-v="giro" data-i="${i}" style="grid-column:1/-1">Empezar aquí y dar la vuelta entera</button>`:''}</div>`;
+const editaIni=()=>`<div class="opts"><button data-a="eligeini">Elegir dónde empieza<small>Toca un punto de la ruta</small></button><button data-a="alreves">Hacerla al revés<small>Del final al principio</small></button></div>`;
+/** Cambia la salida o la llegada. Con la ruta ya hecha no se tocan sus puntos: solo se traza hasta el nuevo. */
+
+// ---------- sitios conocidos: picos, miradores, puertos, embalses, cascadas y ermitas ----------
+const LK={m:'Pico',v:'Mirador',p:'Puerto o collado',l:'Embalse',w:'Cascada',x:'Ermita o capilla'},LKS=Object.keys(LK);
+const lugDe=p=>({lon:p[1],lat:p[2],name:p[3],k:p[0],lug:1}),lugTxt=p=>LK[p[0]]+(p[4]?`, ${p[4].toLocaleString('es')} m`:'');
+/** Lo que queda andando desde donde la moto puede llegar, en km y en línea recta. */
+const andando=(s,i)=>{const L=legs[i],c=L&&!L.err&&L.c.at(-1);if(!s?.lug||!c)return 0;const d=Plan.hav(c,[s.lon,s.lat]);return d>.12?d:0};
+const andTxt=d=>d?`La moto llega hasta ${d<1?Math.round(d*20)*50+' m':km(d)+' km'} del sitio, en línea recta. Lo demás, andando.`:'';
+function lugTip(p){const i=PRN.lug.i(p);tip(`<b>${esc(p[3])}</b><p class="mut">${esc(lugTxt(p))}${near({lon:p[1],lat:p[2]})?', cerca de '+esc(near({lon:p[1],lat:p[2]})):''}</p><div class="opts"><button class="go" data-a="lleva" data-i="${i}">Llévame aquí<small style="color:#dce9fa">Ruta nueva desde donde estás</small></button><button data-a="lugadd" data-i="${i}">Añadir a la ruta<small>A la que tienes ahora</small></button></div><p class="mut">Si no se puede llegar en moto, la ruta para en el camino permitido más cercano.</p><button data-a="tipx">Cerrar</button>`)}
+/** Lista para elegir un sitio cerca de la salida. Van primero los más conocidos. */
+let lsk='m',lsp='dest';
+async function lugLista(){await PRN.lug.carga();const s=P.start,R=PRN.lug.L.map((p,i)=>({p,i})).filter(x=>x.p[0]===lsk&&x.p[3]!=='Mirador').map(x=>({...x,d:Plan.hav([x.p[1],x.p[2]],[s.lon,s.lat])})).filter(x=>x.d>2&&x.d<120).sort((a,b)=>(a.p[5]*14+a.d*.5)-(b.p[5]*14+b.d*.5)).slice(0,25);
+  tip(`<b>Sitios conocidos cerca de ${esc(s.name)}</b><div class="seg" style="margin:10px 0">${LKS.map(k=>`<button data-a="lsk" data-v="${k}" aria-pressed="${k===lsk}">${K[k][0]}</button>`).join('')}</div>${R.map(x=>`<div class="place"><div><b>${esc(x.p[3])}</b><small>${esc(lugTxt(x.p))}, a ${km(x.d)} km en línea recta</small></div><button data-a="lsel" data-i="${x.i}">Elegir</button></div>`).join('')||'<p>No hay ninguno a menos de 120 km.</p>'}<button data-a="tipx">Cerrar</button>`)}
+/** Nueva salida para una ruta ya hecha. En una circular, también se vuelve a ella; la salida de antes queda como punto de paso. */
+function saleDe(o,pasa){const v=()=>{const s={id:uid(),type:'via',mine:true,name:P.start.name,lon:P.start.lon,lat:P.start.lat};return s};if(redonda()){P.stops=[v(),...P.stops,v()];P.end={...o}}else if(pasa)P.stops.unshift(v());P.start=o}
+/** Pone un sitio como salida, llegada, destino o parada, según de dónde venga la pregunta. */
+function coloca(k,o){mark();if(k==='visita'){if(visitas().length>=10)return say('Como mucho, 10 paradas.');const s={id:uid(),type:'poi',mine:true,...o},j=P.stops.findIndex(x=>x.dest);P.stops=P.stops.filter(x=>x.mine);j>=0?P.stops.splice(P.stops.findIndex(x=>x.dest),0,s):P.stops.push(s);if(P.done)return reroute().then(focus);return plan().then(focus)}
+  if(k==='dest'){P.dest=o;P.stops=P.stops.filter(x=>x.mine&&!x.dest);P.end=fin()}else if(k==='start'&&P.done)saleDe(o);else{P[k]=o;if(P.mode==='dia'){if(k==='start'&&P.forma!=='ida')P.end={...o};if(k==='end')P.dest={...o}}}
+  return P.done?reroute().then(focus):plan().then(focus)}
+/** Busca lo escrito: coordenadas, pueblo, sitio conocido o, si no está en el móvil, una calle o dirección en OpenStreetMap. */
+async function busca(k,v){v=v.trim();if(!v)return;const m=v.match(/^(-?\d{1,2}[.,]\d+)[ ,;]+(-?\d{1,3}[.,]\d+)$/),n=PRN.norm(v);if(m){const q={lat:+m[1].replace(',','.'),lon:+m[2].replace(',','.')};return coloca(k,{...q,name:near(q)||'Coordenadas'})}
+  const s=PRN.lug.sug.get(v);if(s)return coloca(k,lugDe(s));const t=PRN.town(v);if(t&&PRN.norm(t[0]).startsWith(n))return coloca(k,{name:t[0],lon:t[1],lat:t[2]});
+  const l=PRN.lug.busca(v,P.start);if(l[0]&&PRN.norm(l[0][3])===n)return coloca(k,lugDe(l[0]));busy('Buscando…');let R=[];try{R=await PRN.direccion(v)}catch{}busy('');busca.R=[...l.slice(0,5).map(p=>[lugDe(p),p[3],lugTxt(p)]),...R.map(r=>[{lon:r.lon,lat:r.lat,name:r.name},r.name,r.txt])];busca.k=k;
+  if(!busca.R.length)return say('No encuentro ese sitio. Prueba con otro nombre, escribe las coordenadas o márcalo en el mapa.');
+  tip(`<b>¿Cuál es?</b>${busca.R.map((r,i)=>`<div class="place"><div><b>${esc(r[1])}</b><small>${esc(r[2])}</small></div><button data-a="bsel" data-i="${i}">Elegir</button></div>`).join('')}<p class="mut">Direcciones: © colaboradores de OpenStreetMap.</p><button data-a="tipx">Cerrar</button>`)}
+const llega=o=>{const g=PRN.salida();mark();const e=P.style,l=P.lunch;P={...def(),mode:'dia',forma:'ida',meta:'justo',both:false,style:e,lunch:l,start:g,end:{...o},dest:{...o},days:1,done:true,q:9,name:`${g.name} a ${o.name}`.slice(0,80)};photos=[];day=0;panel=null;return loop().then(()=>{focus();if(!legs.some(x=>x.err)){const t=total();tip(`<b>${esc(o.name)}</b><p>Son ${km(t.d)} km y ${hm(t.h)} de moto. ${andTxt(andando(P.end,legs.length-1))}</p><p class="mut">No paso por donde el mapa marca prohibido o restringido. Puede haber normas del parque o del municipio que no salgan ahí.</p><button data-a="tipx">Ver la ruta</button>`)}})};
+
+// ---------- ruta de un día ----------
+const FORMA={circ:['Circular','Salís y volvéis al mismo sitio'],ida:['Ir a un sitio','Solo la ida'],iv:['Ida y vuelta','Vais a un sitio y volvéis por otro camino']};
+const fin=()=>P.forma==='ida'&&P.dest?{...P.dest}:{...P.start},visitas=()=>P.stops.filter(s=>s.mine&&!s.dest),falta=()=>P.mode==='dia'&&P.forma!=='circ'&&!P.dest;
+const MODE=()=>`${pCard()}<h2>¿Qué queréis planificar?</h2><div class="opts"><button data-a="mode" data-v="multi" aria-pressed="${P.mode==='multi'}">Viaje de varios días<small>De un sitio a otro, durmiendo por el camino</small></button><button data-a="mode" data-v="dia" aria-pressed="${P.mode==='dia'}">Ruta de un día<small>Circular, a un sitio o ida y vuelta, por horas o por km</small></button><button data-a="ride" style="grid-column:1/-1">Analizar una salida ya hecha<small>Flow, inclinación y sectores para picaros con el grupo</small></button></div>`;
+const campo=(k,l,v)=>`<label for="in-${k}">${l}</label><div class="row"><input type="search" class="grow" style="width:auto" id="in-${k}" data-town="${k}" list="tl" placeholder="Pueblo, pico, calle o coordenadas" value="${esc(v)}"><button data-a="pick" data-k="${k}">En el mapa</button></div>`;
+const avisoIni=()=>P.start.def?'<div class="warn">No sé dónde estás, así que la ruta sale de Santander. Elige de dónde salís.</div>':'';
+const ends=(w=['start','end'])=>w.map(k=>campo(k,k==='start'?'Salida':'Llegada',P[k].name)+(k==='start'?(P.start.gps?'<p class="mut">Es donde estás ahora.</p>':avisoIni()+'<button data-prn="aqui" style="width:100%;margin-top:8px">Salir desde donde estoy</button>'):'')).join('')+'<datalist id="tl"></datalist>';
+const FROM=()=>`<h2>¿Qué ruta queréis hacer?</h2><div class="opts">${Object.entries(FORMA).map(([k,[a,b]])=>`<button data-a="forma" data-v="${k}" aria-pressed="${P.forma===k}">${a}<small>${b}</small></button>`).join('')}</div>${P.forma==='circ'?'':campo('dest','¿Adónde?',P.dest?.name||'')+'<button data-a="lugs" data-k="dest" style="width:100%;margin-top:8px">Elegir un pico, mirador o sitio conocido</button>'}${ends(['start'])}`;
+const HOURS=()=>{const j=P.meta==='justo',o={horas:'Por horas',kms:'Por km',...(P.forma!=='circ'||visitas().length?{justo:'Lo justo'}:{})};return`<h2>¿Cuánto queréis andar?</h2>${seg('meta',o,P.meta)}<div style="margin-top:10px">${j?`<p class="mut">El camino que pide ${P.forma==='circ'?'pasar por vuestras paradas':'el sitio'}, sin añadir vueltas.</p>`:P.meta==='kms'?`<div class="seg">${[25,50,75,100,150,200,300].map(n=>`<button data-a="set" data-k="kms" data-v="${n}" aria-pressed="${P.kms===n}">${n} km</button>`).join('')}</div><label for="kn">Otra distancia, en km</label><input type="number" id="kn" data-in="kms" inputmode="numeric" min="10" max="600" value="${P.kms}">`:`<div class="seg">${[1,2,3,4,5,6,7,8,9,10].map(n=>`<button data-a="set" data-k="hours" data-v="${n}" aria-pressed="${P.hours===n}">${n} h</button>`).join('')}</div><p class="mut">${P.forma==='ida'?'Desde que salís hasta que llegáis':'Desde que salís hasta que volvéis'}, con paradas incluidas.</p>`}</div>
+ <div class="opts"><div><label for="hh">Hora de salida</label><input type="time" id="hh" data-in="hour" value="${P.hour}"></div><div><label>¿Paráis a comer?</label><div class="seg">${[['true','Sí'],['false','No']].map(([v,t])=>`<button data-a="set" data-k="both" data-v="${v}" aria-pressed="${String(P.both)===v}">${t}</button>`).join('')}</div></div></div>${P.both?`<label>¿Dónde?</label>${seg('lunch',{restaurante:'Restaurante',bocadillo:'Bocadillo'},P.lunch)}`:''}${fits()}`};
+const TIPO=()=>`<h2>¿Por dónde queréis ir?</h2><div class="opts">${Object.entries(STY).map(([k,[a,b]])=>`<button data-a="set" data-k="style" data-v="${k}" aria-pressed="${P.style===k}">${a}<small>${b}</small></button>`).join('')}</div><label class="chk"><input type="checkbox" id="sau" data-chk="sinauto" ${P.sinauto?'checked':''}>Evitar autopistas y autovías</label>${P.mode==='dia'?`<label>Ritmo del grupo</label>${seg('ritmo',Object.fromEntries(Object.entries(RIT).map(([k,v])=>[k,v[0]])),P.ritmo)}`:''}${mix(total())}`;
+const PASAR=()=>{const V=visitas();return`<h2>¿Queréis pasar por algún sitio?</h2><p class="mut">Si no, sigue adelante. Caben 10 paradas, en este orden.</p>${V.map((s,i)=>`<div class="place"><div><b>${i+1}. ${esc(s.name||'Punto del mapa')}</b>${s.k&&LK[s.k]?`<small>${LK[s.k]}</small>`:''}</div><div class="row" style="flex-wrap:nowrap">${i?`<button data-a="vsube" data-v="${esc(s.id)}" aria-label="Subir ${esc(s.name)}">↑</button>`:''}<button data-a="vquita" data-v="${esc(s.id)}" aria-label="Quitar ${esc(s.name)}">×</button></div></div>`).join('')}${V.length>2?'<button data-a="vorden" style="width:100%;margin:8px 0">Ponerlas en el mejor orden</button>':''}${V.length<10?campo('visita','Añadir una parada','')+'<button data-a="lugs" data-k="visita" style="width:100%;margin-top:8px">Elegir un pico, mirador o sitio conocido</button><datalist id="tl"></datalist>':''}`};
+const dayTime=()=>{const D=days()[0];return D?D.t1-D.t0:0};
+/** Si lo que sale se aparta de lo pedido, se dice. */
+const fits=()=>{if(falta()||!legs.length||legs.some(l=>l.err))return'';const t=dayTime(),d=total().d,q=P.meta==='kms'?[d,P.kms,v=>km(v)+' km']:[t,P.hours,hm],r=P.meta==='justo'?1:q[0]/q[1];if(!t)return'';
+  return r>(P.meta==='kms'?1.25:1.06)||r<.75?`<div class="warn">Pedíais ${q[2](q[1])} y esta sale a ${q[2](q[0])}. ${r>1&&(P.forma!=='circ'||visitas().length)?'Solo para llegar ya hace falta eso.':'Pide otra o cambia el tipo de camino.'}</div>`:`<p>Esta ruta son <b>${km(d)} km</b> y <b>${hm(t)}</b> con paradas.</p>`};
+const again=()=>`<button data-a="again" style="width:100%">${P.forma==='circ'?'Otra ruta al azar':'Otro camino'}</button>`;
+const LOOP=()=>`<h2>¿Os convence esta ruta?</h2><div class="fig"><div><b>${km(total().d)}</b><span>km</span></div><div><b>${hm(dayTime())}</b><span>con paradas</span></div></div>${mix(total())}${fits()}${again()}`;
+const flow=()=>P.mode==='dia'?[MODE,FROM,HOURS,TIPO,PASAR,LOOP,Q[6]]:[MODE,Q[0],Q[1],WHEN,TIPO,Q[3],Q[4],Q[5],Q[6]];
+const flowN=()=>P.mode==='dia'?['Plan','Recorrido','Cuánto','Tipo','Paradas','Otra ruta','Nombre']:['Plan','Trayecto','Días','Fecha','Tipo','Horario','Comida','Dormir','Nombre'];
+const autoDia=()=>P.forma==='ida'?`${P.start.name} a ${P.dest?.name||P.end.name}`:P.forma==='iv'?`${P.start.name}, ${P.dest?.name||''} y vuelta`:`Vuelta desde ${P.start.name}`+(P.meta==='kms'?` de ${P.kms} km`:P.meta==='horas'?` de ${P.hours} h`:'');
+const rizo=c=>{const s=new Set();let r=0;for(const p of c){const q=p.join();if(s.has(q))r++;else s.add(q)}return r/(c.length||1)};
+
+/** Traza la ruta de un día: circular, de ida o de ida y vuelta, pasando por las paradas y ajustada a las horas o km pedidos. */
+async function loop(){sinImp();P.days=1;
+  if(P.forma==='iv'&&P.dest&&!P.stops.some(s=>s.dest))P.stops.push({id:uid(),type:'poi',...P.dest,mine:true,dest:true});if(P.forma!=='iv')P.stops=P.stops.filter(s=>!s.dest);P.end=fin();
+  const my=++seq,s=P.start,own=P.stops.filter(x=>x.mine);if(falta()){P.stops=own;legs=[];gaps=[];busy('');draft();draw();render();return}
+  busy('Buscando una ruta…');if(P.forma==='circ'&&!own.length&&P.meta==='justo')P.meta='horas';const both=P.both&&(P.meta!=='horas'||P.hours>=4),rest=both?(P.lunch==='bocadillo'?.6:1.25):0,kms=P.meta==='kms',goal=P.meta==='justo'?0:kms?P.kms:(P.hours-rest)*.95,R=RIT[P.ritmo][1],kmh={directa:62,divertida:50,carretera:44,mixta:27,facil:24,trail:21,dificil:18}[P.style]*R;
+  await PRN.cells([[s.lon,s.lat]],Math.min(.9,(kms?goal/kmh:goal||2)*.12));await PRN.lug.carga();if(my!==seq)return;
+  const cand=PRN.lug.L.filter(p=>'vpl'.includes(p[0])&&p[3]!=='Mirador'&&p[5]<12&&Math.abs(p[2]-s.lat)<1.5&&Math.abs(p[1]-s.lon)<2).map(p=>({...lugDe(p),type:'poi',place:p[3]})),H=Plan.hav,ll=q=>[q.lon,q.lat];
+  const at=(o,r,b)=>({lon:+(o.lon+Math.sin(b)*r/111.2/Math.cos(o.lat*Math.PI/180)).toFixed(5),lat:+(o.lat+Math.cos(b)*r/111.2).toFixed(5),name:'',type:'via'});
+  const tierra=q=>PRN.nearTowns(towns,[ll(q)]).some(t=>H([t[1],t[2]],ll(q))<7),t0=Date.now(),van=()=>(Date.now()-t0)/1000; // un punto en el mar solo hace perder tiempo
+  const sitio=(q,r)=>{const L=Math.random()<.5?[]:cand.map(c=>[H(ll(c),ll(q)),c]).filter(x=>x[0]<Math.max(4,r*.3)).sort((a,b)=>a[0]-b[0]).slice(0,4);return L.length?{...L[Math.floor(Math.random()*L.length)][1]}:q};
+  const traza=async S=>{const L=await Promise.all(S.slice(1).map((q,i)=>leg(S[i],q,P.style)));return L.some(x=>x.err)?null:L};
+  const val=(S,L)=>kms?L.reduce((a,x)=>a+x.d,0):L.reduce((a,x)=>a+x.h,0)/R*1.12+S.slice(1,-1).filter(q=>q.type==='poi').length*.25;
+  // el punto al azar puede caer en un callejón: se recorta la entrada y salida por el mismo camino
+  const poda=async(S,L)=>{let c=0;for(let i=1;i<S.length-1;i++){if(S[i].type!=='via'||S[i].mine)continue;const I=L[i-1].c,O=L[i].c;let q=0;while(q<I.length-2&&q<O.length-2&&I[I.length-1-q].join()===O[q].join())q++;if(q>1){S[i]={...S[i],lon:O[q-1][0],lat:O[q-1][1]};c=1}}return c?traza(S):L};
+  const comer=async(S,L)=>{if(!both)return[S,L,0];const c=L.flatMap(x=>x.c),x=Plan.split(c,PRN.nearTowns(towns,c).filter(t=>t[3]>1&&H([t[1],t[2]],ll(s))>4),1,true).find(x=>x.type==='lunch');if(!x)return[S,L,1];let b=1e9,q=0,i=0;c.forEach((p,j)=>{const d=H(p,ll(x));if(d<b){b=d;q=j}});while(i<L.length-1&&q>=L[i].c.length)q-=L[i++].c.length;const S2=[...S.slice(0,i+1),x,...S.slice(i+1)],L2=await traza(S2);return L2?[S2,L2,0]:[S,L,1]};
+  const nota=(S,L,no)=>{const h=val(S,L),g=goal||h;return Math.abs(h/g-1)*2+(h>g*1.05?(h/g-1)*6:0)+rizo(L.flatMap(x=>x.c))*4+no};
+  let best=null;const S0=[s,...own,{...P.end}];
+  if(own.length||P.forma==='ida'){ // hay adonde ir: primero lo justo y, si sobra, se estira el tramo que mejor se deje
+    const L0=await traza(S0);if(my!==seq)return;
+    if(!L0){P.stops=own;await reroute(my);return}
+    const v0=val(S0,L0),[S1,L1,n1]=await comer(S0,L0);if(my!==seq)return;best={S:S1,sc:nota(S1,L1,n1)};const iv=P.forma==='iv',air=S0.slice(1).map((q,i)=>H(ll(S0[i]),ll(q))),i0=iv||P.forma==='circ'?air.length-1:air.indexOf(Math.max(...air)),sobra=goal&&v0<goal*.9;
+    if(sobra||iv){const A=S0[i0],B=S0[i0+1],D=Math.max(.5,air[i0]),M={lon:(A.lon+B.lon)/2,lat:(A.lat+B.lat)/2},rum=Math.atan2((B.lon-A.lon)*Math.cos(M.lat*Math.PI/180),B.lat-A.lat),f=Math.min(2,Math.max(1.2,L0[i0].d/D)),lado=Math.random()<.5?1:-1;let mejor=1e9;
+      for(let n=0;n<(sobra?8:6)&&my===seq;n++){let ex=sobra?(goal-v0)*(kms?1:kmh/1.12):D*f*(.15+.12*(n>>1)); // km de más que se buscan
+        for(let t=0;t<(sobra?3:1);t++){const r=Math.sqrt(Math.max(1,((D+ex/f)/2)**2-(D/2)**2)),q=at(M,r,rum+(n%2?-1:1)*lado*(Math.PI/2+(Math.random()-.5)*.7));if(!tierra(q)){ex*=.7;continue}const V=sitio(q,r),S=[...S0.slice(0,i0+1),V,...S0.slice(i0+1)];let L=await traza(S);if(my!==seq)return;if(!L){ex*=.7;continue}L=await poda(S,L);if(!L)break;
+          const h=val(S,L),sc=sobra?nota(S,L,0):(h/v0-1)*1.5+rizo(L.flatMap(x=>x.c))*4;if(sc<mejor){mejor=sc;best={S,L,sc}}if(!sobra||Math.abs(h/goal-1)<.1)break;ex*=Math.min(1.8,Math.max(.4,(goal-v0)/Math.max(.05,h-v0)))}
+        if(mejor<(sobra?.35:.5)&&n>0||van()>12&&mejor<1||van()>25)break}
+      if(!sobra&&mejor>rizo(L0.flatMap(x=>x.c))*4)best={S:S0,L:L0};
+      if(best.L&&both){const c=await comer(best.S,best.L);best.S=c[0]}}}
+  else for(let n=0,z=0;n<18&&z<90&&my===seq;n++){const b=Math.random()*2*Math.PI,w=.45+Math.random()*.45;let r=(kms?goal:goal*kmh)/6;
+    for(let i=0;i<4;i++){const a0=at(s,r,b-w),b0=at(s,r,b+w);if(!tierra(a0)||!tierra(b0)){z++;if(!i)n--;break}const A=sitio(a0,r),B=sitio(b0,r);if(A.lon===B.lon)break;let S=[s,A,B,{...P.end}],L=await traza(S);if(my!==seq)return;if(!L){r*=.75;continue}L=await poda(S,L);if(!L||my!==seq)break;
+      const h=val(S,L),sc=nota(S,L,0);if(!best||sc<best.sc)best={sc,S,L};if(Math.abs(h/goal-1)<.08)break;r*=Math.min(1.7,Math.max(.5,goal/h))}
+    if(best&&(best.sc<.35||van()>8&&best.sc<.8||van()>16))break}
+  if(best?.L&&both&&!own.length&&P.forma==='circ')best.S=(await comer(best.S,best.L))[0];
+  if(my!==seq)return;if(!best){busy('');return say('Desde ahí no encuentro una ruta así. Prueba con otra salida, otra distancia u otro tipo de camino.')}
+  P.stops=best.S.slice(1,-1).map(x=>({...x,id:x.id||uid()}));await reroute(my)}

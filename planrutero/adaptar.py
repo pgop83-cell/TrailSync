@@ -25,22 +25,75 @@ def rx(a,b):
     global s
     s,n=re.subn(a,lambda m:b,s,count=1,flags=re.S)
     if n!=1: sys.exit(f'La previa ha cambiado y no encuentro el patrón: {a[:120]}')
+# planificador: la línea en colores, el inicio de la ruta, los sitios y la ruta de un día están en web/planificador.js
+for n in('MODE','HOURS','dayTime','fits','again','FROM','LOOP','flow','flowN','ends','mix'): rx(r"(?<=\n)const "+n+r"=.*?\n(?=(?:const|function|let) |\];)","")
+rx(r"// vuelta circular al azar:.*?(?=const placeOf=)",(aqui/'web/planificador.js').read_text())
+rx(r"const STY=\{.*?\};","const STY={directa:['Carretera rápida','Lo más rápido, con autovía'],divertida:['Carretera divertida','Nacionales y secundarias'],carretera:['Carretera de curvas','Asfalto secundario y puertos'],mixta:['Mixta','Pista y asfalto a partes parecidas'],facil:['Trail fácil','Pistas anchas y buenas'],trail:['Trail medio','Toda la pista posible'],dificil:['Trail difícil','Pistas rotas y con piedra']};")
+r("const LAD=['directa','carretera','mixta','trail']","const LAD=['directa','divertida','carretera','mixta','facil','trail','dificil']")
+r("while(as?i<3:i>0)","while(as?i<LAD.length-1:i>0)")
+r("const def=()=>({v:1,id:'p'+Date.now().toString(36),name:'',cover:'sat',start:{name:'Santander',lon:-3.8,lat:43.455},","const def=()=>({v:1,id:'p'+Date.now().toString(36),name:'',cover:'sat',start:PRN.salida(),forma:'circ',dest:null,meta:'horas',kms:100,sinauto:false,")
+r("const opt=()=>({sen:P.sen,legal:P.legal,","const opt=()=>({sen:P.sen,legal:P.legal,...(P.sinauto?{sinauto:true}:{}),")
+r("async function leg(a,b,style){const o=opt(),","async function leg(a,b,style){const o={...opt(),...(a.lug||b.lug?{vet:true}:{})},") # a un pico o mirador, nunca por un acceso restringido
+r("async function plan(){if(P.mode==='dia')return loop();","async function plan(){sinImp();if(P.mode==='dia')return loop();")
+r("async function reroute(my=++seq){busy(","async function reroute(my=++seq){sinImp();busy(")
+r("k:Array(5).fill(0),priv:0,bl:0,bd:0,i0:i}","k:Array(5).fill(0),n:Array(7).fill(0),priv:0,bl:0,bd:0,i0:i}")
+r("cur.d+=L.d;cur.h+=","cur.d+=L.d;suma(cur.n,L);cur.h+=")
+r("k:a.k.map((v,i)=>v+D.k[i]),priv:a.priv+D.priv,bl:a.bl+D.bl,bd:a.bd+D.bd}),{d:0,h:0,k:[0,0,0,0],","k:a.k.map((v,i)=>v+D.k[i]),n:a.n.map((v,i)=>v+D.n[i]),priv:a.priv+D.priv,bl:a.bl+D.bl,bd:a.bd+D.bd}),{d:0,h:0,k:[0,0,0,0],n:[0,0,0,0,0,0,0],")
+rx(r"  map\.getSource\('route'\)\.setData\(fc\(D\.map\(\(d,i\)=>.*?map\.getSource\('kinds'\)\.setData\(fc\(kf\)\);","  pintaRuta(D);")
+r("function draw(){if(!map.getSource('route'))return;","function draw(){if(!map.getSource('route'))return;leyenda();map.getSource('vet').setData(fc([]));")
+r("if(s.type==='end'&&P.mode==='dia')return;","if(s.type==='end'&&redonda()&&P.mode==='dia')return;")
+r("if(i===0&&P.mode==='dia'){Object.assign(P.end,{lon:+q.lng.toFixed(5),lat:+q.lat.toFixed(5)})}const o=i===0?P.start:i===S.length-1?P.end:P.stops[i-1];","const giro=redonda(),o=i===0?P.start:i===S.length-1?P.end:P.stops[i-1];delete o.gps;delete o.def;delete o.lug;")
+r("P.q||P.done?reroute():plan()});mk.push(m)})","if(P.mode==='dia'){if(!i&&giro)P.end={...P.start};if(i&&i===S.length-1||o.dest)P.dest={...o}}P.q||P.done?reroute():plan()});mk.push(m)})")
+r("kinds:{type:'geojson',data:fc([])},","kinds:{type:'geojson',data:fc([])},vet:{type:'geojson',data:fc([])},lug:{type:'geojson',data:fc([]),maxzoom:14},")
+r("paint:{'line-color':'#04121f','line-width':['case',['get','on'],9,6]}}","paint:{'line-color':'#04121f','line-width':['case',['get','on'],10,6]}}")
+r("paint:{'line-color':['case',['get','on'],'#19e0ff','#bfeaf2'],'line-width':['case',['get','on'],6,3.2]}},","paint:{'line-color':['coalesce',['get','col'],'#ffffff'],'line-opacity':['case',['get','on'],1,.6],'line-width':['case',['get','on'],6,3.2]}},{id:'vet',type:'line',source:'vet',paint:{'line-color':'#04121f','line-width':6,'line-dasharray':[.6,.9]}},")
+r("mk=[];const S=seqStops();let n=0;","mk=[];const S=seqStops();let n=0;map.getContainer().classList.toggle('muchas',S.filter(s=>s.type==='via').length>12);")
+r("'icon-padding':1}}]}});","'icon-padding':1}},{id:'lug-t',type:'symbol',source:'lug',minzoom:8,filter:['all',['>=',['zoom'],['get','z']],['!=',['get','t'],'']],layout:{'icon-image':['concat','T|',['get','t']],'icon-anchor':'top','icon-offset':[0,17],'symbol-sort-key':['get','o'],'icon-padding':2}},{id:'lug',type:'symbol',source:'lug',filter:['>=',['zoom'],['get','z']],layout:{'icon-image':['get','k'],'icon-size':['interpolate',['linear'],['zoom'],7,.5,13,.95],'symbol-sort-key':['get','o'],'icon-padding':3}}]}});PRN.rotulos(map);")
+r("const poiDraw=()=>map.getSource('poi').setData(fc(pois.map((p,i)=>[p,i]).filter(([p])=>vis[p[0]])","const poiDraw=()=>map.getSource('poi').setData(fc(pois.map((p,i)=>[p,i]).filter(([p])=>vis[p[0]]&&!LK[p[0]])")
+r("let vis={r:1,h:1,c:1,g:1,t:1,v:1,p:0};","let vis={r:1,h:1,c:1,g:1,t:1,v:1,p:1,m:1,l:1,w:1,x:0};try{Object.assign(vis,JSON.parse(localStorage.getItem('planrutero-sitios'))||{})}catch{}")
+r("else if(K[k]){vis[k]=+t.checked;poiDraw()}","else if(K[k]){vis[k]=+t.checked;try{localStorage.setItem('planrutero-sitios',JSON.stringify(vis))}catch{}LK[k]?PRN.lug.pinta(vis):poiDraw()}")
+r("v:['Miradores','#0a7285'],p:['Puertos y collados','#7a4a1d']}","m:['Picos','#5b3a86'],v:['Miradores','#0a7285'],p:['Puertos y collados','#7a4a1d'],l:['Embalses','#1767c2'],w:['Cascadas','#0d8f8a'],x:['Ermitas','#8a5a00']}")
+r("const I={r:'","const I={m:'M12 4 2 20h20L12 4zm0 5 2.4 3.9-1.4 1-1-1.1-1 1.1-1.4-1L12 9z',l:'M2 7c2.5 0 2.5 1.6 5 1.6S9.500 7 12 7s2.500 1.600 5 1.600S19.500 7 22 7v2.500c-2.500 0-2.500 1.600-5 1.600s-2.500-1.600-5-1.600-2.500 1.600-5 1.600S4.500 9.500 2 9.500V7zm0 6.500c2.500 0 2.500 1.600 5 1.600s2.500-1.600 5-1.600 2.500 1.600 5 1.600 2.500-1.600 5-1.600V16c-2.500 0-2.500 1.600-5 1.600S14.500 16 12 16s-2.500 1.600-5 1.600S4.500 16 2 16v-2.500z',w:'M5 3h14v3H5V3zm1 5h2.500v8H6V8zm4.700 0h2.600v10h-2.600V8zM15.500 8H18v8h-2.500V8zM4 19c2 0 2 1.500 4 1.500S10 19 12 19s2 1.500 4 1.500 2-1.500 4-1.500v2.500H4V19z',x:'M11 2h2v2h2v2h-2v2.300l6 4.200V22h-5v-5h-4v5H5v-9.500l6-4.200V6H9V4h2V2z',r:'")
+r("T0={lon:+lng.toFixed(5),lat:+lat.toFixed(5)};","T0={lon:+lng.toFixed(5),lat:+lat.toFixed(5)};const lu=PRN.lug.en(map,box);if(lu)return lugTip(lu);")
+r("if(pick){const f=pick;pick=null;busy('');return f({lon:+lng.toFixed(5),lat:+lat.toFixed(5)})}","if(pick){const f=pick,l=PRN.lug.en(map,[[e.point.x-14,e.point.y-14],[e.point.x+14,e.point.y+14]]);pick=null;busy('');return f(l?lugDe(l):{lon:+lng.toFixed(5),lat:+lat.toFixed(5)})}")
+r("""'Acerca el mapa para ver pistas y senderos.':''}</p>
+""","""'Acerca el mapa para ver pistas y senderos.':''}</p>${onR&&legs.length?cortes():''}
+""")
+r("""<p class="mut">Arrástralo en el mapa para cambiar la ruta.</p>${mid?`""","""<p class="mut">${andTxt(andando(s,i-1))} Arrástralo en el mapa para cambiar la ruta.</p>${mid?`${cortes(i)}""")
+r("}[x.s.type]}, ${km(x.L.d)} km desde la anterior</small>","}[x.s.type]}, ${km(x.L.d)} km desde la anterior. ${andTxt(andando(x.s,x.i))}</small>")
+r("<div><b>${D.length}</b><span>${D.length===1?'día':'días'}</span></div></div>${mix(t)}","<div><b>${D.length}</b><span>${D.length===1?'día':'días'}</span></div></div>${mix(t)}${editaIni()}")
+r("lon:q.lon,lat:q.lat,name:near(q)||'Punto elegido'","lon:q.lon,lat:q.lat,name:near(q)||'Punto elegido'") if s.count("lon:q.lon,lat:q.lat,name:near(q)||'Punto elegido'") else None
+r("pick=q=>{mark();P[k]={...q,name:near(q)||'Punto elegido'};if(P.mode==='dia')P.end={...P.start};size('mid');plan().then(focus)}}","pick=q=>{size('mid');coloca(k,{...q,name:q.name||near(q)||'Punto elegido'})}}")
+r("setA(){untip();mark();P.start={...T0,name:near(T0)||'Salida'};if(P.mode==='dia')P.end={...P.start};plan().then(focus)},setB(){untip();mark();P.mode='multi';P.end={...T0,name:near(T0)||'Llegada'};plan().then(focus)}","""setA(){untip();coloca('start',{...T0,name:near(T0)||'Salida'})},setB(){untip();if(P.mode==='dia')P.forma='ida';coloca('end',{...T0,name:near(T0)||'Llegada'})},
+   forma(){mark();P.forma=v;if(v==='circ'&&P.meta==='justo'&&!visitas().length)P.meta='horas';P.stops=P.stops.filter(s=>s.mine&&!s.dest);P.end=fin();plan().then(focus)},corta(){untip();const s=b.dataset.i===''?T0:seqStops()[i];corta(s,v)},eligeini(){untip();size('low');busy('Toca la ruta donde quieres empezar');pick=q=>{size('mid');corta(q,'ini')}},
+   alreves(){mark();const a=P.start;P.start=P.end;P.end=a;for(const s of P.stops)delete s.style;delete P.endStyle;P.stops.reverse();const n=days().length;for(const k of['dayStyle','dayLunch','levels'])if(P[k])P[k]=Object.fromEntries(Object.entries(P[k]).map(([d,x])=>[n-1-d,x]));if(P.mode==='dia'&&P.forma==='ida')P.dest={...P.end};reroute().then(focus)},async desdeaqui(){untip();try{await PRN.fijo()}catch(e){return PRN.sinGps(e)}mark();saleDe(PRN.salida(),true);reroute().then(focus)},
+   lleva(){untip();mark();llega(lugDe(PRN.lug.L[i]))},lugadd(){untip();const o=lugDe(PRN.lug.L[i]);P.mode==='dia'&&!P.done?coloca('visita',o):put('poi',o)},lugs(){lsp=b.dataset.k;busy('Buscando sitios…');lugLista().finally(()=>busy(''))},lsk(){lsk=v;lugLista()},lsel(){untip();coloca(lsp,lugDe(PRN.lug.L[i]))},bsel(){untip();coloca(busca.k,busca.R[i][0])},
+   vsube(){mark();const j=P.stops.findIndex(s=>s.id===v),V=visitas(),a=V[V.findIndex(s=>s.id===v)-1],q=P.stops.indexOf(a);[P.stops[j],P.stops[q]]=[P.stops[q],P.stops[j]];plan().then(focus)},vquita(){mark();P.stops=P.stops.filter(s=>s.id!==v);plan().then(focus)},
+   vorden(){mark();const V=visitas(),d=P.stops.filter(s=>s.dest),H=(a,b)=>Plan.hav([a.lon,a.lat],[b.lon,b.lat]),F=d[0]||fin(),L=O=>[P.start,...O,F].reduce((t,s,i,A)=>i?t+H(A[i-1],s):0,0);let O=[],R=[...V];while(R.length){const u=O.at(-1)||P.start;R.sort((a,b)=>H(u,a)-H(u,b));O.push(R.shift())}for(let ok=true;ok;){ok=false;for(let i=0;i<O.length;i++)for(let j=i+1;j<O.length;j++){const Z=[...O.slice(0,i),...O.slice(i,j+1).reverse(),...O.slice(j+1)];if(L(Z)<L(O)-.01){O=Z;ok=true}}}P.stops=[...O,...d];plan().then(focus)}""")
+r("if(v==='dia'){P.end={...P.start}}else{P.end=def().end}plan().then(focus)},again(){mark();P.stops=[];loop().then(focus)}","P.dest=null;if(P.start.def||P.start.gps)P.start=PRN.salida();if(v==='dia'){P.forma='circ';P.end={...P.start}}else{P.end=def().end}plan().then(focus);PRN.sitio()},again(){mark();P.stops=P.stops.filter(s=>s.mine);loop().then(focus)}")
+r("P[k]=k==='days'||k==='hours'?+v:","P[k]=['days','hours','kms'].includes(k)?+v:")
+r("const REPLAN={days:1,","const REPLAN={meta:1,kms:1,days:1,")
+r("tipx:untip,","tipx(){untip();sinImp()},")
+r("next(){if(P.q","next(){if(P.q===1&&falta())return say('Elige primero adónde queréis ir.');if(P.q")
+r("day=0;untip();reroute().then(focus)}\n// ---------- acciones","day=0;untip();sinImp();return reroute().then(focus)}\n// ---------- acciones")
+r("days:1,both:false,stops:v,done:true,q:9}","days:1,both:false,stops:v,done:true,q:9,...(imported.style?{style:imported.style}:{})}")
+r("['people','range'].includes(t.dataset.in)?+t.value:","t.dataset.in==='kms'?Math.min(600,Math.max(10,Math.round(+t.value)||100)):['people','range'].includes(t.dataset.in)?+t.value:")
+r("if(t.dataset.in==='range'){","if(t.dataset.in==='kms')plan().then(focus);if(t.dataset.in==='range'){")
+rx(r"if\(t\.dataset\.town\)\{const n=.*?o márcalo en el mapa\.'\)\}","if(t.dataset.town)busca(t.dataset.town,t.value);")
+r("map.getSource('route').setData(fc(DI.days.map(d=>ln(d.c,{on:true}))))","map.getSource('route').setData(fc(DI.days.map(d=>ln(d.c,{on:true,col:'#ffcc00'}))))")
+r("const auto=()=>P.mode==='dia'?`Vuelta desde ${P.start.name} de ${P.hours} h`:","const auto=()=>P.mode==='dia'?autoDia():")
+r("${P.mode==='dia'?again():''}<h3>Llévatela","${P.mode==='dia'&&P.forma!=='ida'?again():''}<h3>Llévatela")
 # zona y motor
 r("bottom:{low:140,mid:innerHeight*.46+25,high:innerHeight*.5}[$('#sheet').dataset.h]","bottom:PRN.panel()??{low:140,mid:innerHeight*.46+25,high:innerHeight*.5}[$('#sheet').dataset.h]")
-r("`).join('')+`<datalist id=\"tl\">","${k==='start'?'<button data-prn=\"aqui\" style=\"width:100%;margin-top:8px\">Salir desde donde estoy</button>':''}`).join('')+`<datalist id=\"tl\">")
 r("const mark=()=>{","const mark=PRN.mark=()=>{")
 r("map.on('click',e=>tap(e))","map.on('click',e=>PRN.tap(e)||tap(e))")
 r("const Z={w:-4.05,e:2.3,s:41.3,n:43.6}","const Z={w:-18.4,e:4.5,s:27.4,n:43.95}")
 r("memo.set(k,ask({a:[a.lon,a.lat],b:[b.lon,b.lat],style,o}))","memo.set(k,PRN.leg({a:[a.lon,a.lat],b:[b.lon,b.lat],style,o},ask))")
 r("await ask({match:I.map(i=>[S.q[i].lon,S.q[i].lat])})","await PRN.match(I.map(i=>[S.q[i].lon,S.q[i].lat]),ask)")
 r("P.stops=Plan.split(base.c,towns.map(","await PRN.cells(base.c);P.stops=Plan.split(base.c,PRN.nearTowns(towns,base.c).map(")
-r("x=Plan.split(c,towns.filter(","x=Plan.split(c,PRN.nearTowns(towns,c).filter(")
-r("goal=(P.hours-rest)*.95,own=P.stops.filter(x=>x.mine);","goal=(P.hours-rest)*.95,own=P.stops.filter(x=>x.mine);await PRN.cells([[s.lon,s.lat]],Math.min(.9,goal*.12));if(my!==seq)return;")
 r("const bad=R.some(r=>r.err);","const bad=R.some(r=>r.err);await PRN.cells(R.flatMap(r=>r.c));if(my!==seq)return;")
 r("P.stops=st;legs=R;gaps=g;","P.stops=st;legs=R;gaps=g;PRN.after();")
 r("JSON.stringify(P))}catch{}};\nconst mark","JSON.stringify(P))}catch{}PRN.auto()};\nconst mark")
-r("const n=towns.find(x=>x[0].toLowerCase()===t.value.trim().toLowerCase());","const n=PRN.town(t.value);")
-r("${towns.map(t=>`<option value=\"${esc(t[0])}\">`).join('')}","")
 # salidas que llegan solas: se ven desde quien la hizo, y lo mío se compara solo con lo anterior
 r("!est&&P.some(p=>p.lean!=null)&&!await askMount()","!est&&P.some(p=>p.lean!=null)&&!(PRN.nube?PRN.nube.montado:await askMount())")
 r("me=r=>!r.by||r.by===ME.id,past=","me=r=>PRN.nube?r.by===PRN.nube.by:!r.by||r.by===ME.id,past=")
@@ -53,6 +106,7 @@ r("${A.demo?'':'<button data-a=\"rsave\">","${A.nube?'<button data-prn=\"sal\">S
 # foto de la moto: del servidor del grupo
 r("mimg=b=>U(`motos/${b.id}.webp`)","mimg=b=>PRN.foto(b)")
 r("pic=m=>!!bikeOf(m)?.img","pic=m=>!!PRN.foto(bikeOf(m))")
+r("const r=await ask({buf:b},[b]);","const nv=await bytes('niveles.bin').catch(()=>null),r=await ask({buf:b,nv},[b]);")
 # mapa
 r("maplibregl.addProtocol('pr',async q=>({data:await bytes(q.url.slice(5))}));","maplibregl.addProtocol('pr',async q=>({data:await(q.url.startsWith('pr://dem')?PRN.dem(q.url):bytes(q.url.slice(5)))}));")
 r("await bytes(`dem/10-${k}.png`)","await PRN.dem(`dem/10-${k}.png`)")
@@ -69,7 +123,7 @@ r("function satCover(){","function satCover(){const pc=PRN.cover(legs);if(pc)ret
 r("['pois.json','towns.json','prices.json','photos.json','recs.json','met.json','motos.json'].map(J)","['','towns.json','prices.json','','recs.json','','motos.json'].map(f=>f?J(f):[])")
 r("mergeRecs();\n","mergeRecs();met=null;photos=P.fotos||[];await PRN.boot(APP);\n")
 r("else getDb();initAsk()})();","else getDb();initAsk();PRN.started()})();")
-r("(async()=>{render();const J=","""const APP={get P(){return P},get pois(){return pois},get towns(){return towns},get legs(){return legs},get map(){return map},get panel(){return panel},memo,get met(){return met},set met(v){met=v},get photos(){return photos},set photos(v){photos=v},flowLen:()=>flow().length,avaPf:()=>ava(pf,190),plan,reroute,render,draw,focus,tip,untip,say,busy,poiDraw,total,imp,rideFile,ME,elev,bikeOf,get motos(){return motos},get ready(){return ready},
+r("(async()=>{render();const J=","""const APP={get P(){return P},get pois(){return pois},get towns(){return towns},get legs(){return legs},get map(){return map},get panel(){return panel},memo,get met(){return met},set met(v){met=v},get photos(){return photos},set photos(v){photos=v},flowLen:()=>flow().length,avaPf:()=>ava(pf,190),plan,reroute,render,draw,focus,tip,untip,say,busy,poiDraw,total,imp,verRuta(c,name,style){imported={c,name,style};useimp()},leyenda,NIV,vis:()=>vis,rideFile,ME,elev,bikeOf,get motos(){return motos},get ready(){return ready},
  setPf(o){pf={...pub(),...o,id:ME.id,own:!o.moto};pfSave();if(panel==='perfil')panel=null;render();return fuelCheck()},
  async abrePlan(p){if(panel==='vuelo')flyEnd();mark();P={...def(),...JSON.parse(JSON.stringify(p))};photos=P.fotos||[];day=0;panel=null;untip();grpSync();await reroute();focus()},
  // traza un plan guardado sin tocar el que se está editando: P y legs solo cambian mientras no hay esperas
@@ -77,25 +131,37 @@ r("(async()=>{render();const J=","""const APP={get P(){return P},get pois(){retu
   const g=con(()=>{legs=R;return[total(),gpx()]});return{km:g[0].d,h:g[0].h,c:R.flatMap(r=>r.c),gpx:await g[1]}}};
 (async()=>{render();const J=""")
 r("P={...def(),...JSON.parse(JSON.stringify(plans.L[i]))};day=0;","P={...def(),...JSON.parse(JSON.stringify(plans.L[i]))};photos=P.fotos||[];day=0;")
-r("new(){mark();P=def();day=0;","new(){mark();P=def();photos=[];day=0;")
+r("new(){mark();P=def();day=0;","new(){mark();P=def();photos=[];day=0;PRN.sitio();")
 r("await d.doc('plans/'+P.id).set({...JSON.parse(JSON.stringify(P)),km:Math.round(t.d),saved:Date.now()});busy('');say(`«${P.name}» está guardado.`)","await d.doc('plans/'+P.id).set(await PRN.doc());PRN.portada?.cambia();busy('');say(`«${P.name}» está guardado. Lo tienes en tu perfil, en «Mis rutas».`)")
 # textos
 for a,b in [
  ("La previa cubre un pasillo de unos 35 km entre Santander y Barcelona.","Mueve la salida o la llegada a una carretera o pista."),
- (" dentro de la zona de la previa."," cerca."),
- ("Esta previa cubre el pasillo entre Santander y Barcelona. La aplicación cubrirá toda España.","Escribe las primeras letras y elige de la lista, o márcalo en el mapa."),
  ("En la base de datos de la previa","En el móvil y en tu servidor"),
  ("La aplicación la pedirá en el momento.",""),("Previsión de MET Norway guardada el","Previsión de MET Norway del"),
  ("En la aplicación, tu paso las dejará marcadas como confirmadas, aunque pasar no quiere decir que sea legal.","Que se pueda pasar no quiere decir que sea legal."),
  ("Previa: Cantabria a Barcelona por el Pirineo","Planificador de rutas en moto"),
  (" Abre la previa con tu cuenta de Claude para bajar el GPX.",""),
  ("Se sale de la zona de esta previa, así que aquí solo se puede ver.","Queda fuera de España y Portugal, así que aquí solo se puede ver."),
- ("No encuentro ese pueblo en la zona de la previa.","No encuentro ese pueblo.")]: r(a,b)
+ ("Pregunta ${q+1} de ${F.length}. La ruta del mapa ya se puede tocar y mover.","Pregunta ${q+1} de ${F.length}. La ruta del mapa ya se puede tocar y mover.")]: r(a,b)
 rx(r"<p class=\"mut\">En la aplicación Android,.*?</p>",'<p class="mut">El plan se guarda solo. «Sacar GPX» abre la lista de aplicaciones del móvil para elegir con cuál navegar.</p>')
 r("pistas y senderos, un poco más cerca.</p>`","pistas y senderos, un poco más cerca.</p><div class=\"row\"><button data-prn=\"srv\">Tu servidor</button><button data-prn=\"zonas\">Zonas sin cobertura</button></div>`")
 rx(r"<h3>Invitar al grupo</h3>.*?(?=`|\$\{)",'<h3>Invitar al grupo</h3><p>Cada uno instala PlanRutero. Después abre el plan en «Mis planes» y vota desde su móvil.</p><button data-prn="srv" style="width:100%">Tu servidor</button>')
 r('Flow, inclinación y sectores para picaros con el grupo</small></button></div>`','Flow, inclinación y tramos para picaros con el grupo</small></button><button data-prn="sal" style="grid-column:1/-1">Salidas del grupo<small>Llegan solas desde TrailSync, ya analizadas</small></button><button data-prn="rutas" style="grid-column:1/-1">Rutas de moteros<small>Sacadas de foros y webs, listas para editar</small></button><button data-prn="apps" style="grid-column:1/-1">Aplicaciones del grupo<small>Instalar TrailSync, actualizar e invitar</small></button><button data-prn="srv">Tu servidor</button><button data-prn="zonas">Zonas sin cobertura</button></div>`')
 (out/'app.js').write_text(s)
+# motor de la previa: niveles de dificultad de cada pista (datos/niveles.bin, un byte por tramo del grafo) y las opciones nuevas
+app=s;s=(out/'router.js').read_text();sys.path.insert(0,str(aqui/'motor'));import perfiles
+r("  directa:[.55","".join("  %s:[%s,1e9],\n"%(n,','.join(map(str,perfiles.P[n][:9]))) for n in('divertida','facil','dificil'))+"  directa:[.55")
+r("let OPT={},BL=new Set();","let OPT={},BL=new Set(),NF=null;const NFS=%s;\nconst nivel=e=>{const c=G.cs[e]&15,s=G.cs[e]>>4,n=G.nv?G.nv[e]:0;if(c===0)return 0;if(c===9)return 5;if(n&&n<6)return n;if(c<8)return s>1?2:1;return s===1?1:s===2?2:s?3:6};"%json.dumps({k:list(v) for k,v in perfiles.N.items()}))
+r("const c=G.cs[e]&15,s=G.cs[e]>>4,f=G.fl[e];if(f&4)return 1e9;","const c=G.cs[e]&15,s=G.cs[e]>>4,f=G.fl[e];if(f&4||c===0&&OPT.sinauto)return 1e9;")
+r("if(p===PROF.mixta&&s===4)m*=1.35;if(c===8){","if(c===8){const n=nivel(e);m*=(NF||[1,1,1.6])[n===4?2:n<3?0:1];")
+r("if(f&8){if(OPT.legal)return 1e9;","if(f&8){if(OPT.legal||OPT.vet)return 1e9;")
+r("const p=PROF[style]||PROF.mixta,","NF=NFS[style];const p=PROF[style]||PROF.mixta,")
+r("const c=[],km=new Array(10).fill(0),runs=[];","const c=[],km=new Array(10).fill(0),runs=[],niv=[],nk=new Array(7).fill(0);")
+r("else runs.push([kind,s0,c.length-1]);","else runs.push([kind,s0,c.length-1]);const nn=nivel(e),V=niv[niv.length-1];nk[nn]+=l/1000;if(V&&V[0]===nn)V[2]=c.length-1;else niv.push([nn,s0,c.length-1]);")
+r("return{c,km,h:h1,d:D,runs,priv,bl,bd}}","return{c,km,h:h1,d:D,runs,priv,bl,bd,niv,nk}}")
+r("if(m.buf){parse(m.buf);","if(m.buf){parse(m.buf);if(m.nv&&m.nv.byteLength===G.E)G.nv=new Uint8Array(m.nv);")
+(out/'router.js').write_text(s);s=app
+(out/'niveles.bin').write_bytes((aqui/'datos/niveles.bin.gz').read_bytes());(out/'lugares.bin').write_bytes((aqui/'datos/lugares.json.gz').read_bytes())
 h=(out/'index.html').read_text()
 h=re.sub(r'<link rel="stylesheet" href="https://fonts[^>]*>','<link rel="stylesheet" href="fuente/overpass.css">',h);h=re.sub(r'<meta name="claude:search"[^>]*>\n','',h)
 for a,b in [('<link rel="stylesheet" href="app.css">','<link rel="stylesheet" href="app.css"><link rel="stylesheet" href="movil.css">'),('<script src="plan.js">','<script src="movil.js"></script><script src="portada.js"></script><script src="plan.js">'),('width=device-width,initial-scale=1"','width=device-width,initial-scale=1,viewport-fit=cover"'),('Previa: Cantabria a Barcelona por el Pirineo','Planificador de rutas en moto')]:
@@ -116,11 +182,17 @@ def fino(c,e=.0004):
             if d>m: m,j=d,i
         if m>e: k[j]=True;p+=[(a,j),(j,b)]
     return [[round(x,4),round(y,4)] for (x,y),q in zip(c,k) if q]
-TR={}
+TR={};NV=json.load(open(aqui/'datos/rutas-niveles.json')) # [nivel, puntos seguidos] de cada GPX, sacado con herramientas/Niveles.java
 for x in L:
     if x['origen']!='trazado_desde_itinerario': continue
     g=(rut/((x['version_legal'] or {}).get('gpx') or x['gpx'])).read_bytes();(out/'rutas'/(x['id']+'.bin')).write_bytes(gzip.compress(g,9))
-    TR[x['id']]=fino([(float(re.search(rb'lon="([^"]+)"',m)[1]),float(re.search(rb'lat="([^"]+)"',m)[1])) for m in re.findall(rb'<trkpt\b[^>]*>',g)]);assert len(TR[x['id']])>1,x['id']
+    c=[(float(re.search(rb'lon="([^"]+)"',m)[1]),float(re.search(rb'lat="([^"]+)"',m)[1])) for m in re.findall(rb'<trkpt\b[^>]*>',g)];n=NV.get(x['id'],[]);T1=[];i=0
+    if sum(q[1] for q in n)!=len(c): sys.exit('Faltan los niveles de '+x['id']+' en datos/rutas-niveles.json')
+    for v,q in n: # los trozos de menos de 200 m se juntan con el anterior
+        j=min(len(c)-1,i+q);d=sum(math.hypot((c[k+1][0]-c[k][0])*.76,c[k+1][1]-c[k][1]) for k in range(i,j))*111.2;i0=i;i=j
+        if T1 and (T1[-1][0]==v or d<.2): T1[-1][2]=j
+        elif j>i0: T1.append([v,i0,j])
+    TR[x['id']]=[[v,fino(c[a:b+1])] for v,a,b in T1];assert TR[x['id']],x['id']
     I.append(dict(id=x['id'],n=x['nombre'],t=T.get(x['tipo'],x['tipo']),km=round((x['version_legal'] or x)['km']),r=', '.join(REG.get(q,q.replace('-',' ').title()) for q in x['regiones']),u=x['fuente']))
 (out/'rutas/trazos.json').write_text(json.dumps(TR,separators=(',',':')))
 (out/'rutas/indice.json').write_text(json.dumps(sorted(I,key=lambda i:i['n']),ensure_ascii=False));print(len(I),'rutas')

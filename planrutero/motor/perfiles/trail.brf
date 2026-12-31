@@ -10,6 +10,9 @@ assign pass1coefficient = 1.5
 assign pass2coefficient = 1
 assign sendero = false
 assign legal = false
+# vetado: ni un metro por donde haya un acceso restringido. sinauto: ni autopistas ni autovías
+assign vetado = false
+assign sinauto = false
 
 ---context:way
 assign turncost = 0
@@ -25,11 +28,13 @@ assign restringido =
       or motorcycle=private or motorcycle=permit motorcycle=agricultural
 assign permitido = or motorcycle=yes|designated|permissive|destination motor_vehicle=yes|designated|permissive|destination
 assign suelo = surface=unpaved|gravel|ground|dirt|grass|compacted|sand|fine_gravel|earth|mud|clay|rock|stone|pebblestone
-assign tierra = surface=ground|dirt|grass|sand|earth|mud|clay|rock|stone
-assign duro = or smoothness=horrible|very_horrible|impassable tracktype=grade5
+assign duro = or smoothness=very_bad|horrible|very_horrible|impassable or tracktype=grade5 and tracktype= surface=rock|stone|mud|sand
+assign facil = and not smoothness=bad or tracktype=grade1|grade2 and tracktype= surface=gravel|fine_gravel|compacted|pebblestone|asphalt|concrete|paved
+assign moto = or motorcycle=yes|designated|permissive motor_vehicle=yes|designated|permissive
 assign base =
   switch route=ferry 10000
   switch highway= 10000
+  switch and sinauto or highway=motorway|motorway_link motorroad=yes 10000
   switch highway=motorway|motorway_link 35.484
   switch highway=trunk|trunk_link 16.129
   switch highway=primary|primary_link 6.774
@@ -38,13 +43,13 @@ assign base =
   switch highway=unclassified|road switch suelo 2.097 2.097
   switch highway=residential|living_street switch suelo 3.548 3.548
   switch highway=service switch service=driveway|parking_aisle|parking 32.258 switch suelo 2.581 2.581
-  switch highway=track multiply 1.000 multiply switch tierra 1 1 switch legal switch permitido 1 2.5 1
-  switch and highway=path|bridleway sendero 1.452
+  switch highway=track multiply 1.000 multiply switch duro 1.5 switch facil 1.3 1 switch legal switch permitido 1 2.5 1
+  switch and highway=path|bridleway or sendero and moto true 1.452
   10000
 assign costfactor
   switch no_moto 10000
-  switch restringido switch legal 10000 add 5 multiply base 5
-  switch duro multiply base 1.6
+  switch restringido switch or legal vetado 10000 add 5 multiply base 5
+  switch and duro not highway=track multiply base 1.6
   base
 assign priorityclassifier = 0
 assign isbadoneway = 0

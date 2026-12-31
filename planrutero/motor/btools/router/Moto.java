@@ -15,22 +15,37 @@ public final class Moto {
   static int surf(Map<String,String> t,int c){String s=t.get("surface");if(s==null)return c<=6||"grade1".equals(t.get("tracktype"))?1:0;
     switch(s){case"asphalt":case"paved":case"concrete":case"paving_stones":case"cobblestone":case"sett":case"metal":case"wood":return 1;case"gravel":case"fine_gravel":case"compacted":case"pebblestone":return 2;case"unpaved":return 3;default:return 4;}}
   static boolean priv(Map<String,String> t){for(String k:new String[]{"motorcycle","motor_vehicle","vehicle","access"}){String v=t.get(k);if(v!=null)return v.matches("private|permit|customers|delivery|military|agricultural");}return false;}
+  /** Color de la línea: 0 autopista o autovía, 1 asfalto, 2 pista fácil, 3 media, 4 difícil, 5 sendero, 6 pista de la que OpenStreetMap no dice cómo es (los perfiles la tratan como media). */
+  static int nivel(Map<String,String> t,int c,int s){if(c==0||c==1&&"yes".equals(t.get("motorroad")))return 0;if(c==9)return 5;if(s==1||c<=7&&s==0)return 1;
+    String g=t.get("tracktype"),m=t.get("smoothness"),u=t.get("surface");if(g==null)g="";if(m==null)m="";if(u==null)u="";
+    if(m.matches("very_bad|horrible|very_horrible|impassable")||g.equals("grade5")||g.isEmpty()&&u.matches("rock|stone|mud|sand"))return 4;
+    if(!m.equals("bad")&&(g.matches("grade[12]")||g.isEmpty()&&(s==2||c<=7)))return 2;return g.isEmpty()&&m.isEmpty()&&u.isEmpty()?6:3;}
   static double dist(double[] a,double[] b){double k=Math.cos((a[1]+b[1])*Math.PI/360),x=(b[0]-a[0])*k,y=b[1]-a[1];return Math.sqrt(x*x+y*y)*111.195;}
   /** nogos: lon,lat,radio en metros, de tres en tres. */
   /** Perfiles en memoria: uno por ruta que se calcule a la vez. */
   public static void hilos(int n){ProfileCache.setSize(n+1);}
   private static volatile boolean stop;
   /** Si un punto cae lejos de un camino, prueba alrededor (hasta 4 km) antes de rendirse. */
-  public static String route(String segDir,String profile,boolean sen,boolean legal,double[] pts,double[] nogos,long maxMs){
+  public static String route(String segDir,String profile,boolean sen,boolean legal,double[] pts,double[] nogos,long maxMs){return route(segDir,profile,new boolean[]{sen,legal,false,false},pts,nogos,maxMs);}
+  /** op: senderos, solo legal, vetado (nada restringido), sin autovías. */
+  public static String route(String segDir,String profile,boolean[] op,double[] pts,double[] nogos,long maxMs){
     stop=false;double[] p=pts.clone();String r="";
-    for(int side=0;side<=p.length/2;side++){r=one(segDir,profile,sen,legal,p,nogos,maxMs);int w=r.contains("from-position not")?0:r.contains("to-position not")?p.length-2:-1;if(w<0||stop)return r;
-      boolean ok=false;for(double km:new double[]{.35,.7,1.2,2,3,4}){for(int a=0;a<8&&!stop;a++){double b=a*Math.PI/4;p[w]=pts[w]+Math.sin(b)*km/111.2/Math.cos(Math.toRadians(pts[w+1]));p[w+1]=pts[w+1]+Math.cos(b)*km/111.2;
-        String q=one(segDir,profile,sen,legal,p,nogos,maxMs);boolean same=w==0?q.contains("from-position not"):q.contains("to-position not");if(!same){r=q;ok=true;break;}}if(ok||stop)break;}
+    for(int side=0;side<=p.length/2;side++){r=one(segDir,profile,op,p,nogos,maxMs);int w=r.contains("from-position not")?0:r.contains("to-position not")?p.length-2:-1;if(w<0||stop)return r;
+      boolean ok=false;double[] z=cerca(segDir,profile,op,pts[w],pts[w+1]);if(z!=null){p[w]=z[0];p[w+1]=z[1];String q=one(segDir,profile,op,p,nogos,maxMs);if(q.startsWith("{\"c\"")){r=q;ok=true;}}
+      if(!ok&&!stop)for(double km:new double[]{.35,.7,1.2,2,3,4}){for(int a=0;a<8&&!stop;a++){double b=a*Math.PI/4;p[w]=pts[w]+Math.sin(b)*km/111.2/Math.cos(Math.toRadians(pts[w+1]));p[w+1]=pts[w+1]+Math.cos(b)*km/111.2;
+        String q=one(segDir,profile,op,p,nogos,maxMs);boolean same=w==0?q.contains("from-position not"):q.contains("to-position not");if(!same){r=q;ok=true;break;}}if(ok||stop)break;}
       if(!ok||r.startsWith("{\"c\""))return r;}
     return r;}
-  static String one(String segDir,String profile,boolean sen,boolean legal,double[] pts,double[] nogos,long maxMs){
+  static Map<String,String> claves(boolean[] op){Map<String,String> m=new HashMap<>();String[] n={"sendero","legal","vetado","sinauto"};for(int i=0;i<4;i++)m.put(n[i],op[i]?"1":"0");return m;}
+  /** El punto más cercano, hasta 1,4 km, por el que este perfil deja pasar. Null si no hay. */
+  static double[] cerca(String segDir,String profile,boolean[] op,double lon,double lat){
+    RoutingContext rc=new RoutingContext();rc.localFunction=profile;rc.memoryclass=128;rc.keyValues=claves(op);ProfileCache.parseProfile(rc);
+    try{NodesCache nc=new NodesCache(segDir,rc.expctxWay,false,128L*1024*1024/3,null,false);
+      try{MatchedWaypoint m=new MatchedWaypoint();m.waypoint=node(lon,lat,"p");m.name="p";List<MatchedWaypoint> L=new ArrayList<>();L.add(m);nc.matchWaypointsToNodes(L,1400,new OsmNodePairSet(1));
+        return m.crosspoint==null?null:new double[]{m.crosspoint.ilon/1e6-180,m.crosspoint.ilat/1e6-90};}catch(IllegalArgumentException nada){return null;}finally{nc.close();}}finally{ProfileCache.releaseProfile(rc);}}
+  static String one(String segDir,String profile,boolean[] op,double[] pts,double[] nogos,long maxMs){
     RoutingContext rc=new RoutingContext();rc.localFunction=profile;rc.memoryclass=128;
-    rc.keyValues=new HashMap<>();rc.keyValues.put("sendero",sen?"1":"0");rc.keyValues.put("legal",legal?"1":"0");
+    rc.keyValues=claves(op);
     List<OsmNodeNamed> ng=new ArrayList<>();for(int i=0;i+2<nogos.length;i+=3){OsmNodeNamed n=node(nogos[i],nogos[i+1],"nogo"+Math.round(nogos[i+2]));n.isNogo=true;n.radius=nogos[i+2];n.nogoWeight=Double.NaN;ng.add(n);}
     if(!ng.isEmpty()){RoutingContext.prepareNogoPoints(ng);rc.nogopoints=ng;}
     List<OsmNodeNamed> wp=new ArrayList<>();for(int i=0;i+1<pts.length;i+=2)wp.add(node(pts[i],pts[i+1],i==0?"from":i+3>pts.length?"to":"via"+i));
@@ -38,31 +53,33 @@ public final class Moto {
     try{re.doRun(maxMs);}finally{if(current==re)current=null;}
     if(re.getErrorMessage()!=null)return "{\"err\":"+q(re.getErrorMessage())+"}";
     OsmTrack t=re.getFoundTrack();if(t==null)return "{\"err\":\"sin camino\"}";
-    StringBuilder c=new StringBuilder(),r=new StringBuilder();double[] km=new double[10];double h=0,D=0,pr=0;double[] last=null;int n=0,kind=-1,start=0;Map<String,String> tg=new HashMap<>();String key="";
+    StringBuilder c=new StringBuilder(),r=new StringBuilder();double[] km=new double[10];double h=0,D=0,pr=0;double[] last=null;int n=0,kind=-1,start=0;Map<String,String> tg=new HashMap<>();String key="";StringBuilder v=new StringBuilder();double[] nk=new double[7];int nv=-1,vs=0;
     for(OsmPathElement e:t.nodes){double[] p={e.getILon()/1e6-180,e.getILat()/1e6-90};
       if(last!=null){double l=dist(last,p);if(l==0)continue;
         if(e.message!=null&&e.message.wayKeyValues!=null&&!e.message.wayKeyValues.equals(key)){key=e.message.wayKeyValues;tg=tags(key);}
         int k=cls(tg),s=surf(tg,k);boolean x=priv(tg);km[k]+=l;D+=l;if(x)pr+=l;h+=l/(k==8?(s==1?30:s==2?25:s==4?16:20):k==5&&s>1?25:KMH[k]);
-        int kd=x?4:k<=1?0:k<=7?(s>1?2:1):k==8?2:3;if(kd!=kind){if(kind>=0)r.append(r.length()>0?",":"").append("[").append(kind).append(',').append(start).append(',').append(n-1).append(']');kind=kd;start=n-1;}}
+        int kd=x?4:k<=1?0:k<=7?(s>1?2:1):k==8?2:3;if(kd!=kind){if(kind>=0)r.append(r.length()>0?",":"").append("[").append(kind).append(',').append(start).append(',').append(n-1).append(']');kind=kd;start=n-1;}
+        int nn=nivel(tg,k,s);nk[nn]+=l;if(nn!=nv){if(nv>=0)v.append(v.length()>0?",":"").append("[").append(nv).append(',').append(vs).append(',').append(n-1).append(']');nv=nn;vs=n-1;}}
       if(n>0)c.append(',');c.append('[').append(f(p[0])).append(',').append(f(p[1])).append(']');last=p;n++;}
     if(kind>=0)r.append(r.length()>0?",":"").append("[").append(kind).append(',').append(start).append(',').append(n-1).append(']');
+    if(nv>=0)v.append(v.length()>0?",":"").append("[").append(nv).append(',').append(vs).append(',').append(n-1).append(']');
     StringBuilder o=new StringBuilder("{\"c\":[").append(c).append("],\"km\":[");for(int i=0;i<10;i++)o.append(i>0?",":"").append(f(km[i]));
-    return o.append("],\"h\":").append(f(h)).append(",\"d\":").append(f(D)).append(",\"runs\":[").append(r).append("],\"priv\":").append(f(pr)).append(",\"bl\":0,\"bd\":0}").toString();}
+    return o.append("],\"h\":").append(f(h)).append(",\"d\":").append(f(D)).append(",\"runs\":[").append(r).append("],\"priv\":").append(f(pr)).append(",\"bl\":0,\"bd\":0,\"niv\":[").append(v).append("],\"nk\":[").append(f(nk[0])).append(',').append(f(nk[1])).append(',').append(f(nk[2])).append(',').append(f(nk[3])).append(',').append(f(nk[4])).append(',').append(f(nk[5])).append(',').append(f(nk[6])).append("]}").toString();}
   /** Vía por la que pasa cada punto de un recorrido grabado. Mismo resultado que match() de router.js. */
   public static String match(String segDir,String profile,double[] pts){
     RoutingContext rc=new RoutingContext();rc.localFunction=profile;rc.memoryclass=128;rc.keyValues=new HashMap<>();ProfileCache.parseProfile(rc);
-    double[] top={-9999};int N=pts.length/2;int[] cl=new int[N],sf=new int[N];Arrays.fill(cl,-1);Map<String,Map<String,String>> seen=new HashMap<>();
+    double[] top={-9999};int N=pts.length/2;int[] cl=new int[N],sf=new int[N],nv=new int[N];Arrays.fill(nv,-1);Arrays.fill(cl,-1);Map<String,Map<String,String>> seen=new HashMap<>();
     try{for(int a=0;a<N;a+=60){int b=Math.min(N,a+60);NodesCache nc=new NodesCache(segDir,rc.expctxWay,false,128L*1024*1024/3,null,false);
       try{List<MatchedWaypoint> L=new ArrayList<>();for(int i=a;i<b;i++){MatchedWaypoint m=new MatchedWaypoint();m.waypoint=node(pts[2*i],pts[2*i+1],"p"+i);m.name="p"+i;L.add(m);}
         try{nc.matchWaypointsToNodes(L,40,new OsmNodePairSet(1));}catch(IllegalArgumentException fuera){/* algún punto sin camino: los demás quedan casados */}
         nc.close();nc=new NodesCache(segDir,rc.expctxWay,false,128L*1024*1024/3,null,true); // la que ha casado puntos ya no sirve nodos
         for(int i=a;i<b;i++){MatchedWaypoint m=L.get(i-a);if(m.crosspoint==null||m.node1==null)continue;double[] c={m.crosspoint.ilon/1e6-180,m.crosspoint.ilat/1e6-90},p={pts[2*i],pts[2*i+1]};if(dist(c,p)>.03)continue;
-          String id=m.node1.getIdFromPos()+"_"+m.node2.getIdFromPos();Map<String,String> t=seen.get(id);if(t==null&&!seen.containsKey(id)){nc=new NodesCache(segDir,rc.expctxWay,false,128L*1024*1024/3,nc,false);t=way(nc,rc,m.node1,m.node2,top);seen.put(id,t);}if(t==null)continue;cl[i]=cls(t);sf[i]=surf(t,cl[i]);}
+          String id=m.node1.getIdFromPos()+"_"+m.node2.getIdFromPos();Map<String,String> t=seen.get(id);if(t==null&&!seen.containsKey(id)){nc=new NodesCache(segDir,rc.expctxWay,false,128L*1024*1024/3,nc,false);t=way(nc,rc,m.node1,m.node2,top);seen.put(id,t);}if(t==null)continue;cl[i]=cls(t);sf[i]=surf(t,cl[i]);nv[i]=nivel(t,cl[i],sf[i]);}
       }finally{nc.close();}}}finally{ProfileCache.releaseProfile(rc);}
-    double road=0,base=0,send=0,fuera=0;StringBuilder lim=new StringBuilder();
+    double road=0,base=0,send=0,fuera=0;StringBuilder lim=new StringBuilder(),ni=new StringBuilder();for(int i=0;i<N;i++)ni.append(i>0?",":"").append(nv[i]);
     for(int i=1;i<N;i++){double l=dist(new double[]{pts[2*i-2],pts[2*i-1]},new double[]{pts[2*i],pts[2*i+1]});int c=cl[i],s=sf[i];if(c<0)fuera+=l;else if(c==9)send+=l;else if(c==8)base+=l;else road+=l;
       lim.append(i>1?",":"").append(c<0?30:c==0?120:c<=4?90:c==5?(s>1?30:90):c==8&&s==1?90:30);}
-    return "{\"lim\":["+lim+"],\"road\":"+f(road)+",\"base\":"+f(base)+",\"dud\":0,\"nueva\":0,\"send\":"+f(send)+",\"fuera\":"+f(fuera)+(top[0]>-9999?",\"top\":"+Math.round(top[0]):"")+"}";}
+    return "{\"niv\":["+ni+"],\"lim\":["+lim+"],\"road\":"+f(road)+",\"base\":"+f(base)+",\"dud\":0,\"nueva\":0,\"send\":"+f(send)+",\"fuera\":"+f(fuera)+(top[0]>-9999?",\"top\":"+Math.round(top[0]):"")+"}";}
   private static Map<String,String> way(NodesCache nc,RoutingContext rc,OsmNode a,OsmNode b,double[] top){
     for(int k=0;k<2;k++){OsmNode u=k==0?a:b,v=k==0?b:a;OsmNode s=nc.nodesMap.get(u.ilon,u.ilat);if(s==null)s=nc.getStartNode(u.getIdFromPos());else if(s.isHollow()&&!nc.obtainNonHollowNode(s))s=null;if(s==null)continue;if(s.getSElev()!=Short.MIN_VALUE)top[0]=Math.max(top[0],s.getElev());
       for(OsmLink l=s.firstlink;l!=null;l=l.getNext(s)){OsmNode t=l.getTarget(s);if(t!=null&&t.ilon==v.ilon&&t.ilat==v.ilat&&l.descriptionBitmap!=null)return tags(rc.expctxWay.getKeyValueDescription(l.isReverse(s),l.descriptionBitmap));}}
