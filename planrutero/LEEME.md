@@ -22,5 +22,10 @@ Con permiso de acceso a todos los archivos, los caminos van a `MapasMoto/rd5` en
 ## Servidor
 `python3 planrutero_servidor.py` crea la base y la clave del grupo y escucha en el puerto 8765. Para usarlo fuera de casa, ponlo detrás de un túnel o proxy con https y arráncalo con `--solo-local`.
 
+### Salidas y bot
+`PUT /api/salidas/<id>?yo=&quien=&app=&montado=&nombre=` recibe el GPX (mejor con gzip) y `bot/bot.js` lo analiza con las mismas cuentas que la aplicación. El resultado va a la colección `rides`. Si alguien pasa por los mismos tramos, se repasan las medallas de los demás. `datos/config.json` indica dónde están Node, Java, los `.rd5` y la clave de los mapas de TrailSync, que solo vale para mandar salidas y ver los nombres del grupo.
+`motor/btools` se compila en `bot/moto.jar` (`javac --release 11`). `servidor/prueba.py` prueba todo el recorrido. `servidor/archivos.sha256` lista lo que baja `servidor/instalar.ps1`: hay que rehacerlo si cambia algún archivo.
+La identidad es un id por persona sin contraseña: sirve para un grupo de confianza, no para protegerse de alguien del grupo.
+
 ## Datos y licencias
 Caminos: © colaboradores de OpenStreetMap (ODbL). Sitios: Overture Maps. Ortofoto: PNOA CC-BY 4.0 scne.es y Esri World Imagery. Tiempo: MET Norway. Las rutas de MotoRuta no se incluyen: hace falta permiso de sus autores.
