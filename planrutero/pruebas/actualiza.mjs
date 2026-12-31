@@ -1,7 +1,7 @@
 // Prueba en un emulador la actualización de PlanRutero, desde la descarga hasta la versión nueva instalada.
-// Uso: node actualiza.mjs <apk 400 debug> <apk 401 debug> <planrutero_servidor.py> <carpeta de capturas>. Hace falta adb con un emulador encendido.
+// Uso: node actualiza.mjs <apk 400 debug> <apk 401 debug> <planrutero_servidor.py> <carpeta de capturas> [apk debug con el grupo puesto, para probar los avisos]. Hace falta adb con un emulador encendido.
 import {execFileSync as ex,spawn} from 'node:child_process';import fs from 'node:fs';import http from 'node:http';import crypto from 'node:crypto';
-const[v1,v2,srv,out]=process.argv.slice(2),P='com.planrutero.app',K='clave-de-prueba',D=fs.mkdtempSync('/tmp/act-');
+const[v1,v2,srv,out,v3]=process.argv.slice(2),P='com.planrutero.app',K='clave-de-prueba',D=fs.mkdtempSync('/tmp/act-');
 const adb=(...a)=>ex('adb',a,{encoding:'utf8',maxBuffer:1e8}),sh=(...a)=>adb('shell',...a),espera=ms=>new Promise(r=>setTimeout(r,ms)),ok=(c,m)=>{if(!c)throw Error('FALLO: '+m);console.log('bien:',m)};
 fs.mkdirSync(out,{recursive:true});const foto=n=>fs.writeFileSync(`${out}/${n}.png`,ex('adb',['exec-out','screencap','-p'],{maxBuffer:1e8}));
 fs.mkdirSync(D+'/apps');fs.writeFileSync(D+'/clave.txt',K);fs.writeFileSync(D+'/config.json',JSON.stringify({apps:D+'/apps'}));fs.copyFileSync(v2,D+'/apps/PlanRutero-0.4.1.apk');
@@ -39,5 +39,14 @@ let mal=0;try{
   ok(/no está/.test((await js(`nat('openIn','com.trailsync.nativo','','Ana','ana1')`))[0]),'avisa si la otra aplicación no está');
   await js(`nat('saveFile','ruta.gpx','application/gpx+xml',btoa('<gpx/>'))`);ok(/no abre rutas/.test((await js(`nat('openIn','com.android.settings','ruta.gpx','Ana','ana1')`))[0]),'no manda una ruta a quien no abre rutas');
   ok(!(await js(`nat('openIn','com.android.settings','','Ana','ana1')`))[0],'abre otra aplicación');await espera(3000);ok(/settings/i.test((sh('dumpsys','window').match(/mCurrentFocus=.*/)||[''])[0]),'y queda delante');
+  if(v3){ // avisos del grupo: permiso, tarea en segundo plano, notificación y pantalla a la que lleva
+    const pon=async(p,b)=>{const r=await fetch('http://127.0.0.1:8765'+p,{method:'PUT',headers:{'X-PlanRutero-Key':K},body:JSON.stringify(b)});ok(r.ok,'servidor '+p.split('?')[0])},tarea=async()=>{sh('cmd','jobscheduler','run','-f',P,'7');await espera(6000)};
+    const h=new Date().getUTCHours(),z=((12-h+36)%24)-12;sh('cmd','alarm','set-timezone',z?`Etc/GMT${z>0?'-':'+'}${Math.abs(z)}`:'Etc/UTC'); // de noche no avisa
+    await pon('/api/moteros/ana1',{name:'Ana'});await pon('/api/moteros/beto1',{name:'Beto'});
+    adb('uninstall',P);adb('install',v3);sh('am','start','-n',P+'/.MainActivity');await espera(6000);await conecta();
+    ok(await js('PRNative.hasGroup()'),'lleva el grupo');ok(await js('PRNative.notices()')==='pide','aún no ha preguntado por los avisos');await js(`PRNative.who('ana1');PRNative.askNotices()`);await espera(2500);foto('5-avisos');ok(await toca(/^(allow|permitir)$/i),'se dan');await espera(1500);ok(await js('PRNative.notices()')==='si','avisos activos');
+    sh('input','keyevent','KEYCODE_HOME');await espera(1500);await tarea();await pon('/api/grupo/muro?yo=beto1',{tx:'Mañana a las diez en el puerto'});await tarea();ok(/Mañana a las diez en el puerto/.test(sh('dumpsys','notification','--noredact')),'llega la notificación');
+    sh('cmd','statusbar','expand-notifications');await espera(2500);foto('6-notificacion');ok(await toca(/Mañana a las diez/),'se toca');await espera(4000);ok(/planrutero/.test((sh('dumpsys','window').match(/mCurrentFocus=.*/)||[''])[0]),'abre la aplicación');await conecta();ok(await js('PRNative.goTo()')==='grupo','y sabe a qué pantalla ir');
+    await pon('/api/grupo/muro?yo=ana1',{tx:'esto es mío'});sh('input','keyevent','KEYCODE_HOME');await tarea();ok(!/esto es mío/.test(sh('dumpsys','notification','--noredact')),'de lo propio no avisa')}
 }catch(e){console.error(e);try{foto('error')}catch{}mal=1}
 s.kill();process.exit(mal);

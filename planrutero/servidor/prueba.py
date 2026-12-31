@@ -74,6 +74,11 @@ try:
     b = [r for r in h("GET", "/api/rides")[1] if r["by"] == "beto1234"][0]; assert [s["name"] for s in b["sec"]] == [s["name"] for s in R[0]["sec"]]
     time.sleep(3); a = [r for r in h("GET", "/api/rides")[1] if r["by"] == "ana12345"][0]; assert any(z[2] == "grupo" for t in b["bot"]["tramos"] + a["bot"]["tramos"] for z in t["med"]) or a["flow"] == b["flow"], a; assert a["saved"] > R[0]["saved"], "no se ha repasado"
     assert {m["id"]: m["name"] for m in h("GET", "/api/moteros", k=T)[1]} == {"ana12345": "Ana", "beto1234": "Beto", "dani1234": "Dani"}
+    # el grupo: solo con su clave, con todo calculado y sin enseñar el recorrido a nadie
+    assert h("GET", "/api/grupo?yo=ana12345", k=T)[0] == 401 and h("GET", "/api/grupo", k={})[0] == 401 and h("GET", "/api/grupo")[0] == 400 and h("GET", "/api/grupo/nada?yo=a")[0] == 404
+    y = h("GET", "/api/grupo?yo=ana12345"); assert y[0] == 200 and {x["n"] for x in y[1]["gente"]} == {"Ana", "Beto", "Dani"} and len(y[1]["bot"]["mes"]["l"]) == 10 and any(m["tipo"] == "salida" for m in y[1]["muro"]), y
+    y = [x for x in y[1]["gente"] if x["n"] == "Ana"][0]; assert y["tot"]["n"] >= 10 and y["off"] > 5, y; assert all("traza" not in r and r["bot"]["v"] == 2 for r in h("GET", "/api/rides")[1])
+    y = h("PUT", "/api/grupo/muro?yo=ana12345", '{"tx": "¡Aúpa!"}'.encode()); assert y[0] == 200 and any(m.get("tx") == "¡Aúpa!" for m in y[1]["muro"]) and h("PUT", "/api/grupo/muro?yo=ana12345", b"[1]")[0] == 400
     # la 0.2.0 vuelve a guardar una salida sin perder lo del bot
     v = {k: x for k, x in R[0].items() if k not in ("bot", "_id")}; h("PUT", "/api/rides/" + R[0]["id"], json.dumps(v).encode()); assert any("bot" in r for r in h("GET", "/api/rides/" + R[0]["id"])[1])
     n = lambda y: len(re.findall("<trkpt", h("GET", "/api/salidas/a1/gpx?yo=" + y)[1]["gpx"]))
