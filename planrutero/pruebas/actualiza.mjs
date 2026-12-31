@@ -17,6 +17,7 @@ const donde=t=>console.log(t,'| foco:',(sh('dumpsys','window').match(/mCurrentFo
 let ws,id=0;const res=new Map(),js=e=>new Promise((a,b)=>{const i=++id;setTimeout(b,40000,Error('la aplicación no contesta: '+e.slice(0,60)));res.set(i,m=>m.result?.exceptionDetails?b(Error(JSON.stringify(m.result.exceptionDetails))):a(m.result?.result?.value));ws.send(JSON.stringify({id:i,method:'Runtime.evaluate',params:{expression:e,awaitPromise:true,returnByValue:true}}))});
 const conecta=async()=>{for(let i=0;i<30;i++)try{const pid=sh('pidof',P).trim();adb('forward','tcp:9222','localabstract:webview_devtools_remote_'+pid);const l=await(await fetch('http://127.0.0.1:9222/json')).json(),t=l.find(x=>x.type==='page');ws=new WebSocket(t.webSocketDebuggerUrl);await new Promise((a,b)=>{ws.onopen=a;ws.onerror=b});ws.onmessage=m=>{const d=JSON.parse(m.data);res.get(d.id)?.(d);res.delete(d.id)};
   await js(`window.cb={};window.__prcb=(i,e,v)=>cb[i]([e,v]);window.av=[];window.__prapp=(i,h,t)=>av.push(h);window.nat=(m,...a)=>new Promise(r=>{const i='c'+Math.random();cb[i]=r;PRNative[m](i,...a)});1`);return}catch(e){await espera(2000)}throw Error('sin WebView')};
+const caidas=()=>adb('logcat','-b','crash','-d').split('\n').filter(l=>/planrutero|FATAL|Exception|Caused/i.test(l)).slice(-25).join('\n');
 const pide=o=>js(`nat('appGet',${JSON.stringify(JSON.stringify({id:'planrutero',paquete:P,codigo:401,sha256:sha,bytes:buf.length,u:'http://10.0.2.2:8766',k:K,...o}))})`);
 let mal=0;try{
   adb('install','-r',v1);sh('am','start','-n',P+'/.MainActivity');await espera(6000);await conecta();ok(version()===400,'instalada la 400');await js(`localStorage.setItem('prueba','sigue')`);await espera(1500);
@@ -33,6 +34,7 @@ let mal=0;try{
   ok(/allow/.test(sh('appops','get',P,'REQUEST_INSTALL_PACKAGES')),'el permiso queda dado');
   if(!await toca(/^(update|install|actualizar|instalar)$/i,12)){console.log('el instalador no sigue solo: se vuelve a pulsar en la aplicación');sh('am','start','-n',P+'/.MainActivity');await espera(5000);await conecta();const n=rangos.length;r=await pide({});ok(!r[0]&&rangos.length===n,'al pulsar otra vez no descarga de nuevo');ok(await toca(/^(update|install|actualizar|instalar)$/i),'botón de instalar')}
   for(let i=0;i<30&&version()!==401;i++)await espera(2000);foto('4-final');ok(version()===401,'actualizada a la 401');
+  await espera(4000); // Android aún está cerrando la versión vieja; si se abre ya, la cierra también
   sh('am','start','-n',P+'/.MainActivity');await espera(5000);await conecta();ok(JSON.parse((await js(`nat('installed','["${P}"]')`))[1])[P]===401,'la nueva arranca');
   ok(await js(`localStorage.getItem('prueba')`)==='sigue','conserva lo guardado en el móvil');
   // abrir otra aplicación desde los botones de abajo
@@ -48,5 +50,6 @@ let mal=0;try{
     sh('input','keyevent','KEYCODE_HOME');await espera(1500);await tarea();await pon('/api/grupo/muro?yo=beto1',{tx:'Mañana a las diez en el puerto'});await tarea();ok(/Mañana a las diez en el puerto/.test(sh('dumpsys','notification','--noredact')),'llega la notificación');
     sh('cmd','statusbar','expand-notifications');await espera(2500);foto('6-notificacion');ok(await toca(/Mañana a las diez/),'se toca');await espera(4000);ok(/planrutero/.test((sh('dumpsys','window').match(/mCurrentFocus=.*/)||[''])[0]),'abre la aplicación');await conecta();ok(await js('PRNative.goTo()')==='grupo','y sabe a qué pantalla ir');
     await pon('/api/grupo/muro?yo=ana1',{tx:'esto es mío'});sh('input','keyevent','KEYCODE_HOME');await tarea();ok(!/esto es mío/.test(sh('dumpsys','notification','--noredact')),'de lo propio no avisa')}
-}catch(e){console.error(e);try{foto('error')}catch{}mal=1}
+  ok(!/com\.planrutero/.test(caidas()),'no se ha cerrado sola en ningún momento');
+}catch(e){console.error(e);try{donde('al fallar');console.log('CAIDAS\n'+caidas());console.log(sh('logcat','-d','-t','4000').split('\n').filter(l=>/planrutero|chromium|ActivityManager: (Killing|Start proc|Force)/i.test(l)).slice(-40).join('\n'))}catch{}try{foto('error')}catch{}mal=1}
 s.kill();process.exit(mal);
