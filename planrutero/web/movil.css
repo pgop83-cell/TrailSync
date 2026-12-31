@@ -17,3 +17,6 @@ body.rm #rm{display:block}body.rm #body,body.rm .mk{display:none!important}
 #yo{position:absolute;top:-58px;left:12px;width:46px;height:46px;min-height:46px;padding:0;display:grid;place-items:center;border-radius:12px;box-shadow:0 2px 8px #0005}#yo svg{width:24px;height:24px;fill:currentColor}
 @media(min-width:800px){#yo{top:auto;bottom:0;left:calc(100% + 12px)}}
 .yo{width:18px;height:18px;border-radius:50%;background:#1a73ff;border:3px solid #fff;box-shadow:0 0 0 8px #1a73ff40,0 1px 5px #0008;z-index:2}
+/* salidas del grupo */
+#sal{display:none;overflow:auto;flex:1;padding:0 16px calc(24px + env(safe-area-inset-bottom));overscroll-behavior:contain}body.sal #sal{display:block}body.sal #body{display:none!important}
+#sal h2{margin:0}#salt:empty{display:none}#salq{margin:10px 0}

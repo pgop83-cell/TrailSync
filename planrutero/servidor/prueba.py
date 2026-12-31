@@ -32,10 +32,17 @@ try:
     R = h("GET", "/api/rides")[1]; assert len(R) == 1 and R[0]["by"] == "ana12345" and R[0]["bot"]["mapa"] and R[0]["name"] == "Vuelta de prueba" and R[0]["sec"], R
     # la misma, a la vez y con la otra app
     h("PUT", "/api/salidas/a2" + q("ana12345", "Ana", "rodybook"), g, T); assert espera("a2")["estado"] == "doble"
+    # guardada dos veces, primero un trozo: se queda la larga
+    trozo = b"</trkpt>".join(g.split(b"</trkpt>")[:60]) + b"</trkpt></trkseg></trk></gpx>"
+    h("PUT", "/api/salidas/d1" + q("dani1234", "Dani"), trozo, T); assert espera("d1")["estado"] == "lista"
+    h("PUT", "/api/salidas/d2" + q("dani1234", "Dani"), z, T); assert espera("d2")["estado"] == "lista" and espera("d1")["estado"] == "doble"
+    assert [r["km"] > 50 for r in h("GET", "/api/rides")[1] if r["by"] == "dani1234"] == [True]
+    h("PUT", "/api/salidas/d3" + q("dani1234", "Dani"), trozo, T); assert espera("d3")["estado"] == "doble"; assert h("DELETE", "/api/salidas/d2?yo=dani1234")[0] == 200
     # otra persona por el mismo sitio: se comparan tramos y hay medallas contra el grupo
     h("PUT", "/api/salidas/b1" + q("beto1234", "Beto"), z, T); assert espera("b1")["estado"] == "lista"
     b = [r for r in h("GET", "/api/rides")[1] if r["by"] == "beto1234"][0]; assert [s["name"] for s in b["sec"]] == [s["name"] for s in R[0]["sec"]]
-    assert {m["id"]: m["name"] for m in h("GET", "/api/moteros", k=T)[1]} == {"ana12345": "Ana", "beto1234": "Beto"}
+    time.sleep(3); a = [r for r in h("GET", "/api/rides")[1] if r["by"] == "ana12345"][0]; assert any(z[2] == "grupo" for t in b["bot"]["tramos"] + a["bot"]["tramos"] for z in t["med"]) or a["flow"] == b["flow"], a; assert a["saved"] > R[0]["saved"], "no se ha repasado"
+    assert {m["id"]: m["name"] for m in h("GET", "/api/moteros", k=T)[1]} == {"ana12345": "Ana", "beto1234": "Beto", "dani1234": "Dani"}
     # la 0.2.0 vuelve a guardar una salida sin perder lo del bot
     v = {k: x for k, x in R[0].items() if k not in ("bot", "_id")}; h("PUT", "/api/rides/" + R[0]["id"], json.dumps(v).encode()); assert any("bot" in r for r in h("GET", "/api/rides/" + R[0]["id"])[1])
     n = lambda y: len(re.findall("<trkpt", h("GET", "/api/salidas/a1/gpx?yo=" + y)[1]["gpx"]))

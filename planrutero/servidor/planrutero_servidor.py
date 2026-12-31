@@ -31,7 +31,7 @@ class Base:
             self.con.execute("CREATE TABLE IF NOT EXISTS docs(col TEXT, id TEXT, json TEXT NOT NULL, t REAL NOT NULL, PRIMARY KEY(col, id))")
             # copia de lo que había antes de cada cambio, por si alguien pisa el plan de otro
             self.con.execute("CREATE TABLE IF NOT EXISTS historial(n INTEGER PRIMARY KEY, col TEXT, id TEXT, json TEXT, t REAL)")
-            # estado: nueva, lista, doble (la misma salida con otra app), no (no se puede analizar), fallo, borrada
+            # estado: nueva, repaso (alguien ha pasado por sus tramos y pueden cambiar las medallas), lista, doble (la misma salida con otra app), no (no se puede analizar), fallo, borrada
             self.con.execute("CREATE TABLE IF NOT EXISTS salidas(id TEXT PRIMARY KEY, by TEXT, who TEXT, name TEXT, app TEXT, montado INTEGER, t REAL, estado TEXT, motivo TEXT, intentos INTEGER DEFAULT 0, ride TEXT)")
             self.con.execute("CREATE TABLE IF NOT EXISTS moteros(id TEXT PRIMARY KEY, name TEXT, t REAL)")
 
@@ -105,9 +105,10 @@ class Bot(threading.Thread):
     def run(self):
         while True:
             try:
-                f = self.base.sql("SELECT id, by, who, name, app, montado, intentos FROM salidas WHERE estado='nueva' ORDER BY intentos, t LIMIT 1")
+                f = self.base.sql("SELECT id, by, who, name, app, montado, intentos FROM salidas WHERE estado IN ('nueva', 'repaso') ORDER BY estado, intentos, t LIMIT 1")
                 if f and self.cfg.get("node") and self.js.exists():
                     self.una(*f[0])
+                    time.sleep(.2)      # que el PC respire
                     continue
             except Exception as e:
                 print("bot:", e)
@@ -117,8 +118,9 @@ class Bot(threading.Thread):
     def una(self, id_, by, who, name, app, montado, intentos):
         def fin(estado, motivo="", ride=None):
             # si la han borrado mientras se analizaba, se queda borrada
-            self.base.sql("UPDATE salidas SET estado=?, motivo=?, ride=?, intentos=? WHERE id=? AND estado='nueva'", (estado, motivo[:300], ride, intentos + 1, id_))
+            self.base.sql("UPDATE salidas SET estado=?, motivo=?, ride=?, intentos=? WHERE id=? AND estado=?", (estado, motivo[:300], ride, 0 if estado == "lista" else intentos + 1, id_, antes))
 
+        antes, vieja = self.base.sql("SELECT estado, ride FROM salidas WHERE id=?", (id_,))[0]
         rides = [json.loads(j) for _, j in self.base.lista("rides")]
         t = self.dir / (id_ + ".trabajo.json")
         try:
@@ -129,21 +131,34 @@ class Bot(threading.Thread):
             if d is None:
                 raise RuntimeError(r.stderr.decode("utf-8", "replace")[-300:])
         except Exception as e:
+            if antes == "repaso":       # el análisis que ya tenía sigue valiendo
+                return fin("lista", ride=vieja)
             fin("nueva" if intentos < 2 else "fallo", str(e))
             time.sleep(1)
             return
         finally:
             t.unlink(missing_ok=True)
         if "error" in d:
-            return fin("no", d["error"])
+            return fin("no", d["error"]) if antes == "nueva" else fin("lista", ride=vieja)
         a, b = d["ts"], d["bot"]["fin"]
-        for o in rides:     # la misma salida grabada a la vez con TrailSync y Rodybook solo cuenta una vez
+        gana = []
+        for o in rides:     # la misma salida dos veces (con TrailSync y Rodybook, o guardada dos veces) solo cuenta una: la más larga
             x, y = o.get("ts"), (o.get("bot") or {}).get("fin")
-            if o.get("by") == by and y and o["bot"].get("app") != app and min(b, y) - max(a, x) > .5 * min(b - a, y - x):
-                return fin("doble", o["bot"].get("app") or "", o["id"])
-        if self.base.sql("SELECT 1 FROM salidas WHERE id=? AND estado='nueva'", (id_,)):
+            if antes == "nueva" and o.get("by") == by and y and min(b, y) - max(a, x) > .5 * min(b - a, y - x):
+                if d["km"] <= o["km"] * 1.05:
+                    return fin("doble", o["bot"].get("app") or "", o["id"])
+                gana.append(o["id"])
+        for o in gana:
+            self.base.sql("UPDATE salidas SET estado='doble', motivo=?, ride=? WHERE ride=? AND estado IN ('lista', 'repaso')", (app, d["id"], o))
+            self.base.sql("DELETE FROM docs WHERE col='rides' AND id=?", (o,))
+        if self.base.sql("SELECT 1 FROM salidas WHERE id=? AND estado=?", (id_, antes)):
             self.base.guarda("rides", d["id"], json.dumps(d, ensure_ascii=False, separators=(",", ":")))
             fin("lista", ride=d["id"])
+            if antes == "nueva":
+                junto = lambda p, q: math.hypot((p[0] - q[0]) * math.cos(math.radians(p[1])), p[1] - q[1]) * 111195 < 150
+                for o in rides:
+                    if o.get("id") != d["id"] and any(junto(x["m"], y["m"]) for x in d["sec"] for y in o.get("sec") or []):
+                        self.base.sql("UPDATE salidas SET estado='repaso' WHERE ride=? AND estado='lista'", (o["id"],))
 
 
 def manejador(base, clave, bot, clave_ts=""):
@@ -228,7 +243,7 @@ def manejador(base, clave, bot, clave_ts=""):
                 return self.resp(404, b'{"error":"no existe"}', True)
             if m == "GET" and not id_:
                 c = "id by who name app t estado motivo ride".split()
-                return self.json([dict(zip(c, f)) for f in base.sql(f"SELECT {','.join(c)} FROM salidas WHERE estado!='borrada' ORDER BY t DESC LIMIT 500")])
+                return self.json([{**dict(zip(c, f)), "estado": "lista" if f[6] == "repaso" else f[6]} for f in base.sql(f"SELECT {','.join(c)} FROM salidas WHERE estado!='borrada' ORDER BY t DESC LIMIT 500")])
             f = base.sql("SELECT by, estado, motivo, ride FROM salidas WHERE id=?", (id_,)) if id_ else []
             if m == "PUT" and id_:
                 b = self.cuerpo(MAX_GPX)
@@ -257,7 +272,7 @@ def manejador(base, clave, bot, clave_ts=""):
             if m == "GET" and len(p) == 2:
                 r = base.sql("SELECT json FROM docs WHERE col='rides' AND id=?", (f[0][3],))
                 r = json.loads(r[0][0]) if r else {}
-                return self.json({**dict(zip(("by", "estado", "motivo", "ride"), f[0])), "flow": r.get("flow"), "med": r.get("med"), "km": r.get("km")})
+                return self.json({**dict(zip(("by", "estado", "motivo", "ride"), f[0])), "estado": "lista" if f[0][1] == "repaso" else f[0][1], "flow": r.get("flow"), "med": r.get("med"), "km": r.get("km")})
             if m == "GET":
                 try:
                     g = abre_gpx(bot.archivo(id_).read_bytes())
@@ -269,7 +284,7 @@ def manejador(base, clave, bot, clave_ts=""):
                 if by != f[0][0]:
                     return self.json({"error": "no es tuya"}, 403)
                 base.sql("UPDATE salidas SET estado='borrada', motivo='' WHERE id=?", (id_,))
-                if f[0][1] == "lista":
+                if f[0][1] in ("lista", "repaso"):
                     base.sql("DELETE FROM docs WHERE col='rides' AND id=?", (f[0][3],))
                     base.sql("DELETE FROM historial WHERE col='rides' AND id=?", (f[0][3],))
                 bot.archivo(id_).unlink(missing_ok=True)

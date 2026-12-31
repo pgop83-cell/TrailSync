@@ -26,8 +26,8 @@ android {
         applicationId = "com.planrutero.app"
         minSdk = 26
         targetSdk = 35
-        versionCode = 200
-        versionName = "0.2.0"
+        versionCode = 300
+        versionName = "0.3.0"
     }
     // La clave de firma no está en el repositorio, que es público. Ver LEEME.md
     signingConfigs {

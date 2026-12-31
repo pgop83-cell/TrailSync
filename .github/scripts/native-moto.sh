@@ -101,7 +101,10 @@ adb shell input swipe 540 1700 540 700 400; shot moto-02-telemetria 2
 # Pantalla apagada: se sigue grabando
 back; adb shell input keyevent KEYCODE_SLEEP; ride 10; gps apagada; adb shell input keyevent KEYCODE_WAKEUP; adb shell wm dismiss-keyguard; sleep 3
 need "Atrás"; tap "Atrás"
-need "Guardar solo en mis rutas"; shot moto-03-guardar 1; tap "Guardar solo en mis rutas"; sleep 4
+need "Subirla al grupo"; need "Quién eres"; shot moto-03-guardar 1
+# Con nombre, pero sin subirla: la prueba no debe llegar al servidor de verdad
+tap "El mismo nombre que en"; adb shell input text Prueba; adb shell input keyevent KEYCODE_ESCAPE; sleep 1; shot moto-04-nombre 1
+tap "Subirla al grupo"; sleep 1; shot moto-05-sin-subir 1; tap "💾 Guardar ruta"; sleep 4
 adb root; sleep 5; adb wait-for-device
 F=$(adb shell "ls -t /data/data/$PKG/files/rutas/*.gpx | head -1" | tr -d '\r')
 adb shell "cat '$F'" > "$OUT/moto-ruta.gpx"

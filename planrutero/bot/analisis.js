@@ -45,7 +45,7 @@ async function analiza(o,past,m,lug){
   const tot=Flow.score(S);if(!tot)throw Error('parada');
   const ts=T[0].t,fin=T.at(-1).t,me=r=>!r.by||r.by===o.by,prev=past.filter(r=>!(me(r)&&Math.round(r.ts)===Math.round(ts))).sort((a,b)=>b.ts-a.ts);
   const sec=[];
-  for(const r of prev)for(const q of r.sec||[]){const i=Flow.find(S,q);if(!i)continue;
+  for(const r of prev)if(!me(r)||r.ts<ts)for(const q of r.sec||[]){const i=Flow.find(S,q);if(!i)continue;
     let x=sec.find(z=>Math.abs(z.i[0]-i[0])<15&&Math.abs(z.i[1]-i[1])<15);
     if(!x&&sec.every(z=>i[1]<z.i[0]+60||i[0]>z.i[1]-60)){const s=Flow.score(S,...i);if(!s)continue;sec.push(x={i,name:q.name,r:s,hist:[],group:[],closed:!!q.closed})}if(!x)continue;
     const e={flow:q.flow,...q.e};if(Math.abs((i[1]-i[0])*Flow.STEP-q.len)>q.len*.03)e.t=e.raw=null;

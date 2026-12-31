@@ -39,6 +39,15 @@ r("P.stops=st;legs=R;gaps=g;","P.stops=st;legs=R;gaps=g;PRN.after();")
 r("JSON.stringify(P))}catch{}};\nconst mark","JSON.stringify(P))}catch{}PRN.auto()};\nconst mark")
 r("const n=towns.find(x=>x[0].toLowerCase()===t.value.trim().toLowerCase());","const n=PRN.town(t.value);")
 r("${towns.map(t=>`<option value=\"${esc(t[0])}\">`).join('')}","")
+# salidas que llegan solas: se ven desde quien la hizo, y lo mío se compara solo con lo anterior
+r("!est&&P.some(p=>p.lean!=null)&&!await askMount()","!est&&P.some(p=>p.lean!=null)&&!(PRN.nube?PRN.nube.montado:await askMount())")
+r("me=r=>!r.by||r.by===ME.id,past=","me=r=>PRN.nube?r.by===PRN.nube.by:!r.by||r.by===ME.id,past=")
+r("for(const r of past)for(const q of r.sec||[]){","for(const r of past)if(!me(r)||r.ts<T[0].t)for(const q of r.sec||[]){")
+r("A={id:id+'-'+ME.id.slice(0,6),","A={nube:PRN.nube,id:id+'-'+ME.id.slice(0,6),")
+r("<h3>Tu flow</h3>","<h3>${A.nube&&A.nube.by!==ME.id?'El flow de '+esc(A.nube.who):'Tu flow'}</h3>")
+r("<h3>Tus medallas aquí</h3>","<h3>${A.nube&&A.nube.by!==ME.id?'Las medallas de '+esc(A.nube.who)+' aquí':'Tus medallas aquí'}</h3>")
+r("const myRun=x=>({...x.e,n:'Tú',","const myRun=x=>({...x.e,n:A.nube&&A.nube.by!==ME.id?A.nube.who:'Tú',")
+r("${A.demo?'':'<button data-a=\"rsave\">","${A.nube?'<button data-prn=\"sal\">Salidas del grupo<small>Volver a la lista</small></button>':A.demo?'':'<button data-a=\"rsave\">")
 # mapa
 r("maplibregl.addProtocol('pr',async q=>({data:await bytes(q.url.slice(5))}));","maplibregl.addProtocol('pr',async q=>({data:await(q.url.startsWith('pr://dem')?PRN.dem(q.url):bytes(q.url.slice(5)))}));")
 r("await bytes(`dem/10-${k}.png`)","await PRN.dem(`dem/10-${k}.png`)")
@@ -55,7 +64,7 @@ r("function satCover(){","function satCover(){const pc=PRN.cover(legs);if(pc)ret
 r("['pois.json','towns.json','prices.json','photos.json','recs.json','met.json','motos.json'].map(J)","['','towns.json','prices.json','','recs.json','','motos.json'].map(f=>f?J(f):[])")
 r("mergeRecs();\n","mergeRecs();met=null;photos=P.fotos||[];await PRN.boot(APP);\n")
 r("else getDb();initAsk()})();","else getDb();initAsk();PRN.started()})();")
-r("(async()=>{render();const J=","""const APP={get P(){return P},get pois(){return pois},get towns(){return towns},get legs(){return legs},get map(){return map},get panel(){return panel},memo,get met(){return met},set met(v){met=v},get photos(){return photos},set photos(v){photos=v},flowLen:()=>flow().length,plan,reroute,render,draw,focus,tip,untip,say,busy,poiDraw,total,imp,rideFile};
+r("(async()=>{render();const J=","""const APP={get P(){return P},get pois(){return pois},get towns(){return towns},get legs(){return legs},get map(){return map},get panel(){return panel},memo,get met(){return met},set met(v){met=v},get photos(){return photos},set photos(v){photos=v},flowLen:()=>flow().length,plan,reroute,render,draw,focus,tip,untip,say,busy,poiDraw,total,imp,rideFile,ME};
 (async()=>{render();const J=""")
 r("P={...def(),...JSON.parse(JSON.stringify(plans.L[i]))};day=0;","P={...def(),...JSON.parse(JSON.stringify(plans.L[i]))};photos=P.fotos||[];day=0;")
 r("new(){mark();P=def();day=0;","new(){mark();P=def();photos=[];day=0;")
@@ -74,7 +83,7 @@ for a,b in [
 rx(r"<p class=\"mut\">En la aplicación Android,.*?</p>",'<p class="mut">El plan se guarda solo. «Sacar GPX» abre la lista de aplicaciones del móvil para elegir con cuál navegar.</p>')
 r("pistas y senderos, un poco más cerca.</p>`","pistas y senderos, un poco más cerca.</p><div class=\"row\"><button data-prn=\"srv\">Tu servidor</button><button data-prn=\"zonas\">Zonas sin cobertura</button></div>`")
 rx(r"<h3>Invitar al grupo</h3>.*?(?=`|\$\{)",'<h3>Invitar al grupo</h3><p>Cada uno instala PlanRutero. Después abre el plan en «Mis planes» y vota desde su móvil.</p><button data-prn="srv" style="width:100%">Tu servidor</button>')
-r('Flow, inclinación y sectores para picaros con el grupo</small></button></div>`','Flow, inclinación y tramos para picaros con el grupo</small></button><button data-prn="rutas" style="grid-column:1/-1">Rutas de moteros<small>Sacadas de foros y webs, listas para editar</small></button><button data-prn="srv">Tu servidor</button><button data-prn="zonas">Zonas sin cobertura</button></div>`')
+r('Flow, inclinación y sectores para picaros con el grupo</small></button></div>`','Flow, inclinación y tramos para picaros con el grupo</small></button><button data-prn="sal" style="grid-column:1/-1">Salidas del grupo<small>Llegan solas desde TrailSync, ya analizadas</small></button><button data-prn="rutas" style="grid-column:1/-1">Rutas de moteros<small>Sacadas de foros y webs, listas para editar</small></button><button data-prn="srv">Tu servidor</button><button data-prn="zonas">Zonas sin cobertura</button></div>`')
 (out/'app.js').write_text(s)
 h=(out/'index.html').read_text()
 h=re.sub(r'<link rel="stylesheet" href="https://fonts[^>]*>','<link rel="stylesheet" href="fuente/overpass.css">',h);h=re.sub(r'<meta name="claude:search"[^>]*>\n','',h)
