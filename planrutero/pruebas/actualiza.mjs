@@ -13,7 +13,8 @@ const rangos=[];let corta=true;http.createServer((q,r)=>{const apk=q.url.endsWit
 const nodos=()=>{for(let i=0;i<4;i++)try{sh('uiautomator','dump','/sdcard/u.xml');return[...sh('cat','/sdcard/u.xml').matchAll(/<node [^>]*>/g)].map(m=>{const g=k=>(m[0].match(new RegExp(`\\b${k}="([^"]*)"`))||[])[1]||'',b=g('bounds').match(/\d+/g).map(Number);return{t:g('text')||g('content-desc'),c:g('class'),x:(b[0]+b[2])>>1,y:(b[1]+b[3])>>1}})}catch{}return[]};
 const toca=async(re,seg=30)=>{for(let i=0;i<seg;i+=2){const n=nodos().find(n=>re.test(n.t)||re.test(n.c));if(n){sh('input','tap',String(n.x),String(n.y));console.log('toco',n.t||n.c);return true}await espera(1500)}foto('no-encuentro');console.log(nodos().map(n=>n.t).filter(Boolean));return false};
 const version=()=>+(sh('dumpsys','package',P).match(/versionCode=(\d+)/)||[])[1];
-let ws,id=0;const res=new Map(),js=e=>new Promise((a,b)=>{const i=++id;res.set(i,m=>m.result?.exceptionDetails?b(Error(JSON.stringify(m.result.exceptionDetails))):a(m.result?.result?.value));ws.send(JSON.stringify({id:i,method:'Runtime.evaluate',params:{expression:e,awaitPromise:true,returnByValue:true}}))});
+const donde=t=>console.log(t,'| foco:',(sh('dumpsys','window').match(/mCurrentFocus=.*/)||[''])[0],'| proceso:',(()=>{try{return sh('pidof',P).trim()}catch{return'cerrado'}})(),'| permiso:',sh('appops','get',P,'REQUEST_INSTALL_PACKAGES').trim().split('\n')[0]);
+let ws,id=0;const res=new Map(),js=e=>new Promise((a,b)=>{const i=++id;setTimeout(b,40000,Error('la aplicación no contesta: '+e.slice(0,60)));res.set(i,m=>m.result?.exceptionDetails?b(Error(JSON.stringify(m.result.exceptionDetails))):a(m.result?.result?.value));ws.send(JSON.stringify({id:i,method:'Runtime.evaluate',params:{expression:e,awaitPromise:true,returnByValue:true}}))});
 const conecta=async()=>{for(let i=0;i<30;i++)try{const pid=sh('pidof',P).trim();adb('forward','tcp:9222','localabstract:webview_devtools_remote_'+pid);const l=await(await fetch('http://127.0.0.1:9222/json')).json(),t=l.find(x=>x.type==='page');ws=new WebSocket(t.webSocketDebuggerUrl);await new Promise((a,b)=>{ws.onopen=a;ws.onerror=b});ws.onmessage=m=>{const d=JSON.parse(m.data);res.get(d.id)?.(d);res.delete(d.id)};
   await js(`window.cb={};window.__prcb=(i,e,v)=>cb[i]([e,v]);window.av=[];window.__prapp=(i,h,t)=>av.push(h);window.nat=(m,...a)=>new Promise(r=>{const i='c'+Math.random();cb[i]=r;PRNative[m](i,...a)});1`);return}catch(e){await espera(2000)}throw Error('sin WebView')};
 const pide=o=>js(`nat('appGet',${JSON.stringify(JSON.stringify({id:'planrutero',paquete:P,codigo:401,sha256:sha,bytes:buf.length,u:'http://10.0.2.2:8766',k:K,...o}))})`);
@@ -27,8 +28,10 @@ let mal=0;try{
   ok(version()===400,'sigue la 400');
   r=await pide({});ok(!r[0],'descargada y comprobada, abre el instalador');ok(await js('av.length>0'),'ha ido avisando del avance');await espera(4000);foto('1-permiso');
   ok(await toca(/^(settings|ajustes)$/i),'Android pide el permiso la primera vez');await espera(2500);foto('2-ajustes');
-  ok(await toca(/Switch|Allow from this source/),'se activa');await espera(1500);sh('input','keyevent','4');await espera(3000);foto('3-instalar');
-  if(!await toca(/^(update|install|actualizar|instalar)$/i,10)){await conecta().catch(()=>{});await pide({}).catch(()=>{});ok(await toca(/^(update|install|actualizar|instalar)$/i),'botón de instalar')}
+  ok(await toca(/Allow from this source/),'se activa');await espera(2500);donde('tras activar');foto('2b-activado');
+  for(let i=0;i<3&&/settings/i.test((sh('dumpsys','window').match(/mCurrentFocus=.*/)||[''])[0]);i++){sh('input','keyevent','KEYCODE_BACK');await espera(3000);donde('tras volver')}foto('3-instalar');
+  ok(/allow/.test(sh('appops','get',P,'REQUEST_INSTALL_PACKAGES')),'el permiso queda dado');
+  if(!await toca(/^(update|install|actualizar|instalar)$/i,12)){console.log('el instalador no sigue solo: se vuelve a pulsar en la aplicación');sh('am','start','-n',P+'/.MainActivity');await espera(5000);await conecta();const n=rangos.length;r=await pide({});ok(!r[0]&&rangos.length===n,'al pulsar otra vez no descarga de nuevo');ok(await toca(/^(update|install|actualizar|instalar)$/i),'botón de instalar')}
   for(let i=0;i<30&&version()!==401;i++)await espera(2000);foto('4-final');ok(version()===401,'actualizada a la 401');
   sh('am','start','-n',P+'/.MainActivity');await espera(5000);await conecta();ok(JSON.parse((await js(`nat('installed','["${P}"]')`))[1])[P]===401,'la nueva arranca');
 }catch(e){console.error(e);try{foto('error')}catch{}mal=1}
