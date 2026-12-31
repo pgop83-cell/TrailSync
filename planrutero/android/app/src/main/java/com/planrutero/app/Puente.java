@@ -109,6 +109,15 @@ public class Puente {
     }
     static String leer(InputStream i, int max) throws IOException { try (InputStream x = i) { ByteArrayOutputStream o = new ByteArrayOutputStream(); byte[] b = new byte[65536]; int n; while ((n = x.read(b)) > 0) { o.write(b, 0, n); if (o.size() > max) throw new IOException("El archivo es demasiado grande."); } return o.toString("UTF-8"); } }
 
+    // ---- avisos ----
+    /** Quién usa la aplicación, para pedir sus avisos. Vacío: nadie todavía. */
+    @JavascriptInterface public void who(String yo) { Avisos.quien(a, yo); }
+    /** «si», «no» (los ha quitado en Android) o «pide» (aún no se le ha preguntado). */
+    @JavascriptInterface public String notices() { return Avisos.estado(a); }
+    @JavascriptInterface public void askNotices() { a.runOnUiThread(a::pideAvisos); }
+    /** Pantalla que pide el aviso que se ha tocado, una sola vez. */
+    @JavascriptInterface public String goTo() { String q = a.pantalla.getAndSet(null); return q == null ? "" : q; }
+
     // ---- aplicaciones del grupo: instalar y actualizar desde el servidor ----
     @SuppressWarnings("deprecation") private static long codigo(PackageInfo i) { return Build.VERSION.SDK_INT >= 28 ? i.getLongVersionCode() : i.versionCode; }
     /** {"paquete": versión instalada, o -1 si no está}. */

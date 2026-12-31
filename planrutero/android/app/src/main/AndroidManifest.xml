@@ -10,6 +10,9 @@
     <uses-permission android:name="android.permission.WRITE_EXTERNAL_STORAGE" android:maxSdkVersion="29"/>
     <!-- Actualizarse e instalar las otras aplicaciones del grupo desde el servidor. Android pide confirmar cada vez -->
     <uses-permission android:name="android.permission.REQUEST_INSTALL_PACKAGES"/>
+    <!-- Avisos del grupo: salidas, retos y oros perdidos -->
+    <uses-permission android:name="android.permission.POST_NOTIFICATIONS"/>
+    <uses-permission android:name="android.permission.RECEIVE_BOOT_COMPLETED"/>
     <queries>
         <package android:name="com.trailsync.nativo"/>
         <intent><action android:name="android.intent.action.VIEW"/><data android:scheme="content" android:mimeType="*/*"/></intent>
@@ -34,5 +37,6 @@
             </intent-filter>
         </activity>
         <provider android:name=".Archivos" android:authorities="com.planrutero.app.archivos" android:exported="false" android:grantUriPermissions="true"/>
+        <service android:name=".Avisos" android:permission="android.permission.BIND_JOB_SERVICE" android:exported="false"/>
     </application>
 </manifest>

@@ -19,7 +19,9 @@ import org.json.JSONObject;
 
 public class MainActivity extends Activity {
     static final String HOST = "appassets.androidplatform.net", INICIO = "https://" + HOST + "/index.html"; // dominio reservado por Android para contenido local
-    private static final int VOZ = 1, ARCHIVO = 2, CARPETA = 3, SITIO = 4;
+    private static final int VOZ = 1, ARCHIVO = 2, CARPETA = 3, SITIO = 4, AVISOS = 5;
+    static volatile boolean delante; // con la aplicación abierta no hacen falta avisos
+    final AtomicReference<String> pantalla = new AtomicReference<>();
     final AtomicReference<Uri> pendiente = new AtomicReference<>();
     private static int caidas; private static long ultima; // cierres seguidos del navegador interno
     private WebView w; private Puente p; private String voz; private GeolocationPermissions.Callback sitio; private ValueCallback<Uri[]> elige;
@@ -79,7 +81,7 @@ public class MainActivity extends Activity {
     void js(String id, String err, String v) { eval("__prcb(" + JSONObject.quote(id) + "," + (err == null ? "null" : JSONObject.quote(err)) + "," + (v == null ? "null" : JSONObject.quote(v)) + ")"); }
 
     private void recibe(Intent i) {
-        if (i == null) return; Uri u = null;
+        if (i == null) return; Uri u = null; String q = i.getStringExtra(Avisos.IR); if (q != null && q.matches("[a-z]{1,20}")) pantalla.set(q);
         if (Intent.ACTION_VIEW.equals(i.getAction())) u = i.getData(); else if (Intent.ACTION_SEND.equals(i.getAction())) u = i.getParcelableExtra(Intent.EXTRA_STREAM);
         if (u != null) { pendiente.set(u); eval("window.__printent&&__printent()"); }
     }
@@ -115,8 +117,12 @@ public class MainActivity extends Activity {
 
     private void atras() { if (w.getParent() == null) { moveTaskToBack(true); return; } w.evaluateJavascript("!!(window.__prback&&__prback())", v -> { if (!"true".equals(v)) moveTaskToBack(true); }); }
     @Override public void onBackPressed() { atras(); }
-    @Override protected void onPause() { super.onPause(); w.onPause(); }
-    @Override protected void onResume() { super.onResume(); w.onResume(); if (!p.mapas.esComun()) p.prepara(); }
+    @Override protected void onPause() { super.onPause(); delante = false; w.onPause(); }
+    @Override protected void onResume() { super.onResume(); delante = true; w.onResume(); if (!p.mapas.esComun()) p.prepara(); }
+    void pideAvisos() {
+        Avisos.preguntado(this);
+        if (Build.VERSION.SDK_INT >= 33 && checkSelfPermission(android.Manifest.permission.POST_NOTIFICATIONS) != PackageManager.PERMISSION_GRANTED) requestPermissions(new String[]{android.Manifest.permission.POST_NOTIFICATIONS}, AVISOS);
+    }
     @SuppressWarnings("deprecation") void pideCarpeta() {
         if (Build.VERSION.SDK_INT < 30) { requestPermissions(new String[]{android.Manifest.permission.WRITE_EXTERNAL_STORAGE}, CARPETA); return; }
         try { startActivity(Mapas.ajustes(this)); } catch (ActivityNotFoundException e) { try { startActivity(new Intent(android.provider.Settings.ACTION_MANAGE_ALL_FILES_ACCESS_PERMISSION)); } catch (ActivityNotFoundException x) { Toast.makeText(this, "Este móvil no deja dar ese permiso", Toast.LENGTH_LONG).show(); } }
