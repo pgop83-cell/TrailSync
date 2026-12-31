@@ -201,8 +201,13 @@ class Grupo:
         return S, planes, tramos
 
     def periodos(self, hoy):
-        s = C.lunes(hoy)
-        m = hoy.replace(day=1)
+        s, m = C.lunes(hoy), hoy.replace(day=1)
+        hay = lambda p: self.base.sql("SELECT 1 FROM botretos WHERE per=?", (p,))
+        # el primer día, si a la semana o al mes ya no les queda casi nada, se empieza por los siguientes
+        if hoy.weekday() > 5 and not hay(f"s{s}"):
+            s += timedelta(7)
+        if ((m + timedelta(32)).replace(day=1) - hoy).days < 4 and not hay(f"m{m:%Y-%m}"):
+            m = (m + timedelta(32)).replace(day=1)
         return (f"s{s}", s, s + timedelta(7)), (f"m{m:%Y-%m}", m, (m + timedelta(32)).replace(day=1))
 
     def crea(self, hoy, activos):

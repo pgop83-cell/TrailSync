@@ -4,10 +4,11 @@ La aplicación es la web de la previa dentro de un WebView, con un motor de ruta
 
 - `web/movil.js`: une la web con el móvil (rutas, zonas, sitios, mapa en directo, tiempo, fotos, guardado, GPX).
 - `web/portada.js` y `portada.css`: lo primero que se ve. Perfil, rutas hechas y sin hacer, retos, medallas, garaje y los botones de abajo. Va encima del planificador, en su propio shadow, y usa `PRN.k` de `movil.js`. `mantenimiento.json` son los intervalos y manuales de cada moto.
+- `web/grupo.js`: la pestaña Grupo (muro, retos, ranking, medallas y mapa conquistado) y Navegar. Dibuja con las piezas de `portada.js` (`PRN.casa`) lo que calcula el servidor. `medallas.json` es el catálogo, el mismo para la aplicación y el servidor.
 - `adaptar.py`: monta la web final a partir de la previa. Si la previa cambia y un enganche no encaja, falla y dice cuál.
 - `motor/`: BRouter 1.6.1 (licencia MIT, https://brouter.de), `Moto.java` y los perfiles de moto (`perfiles.py`). Los caminos (`.rd5`) se descargan en la aplicación por zonas.
 - `datos/`: `descargar.py` y `sitios.py` sacan pueblos y sitios de Overture Maps; `es.json` es la máscara de España para la ortofoto.
-- `servidor/`: `planrutero_servidor.py`, un solo archivo de Python con SQLite.
+- `servidor/`: Python con SQLite, sin nada más. `planrutero_servidor.py` guarda y analiza; `grupo.py` lleva el grupo, con las cuentas en `cuentas.py` y los retos del bot en `retos.py`. `archivos.sha256` dice qué archivos van al PC: hay que rehacerlo si cambia alguno.
 - `android/`: proyecto Gradle.
 
 ## Compilar
@@ -48,3 +49,15 @@ Las APK publicadas están en `apps`, junto al servidor, con `apps.json`. `servid
 - Consumibles (`CONS` en `portada.js`): se ven siempre, aunque no haya plan ni km. El plazo sale, por este orden, de lo que ponga la persona, del fabricante si manda cambiarlo, o de la estimación general de `est` en `mantenimiento.json`. En `log`, `c:1` es una pieza nueva y `m` su marca; sin `c` son apuntes de la 0.5.0.
 - Garaje: se queda en el móvil (`planrutero-portada`). Los km suben con las salidas hechas después de apuntarlos.
 - Para abrir TrailSync o Rodybook se usa `openIn` en `Puente.java`, que manda también el nick y el id de la persona. El paquete de Rodybook sale de `apps.json`.
+
+## El grupo
+- `GET /api/grupo?yo=<id>` devuelve todo calculado; `/api/grupo/mapa`, los cuadros pisados; `/api/grupo/avisos?yo=&desde=`, lo nuevo. Con `PUT` y `DELETE` se escribe en `muro`, `reac`, `coment` y `pique`. Solo con la clave del grupo.
+- Puntos: 10 por día de moto, 1 por km de off permitido, 1 por cada 5 km de asfalto, hasta 25 por flow y hasta 40 por dificultad (puertos, subida y curvas). Retos: 20, 30, 60 o 100; piques, 25 y cuatro al mes como mucho.
+- Nada premia correr. Una salida con menos del 80 % dentro del límite genérico (en pista, 30 km/h) solo suma los 10 de salir. No cuenta lo que pase de 400 km u 8 horas al día ni lo de 0:00 a 6:00.
+- Off permitido (`permiso` en `bot/analisis.js`): pistas marcadas como abiertas a motos en cualquier sitio, y las demás solo en las comunidades de `legal.json.gz` donde se puede, fuera de parques y del biotopo de la Zona Minera. Cantabria no cuenta en época de incendios. Es una ayuda, no una garantía: manda la señal.
+- El recorrido de cada salida (`trazos`) no sale del servidor. Los cuadros del mapa quitan los 300 m de la salida y la llegada.
+- `servidor/lugares.json`: sitios de los retos, comprobados con el motor de rutas desde Castro Urdiales y Barakaldo por vía abierta. `meses` es cuándo se proponen los altos que se cierran con nieve.
+- Provincias: es-atlas (MIT, Martín González), con datos del INE y el IGN.
+- Medallas: las que piden datos que aún no hay no se enseñan (`puede` en `cuentas.py`).
+- Avisos: el móvil pregunta cada 15 minutos (`Avisos.java`), de 8:00 a 22:00, sin servicios de Google.
+- Pruebas: `servidor/prueba.py` con el bot de verdad, y `TZ=Europe/Madrid servidor/prueba_grupo.py` con salidas inventadas.
