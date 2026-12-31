@@ -37,10 +37,10 @@ try:
         assert g(p, {**K_, "Range": "bytes=700000-"})[0] == 416
     x = g(E)[1].decode(); assert E + "/planrutero.apk" in x and "&lt;b&gt;Hola" in x and "0.4.0" in x
     # la página: fotos solo con el enlace, y lo de versiones posteriores no se anuncia
-    pag = srv / "pagina"; assert "Mapa conquistado" not in x and "desde 0.7.0" not in x and "{{" not in x and K not in x and M not in x
+    pag = srv / "pagina"; assert "Mapa conquistado" not in x and "Mapa de calor" not in x and "desde 0.7.0" not in x and "{{" not in x and K not in x and M not in x
     for i in set(re.findall(E + r"/([\w-]+\.(?:webp|woff2))", x)): y = g(E + "/" + i); assert y[0] == 200 and y[1] == (pag / i).read_bytes() and y[2]["Content-Type"] in ("image/webp", "font/woff2"), i
     for p in ("/d/monte.webp", "/d/" + "x" * 32 + "/monte.webp", E + "/index.html", E + "/no-existe.webp", E + "/..%2fmotos.webp", E + "/a/monte.webp"): assert g(p)[0] == 404, p
-    j = json.loads((V / "apps.json").read_text()); j["planrutero"]["version"] = "0.10.0"; (V / "apps.json").write_text(json.dumps(j)); assert "Mapa conquistado" in g(E)[1].decode()
+    j = json.loads((V / "apps.json").read_text()); j["planrutero"]["version"] = "0.10.0"; (V / "apps.json").write_text(json.dumps(j)); z = g(E)[1].decode(); assert "Mapa conquistado" in z and "Mapa de calor" in z
     for p in ("/api/apps", "/api/apps/planrutero.apk", "/api/apps/trailsync.apk"): assert g(p)[0] == 401 and g(p, {"X-TrailSync-Key": M})[0] == 401, p
     for p in ("/d", "/d/", "/d/" + "x" * 32, E + "x", E + "/trailsync.apk", E + "/../api/plans", "/d/" + "x" * 32 + "/planrutero.apk"): assert g(p)[0] == 404, p
     for p in ("/api/apps/..%2fapps.json", "/api/apps/apps.json", "/api/apps/mala.apk"): assert g(p, K_)[0] == 404, p
