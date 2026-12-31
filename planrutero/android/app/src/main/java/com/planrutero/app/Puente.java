@@ -109,6 +109,58 @@ public class Puente {
     }
     static String leer(InputStream i, int max) throws IOException { try (InputStream x = i) { ByteArrayOutputStream o = new ByteArrayOutputStream(); byte[] b = new byte[65536]; int n; while ((n = x.read(b)) > 0) { o.write(b, 0, n); if (o.size() > max) throw new IOException("El archivo es demasiado grande."); } return o.toString("UTF-8"); } }
 
+    // ---- aplicaciones del grupo: instalar y actualizar desde el servidor ----
+    @SuppressWarnings("deprecation") private static long codigo(PackageInfo i) { return Build.VERSION.SDK_INT >= 28 ? i.getLongVersionCode() : i.versionCode; }
+    /** {"paquete": versión instalada, o -1 si no está}. */
+    @JavascriptInterface public void installed(String id, String j) {
+        en(io, id, () -> { JSONArray l = new JSONArray(j); JSONObject r = new JSONObject(); for (int i = 0; i < l.length(); i++) { long v; try { v = codigo(a.getPackageManager().getPackageInfo(l.getString(i), 0)); } catch (PackageManager.NameNotFoundException e) { v = -1; } r.put(l.getString(i), v); } return r.toString(); });
+    }
+    private final Object unaApk = new Object();
+    /** Descarga la APK, comprueba que es la publicada y abre el instalador de Android, que pide confirmar. */
+    @JavascriptInterface public void appGet(String id, String j) {
+        en(io, id, () -> { synchronized (unaApk) {
+            JSONObject o = new JSONObject(j); String n = o.getString("id"), sha = o.getString("sha256"), paq = o.getString("paquete"); long tot = o.getLong("bytes"), cod = o.getLong("codigo");
+            if (!n.matches("[a-z0-9-]{1,40}") || !sha.matches("[0-9a-f]{64}")) throw new IOException("datos");
+            String[] g = Grupo.datos(a); String u = g.length == 2 ? g[0] : o.optString("u"), cl = g.length == 2 ? g[1] : o.optString("k");
+            if (!u.startsWith("https://") && !BuildConfig.DEBUG) throw new IOException("hace falta https"); // sin https cualquiera podría cambiar la APK por el camino
+            File d = Archivos.dir(a), fin = new File(d, n + "-" + cod + ".apk"), tmp = new File(d, n + "-" + sha.substring(0, 12) + ".parte");
+            File[] v = d.listFiles(); if (v != null) for (File x : v) if (x.getName().matches(".*\\.(apk|parte)") && !x.equals(fin) && !x.equals(tmp)) x.delete();
+            if (!fin.isFile() || !sha.equals(huella(fin))) {
+                fin.delete();
+                for (int i = 0; ; i++) try { bajaApk(u + "/api/apps/" + n + ".apk", cl, sha, tmp, tot, n); break; } catch (IOException e) { if (i >= 3) throw e; Thread.sleep(2000L << i); }
+                if (!sha.equals(huella(tmp))) { tmp.delete(); throw new IOException("no coincide con la publicada"); }
+                PackageInfo p = a.getPackageManager().getPackageArchiveInfo(tmp.getPath(), 0);
+                if (p == null || !paq.equals(p.packageName) || codigo(p) != cod) { tmp.delete(); throw new IOException("no es la aplicación esperada"); }
+                if (!tmp.renameTo(fin)) throw new IOException("no se pudo guardar");
+            }
+            Intent q = new Intent(Intent.ACTION_VIEW).setDataAndType(Archivos.uri(fin.getName()), Archivos.APK).addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION);
+            a.startActivity(q); return "";
+        } });
+    }
+    private void bajaApk(String u, String clave, String sha, File tmp, long tot, String n) throws IOException {
+        long ya = tmp.length(); if (ya > tot) { tmp.delete(); ya = 0; } if (ya == tot) return;
+        if (tot - ya + (64L << 20) > tmp.getParentFile().getUsableSpace()) throw new IOException("no queda espacio");
+        HttpURLConnection c = (HttpURLConnection) new URL(u).openConnection(); c.setConnectTimeout(15000); c.setReadTimeout(30000); c.setInstanceFollowRedirects(false); c.setRequestProperty("X-PlanRutero-Key", clave); c.setRequestProperty("Accept-Encoding", "identity");
+        if (ya > 0) { c.setRequestProperty("Range", "bytes=" + ya + "-"); c.setRequestProperty("If-Range", "\"" + sha + "\""); }
+        try {
+            int s = c.getResponseCode(); if (s != 200 && s != 206) throw new IOException("HTTP " + s); if (s == 200) ya = 0; long hecho = ya, aviso = 0;
+            try (InputStream i = c.getInputStream(); OutputStream o = new FileOutputStream(tmp, ya > 0)) {
+                byte[] b = new byte[131072]; int k;
+                while ((k = i.read(b)) > 0) { o.write(b, 0, k); hecho += k; if (hecho > tot) break; if (SystemClock.elapsedRealtime() - aviso > 400) { aviso = SystemClock.elapsedRealtime(); a.eval("window.__prapp&&__prapp('" + n + "'," + hecho + "," + tot + ")"); } }
+            }
+            if (hecho > tot) tmp.delete(); if (hecho != tot) throw new IOException("incompleta");
+        } finally { c.disconnect(); }
+    }
+    private static String huella(File f) throws Exception {
+        java.security.MessageDigest m = java.security.MessageDigest.getInstance("SHA-256"); try (InputStream i = new FileInputStream(f)) { byte[] b = new byte[262144]; int n; while ((n = i.read(b)) > 0) m.update(b, 0, n); }
+        StringBuilder s = new StringBuilder(); for (byte b : m.digest()) s.append(String.format("%02x", b)); return s.toString();
+    }
+    /** Comparte el enlace de la página de descarga. La web solo conoce la parte final, no el servidor. */
+    @JavascriptInterface public void invite(String id, String camino) {
+        en(io, id, () -> { String[] g = Grupo.datos(a); if (g.length != 2 || !camino.matches("/d/[A-Za-z0-9_-]{20,80}")) throw new IOException("sin enlace");
+            a.startActivity(Intent.createChooser(new Intent(Intent.ACTION_SEND).setType("text/plain").putExtra(Intent.EXTRA_TEXT, "Instala PlanRutero, la aplicación de rutas del grupo. Es solo para nosotros, no lo reenvíes:\n" + g[0] + camino), "Invitar al grupo")); return ""; });
+    }
+
     // ---- archivos ----
     @JavascriptInterface public void saveFile(String id, String n, String mime, String b64) {
         en(io, id, () -> { File d = Archivos.dir(a); File[] v = d.listFiles(); if (v != null) for (File x : v) if (System.currentTimeMillis() - x.lastModified() > 7 * 86400000L) x.delete();

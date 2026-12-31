@@ -101,8 +101,10 @@ import androidx.compose.ui.viewinterop.AndroidView
 import androidx.compose.runtime.DisposableEffect
 import kotlin.math.roundToInt
 import androidx.core.content.ContextCompat
+import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.lifecycleScope
+import androidx.lifecycle.repeatOnLifecycle
 import java.io.File
 import java.text.SimpleDateFormat
 import java.util.Date
@@ -436,7 +438,8 @@ class MainActivity : ComponentActivity() {
         vecBase.value = prefs.getString("servidorMapas", "") ?: ""
         MapServer.override = vecBase.value
         lifecycleScope.launch { MapDownloads.status.collect { st -> if (st != null) offlineStatus.value = st } }
-        lifecycleScope.launch(Dispatchers.IO) { Updates.check(applicationContext) }
+        // Cada vez que se vuelve a la app, por si lleva días abierta; dentro se limita a una vez cada 6 horas
+        lifecycleScope.launch { repeatOnLifecycle(Lifecycle.State.STARTED) { withContext(Dispatchers.IO) { Updates.check(applicationContext) } } }
         lifecycleScope.launch {
             Updates.legalChanged.collect { n ->
                 if (n == 0) return@collect

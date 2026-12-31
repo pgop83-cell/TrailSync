@@ -1,0 +1,35 @@
+// Prueba en un emulador la actualización de PlanRutero, desde la descarga hasta la versión nueva instalada.
+// Uso: node actualiza.mjs <apk 400 debug> <apk 401 debug> <planrutero_servidor.py> <carpeta de capturas>. Hace falta adb con un emulador encendido.
+import {execFileSync as ex,spawn} from 'node:child_process';import fs from 'node:fs';import http from 'node:http';import crypto from 'node:crypto';
+const[v1,v2,srv,out]=process.argv.slice(2),P='com.planrutero.app',K='clave-de-prueba',D=fs.mkdtempSync('/tmp/act-');
+const adb=(...a)=>ex('adb',a,{encoding:'utf8',maxBuffer:1e8}),sh=(...a)=>adb('shell',...a),espera=ms=>new Promise(r=>setTimeout(r,ms)),ok=(c,m)=>{if(!c)throw Error('FALLO: '+m);console.log('bien:',m)};
+fs.mkdirSync(out,{recursive:true});const foto=n=>fs.writeFileSync(`${out}/${n}.png`,ex('adb',['exec-out','screencap','-p'],{maxBuffer:1e8}));
+fs.mkdirSync(D+'/apps');fs.writeFileSync(D+'/clave.txt',K);fs.writeFileSync(D+'/config.json',JSON.stringify({apps:D+'/apps'}));fs.copyFileSync(v2,D+'/apps/PlanRutero-0.4.1.apk');
+const buf=fs.readFileSync(v2),sha=crypto.createHash('sha256').update(buf).digest('hex'),app={nombre:'PlanRutero',paquete:P,codigo:401,version:'0.4.1',archivo:'PlanRutero-0.4.1.apk',sha256:sha,novedades:''};
+fs.writeFileSync(D+'/apps/apps.json',JSON.stringify({planrutero:app}));
+const s=spawn('python3',[srv,'--datos',D,'--puerto','8765','--solo-local'],{stdio:'inherit'});
+// un intermediario que corta la primera descarga por la mitad
+const rangos=[];let corta=true;http.createServer((q,r)=>{const apk=q.url.endsWith('.apk');if(apk)rangos.push(q.headers.range||'');const p=http.request({port:8765,path:q.url,method:q.method,headers:q.headers},x=>{if(apk&&corta){corta=false;r.writeHead(x.statusCode,x.headers);let n=0;x.on('data',b=>{if(n<0)return;n+=b.length;if(n>buf.length/2){n=-1;r.write(b,()=>r.destroy());x.destroy()}else r.write(b)});return}r.writeHead(x.statusCode,x.headers);x.pipe(r)});p.on('error',()=>r.destroy());p.end()}).listen(8766);
+const nodos=()=>{for(let i=0;i<4;i++)try{sh('uiautomator','dump','/sdcard/u.xml');return[...sh('cat','/sdcard/u.xml').matchAll(/<node [^>]*>/g)].map(m=>{const g=k=>(m[0].match(new RegExp(`\\b${k}="([^"]*)"`))||[])[1]||'',b=g('bounds').match(/\d+/g).map(Number);return{t:g('text')||g('content-desc'),c:g('class'),x:(b[0]+b[2])>>1,y:(b[1]+b[3])>>1}})}catch{}return[]};
+const toca=async(re,seg=30)=>{for(let i=0;i<seg;i+=2){const n=nodos().find(n=>re.test(n.t)||re.test(n.c));if(n){sh('input','tap',String(n.x),String(n.y));console.log('toco',n.t||n.c);return true}await espera(1500)}foto('no-encuentro');console.log(nodos().map(n=>n.t).filter(Boolean));return false};
+const version=()=>+(sh('dumpsys','package',P).match(/versionCode=(\d+)/)||[])[1];
+let ws,id=0;const res=new Map(),js=e=>new Promise((a,b)=>{const i=++id;res.set(i,m=>m.result?.exceptionDetails?b(Error(JSON.stringify(m.result.exceptionDetails))):a(m.result?.result?.value));ws.send(JSON.stringify({id:i,method:'Runtime.evaluate',params:{expression:e,awaitPromise:true,returnByValue:true}}))});
+const conecta=async()=>{for(let i=0;i<30;i++)try{const pid=sh('pidof',P).trim();adb('forward','tcp:9222','localabstract:webview_devtools_remote_'+pid);const l=await(await fetch('http://127.0.0.1:9222/json')).json(),t=l.find(x=>x.type==='page');ws=new WebSocket(t.webSocketDebuggerUrl);await new Promise((a,b)=>{ws.onopen=a;ws.onerror=b});ws.onmessage=m=>{const d=JSON.parse(m.data);res.get(d.id)?.(d);res.delete(d.id)};
+  await js(`window.cb={};window.__prcb=(i,e,v)=>cb[i]([e,v]);window.av=[];window.__prapp=(i,h,t)=>av.push(h);window.nat=(m,...a)=>new Promise(r=>{const i='c'+Math.random();cb[i]=r;PRNative[m](i,...a)});1`);return}catch(e){await espera(2000)}throw Error('sin WebView')};
+const pide=o=>js(`nat('appGet',${JSON.stringify(JSON.stringify({id:'planrutero',paquete:P,codigo:401,sha256:sha,bytes:buf.length,u:'http://10.0.2.2:8766',k:K,...o}))})`);
+let mal=0;try{
+  adb('install','-r',v1);sh('am','start','-n',P+'/.MainActivity');await espera(6000);await conecta();ok(version()===400,'instalada la 400');
+  const inst=JSON.parse((await js(`nat('installed','["${P}","com.trailsync.nativo"]')`))[1]);ok(inst[P]===400&&inst['com.trailsync.nativo']===-1,'sabe qué hay instalado');
+  ok(/HTTP 401/.test((await pide({k:'otra'}))[0]),'sin la clave no baja nada');rangos.length=0;corta=true;
+  let r=await pide({codigo:402});ok(/no es la aplicación/.test(r[0]),'rechaza una versión distinta de la anunciada');
+  ok(rangos.length===2&&/^bytes=\d{5,}-$/.test(rangos[1]),'sigue donde se cortó: '+rangos.join(' | '));
+  r=await pide({sha256:'0'.repeat(64)});ok(/no coincide/.test(r[0]),'rechaza una descarga cambiada');
+  ok(version()===400,'sigue la 400');
+  r=await pide({});ok(!r[0],'descargada y comprobada, abre el instalador');ok(await js('av.length>0'),'ha ido avisando del avance');await espera(4000);foto('1-permiso');
+  ok(await toca(/^(settings|ajustes)$/i),'Android pide el permiso la primera vez');await espera(2500);foto('2-ajustes');
+  ok(await toca(/Switch|Allow from this source/),'se activa');await espera(1500);sh('input','keyevent','4');await espera(3000);foto('3-instalar');
+  if(!await toca(/^(update|install|actualizar|instalar)$/i,10)){await conecta().catch(()=>{});await pide({}).catch(()=>{});ok(await toca(/^(update|install|actualizar|instalar)$/i),'botón de instalar')}
+  for(let i=0;i<30&&version()!==401;i++)await espera(2000);foto('4-final');ok(version()===401,'actualizada a la 401');
+  sh('am','start','-n',P+'/.MainActivity');await espera(5000);await conecta();ok(JSON.parse((await js(`nat('installed','["${P}"]')`))[1])[P]===401,'la nueva arranca');
+}catch(e){console.error(e);try{foto('error')}catch{}mal=1}
+s.kill();process.exit(mal);

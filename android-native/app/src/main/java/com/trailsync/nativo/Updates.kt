@@ -106,8 +106,13 @@ object Updates {
         busyApp = true
         try {
             appStatus.value = "Descargando la versión ${r.name}…"
+            // La clave de firma es pública (ver ANDROID.md): lo que protege la descarga es el https del servidor
+            if (!BASE.startsWith("https://")) error("hace falta https para actualizar")
             val f = File(ctx.cacheDir, "TrailSync-${r.code}.apk")
+            ctx.cacheDir.listFiles()?.filter { it.name.startsWith("TrailSync-") && !it.name.startsWith(f.name) }?.forEach { it.delete() }
             if (!f.exists() || sha(f) != r.sha256) fetch(r.url, f, r.sha256) { done, total -> appStatus.value = "Descargando la versión ${r.name}: ${if (total > 0) done * 100 / total else 0} %" }
+            val p = ctx.packageManager.getPackageArchiveInfo(f.path, 0)
+            if (p?.packageName != ctx.packageName) { f.delete(); error("el archivo publicado no es TrailSync") }
             appStatus.value = null
             val uri = androidx.core.content.FileProvider.getUriForFile(ctx, "${ctx.packageName}.files", f)
             ctx.startActivity(Intent(Intent.ACTION_VIEW).setDataAndType(uri, "application/vnd.android.package-archive").addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION or Intent.FLAG_ACTIVITY_NEW_TASK))

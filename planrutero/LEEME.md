@@ -32,3 +32,10 @@ Caminos: © colaboradores de OpenStreetMap (ODbL). Sitios: Overture Maps. Ortofo
 
 ### Fotos de las motos
 Se dejan en `fotos-motos`, junto al servidor, sueltas o en un zip, y no hay que reiniciar nada. Cada archivo se une a su modelo de `motos.json` por el nombre, solo si no hay duda; los demás salen en `sin_casar` y se apuntan en `fotos-motos/nombres.json` (`{"archivo.png": "id"}`). Con la clave del grupo: `GET /api/motos` (lista), `/api/motos/<id>` (JSON con la foto en base64, lo que usa la aplicación) y `/api/motos/<id>.png` (la foto tal cual).
+
+### Actualizaciones y página de descarga
+Las APK publicadas están en `apps`, junto al servidor, con `apps.json`. `servidor/publicar.py` prepara la carpeta y comprueba las firmas. Se copian primero las APK y al final `apps.json`; no hay que reiniciar nada, y una APK a medio copiar no se ofrece.
+- `GET /api/apps` y `/api/apps/<id>.apk`, solo con la clave del grupo. PlanRutero lo mira cada 6 horas, baja la APK, comprueba SHA-256, paquete y versión, y abre el instalador de Android. La clave de los mapas de TrailSync no vale aquí: la APK de TrailSync está en las releases públicas, y la de PlanRutero lleva dentro la clave del grupo.
+- `/d/<datos/enlace.txt>` es la página para repartir PlanRutero al grupo. Si se filtra, se borra `enlace.txt` y se reinicia el servidor: sale otro enlace.
+- TrailSync se actualiza por su cuenta con `actualizaciones/estado.json` del servidor de mapas (`Updates.kt`). Al publicar una versión, la APK va a los dos sitios.
+- `pruebas/actualiza.mjs` prueba una actualización completa en un emulador (`planrutero-actualiza.yml`).

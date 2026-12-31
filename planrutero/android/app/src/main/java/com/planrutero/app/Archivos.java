@@ -7,9 +7,9 @@ import android.os.ParcelFileDescriptor;
 import android.provider.OpenableColumns;
 import java.io.*;
 
-/** Presta a otras aplicaciones los GPX e imágenes que genera PlanRutero. Solo lectura y solo la carpeta de compartir. */
+/** Presta a otras aplicaciones los GPX e imágenes que genera PlanRutero, y al instalador las APK descargadas. Solo lectura y solo la carpeta de compartir. */
 public class Archivos extends ContentProvider {
-    static final String AUT = "com.planrutero.app.archivos";
+    static final String AUT = "com.planrutero.app.archivos", APK = "application/vnd.android.package-archive";
     static File dir(Context c) { File d = new File(c.getCacheDir(), "compartir"); d.mkdirs(); return d; }
     static Uri uri(String n) { return new Uri.Builder().scheme("content").authority(AUT).appendPath(n).build(); }
     /** Quita rutas y caracteres raros del nombre. */
@@ -17,7 +17,7 @@ public class Archivos extends ContentProvider {
     private File f(Uri u) throws FileNotFoundException { File x = new File(dir(getContext()), limpio(String.valueOf(u.getLastPathSegment()))); if (!x.isFile()) throw new FileNotFoundException(); return x; }
 
     @Override public boolean onCreate() { return true; }
-    @Override public String getType(Uri u) { String n = String.valueOf(u.getLastPathSegment()).toLowerCase(); return n.endsWith(".gpx") ? "application/gpx+xml" : n.endsWith(".jpg") ? "image/jpeg" : "application/octet-stream"; }
+    @Override public String getType(Uri u) { String n = String.valueOf(u.getLastPathSegment()).toLowerCase(); return n.endsWith(".gpx") ? "application/gpx+xml" : n.endsWith(".jpg") ? "image/jpeg" : n.endsWith(".apk") ? APK : "application/octet-stream"; }
     @Override public ParcelFileDescriptor openFile(Uri u, String m) throws FileNotFoundException { if (!"r".equals(m)) throw new FileNotFoundException("solo lectura"); return ParcelFileDescriptor.open(f(u), ParcelFileDescriptor.MODE_READ_ONLY); }
     @Override public Cursor query(Uri u, String[] p, String s, String[] a, String o) {
         String[] c = p == null ? new String[]{OpenableColumns.DISPLAY_NAME, OpenableColumns.SIZE} : p; MatrixCursor r = new MatrixCursor(c, 1);

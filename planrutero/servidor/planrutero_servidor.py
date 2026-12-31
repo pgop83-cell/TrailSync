@@ -12,8 +12,11 @@ mapas .rd5, que se indican en datos/config.json: {"node": "...", "java": "...", 
 
 Las fotos de las motos se dejan en la carpeta «fotos-motos», sueltas o dentro de un zip. Cada una se une a su modelo de motos.json
 por el nombre del archivo. Las que no casen solas se apuntan en fotos-motos/nombres.json: {"archivo.png": "id de la moto"}.
+
+Las aplicaciones que se instalan y actualizan desde el móvil están en la carpeta «apps», con apps.json, que hace publicar.py.
+El enlace para repartir PlanRutero es /d/<lo que hay en datos/enlace.txt>. Si se filtra, se borra ese archivo y al reiniciar sale otro.
 """
-import argparse, base64, gzip, hmac, json, math, os, re, secrets, sqlite3, subprocess, threading, time, unicodedata, zipfile, zlib
+import argparse, base64, gzip, hashlib, hmac, html, json, math, os, re, secrets, sqlite3, subprocess, threading, time, unicodedata, zipfile, zlib
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from pathlib import Path
 from urllib.parse import parse_qsl, unquote, urlsplit
@@ -249,7 +252,51 @@ class Fotos:
         return (v, t, b) if t else None
 
 
-def manejador(base, clave, bot, clave_ts="", fotos=None):
+class Apps:
+    """Las APK publicadas. Se leen en cada petición: para publicar basta con dejar la APK y después apps.json."""
+    def __init__(self, carpeta):
+        self.dir, self.lock, self.huellas = Path(carpeta), threading.Lock(), {}
+
+    def mira(self):
+        """{id: datos}, solo de las APK que están enteras: una a medio copiar no se ofrece."""
+        try:
+            d = json.loads((self.dir / "apps.json").read_text(encoding="utf-8-sig"))
+        except (OSError, ValueError):
+            return {}
+        hay = {}
+        with self.lock:
+            for id_, a in d.items():
+                try:
+                    f = self.dir / Path(a["archivo"]).name
+                    e = f.stat()
+                    firma = (str(f), e.st_mtime_ns, e.st_size)
+                    if firma not in self.huellas:
+                        h = hashlib.sha256()
+                        with f.open("rb") as x:
+                            for b in iter(lambda: x.read(1 << 20), b""):
+                                h.update(b)
+                        self.huellas[firma] = h.hexdigest()
+                    if self.huellas[firma] == a["sha256"]:
+                        hay[id_] = {**{k: str(a[k]) for k in ("nombre", "paquete", "version", "sha256")}, "codigo": int(a["codigo"]), "novedades": str(a.get("novedades", "")), "bytes": e.st_size, "archivo": f}
+                except (OSError, KeyError, TypeError, ValueError):
+                    pass
+        return hay
+
+
+PAGINA = """<!DOCTYPE html><html lang="es"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="robots" content="noindex">
+<title>Instalar PlanRutero</title><meta property="og:title" content="Instalar PlanRutero"><meta property="og:description" content="La aplicación de rutas en moto del grupo, para Android">
+<style>body{margin:0;background:#0b4ea2;color:#fff;font:18px/1.5 system-ui,sans-serif}main{max-width:30rem;margin:auto;padding:2.5rem 1.25rem}h1{font-size:2.1rem;line-height:1.15;margin:0 0 .5rem}
+a{display:block;background:#ffd21f;color:#10243a;font-weight:700;font-size:1.25rem;text-align:center;text-decoration:none;border-radius:14px;padding:1rem;margin:1.5rem 0 .5rem}a:focus-visible{outline:4px solid #fff;outline-offset:3px}
+li{margin:.6rem 0}ol{padding-left:1.4rem}small,.n{color:#dce9fa}.n{white-space:pre-line}h2{font-size:1.15rem;margin:2rem 0 0}</style>
+<main><h1>PlanRutero</h1><p>Planificador de rutas en moto del grupo, para móviles Android 8 o posterior.</p>%s</main></html>"""
+BOTON = """<a href="%s">Descargar PlanRutero</a><small>Versión %s, %d MB</small>
+<ol><li>Pulsa el botón. Si el navegador avisa de que el archivo puede ser dañino, elige descargarlo igualmente: sale en todas las aplicaciones que no vienen de Play Store.</li>
+<li>Abre el archivo descargado.</li><li>La primera vez, Android te pide permiso para instalar aplicaciones desde el navegador. Actívalo y vuelve atrás.</li><li>Pulsa «Instalar».</li></ol>
+<p>Si ya la tienes, se instala encima y no pierdes nada. A partir de la 0.4.0 avisa ella sola cuando hay una versión nueva, y desde dentro puedes instalar TrailSync.</p>%s
+<h2>Es solo para el grupo</h2><p>No publiques este enlace ni el archivo: dan acceso a los planes y las salidas de todos.</p>"""
+
+
+def manejador(base, clave, bot, clave_ts="", fotos=None, apps=None, enlace=""):
     class M(BaseHTTPRequestHandler):
         protocol_version = "HTTP/1.1"
         server_version = "PlanRutero"
@@ -265,11 +312,58 @@ def manejador(base, clave, bot, clave_ts="", fotos=None):
             self.end_headers()
             self.wfile.write(cuerpo)
 
+        def baja(self, a):
+            """Manda la APK. Si la descarga se cortó, sigue desde donde iba."""
+            total, et, ini = a["bytes"], f'"{a["sha256"]}"', 0
+            m = re.fullmatch(r"bytes=(\d+)-", self.headers.get("Range", ""))
+            if m and self.headers.get("If-Range", et) == et:
+                ini = int(m[1])
+                if ini >= total:
+                    return self.resp(416, b'{"error":"rango"}', True)
+            with a["archivo"].open("rb") as f:
+                f.seek(ini)
+                self.send_response(206 if ini else 200)
+                self.send_header("Content-Type", "application/vnd.android.package-archive")
+                self.send_header("Content-Disposition", f'attachment; filename="{a["archivo"].name}"')
+                self.send_header("Content-Length", str(total - ini))
+                if ini:
+                    self.send_header("Content-Range", f"bytes {ini}-{total - 1}/{total}")
+                for k, v in (("Accept-Ranges", "bytes"), ("ETag", et), ("Cache-Control", "private, no-store"), ("X-Robots-Tag", "noindex")):
+                    self.send_header(k, v)
+                self.end_headers()
+                queda = total - ini
+                while queda:
+                    b = f.read(min(queda, 1 << 18))
+                    if not b:       # han cambiado el archivo a mitad: se corta, y el móvil lo nota por el tamaño
+                        self.close_connection = True
+                        return
+                    self.wfile.write(b)
+                    queda -= len(b)
+
+        def pagina(self, p):
+            """/d/<enlace>: página para el grupo. /d/<enlace>/planrutero.apk: la aplicación. No lleva clave: lo secreto es el enlace."""
+            if self.command != "GET" or len(enlace) < 20 or len(p) not in (2, 3) or not hmac.compare_digest(p[1].encode(), enlace.encode()) or p[2:] not in ([], ["planrutero.apk"]):
+                time.sleep(0.5)
+                return self.resp(404, b"No existe", True, "text/plain; charset=utf-8")
+            a = apps.mira().get("planrutero")
+            if len(p) == 3:
+                return self.baja(a) if a else self.resp(404, b"No existe", True, "text/plain; charset=utf-8")
+            nov = f'<h2>Novedades</h2><p class="n">{html.escape(a["novedades"])}</p>' if a and a["novedades"] else ""
+            b = (PAGINA % (BOTON % (f"/d/{enlace}/planrutero.apk", html.escape(a["version"]), round(a["bytes"] / 1e6), nov) if a else "<p>Ahora mismo no hay ninguna versión para descargar. Prueba más tarde.</p>")).encode()
+            self.send_response(200)
+            for k, v in (("Content-Type", "text/html; charset=utf-8"), ("Content-Length", str(len(b))), ("Cache-Control", "no-store"), ("X-Robots-Tag", "noindex"), ("Referrer-Policy", "no-referrer"), ("Content-Security-Policy", "default-src 'none'; style-src 'unsafe-inline'")):
+                self.send_header(k, v)
+            self.end_headers()
+            self.wfile.write(b)
+
         def ruta(self):
             """Devuelve (colección, id o None); contesta y devuelve None si la petición no vale."""
             p = urlsplit(self.path).path.strip("/").split("/")
             if p == ["salud"]:
                 self.resp(200, b'{"ok":true}')
+                return None
+            if apps and p[0] == "d":
+                self.pagina(p)
                 return None
             grupo = hmac.compare_digest(self.headers.get("X-PlanRutero-Key", "").encode(), clave.encode())
             # TrailSync ya lleva la clave de los mapas: con ella solo puede mandar salidas y ver quién es quién
@@ -283,6 +377,16 @@ def manejador(base, clave, bot, clave_ts="", fotos=None):
                 return None
             if fotos and p[:2] == ["api", "motos"] and self.command == "GET" and len(p) < 4:
                 self.motos(unquote(p[2]) if len(p) == 3 else None)
+                return None
+            if apps and p[:2] == ["api", "apps"] and self.command == "GET" and len(p) < 4:
+                # solo con la clave del grupo: la de TrailSync no vale, porque la APK de PlanRutero lleva dentro la del grupo
+                hay = apps.mira()
+                if len(p) == 2:
+                    self.json({"apps": {i: {k: v for k, v in a.items() if k != "archivo"} for i, a in hay.items()}, "enlace": f"/d/{enlace}" if "planrutero" in hay else ""})
+                elif p[2][-4:] == ".apk" and p[2][:-4] in hay:
+                    self.baja(hay[p[2][:-4]])
+                else:
+                    self.resp(404, b'{"error":"no existe"}', True)
                 return None
             if len(p) not in (2, 3) or p[0] != "api" or p[1] not in COLECCIONES or (len(p) == 3 and not ID.fullmatch(unquote(p[2]))):
                 self.resp(404, b'{"error":"no existe"}', True)
@@ -427,7 +531,8 @@ def manejador(base, clave, bot, clave_ts="", fotos=None):
             self.resp(200, b'{"ok":true}')
 
         def log_message(self, f, *a):
-            print(time.strftime("%d/%m %H:%M:%S"), self.command or "", urlsplit(self.path).path if getattr(self, "path", None) else "", a[1] if len(a) > 1 else "")
+            r = urlsplit(self.path).path if getattr(self, "path", None) else ""
+            print(time.strftime("%d/%m %H:%M:%S"), self.command or "", "/d/…" if r.startswith("/d/") else r, a[1] if len(a) > 1 else "")
 
     return M
 
@@ -446,6 +551,10 @@ def main():
     clave = f.read_text().strip()
     if len(clave) < 8:
         raise SystemExit("La clave de clave.txt es demasiado corta")
+    f = d / "enlace.txt"
+    if not f.exists():
+        f.write_text(secrets.token_urlsafe(24))
+    enlace = f.read_text().strip()
     f = d / "config.json"
     cfg = json.loads(f.read_text(encoding="utf-8-sig")) if f.exists() else {}
     try:
@@ -461,7 +570,7 @@ def main():
     except (OSError, ValueError):
         motos = []
     fotos = Fotos(cfg.get("fotos") or aqui / "fotos-motos", motos)
-    s = ThreadingHTTPServer(("127.0.0.1" if o.solo_local else "0.0.0.0", o.puerto), manejador(base, clave, bot, clave_ts, fotos))
+    s = ThreadingHTTPServer(("127.0.0.1" if o.solo_local else "0.0.0.0", o.puerto), manejador(base, clave, bot, clave_ts, fotos, Apps(cfg.get("apps") or aqui / "apps"), enlace))
     s.daemon_threads = True
     print(f"PlanRutero en marcha en el puerto {o.puerto}\nClave del grupo: {clave}\nBase de datos: {d / 'planrutero.db'}\nPara pararlo: Ctrl+C")
     try:

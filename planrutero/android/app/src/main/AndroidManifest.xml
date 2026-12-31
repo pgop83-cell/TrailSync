@@ -8,7 +8,10 @@
     <!-- Carpeta de mapas común con Rodybook (MapasMoto/rd5). La aplicación se reparte fuera de Play Store -->
     <uses-permission android:name="android.permission.MANAGE_EXTERNAL_STORAGE"/>
     <uses-permission android:name="android.permission.WRITE_EXTERNAL_STORAGE" android:maxSdkVersion="29"/>
+    <!-- Actualizarse e instalar las otras aplicaciones del grupo desde el servidor. Android pide confirmar cada vez -->
+    <uses-permission android:name="android.permission.REQUEST_INSTALL_PACKAGES"/>
     <queries>
+        <package android:name="com.trailsync.nativo"/>
         <intent><action android:name="android.intent.action.VIEW"/><data android:scheme="content" android:mimeType="*/*"/></intent>
         <intent><action android:name="android.speech.action.RECOGNIZE_SPEECH"/></intent>
     </queries>

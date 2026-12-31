@@ -3,7 +3,7 @@ import gzip, json, re, shutil, subprocess, sys, tempfile, time, urllib.error, ur
 from pathlib import Path
 srv, gpx, java, seg = map(Path, sys.argv[1:5]); d = Path(tempfile.mkdtemp()); K, M = "clave-de-prueba", "m" * 40
 (d / "clave.txt").write_text(K); (d / "maps.txt").write_text(M)
-(d / "config.json").write_text(json.dumps(dict(node=shutil.which("node"), java=str(java), mapas=str(seg), clave_trailsync=str(d / "maps.txt"), fotos=str(d / "fotos"))))
+(d / "config.json").write_text(json.dumps(dict(node=shutil.which("node"), java=str(java), mapas=str(seg), clave_trailsync=str(d / "maps.txt"), fotos=str(d / "fotos"), apps=str(d / "apps"))))
 P = subprocess.Popen([sys.executable, str(srv / "planrutero_servidor.py"), "--datos", str(d), "--puerto", "8799", "--solo-local"], stdout=subprocess.DEVNULL)
 def h(m, p, b=None, k={"X-PlanRutero-Key": K}):
     try:
@@ -19,6 +19,26 @@ try:
     for _ in range(50):
         try: h("GET", "/salud"); break
         except OSError: time.sleep(.1)
+    # aplicaciones: solo las que están enteras, solo con la clave del grupo o el enlace, y descarga que se reanuda
+    import hashlib, os
+    V, K_ = d / "apps", {"X-PlanRutero-Key": K}; V.mkdir(); E = "/d/" + (d / "enlace.txt").read_text(); apk = os.urandom(700000); assert len(E) > 30
+    def g(p, k={}):
+        try: r = urllib.request.urlopen(urllib.request.Request("http://127.0.0.1:8799" + p, headers=k)); return r.status, r.read(), r.headers
+        except urllib.error.HTTPError as e: return e.code, e.read(), e.headers
+    assert h("GET", "/api/apps")[1] == {"apps": {}, "enlace": ""} and b"no hay ninguna" in g(E)[1] and g(E + "/planrutero.apk")[0] == 404
+    f = lambda n, x: dict(nombre=n, paquete="x." + n, codigo=400, version="0.4.0", archivo=n + ".apk", sha256=hashlib.sha256(x).hexdigest(), novedades="<b>Hola</b>")
+    (V / "apps.json").write_text(json.dumps({"planrutero": f("PlanRutero", apk), "trailsync": f("TrailSync", b"entera"), "mala": {"archivo": 3}})); (V / "PlanRutero.apk").write_bytes(apk); (V / "TrailSync.apk").write_bytes(b"a med")
+    r = h("GET", "/api/apps")[1]; assert list(r["apps"]) == ["planrutero"] and r["enlace"] == E and r["apps"]["planrutero"]["bytes"] == len(apk) and "archivo" not in r["apps"]["planrutero"], r
+    (V / "TrailSync.apk").write_bytes(b"entera"); assert len(h("GET", "/api/apps")[1]["apps"]) == 2
+    for p in (E + "/planrutero.apk", "/api/apps/planrutero.apk"):
+        x = g(p, K_); assert x[0] == 200 and x[1] == apk and x[2]["Content-Type"].endswith("package-archive")
+        y = g(p, {**K_, "Range": "bytes=500000-", "If-Range": x[2]["ETag"]}); assert y[0] == 206 and y[1] == apk[500000:] and y[2]["Content-Range"] == "bytes 500000-699999/700000"
+        y = g(p, {**K_, "Range": "bytes=500000-", "If-Range": '"otra"'}); assert y[0] == 200 and y[1] == apk
+        assert g(p, {**K_, "Range": "bytes=700000-"})[0] == 416
+    x = g(E)[1].decode(); assert E + "/planrutero.apk" in x and "&lt;b&gt;Hola" in x and "0.4.0" in x
+    for p in ("/api/apps", "/api/apps/planrutero.apk", "/api/apps/trailsync.apk"): assert g(p)[0] == 401 and g(p, {"X-TrailSync-Key": M})[0] == 401, p
+    for p in ("/d", "/d/", "/d/" + "x" * 32, E + "x", E + "/trailsync.apk", E + "/../api/plans", "/d/" + "x" * 32 + "/planrutero.apk"): assert g(p)[0] == 404, p
+    for p in ("/api/apps/..%2fapps.json", "/api/apps/apps.json", "/api/apps/mala.apk"): assert g(p, K_)[0] == 404, p
     # fotos: en zip y sueltas, dudosas fuera, y a mano las que no casan
     import io, zipfile
     png = b"\x89PNG\r\n\x1a\n" + b"prueba"; F = d / "fotos"; F.mkdir(); assert h("GET", "/api/motos")[1] == {"fotos": {}, "sin_casar": []}
