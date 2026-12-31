@@ -1,0 +1,195 @@
+// PlanRutero en Android: une la aplicación web con el móvil. Se carga antes que app.js, y adaptar.py engancha las llamadas PRN.*
+{
+const N=window.PRNative,cbs=new Map();let cn=0;
+window.__prcb=(id,err,v)=>{const c=cbs.get(id);if(!c)return;cbs.delete(id);err?c[1](Error(err)):c[0](v)};
+const nat=(m,...a)=>new Promise((ok,ko)=>{const id='c'+(++cn);cbs.set(id,[ok,ko]);N[m](id,...a.map(String))});
+const U=p=>new URL(p,document.baseURI).href,esc=s=>String(s??'').replace(/[&<>"']/g,c=>'&#'+c.charCodeAt(0)+';'),$=s=>document.querySelector(s);
+const norm=s=>String(s).toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g,'').trim();
+const gun=async b=>{const u=new Uint8Array(b);return u[0]===31&&u[1]===139?new Response(new Blob([u]).stream().pipeThrough(new DecompressionStream('gzip'))).arrayBuffer():b};
+let A; // lo que app.js deja a la vista
+const X={};
+window.PRN=X;
+
+// ---------- zonas de caminos (BRouter, cuadros de 5 grados) ----------
+const ZN={W10_N40:'Galicia, norte de Portugal y oeste de Castilla y León',W5_N40:'Norte y centro de España',E0_N40:'Cataluña, Aragón oriental y sur de Francia',W10_N35:'Sur de Portugal, Extremadura y oeste de Andalucía',W5_N35:'Andalucía, Murcia, La Mancha y Valencia',E0_N35:'Alicante, Ibiza y Mallorca sur',W20_N25:'Canarias occidentales y Gran Canaria',W15_N25:'Fuerteventura y Lanzarote'};
+const zone=(lon,lat)=>{const a=Math.floor(lon/5)*5,b=Math.floor(lat/5)*5;return(a<0?'W'+-a:'E'+a)+'_'+(b<0?'S'+-b:'N'+b)};
+let have=new Set();const zones=async()=>{have=new Set(JSON.parse(await nat('zones')));return have};
+// el pasillo Santander-Barcelona viene dentro de la aplicación, con la legalidad de cada pista
+const PAS=[[43.46,-3.80],[43.08,-3.55],[42.93,-3.49],[42.97,-3.02],[42.955,-2.82],[42.86,-2.40],[42.895,-2.17],[42.98,-1.75],[42.95,-1.35],[42.905,-1.09],[42.85,-.85],[42.62,-.55],[42.52,-.2],[42.45,.14],[42.43,.45],[42.42,.74],[42.43,1.13],[42.33,1.46],[42.10,1.85],[41.75,1.95],[41.41,2.15]].map(([y,x])=>[x*.736,y]);
+const inPas=([lon,lat])=>{const x=lon*.736;for(let i=1;i<PAS.length;i++){const[a,b]=PAS[i-1],[c,d]=PAS[i],l=(c-a)**2+(d-b)**2,t=Math.max(0,Math.min(1,((x-a)*(c-a)+(lat-b)*(d-b))/l));if(Math.hypot(x-a-t*(c-a),lat-b-t*(d-b))<.15)return true}return false};
+const zonesOf=(a,b)=>{const s=new Set();for(let i=0;i<=20;i++)s.add(zone(a[0]+(b[0]-a[0])*i/20,a[1]+(b[1]-a[1])*i/20));return[...s]};
+let miss=new Set(),mt=0;
+function need(L){L.forEach(z=>miss.add(z));clearTimeout(mt);mt=setTimeout(()=>zonasTip('Para trazar por aquí hacen falta los caminos de esta zona. Se descargan una vez y luego funcionan sin cobertura.'),350)}
+X.leg=async(m,ask)=>{
+  if(inPas(m.a)&&inPas(m.b)){const r=await ask(m);if(!r.err)return r}
+  const f=zonesOf(m.a,m.b).filter(z=>!have.has(z));if(f.length){need(f);return{err:'falta zona'}}
+  let r;try{r=JSON.parse(await nat('route',JSON.stringify({perfil:m.style,sen:!!m.o.sen,legal:!!m.o.legal,p:[...m.a,...m.b],av:(m.o.av||[]).flat()})))}catch(e){r={err:e.message}}
+  const q=/datafile (\w+)\.rd5 not found/.exec(r.err||'');if(q)need([q[1]]);return r};
+X.match=async(c,ask)=>{if(c.every((p,i)=>i%20||inPas(p)))return ask({match:c});const z=[...new Set(c.filter((_,i)=>i%10===0).map(p=>zone(...p)))].filter(z=>!have.has(z));if(z.length){need(z);return{road:0,base:0,dud:0,nueva:0,send:0,fuera:0}}
+  try{return JSON.parse(await nat('match',JSON.stringify(c.flat())))}catch{return{road:0,base:0,dud:0,nueva:0,send:0,fuera:0}}};
+const redo=async()=>{A.memo.clear();await(A.P.stops.length||A.P.done?A.reroute():A.plan());A.focus()};
+let dl={},auto=false;
+window.__przona=(z,done,tot,st)=>{dl[z]={done,tot,st};const e=$('#z-'+z);if(e)e.textContent=st==='ok'?'Descargada':st==='err'?'Ha fallado, vuelve a intentarlo':`${Math.round(done/1e6)} de ${Math.round(tot/1e6)} MB`;
+  if(st==='ok'||st==='err'){delete dl[z];zones().then(()=>{miss.delete(z);if(st==='ok'&&auto&&!miss.size){auto=false;A.untip();redo()}else if(e)zonasTip(null,true)})}};
+let carp='';window.__prcarpeta=async()=>{await zones().catch(()=>{});if($('#carp')&&!$('#tip').hidden)zonasTip(null,true)};
+async function zonasTip(t,again){await zones();carp=await nat('folder').catch(()=>'');if(!again)zonasTip.t=t;t=zonasTip.t;const only=t&&miss.size?[...miss]:Object.keys(ZN).concat([...have].filter(z=>!ZN[z]));if(t&&!miss.size)return;
+  A.tip(`<b>${t?'Descargar caminos':'Zonas descargadas'}</b><p>${esc(t||'Con la zona descargada, las rutas se calculan en el móvil sin cobertura.')}</p>${only.map(z=>`<div class="place"><div><b>${esc(ZN[z]||'Zona '+z)}</b><small id="z-${z}">${have.has(z)?'Descargada':dl[z]?'Descargando…':'Sin descargar'}</small></div>${have.has(z)?`<button data-prn="zdel" data-z="${z}">Quitar</button>`:dl[z]?'':`<button data-prn="zget" data-z="${z}">Descargar</button>`}</div>`).join('')}${t&&only.length?`<button class="go" data-prn="zall" style="width:100%;margin-bottom:8px">Descargar y trazar la ruta</button>`:''}<div id="carp">${carp==='comun'?'<p class="mut">Se guardan en la carpeta MapasMoto/rd5 del móvil. No se borran al actualizar ni al desinstalar.</p>':carp==='privada'?'<p>Para que los mapas no se borren al desinstalar y otras aplicaciones puedan usarlos, da a PlanRutero acceso a los archivos.</p><button data-prn="carpeta" style="width:100%;margin-bottom:8px">Usar la carpeta común MapasMoto</button>':carp==='mal'?'<p>Pasando los mapas a la carpeta común. Si este aviso sigue aquí en un par de minutos, puede que falte espacio en el móvil.</p>':''}</div><p class="mut">Cada zona ocupa entre 20 y 130 MB. Mejor con wifi.</p><button data-a="tipx">Cerrar</button>`);
+  for(const z of only)if(!have.has(z)&&!dl[z])nat('zoneSize',z).then(b=>{const e=$('#z-'+z);if(e&&+b)e.textContent=Math.round(b/1e6)+' MB'}).catch(()=>{})}
+
+// ---------- sitios y pueblos de toda España y Portugal ----------
+const cells=new Map();let idx=null;
+const cellsNear=(c,m)=>{const s=new Set();let l=null;for(const p of c){if(l&&Math.hypot(p[0]-l[0],p[1]-l[1])<.04)continue;l=p;for(const a of[-m*1.35,0,m*1.35])for(const b of[-m,0,m])s.add(Math.floor((p[0]+a)*2)+'_'+Math.floor((p[1]+b)*2))}return[...s]};
+X.cells=async(c,m=.14)=>{idx??=fetch(U('pois/indice.json')).then(r=>r.json()).then(a=>new Set(a));const I=await idx,L=cellsNear(c,m).filter(k=>I.has(k)),nw=L.filter(k=>!cells.has(k));
+  for(const k of nw)cells.set(k,(async()=>{const D=JSON.parse(new TextDecoder().decode(await gun(await(await fetch(U(`pois/${k}.bin`))).arrayBuffer()))),R=A.pois.filter(p=>p[8]);
+    for(const p of D){const r=R.find(q=>q[0]===p[0]&&Math.abs(q[1]-p[1])<.008&&Math.abs(q[2]-p[2])<.006&&norm(q[3])===norm(p[3]));if(!r)A.pois.push(p)}})().catch(()=>cells.delete(k)));
+  await Promise.all(L.map(k=>cells.get(k)));if(nw.length&&A.map?.getSource('poi'))A.poiDraw()};
+X.nearTowns=(T,c)=>{const g=new Set();for(const p of c){const a=Math.floor(p[0]*8),b=Math.floor(p[1]*8);for(let i=-1;i<=1;i++)for(let j=-1;j<=1;j++)g.add((a+i)+'_'+(b+j))}return T.filter(t=>g.has(Math.floor(t[1]*8)+'_'+Math.floor(t[2]*8)))};
+let tn=null;const names=()=>tn??=A.towns.map(t=>norm(t[0]));
+X.search=q=>{q=norm(q);if(q.length<2)return[];const n=names(),a=[],b=[];for(let i=0;i<n.length&&a.length<40;i++)if(n[i].startsWith(q))a.push(A.towns[i]);else if(b.length<20&&n[i].includes(' '+q))b.push(A.towns[i]);return[...a,...b].slice(0,12)};
+X.town=v=>{const q=norm(v),i=names().indexOf(q);return i>=0?A.towns[i]:X.search(v)[0]};
+document.addEventListener('input',e=>{if(e.target.dataset?.town){const l=$('#tl');if(l)l.innerHTML=X.search(e.target.value).map(t=>`<option value="${esc(t[0])}">`).join('')}});
+// nombres de pueblos sobre el satélite: solo los que caben en pantalla
+X.labels=(map,towns)=>{let mk=[];const go=()=>{const b=map.getBounds(),z=map.getZoom(),min=z>11?0:z>9.5?8:z>8?40:z>6.4?250:900,W=map.getContainer(),box=[],keep=new Map(),old=new Map(mk.map(m=>[m.n,m]));
+    for(const t of towns){if(t[3]<min||box.length>26)continue;if(t[1]<b.getWest()||t[1]>b.getEast()||t[2]<b.getSouth()||t[2]>b.getNorth())continue;const p=map.project([t[1],t[2]]),w=t[0].length*8+12;if(box.some(q=>Math.abs(q.x-p.x)<(q.w+w)/2&&Math.abs(q.y-p.y)<24))continue;box.push({x:p.x,y:p.y,w});
+      let m=old.get(t[0]);if(!m){const e=document.createElement('div');e.className='town';e.textContent=t[0].replace(/ \([^)]*\)$/,'');m=new maplibregl.Marker({element:e,anchor:'top'}).setLngLat([t[1],t[2]]).addTo(map);m.n=t[0]}keep.set(t[0],m)}
+    for(const m of mk)if(!keep.has(m.n))m.remove();mk=[...keep.values()];if(z>=9.4)X.cells([[b.getWest(),b.getSouth()],[b.getWest(),b.getNorth()],[b.getEast(),b.getSouth()],[b.getEast(),b.getNorth()],map.getCenter().toArray()],.01)};map.on('moveend',go);go();X.ofm(map)};
+
+// ---------- mapa en directo ----------
+let es=null;const spain=(x,y)=>{const i=x-es.x,j=y-es.y,k=j*es.w+i;return i>=0&&i<es.w&&j>=0&&k<es.b.length*8&&!!(es.b[k>>3]&(128>>(k&7)))};
+// dentro de España, ortofoto del PNOA (IGN); fuera y de lejos, Esri
+async function foto(z,x,y,sig){es??=await fetch(U('es.json')).then(r=>r.json()).then(j=>({...j,b:Uint8Array.from(atob(j.b),c=>c.charCodeAt(0))}));const pn=z>=12&&spain(x>>(z-11),y>>(z-11)),E=`https://server.arcgisonline.com/ArcGIS/rest/services/World_Imagery/MapServer/tile/${z}/${y}/${x}`,I=`https://www.ign.es/wmts/pnoa-ma?request=GetTile&service=WMTS&version=1.0.0&layer=OI.OrthoimageCoverage&style=default&format=image/jpeg&tilematrixset=GoogleMapsCompatible&tilematrix=${z}&tilerow=${y}&tilecol=${x}`;
+  for(const u of pn?[I,E]:[E]){try{const r=await fetch(u,{signal:sig});if(r.ok)return r.arrayBuffer()}catch(e){if(sig?.aborted)throw e}}throw Error('sin imagen')}
+maplibregl.addProtocol('foto',async(q,c)=>{const[z,x,y]=q.url.slice(7).split('/').map(Number);return{data:await foto(z,x,y,c?.signal)}});
+const demM=new Map();
+X.dem=u=>{const m=/10-(\d+)-(\d+)/.exec(u),x=+m[1],y=+m[2],k=x+'-'+y;if(!demM.has(k)){if(demM.size>40)demM.delete(demM.keys().next().value);demM.set(k,(async()=>{const c=new OffscreenCanvas(512,512),g=c.getContext('2d',{willReadFrequently:true});
+  await Promise.all([0,1,2,3].map(async i=>{const a=i&1,b=i>>1,r=await fetch(`https://elevation-tiles-prod.s3.amazonaws.com/terrarium/11/${2*x+a}/${2*y+b}.png`);if(!r.ok)throw Error('sin relieve');g.drawImage(await createImageBitmap(await r.blob(),{colorSpaceConversion:'none',premultiplyAlpha:'none'}),a*256,b*256)}));
+  return(await c.convertToBlob({type:'image/png'})).arrayBuffer()})().catch(e=>{demM.delete(k);throw e}))}return demM.get(k).then(b=>b.slice(0))};
+const CL={motorway:0,trunk:1,primary:2,secondary:3,tertiary:4,minor:5,service:7,track:8,path:9};
+X.via=(map,box)=>{const L=['ofm-r','ofm-t','ofm-p'].filter(l=>map.getLayer(l)),f=L.length&&map.queryRenderedFeatures(box,{layers:L})[0];if(!f)return;const p=f.properties;return{properties:{c:CL[p.class]??5,n:p.ref||'',s:p.surface==='unpaved'?3:p.surface==='paved'?1:0}}};
+X.layers=()=>{const w=(a,b,c)=>['interpolate',['linear'],['zoom'],8,a,12,b,16,c],q=(id,f,col,wd,x={})=>({id,type:'line',source:'ofm','source-layer':'transportation',filter:f,layout:{'line-cap':'round','line-join':'round'},paint:{'line-color':col,'line-width':wd,...x}}),is=(...c)=>['match',['get','class'],c,true,false];
+  return[q('ofm-c',is('motorway','trunk','primary','secondary','tertiary','minor','service'),'#0009',w(1,3,10),{'line-opacity':['interpolate',['linear'],['zoom'],10,0,11,1]}),
+    q('ofm-p',is('path'),'#ff4fc3',w(.5,1,3),{'line-dasharray':[2,1.6]}),q('ofm-t',is('track'),'#ff8a1f',w(.6,1.4,4)),
+    q('ofm-r',is('motorway','trunk','primary','secondary','tertiary','minor','service'),['match',['get','class'],['motorway','trunk'],'#4aa3ff','primary','#ffb300','secondary','#ffd21f','tertiary','#ffe98a','#ffffff'],['interpolate',['linear'],['zoom'],7,['match',['get','class'],['motorway','trunk','primary'],1,.3],12,['match',['get','class'],['motorway','trunk','primary','secondary','tertiary'],2.2,.8],16,['match',['get','class'],['motorway','trunk','primary','secondary','tertiary'],7,4]])]};
+// se añade cuando responde: sin red, el mapa tiene que arrancar igual
+X.ofm=async map=>{if(map.getSource('ofm'))return;try{const j=await(await fetch('https://tiles.openfreemap.org/planet')).json();map.addSource('ofm',{type:'vector',tiles:j.tiles,minzoom:j.minzoom,maxzoom:j.maxzoom});for(const l of X.layers()){const i=document.querySelector(`#lay input[data-l*="${l.id}"]`);if(i&&!i.checked)l.layout.visibility='none';map.addLayer(l,'n8')}}catch{setTimeout(()=>X.ofm(map),30000)}};
+// portada: foto aérea de la zona con la ruta encima
+const cov=new Map();
+X.cover=legs=>{const all=legs.flatMap(l=>l.c);if(all.length<2)return null;const my=l=>Math.asinh(Math.tan(l*Math.PI/180))*6378137,mx=l=>l*111319.49;let a=1e9,b=-1e9,s=1e9,n=-1e9;for(const p of all){const x=mx(p[0]),y=my(p[1]);a=Math.min(a,x);b=Math.max(b,x);s=Math.min(s,y);n=Math.max(n,y)}
+  const k=Math.max((b-a)*1.15/600,(n-s)*1.3/260,8),x0=(a+b)/2-300*k,y1=(n+s)/2+130*k,key=[x0,y1,k,all.length].map(Math.round).join();if(cov.has(key))return cov.get(key);cov.set(key,null);
+  (async()=>{const r=await fetch(`https://www.ign.es/wms-inspire/pnoa-ma?service=WMS&version=1.3.0&request=GetMap&layers=OI.OrthoimageCoverage&styles=&crs=EPSG:3857&bbox=${x0},${y1-260*k},${x0+600*k},${y1}&width=600&height=260&format=image/jpeg`);const im=await createImageBitmap(await r.blob()),c=document.createElement('canvas');c.width=600;c.height=260;const g=c.getContext('2d');g.drawImage(im,0,0);g.lineJoin='round';for(const[w,q]of[[7,'#04121f'],[4,'#19e0ff']]){g.lineWidth=w;g.strokeStyle=q;g.beginPath();all.forEach((p,i)=>g[i?'lineTo':'moveTo']((mx(p[0])-x0)/k,(y1-my(p[1]))/k));g.stroke()}
+    cov.set(key,c.toDataURL('image/jpeg',.85));soft()})().catch(()=>cov.delete(key));return null};
+// volver a pintar el panel sin molestar a quien está escribiendo
+const soft=()=>{if(A.panel||/INPUT|SELECT|TEXTAREA/.test(document.activeElement?.tagName||''))return;const b=$('#body'),y=b.scrollTop;A.render();b.scrollTop=y};
+
+// ---------- fotos de Wikimedia y previsión del tiempo ----------
+const strip=h=>{const d=new DOMParser().parseFromString(String(h||''),'text/html');return(d.body.textContent||'').trim().replace(/\s+/g,' ').slice(0,60)};
+let fk='';async function fotos(){const P=A.P,c=A.legs.flatMap(l=>l.c);if(!P.done&&P.q<A.flowLen()-1||c.length<20)return;const k=P.id+Math.round(c.length/400)+c[0]+c.at(-1);if(k===fk)return;fk=k;if(P.fotos?.length&&P.fotosK===k){A.photos=P.fotos;return soft()}
+  const out=[];for(const f of[.12,.32,.5,.68,.88]){try{const[lon,lat]=c[Math.floor(c.length*f)],j=await(await fetch(`https://commons.wikimedia.org/w/api.php?action=query&format=json&origin=*&generator=geosearch&ggscoord=${lat}|${lon}&ggsradius=8000&ggsnamespace=6&ggslimit=20&prop=imageinfo|coordinates&iiprop=url|extmetadata|size|mime&iiurlwidth=800`)).json();
+      const G=Object.values(j.query?.pages||{}).map(p=>({p,i:p.imageinfo?.[0],q:p.coordinates?.[0]})).filter(({p,i,q})=>i&&q&&i.mime==='image/jpeg'&&i.width>=1200&&i.width>i.height&&i.width<i.height*2.4&&/^(CC|Public|PD|FAL)/i.test(i.extmetadata?.LicenseShortName?.value||'')&&!out.some(o=>o.u===i.descriptionurl)&&!/mapa|map|escudo|plano|interior|retablo|sello|logo/i.test(p.title));
+      const s=t=>(/puerto|collado|mirador|embalse|valle|sierra|monte|pico|lago|r[ií]o|desfiladero|garganta|cañón|panor|vista|pueblo|castillo|puente/i.test(t)?1:0);const g=G.sort((a,b)=>s(b.p.title)-s(a.p.title))[0];
+      if(g)out.push({f:g.i.thumburl,c:strip(g.p.title.replace(/^File:|\.\w+$/g,'').replace(/_/g,' ')),lon:g.q.lon,lat:g.q.lat,u:g.i.descriptionurl,a:strip(g.i.extmetadata.Artist?.value)||'Wikimedia Commons',l:strip(g.i.extmetadata.LicenseShortName.value)})}catch{}}
+  if(A.P.id!==P.id||!out.length)return;A.P.fotos=out;A.P.fotosK=k;A.photos=out;soft()}
+const wx=new Map();let wk='';
+async function tiempo(){const P=A.P,c=A.legs.flatMap(l=>l.c);if(!P.date||c.length<2)return;const d=(new Date(P.date+'T12:00')-Date.now())/864e5;if(d>10||d<-P.days-1)return;
+  const G=[...new Set(c.filter((_,i)=>i%25===0).map(p=>(Math.round(p[0]/.35)*.35).toFixed(2)+','+(Math.round(p[1]/.28)*.28).toFixed(2)))].slice(0,45),k=G.join()+new Date().toISOString().slice(0,13);if(k===wk)return;wk=k;
+  const Q=[...G],one=async()=>{for(;;){const q=Q.shift();if(!q)return;const o=wx.get(q);if(o&&Date.now()-o.at<36e5)continue;try{const[lon,lat]=q.split(','),j=await(await fetch(`https://api.met.no/weatherapi/locationforecast/2.0/compact?lat=${lat}&lon=${lon}`)).json(),H=[];
+      for(const t of j.properties.timeseries){const x=t.data,n=x.next_1_hours||x.next_6_hours;if(!n)continue;const i=x.instant.details;H.push([new Date(t.time).toLocaleString('sv',{timeZone:'Europe/Madrid'}).replace(' ','T').slice(0,13),x.next_1_hours?1:6,(n.details?.precipitation_amount||0)/(x.next_1_hours?1:6),i.air_temperature,Math.round(i.wind_speed*3.6),n.summary.symbol_code])}
+      wx.set(q,{at:Date.now(),p:[+lon,+lat],a:j.geometry.coordinates[2],h:H})}catch{}}};await Promise.all([one(),one(),one()]);
+  const L=G.map(q=>wx.get(q)).filter(Boolean);if(!L.length){wk='';return}A.met={t:new Date().toISOString(),g:L.map(({p,a,h})=>({p,a,h}))};soft()}
+let at=0;X.after=()=>{clearTimeout(at);at=setTimeout(()=>{fotos();tiempo()},900)};
+
+// ---------- guardar: en el móvil siempre, y en el servidor de Pablo cuando está puesto ----------
+const idb=new Promise((ok,ko)=>{const r=indexedDB.open('planrutero',1);r.onupgradeneeded=()=>r.result.createObjectStore('d');r.onsuccess=()=>ok(r.result);r.onerror=()=>ko(r.error)});
+const tx=async(m,f)=>{const d=await idb;return new Promise((ok,ko)=>{const t=d.transaction('d',m),r=f(t.objectStore('d'));t.oncomplete=()=>ok(r?.result);t.onerror=()=>ko(t.error)})};
+const put=(k,v)=>tx('readwrite',s=>s.put(v,k)),all=c=>tx('readonly',s=>s.getAll(IDBKeyRange.bound(c+'/',c+'/\uffff'))),get1=k=>tx('readonly',s=>s.get(k));
+let srv={url:'',key:''},fija=false;try{fija=!!N.hasGroup()}catch{}if(fija)srv.url='grupo:';else try{srv=JSON.parse(localStorage.getItem('planrutero-servidor'))||srv}catch{}
+const http=async(m,p,b='')=>{if(!srv.url)throw Error('sin servidor');const r=JSON.parse(await nat('http',m,srv.url+p,srv.key,b));if(r.s<200||r.s>299)throw Object.assign(Error('HTTP '+r.s),{s:r.s});return r.b?JSON.parse(r.b):null};
+let last='';const state=t=>{last=t;const e=$('#srvst');if(e)e.textContent=t};
+const push=async r=>{await http('PUT',`/api/${r.k}`,JSON.stringify(r.v));await put(r.k,{...r,dirty:0})};
+async function pull(c){const L=await http('GET','/api/'+c);for(const v of L){const k=c+'/'+v._id,o=await get1(k);delete v._id;if(!o||!o.dirty)await put(k,{k,v,dirty:0})}state('Conectado, todo al día')}
+const sync=async c=>{if(!srv.url)return;for(const r of await all(c))if(r.dirty)await push(r);await pull(c)};
+const tryNet=p=>Promise.race([p,new Promise((_,k)=>setTimeout(k,6000,Error('tarda')))]).catch(e=>state('Sin conexión con el servidor. Se enviará después'));
+const db={doc:k=>({set:async v=>{const r={k,v:JSON.parse(JSON.stringify(v)),dirty:1};await put(k,r);if(srv.url)push(r).then(()=>state('Conectado, todo al día')).catch(()=>state('Sin conexión con el servidor. Se enviará después'))}}),
+  collection:c=>{const Q=f=>({get:async()=>{await tryNet(sync(c));return{docs:(await all(c)).map(r=>r.v).filter(f).map(v=>({data:()=>v}))}},where:(a,_,b)=>Q(v=>v[a]===b),
+    onSnapshot(cb){let on=true,was='';const go=async()=>{if(!on)return;if(!document.hidden){await tryNet(sync(c));const L=(await all(c)).map(r=>r.v).filter(f),s=JSON.stringify(L);if(on&&s!==was){was=s;cb({docs:L.map(v=>({data:()=>v}))})}}setTimeout(go,srv.url?15000:60000)};go();return()=>{on=false}}});return Q(()=>true)}};
+let ad=0;X.auto=()=>{if(!A)return;X.after();if(!A.P.done)return;clearTimeout(ad);ad=setTimeout(()=>{const P=A.P;if(!P.done||!P.name||!A.legs.length||A.legs.some(l=>l.d===0))return;db.doc('plans/'+P.id).set({...JSON.parse(JSON.stringify(P)),km:Math.round(A.total().d),saved:Date.now()}).catch(()=>{})},4000)};
+function srvTip(){if(fija){A.tip(`<b>Tu servidor</b><p>Esta aplicación ya viene conectada al servidor del grupo. Los planes, votos y salidas se guardan en este móvil y se comparten solos.</p><p class="mut" id="srvst">${esc(last||'Sin comprobar todavía')}</p><div class="row"><button class="go" data-prn="stry">Probar conexión</button><button data-a="tipx">Cerrar</button></div>`);return}A.tip(`<b>Tu servidor</b><p>Los planes, votos y salidas se guardan en este móvil y se envían a tu servidor para compartirlos con el grupo.</p><label for="su">Dirección</label><input type="text" id="su" inputmode="url" autocapitalize="off" autocorrect="off" placeholder="https://…" value="${esc(srv.url)}"><label for="sk">Clave del grupo</label><input type="text" id="sk" autocapitalize="off" autocorrect="off" value="${esc(srv.key)}"><p class="mut" id="srvst">${esc(srv.url?last||'Guardado':'Sin servidor: todo se queda en este móvil')}</p><div class="row"><button class="go" data-prn="ssave">Probar y guardar</button><button data-a="tipx">Cerrar</button></div>`)}
+
+// ---------- GPX con las aplicaciones del móvil ----------
+const b64=async d=>{const u=new Uint8Array(await new Blob([d]).arrayBuffer());let s='';for(let i=0;i<u.length;i+=32768)s+=String.fromCharCode(...u.subarray(i,i+32768));return btoa(s)};
+let file=null;
+async function save({filename,data}){const g=/\.gpx$/i.test(filename),mime=g?'application/gpx+xml':'image/jpeg';await nat('saveFile',filename,mime,await b64(data));file={n:filename,mime};
+  A.tip(`<b>${g?'Tu ruta GPX está lista':'La imagen está lista'}</b><p class="mut">${esc(filename)}</p><div class="opts">${g?'<button class="go" data-prn="fopen" style="grid-column:1/-1">Abrir con otra aplicación<small style="color:#dce9fa">TrailSync, Rodybook, OsmAnd, Wikiloc…</small></button>':''}<button data-prn="fshare" ${g?'':'class="go"'}>Compartir</button><button data-prn="fdown">Guardar en Descargas</button></div><button data-a="tipx">Cerrar</button>`)}
+let hf=null,hs=null,listening=false;
+const dict={active:()=>listening,stop(){},onFinal:f=>{hf=f},onPartial(){},onState:f=>{hs=f},async start(){listening=true;hs?.({state:'listening'});let t='';try{t=await nat('dictate')}catch(e){listening=false;hs?.({state:'idle'});throw Object.assign(e,{code:e.message==='cancelado'?'dismissed':'no'})}listening=false;if(t)hf?.({text:t});hs?.({state:'idle'})}};
+window.claude={use:async n=>({db,downloads:{save},dictation:dict})[n]||null};
+// un GPX que llega de otra aplicación
+const asFile=(n,t)=>new File([t],n||'ruta.gpx',{type:'application/gpx+xml'});let inc=null;
+async function incoming(){const r=JSON.parse(await nat('pending'));if(!r)return;if(r.err)return A.say(r.err);inc=asFile(r.n,r.t);const rec=(r.t.match(/<time>/g)||[]).length>30;A.tip(`<b>${esc(inc.name)}</b><p>¿Qué hago con este GPX?</p><div class="opts"><button data-prn="ginc" data-v="ruta" ${rec?'':'class="go"'}>Verlo y editarlo como ruta</button><button data-prn="ginc" data-v="salida" ${rec?'class="go"':''}>Analizar la salida</button></div><button data-a="tipx">Cerrar</button>`)}
+window.__printent=()=>{if(A?.ready)incoming()};
+window.__prback=()=>{if(!A?.ready)return false;const t=$('#tip'),l=$('#lay');if(!t.hidden){A.untip();return true}if(!l.hidden){l.hidden=true;return true}if(rmOn){rmVer(false);return true}const b=$('#body [data-a=rsec][data-i="-1"],#body [data-a=dx],#body [data-a=fx],#body [data-a=gx],#body [data-a=bx],#body [data-a=pfx],#body [data-a=rx],#body [data-a=back]');if(b){b.click();return true}return false};
+
+// ---------- rutas de moteros ----------
+// La lista son las que pasan por el trozo de mapa que se ve, y cambia sola al mover o ampliar.
+let cat=null,cq='',rmOn=false,rmSel='',rmKey='',rmT=0;const HID=['rc','route','kinds','alt','imp'];
+const box=(r,b)=>r.b[0]<=b[2]&&r.b[2]>=b[0]&&r.b[1]<=b[3]&&r.b[3]>=b[1];
+const cruza=(p,q,b)=>{let a=0,z=1;const d=[q[0]-p[0],q[1]-p[1]];for(const i of[0,1]){if(!d[i]){if(p[i]<b[i]||p[i]>b[i+2])return false;continue}let u=(b[i]-p[i])/d[i],v=(b[i+2]-p[i])/d[i];if(u>v)[u,v]=[v,u];a=Math.max(a,u);z=Math.min(z,v);if(a>z)return false}return true};
+const vista=()=>{const w=innerWidth>=800?420:0,h=w?innerHeight:Math.max(90,innerHeight-$('#sheet').offsetHeight),P=[[w,64],[innerWidth,64],[w,h],[innerWidth,h]].map(p=>A.map.unproject(p));return[Math.min(...P.map(p=>p.lng)),Math.min(...P.map(p=>p.lat)),Math.max(...P.map(p=>p.lng)),Math.max(...P.map(p=>p.lat))]};
+const pasa=(r,b)=>box(r,b)&&r.c.some((p,i)=>i&&cruza(r.c[i-1],p,b));
+const lejos=(r,o)=>{const k=Math.cos(o[1]*Math.PI/180);return Math.min(...r.c.map(p=>Math.hypot((p[0]-o[0])*k,p[1]-o[1])))*111.3};
+const fila=(r,x='')=>`<div class="place${r.id===rmSel?' on':''}" data-prn="rsel" data-v="${esc(r.id)}"><div><b>${esc(r.n)}</b><small>${r.km} km, ${r.t}${r.r?', '+esc(r.r):''}${x}. <a href="${esc(r.u)}" target="_blank">Fuente</a></small></div><button data-prn="rget" data-v="${esc(r.id)}">Abrir</button></div>`;
+function rmPinta(){if(!rmOn)return;const q=norm(cq),b=vista();let L,t,x=null;
+  if(q){L=cat.filter(r=>norm(r.n+' '+r.r).includes(q));t=L.length?`${L.length} con ese nombre, en todo el mapa`:'Ninguna con ese nombre'}
+  else{L=cat.filter(r=>pasa(r,b));t=L.length===1?'1 ruta pasa por aquí':L.length?`${L.length} rutas pasan por aquí`:'Ninguna pasa por aquí. Las más cercanas:';
+    if(!L.length){const o=[(b[0]+b[2])/2,(b[1]+b[3])/2];x=cat.map(r=>[r,lejos(r,o)]).sort((a,c)=>a[1]-c[1]).slice(0,3)}}
+  if(rmSel&&!L.some(r=>r.id===rmSel)&&!x?.some(e=>e[0].id===rmSel))rmSel='';L.sort((a,c)=>(c.id===rmSel)-(a.id===rmSel)||a.n.localeCompare(c.n,'es'));
+  const k=t+rmSel+L.map(r=>r.id)+(x||[]).map(e=>e[0].id+Math.round(e[1]));if(k===rmKey)return;rmKey=k;$('#rmt').textContent=t;$('#rml').innerHTML=x?x.map(([r,d])=>fila(r,`, a ${Math.round(d)} km`)).join(''):L.map(r=>fila(r)).join('');
+  A.map.setFilter('rm-on',['==',['get','id'],rmSel])}
+const rmPronto=()=>{if(rmOn&&!rmT)rmT=setTimeout(()=>{rmT=0;rmPinta()},120)};
+async function rutas(){A.untip();
+  if(!cat){const[I,T]=await Promise.all(['rutas/indice.json','rutas/trazos.json'].map(f=>fetch(U(f)).then(r=>r.json())));for(const r of I){r.c=T[r.id];r.b=[0,1,2,3].map(i=>Math[i<2?'min':'max'](...r.c.map(p=>p[i%2])))}cat=I;
+    const s=document.createElement('section');s.id='rm';s.innerHTML='<div class="row"><h2 class="grow">Rutas de moteros</h2><button data-prn="rfin">Cerrar</button></div><input type="search" id="rq" placeholder="Buscar por nombre o región" aria-label="Buscar por nombre o región"><p id="rmt" role="status"></p><div id="rml"></div><p class="mut">Mueve el mapa y la lista cambia sola. Salen de foros y webs de moteros; el trazado lo hemos calculado nosotros con los lugares que citan.</p>';$('#sheet').append(s);
+    $('#rq').addEventListener('input',e=>{cq=e.target.value;rmPinta()});new ResizeObserver(rmPronto).observe($('#sheet'));A.map.on('move',rmPronto)}
+  const m=A.map;if(!m.getSource('rm')){m.addSource('rm',{type:'geojson',data:{type:'FeatureCollection',features:cat.map(r=>({type:'Feature',properties:{id:r.id},geometry:{type:'LineString',coordinates:r.c}}))}});
+    const J={'line-join':'round','line-cap':'round'};m.addLayer({id:'rm-c',type:'line',source:'rm',layout:J,paint:{'line-color':'#04121f','line-width':6}});m.addLayer({id:'rm',type:'line',source:'rm',layout:J,paint:{'line-color':'#ffcc00','line-width':3.4}});m.addLayer({id:'rm-on',type:'line',source:'rm',filter:['==',['get','id'],''],layout:J,paint:{'line-color':'#19e0ff','line-width':6.5}})}
+  rmVer(true);rmKey='';rmSel='';if(yo&&!tocado&&dentro(yo))mapaYo(8.5);rmPinta()}
+function rmVer(v){rmOn=v;document.body.classList.toggle('rm',v);for(const l of HID)if(A.map.getLayer(l))A.map.setLayoutProperty(l,'visibility',v?'none':'visible');for(const l of['rm-c','rm','rm-on'])A.map.setLayoutProperty(l,'visibility',v?'visible':'none');if(!v){clearTimeout(rmT);rmT=0;$('#sheet').scrollTop=0}}
+/** Toque en el mapa: con las rutas a la vista elige la que se toca. */
+X.tap=e=>{if(!rmOn)return false;const p=e.point,f=A.map.queryRenderedFeatures([[p.x-14,p.y-14],[p.x+14,p.y+14]],{layers:['rm']});if(f.length){const I=[...new Set(f.map(x=>x.properties.id))];rmSel=I[(I.indexOf(rmSel)+1)%I.length];rmPinta();$('#rm').scrollTop=0}return true};
+document.addEventListener('click',e=>{if(rmOn&&e.target.closest('#undo'))rmVer(false)},true);
+const probar=async()=>{state('Probando…');try{for(const c of['plans','rides','votes'])await sync(c);state('Conectado, todo al día')}catch(e){state(e.s===401||e.s===403?(fija?'La clave ha cambiado. Pide la última versión de la aplicación':'La clave no es correcta'):fija?'No responde. Puede que el ordenador del servidor esté apagado':'No responde. Comprueba la dirección y que esté encendido')}};
+const D={zget(b){nat('zoneGet',b.dataset.z);dl[b.dataset.z]={};b.remove()},zdel(b){nat('zoneDel',b.dataset.z).then(()=>zonasTip(null,true))},zall(b){auto=true;for(const z of miss)if(!have.has(z)&&!dl[z]){nat('zoneGet',z);dl[z]={}}b.remove()},carpeta(){nat('askFolder')},zonas(){$('#lay').hidden=true;miss.clear();zonasTip(null)},
+  srv(){$('#lay').hidden=true;srvTip()},async ssave(){let u=$('#su').value.trim().replace(/\/+$/,'');if(u&&!/^https?:\/\//.test(u))u='https://'+u;srv={url:u,key:$('#sk').value.trim()};localStorage.setItem('planrutero-servidor',JSON.stringify(srv));if(!u)return state('Sin servidor: todo se queda en este móvil');probar()},stry(){probar()},
+  fopen(){nat('openWith',file.n,file.mime).catch(()=>A.say('No hay ninguna aplicación en el móvil que abra archivos GPX.'))},fshare(){nat('share',file.n,file.mime)},fdown(){nat('toDownloads',file.n,file.mime).then(()=>A.say('Guardado en Descargas/PlanRutero.')).catch(()=>A.say('No se ha podido guardar en Descargas.'))},
+  ginc(b){A.untip();b.dataset.v==='ruta'?A.imp(inc):A.rideFile(inc)},async yo(){try{if(!yo){A.busy('Buscando tu posición…');await fijo();A.busy('')}mapaYo(Math.max(12,A.map.getZoom()))}catch(e){A.busy('');sinGps(e)}},async aqui(){try{if(!yo){A.busy('Buscando tu posición…');await fijo()}A.busy('');if(!dentro(yo))return A.say(LEJOS());X.mark()}catch(e){A.busy('');return sinGps(e)}const n=++vez;try{await salgo();if(n===vez)A.focus()}catch{}},rutas,rfin(){rmVer(false)},rsel(b){rmSel=b.dataset.v;rmPinta()},async rget(b){rmVer(false);const r=cat.find(x=>x.id===b.dataset.v),t=new TextDecoder().decode(await gun(await(await fetch(U(`rutas/${r.id}.bin`))).arrayBuffer()));A.imp(asFile(r.n+'.gpx',t))}};
+document.addEventListener('click',e=>{const b=e.target.closest('[data-prn]');if(b&&A?.ready&&!(e.target.closest('a')&&b.dataset.prn==='rsel'))D[b.dataset.prn]?.(b)});
+
+// ---------- panel: se arrastra con el dedo y se queda donde se suelta ----------
+{const S=$('#sheet'),G=$('#grab');let y0=null,h0=0,mv=0,own=0;
+const top=()=>Math.round(innerHeight*.9),free=h=>{S.style.setProperty('height',h+'px');document.body.style.setProperty('--panel',h+'px')};
+X.panel=()=>S.style.height?Math.min(parseFloat(S.style.height),innerHeight*.5)+25:null;
+// si la aplicación cambia el panel por su cuenta, manda ella
+new MutationObserver(()=>{if(own){own=0;return}S.style.height='';document.body.style.removeProperty('--panel')}).observe(S,{attributes:true,attributeFilter:['data-h']});
+addEventListener('resize',()=>{if(S.style.height&&parseFloat(S.style.height)>top())free(top())});
+G.addEventListener('pointerdown',e=>{e.stopImmediatePropagation();y0=e.clientY;h0=S.offsetHeight;mv=0;G.setPointerCapture(e.pointerId)},true);
+G.addEventListener('pointermove',e=>{e.stopImmediatePropagation();if(y0==null)return;mv=Math.max(mv,Math.abs(e.clientY-y0));if(mv<6)return;S.style.transition='none';free(Math.round(Math.max(64,Math.min(top(),h0+y0-e.clientY))))},true);
+const fin=e=>{e.stopImmediatePropagation();if(y0==null)return;y0=null;S.style.transition='';if(mv<6)return;const f=S.offsetHeight/innerHeight,n=f<.25?'low':f>.65?'high':'mid';if(n!==S.dataset.h){own=1;S.dataset.h=n;document.body.classList.toggle('low',n==='low')}};
+G.addEventListener('pointerup',fin,true);G.addEventListener('pointercancel',fin,true);
+G.addEventListener('click',e=>{if(mv>=6){e.stopImmediatePropagation();mv=0}},true)}
+X.boot=async a=>{A=a;await zones().catch(()=>{});A.ready=true;if(fija)probar()};
+X.started=()=>{incoming();gps()};
+
+// ---------- dónde estoy ----------
+let vez=0,yo=null,yoM=null,wid=null,nuevo=false,tocado=false;try{nuevo=!localStorage.getItem('planrutero-borrador')}catch{}
+const LEJOS=()=>'Estás fuera de España y Portugal, y aquí no hay caminos para trazar.',dentro=y=>y.lon>-18.4&&y.lon<4.5&&y.lat>27.4&&y.lat<43.95;
+const fijo=()=>new Promise((ok,ko)=>navigator.geolocation?navigator.geolocation.getCurrentPosition(p=>{veo(p);ok(yo)},ko,{enableHighAccuracy:true,timeout:20000,maximumAge:30000}):ko({code:2}));
+function veo(p){yo={lon:p.coords.longitude,lat:p.coords.latitude,m:Math.round(p.coords.accuracy)};if(!yoM){const e=document.createElement('div');e.className='yo';e.setAttribute('role','img');e.setAttribute('aria-label','Estás aquí');yoM=new maplibregl.Marker({element:e}).setLngLat([yo.lon,yo.lat]).addTo(A.map)}else yoM.setLngLat([yo.lon,yo.lat]);
+  if(wid==null)wid=navigator.geolocation.watchPosition(veo,()=>{},{enableHighAccuracy:true,maximumAge:5000})}
+const mapaYo=(z=11)=>{const h=innerWidth>=800?0:$('#sheet').offsetHeight;A.map.easeTo({center:[yo.lon,yo.lat],zoom:z,offset:[innerWidth>=800?210:0,-Math.min(h,innerHeight*.6)/2+30],duration:700})};
+const sinGps=e=>A.say(e?.code===1?'PlanRutero no tiene permiso para usar la ubicación. Actívalo en los ajustes del móvil, en Aplicaciones, PlanRutero, Permisos.':'No encuentro tu posición. Comprueba que la ubicación del móvil está encendida y prueba a cielo abierto.');
+async function salgo(){const P=A.P,t=X.nearTowns(A.towns,[[yo.lon,yo.lat]]).map(t=>[t,Math.hypot((t[1]-yo.lon)*.76,t[2]-yo.lat)*111.3]).sort((a,b)=>a[1]-b[1])[0];P.start={name:t&&t[1]<6?t[0][0]:'Mi posición',lon:yo.lon,lat:yo.lat};if(P.mode==='dia')P.end={...P.start};await A.plan()}
+/** Al abrir: sin ningún plan a medias, la salida es donde estás. Con uno a medias no se toca, solo se marca tu sitio. */
+async function gps(){A.map.on('movestart',e=>{if(e.originalEvent)tocado=true});const b=document.createElement('button');b.id='yo';b.dataset.prn='yo';b.setAttribute('aria-label','Ir a donde estoy');b.innerHTML='<svg viewBox="0 0 24 24"><path d="M12 8a4 4 0 1 0 0 8 4 4 0 0 0 0-8zm8.9 3A9 9 0 0 0 13 3.1V1h-2v2.1A9 9 0 0 0 3.1 11H1v2h2.1a9 9 0 0 0 7.9 7.9V23h2v-2.1a9 9 0 0 0 7.9-7.9H23v-2zM12 19a7 7 0 1 1 0-14 7 7 0 0 1 0 14z"/></svg>';$('#sheet').append(b);
+  try{await fijo()}catch{return}if(!dentro(yo)||A.P.done||A.panel||tocado||!$('#tip').hidden)return;
+  if(nuevo&&A.P.q===0&&!A.P.stops.some(s=>s.mine)){nuevo=false;mapaYo(9.5);return salgo().catch(()=>{})}mapaYo(9.5)}
+}

@@ -1,0 +1,3 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- http solo hace falta si el servidor del grupo está en casa sin certificado -->
+<network-security-config><base-config cleartextTrafficPermitted="true"/></network-security-config>
