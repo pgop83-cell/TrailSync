@@ -19,7 +19,7 @@ const conecta=async()=>{for(let i=0;i<30;i++)try{const pid=sh('pidof',P).trim();
   await js(`window.cb={};window.__prcb=(i,e,v)=>cb[i]([e,v]);window.av=[];window.__prapp=(i,h,t)=>av.push(h);window.nat=(m,...a)=>new Promise(r=>{const i='c'+Math.random();cb[i]=r;PRNative[m](i,...a)});1`);return}catch(e){await espera(2000)}throw Error('sin WebView')};
 const pide=o=>js(`nat('appGet',${JSON.stringify(JSON.stringify({id:'planrutero',paquete:P,codigo:401,sha256:sha,bytes:buf.length,u:'http://10.0.2.2:8766',k:K,...o}))})`);
 let mal=0;try{
-  adb('install','-r',v1);sh('am','start','-n',P+'/.MainActivity');await espera(6000);await conecta();ok(version()===400,'instalada la 400');
+  adb('install','-r',v1);sh('am','start','-n',P+'/.MainActivity');await espera(6000);await conecta();ok(version()===400,'instalada la 400');await js(`localStorage.setItem('prueba','sigue')`);await espera(1500);
   const inst=JSON.parse((await js(`nat('installed','["${P}","com.trailsync.nativo"]')`))[1]);ok(inst[P]===400&&inst['com.trailsync.nativo']===-1,'sabe qué hay instalado');
   ok(/HTTP 401/.test((await pide({k:'otra'}))[0]),'sin la clave no baja nada');rangos.length=0;corta=true;
   let r=await pide({codigo:402});ok(/no es la aplicación/.test(r[0]),'rechaza una versión distinta de la anunciada');
@@ -34,6 +34,7 @@ let mal=0;try{
   if(!await toca(/^(update|install|actualizar|instalar)$/i,12)){console.log('el instalador no sigue solo: se vuelve a pulsar en la aplicación');sh('am','start','-n',P+'/.MainActivity');await espera(5000);await conecta();const n=rangos.length;r=await pide({});ok(!r[0]&&rangos.length===n,'al pulsar otra vez no descarga de nuevo');ok(await toca(/^(update|install|actualizar|instalar)$/i),'botón de instalar')}
   for(let i=0;i<30&&version()!==401;i++)await espera(2000);foto('4-final');ok(version()===401,'actualizada a la 401');
   sh('am','start','-n',P+'/.MainActivity');await espera(5000);await conecta();ok(JSON.parse((await js(`nat('installed','["${P}"]')`))[1])[P]===401,'la nueva arranca');
+  ok(await js(`localStorage.getItem('prueba')`)==='sigue','conserva lo guardado en el móvil');
   // abrir otra aplicación desde los botones de abajo
   ok(/no está/.test((await js(`nat('openIn','com.trailsync.nativo','','Ana','ana1')`))[0]),'avisa si la otra aplicación no está');
   await js(`nat('saveFile','ruta.gpx','application/gpx+xml',btoa('<gpx/>'))`);ok(/no abre rutas/.test((await js(`nat('openIn','com.android.settings','ruta.gpx','Ana','ana1')`))[0]),'no manda una ruta a quien no abre rutas');
