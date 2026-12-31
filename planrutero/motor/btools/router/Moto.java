@@ -81,22 +81,33 @@ public final class Moto {
   /** Vía por la que pasa cada punto de un recorrido grabado. Mismo resultado que match() de router.js. */
   public static String match(String segDir,String profile,double[] pts){
     RoutingContext rc=new RoutingContext();rc.localFunction=profile;rc.memoryclass=128;rc.keyValues=new HashMap<>();ProfileCache.parseProfile(rc);
-    double[] top={-9999};int N=pts.length/2;int[] cl=new int[N],sf=new int[N],nv=new int[N];Arrays.fill(nv,-1);char[] vi=new char[N];Arrays.fill(vi,'5');Arrays.fill(cl,-1);Map<String,Map<String,String>> seen=new HashMap<>();
+    double[] top={-9999};int N=pts.length/2;int[] cl=new int[N],sf=new int[N],nv=new int[N];Arrays.fill(nv,-1);char[] vi=new char[N];Arrays.fill(vi,'5');Arrays.fill(cl,-1);double[] al=new double[N];Arrays.fill(al,Double.NaN);Map<String,Map<String,String>> seen=new HashMap<>();Map<String,double[][]> linea=new HashMap<>();
     try{for(int a=0;a<N;a+=60){int b=Math.min(N,a+60);NodesCache nc=new NodesCache(segDir,rc.expctxWay,false,128L*1024*1024/3,null,false);
       try{List<MatchedWaypoint> L=new ArrayList<>();for(int i=a;i<b;i++){MatchedWaypoint m=new MatchedWaypoint();m.waypoint=node(pts[2*i],pts[2*i+1],"p"+i);m.name="p"+i;L.add(m);}
         try{nc.matchWaypointsToNodes(L,40,new OsmNodePairSet(1));}catch(IllegalArgumentException fuera){/* algún punto sin camino: los demás quedan casados */}
         nc.close();nc=new NodesCache(segDir,rc.expctxWay,false,128L*1024*1024/3,null,true); // la que ha casado puntos ya no sirve nodos
         for(int i=a;i<b;i++){MatchedWaypoint m=L.get(i-a);if(m.crosspoint==null||m.node1==null)continue;double[] c={m.crosspoint.ilon/1e6-180,m.crosspoint.ilat/1e6-90},p={pts[2*i],pts[2*i+1]};if(dist(c,p)>.03)continue;
-          String id=m.node1.getIdFromPos()+"_"+m.node2.getIdFromPos();Map<String,String> t=seen.get(id);if(t==null&&!seen.containsKey(id)){nc=new NodesCache(segDir,rc.expctxWay,false,128L*1024*1024/3,nc,false);t=way(nc,rc,m.node1,m.node2,top);seen.put(id,t);}if(t==null)continue;cl[i]=cls(t);sf[i]=surf(t,cl[i]);nv[i]=nivel(t,cl[i],sf[i]);vi[i]=(char)('0'+via(t,cl[i],sf[i]));}
+          String id=m.node1.getIdFromPos()+"_"+m.node2.getIdFromPos();Map<String,String> t=seen.get(id);if(t==null&&!seen.containsKey(id)){nc=new NodesCache(segDir,rc.expctxWay,false,128L*1024*1024/3,nc,false);double[][][] g=new double[1][][];t=way(nc,rc,m.node1,m.node2,top,g);seen.put(id,t);linea.put(id,g[0]);}if(t==null)continue;al[i]=altura(linea.get(id),c);cl[i]=cls(t);sf[i]=surf(t,cl[i]);nv[i]=nivel(t,cl[i],sf[i]);vi[i]=(char)('0'+via(t,cl[i],sf[i]));}
       }finally{nc.close();}}}finally{ProfileCache.releaseProfile(rc);}
     double road=0,base=0,send=0,fuera=0;StringBuilder lim=new StringBuilder(),ni=new StringBuilder();for(int i=0;i<N;i++)ni.append(i>0?",":"").append(nv[i]);
     for(int i=1;i<N;i++){double l=dist(new double[]{pts[2*i-2],pts[2*i-1]},new double[]{pts[2*i],pts[2*i+1]});int c=cl[i],s=sf[i];if(c<0)fuera+=l;else if(c==9)send+=l;else if(c==8)base+=l;else road+=l;
       lim.append(i>1?",":"").append(c<0?30:c==0?120:c<=4?90:c==5?(s>1?30:90):c==8&&s==1?90:30);}
-    return "{\"via\":\""+new String(vi)+"\",\"niv\":["+ni+"],\"lim\":["+lim+"],\"road\":"+f(road)+",\"base\":"+f(base)+",\"dud\":0,\"nueva\":0,\"send\":"+f(send)+",\"fuera\":"+f(fuera)+(top[0]>-9999?",\"top\":"+Math.round(top[0]):"")+"}";}
-  private static Map<String,String> way(NodesCache nc,RoutingContext rc,OsmNode a,OsmNode b,double[] top){
+    return "{\"via\":\""+new String(vi)+"\",\"niv\":["+ni+"],\"lim\":["+lim+"],\"road\":"+f(road)+",\"base\":"+f(base)+",\"dud\":0,\"nueva\":0,\"send\":"+f(send)+",\"fuera\":"+f(fuera)+alturas(al)+(top[0]>-9999?",\"top\":"+Math.round(top[0]):"")+"}";}
+  private static Map<String,String> way(NodesCache nc,RoutingContext rc,OsmNode a,OsmNode b,double[] top,double[][][] g){
     for(int k=0;k<2;k++){OsmNode u=k==0?a:b,v=k==0?b:a;OsmNode s=nc.nodesMap.get(u.ilon,u.ilat);if(s==null)s=nc.getStartNode(u.getIdFromPos());else if(s.isHollow()&&!nc.obtainNonHollowNode(s))s=null;if(s==null)continue;if(s.getSElev()!=Short.MIN_VALUE)top[0]=Math.max(top[0],s.getElev());
-      for(OsmLink l=s.firstlink;l!=null;l=l.getNext(s)){OsmNode t=l.getTarget(s);if(t!=null&&t.ilon==v.ilon&&t.ilat==v.ilat&&l.descriptionBitmap!=null)return tags(rc.expctxWay.getKeyValueDescription(l.isReverse(s),l.descriptionBitmap));}}
+      for(OsmLink l=s.firstlink;l!=null;l=l.getNext(s)){OsmNode t=l.getTarget(s);if(t!=null&&t.ilon==v.ilon&&t.ilat==v.ilat&&l.descriptionBitmap!=null){g[0]=geometria(nc,rc,s,t,l);return tags(rc.expctxWay.getKeyValueDescription(l.isReverse(s),l.descriptionBitmap));}}}
     return null;}
+  /** El camino entre dos cruces, con la altura del terreno que traen los mapas: lon, lat, metros. NaN si no hay dato. */
+  private static double[][] geometria(NodesCache nc,RoutingContext rc,OsmNode s,OsmNode t,OsmLink l){
+    List<double[]> L=new ArrayList<>();L.add(punto(s.ilon,s.ilat,s.getSElev()));
+    if(l.geometry!=null)for(OsmTransferNode q=rc.geometryDecoder.decodeGeometry(l.geometry,s,t,l.isReverse(s));q!=null;q=q.next)L.add(punto(q.ilon,q.ilat,q.selev));
+    if(t.isHollow())nc.obtainNonHollowNode(t);L.add(punto(t.ilon,t.ilat,t.getSElev()));return L.toArray(new double[0][]);}
+  private static double[] punto(int x,int y,short e){return new double[]{x/1e6-180,y/1e6-90,e==Short.MIN_VALUE?Double.NaN:e/4.};}
+  /** Altura del camino en el punto más cercano a p. */
+  private static double altura(double[][] g,double[] p){double m=9e9,h=Double.NaN,k=Math.cos(Math.toRadians(p[1]));if(g==null)return h;
+    for(int i=1;i<g.length;i++){double[] a=g[i-1],b=g[i];double x=(b[0]-a[0])*k,y=b[1]-a[1],u=(p[0]-a[0])*k,w=p[1]-a[1],n=x*x+y*y,f=n>0?Math.max(0,Math.min(1,(u*x+w*y)/n)):0,d=(u-f*x)*(u-f*x)+(w-f*y)*(w-f*y);if(d<m){m=d;h=a[2]+(b[2]-a[2])*f;}}
+    return h;}
+  private static String alturas(double[] al){StringBuilder o=new StringBuilder(",\"alt\":[");for(int i=0;i<al.length;i++)o.append(i>0?",":"").append(Double.isNaN(al[i])?"null":String.format(Locale.ROOT,"%.1f",al[i]));return o.append(']').toString();}
   static String f(double v){return String.format(Locale.ROOT,"%.5f",v);}
   static String q(String s){return "\""+s.replace("\\","\\\\").replace("\"","\\\"").replaceAll("[\\r\\n]+"," ")+"\"";}
   public static void main(String[] a){

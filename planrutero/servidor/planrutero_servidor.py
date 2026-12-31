@@ -121,6 +121,12 @@ class Bot(threading.Thread):
                     self.hecho = 0
                     time.sleep(.2)      # que el PC respire
                     continue
+                p = self.grupo.tramos.pendiente(self.archivo) if self.grupo and self.cfg.get("node") and self.js.exists() else None
+                if p:
+                    self.mide(p)
+                    self.hecho = 0
+                    time.sleep(.2)
+                    continue
                 if self.grupo and time.time() - self.hecho > 600:
                     self.grupo.tic()
                     self.hecho = time.time()
@@ -129,6 +135,29 @@ class Bot(threading.Thread):
             self.aviso.wait(60)
             self.aviso.clear()
 
+    def node(self, n, trabajo):
+        """Pasa un trabajo a bot.js y devuelve lo que contesta."""
+        t = self.dir / (n + ".trabajo.json")
+        try:
+            t.write_text(json.dumps({"java": self.cfg.get("java"), "mapas": self.cfg.get("mapas"), **trabajo}), encoding="utf-8")
+            r = subprocess.run([self.cfg["node"], str(self.js), str(t)], capture_output=True, timeout=300, creationflags=0x08004000 if os.name == "nt" else 0)  # sin ventana y con prioridad baja
+            if r.returncode:
+                raise RuntimeError(r.stderr.decode("utf-8", "replace")[-300:])
+            return json.loads(r.stdout.decode("utf-8"))
+        finally:
+            t.unlink(missing_ok=True)
+
+    def mide(self, p):
+        """Una salida en los tramos por los que pasa: ver tramos.py."""
+        try:
+            r = self.node("tramos", {"gpx": p["gpx"], "tramos": p["tramos"], "o": {"montado": p["montado"]}})
+            if "error" in r:
+                raise RuntimeError(r["error"])
+        except Exception as e:
+            print("tramos:", str(e)[:300])
+            r = None
+        self.grupo.tramos.apunta(p, r)
+
     def una(self, id_, by, who, name, app, montado, intentos):
         def fin(estado, motivo="", ride=None):
             # si la han borrado mientras se analizaba, se queda borrada
@@ -136,22 +165,16 @@ class Bot(threading.Thread):
 
         antes, vieja, visto = self.base.sql("SELECT estado, ride, t FROM salidas WHERE id=?", (id_,))[0]
         rides = [json.loads(j) for _, j in self.base.lista("rides")]
-        t = self.dir / (id_ + ".trabajo.json")
         try:
-            t.write_text(json.dumps({"gpx": str(self.archivo(id_)), "java": self.cfg.get("java"), "mapas": self.cfg.get("mapas"), "past": rides,
-                                     "o": {"by": by, "who": who, "name": name, "app": app, "montado": bool(montado)}}), encoding="utf-8")
-            r = subprocess.run([self.cfg["node"], str(self.js), str(t)], capture_output=True, timeout=300, creationflags=0x08004000 if os.name == "nt" else 0)  # sin ventana y con prioridad baja
-            d = json.loads(r.stdout.decode("utf-8")) if r.returncode == 0 else None
-            if d is None:
-                raise RuntimeError(r.stderr.decode("utf-8", "replace")[-300:])
+            if self.grupo:
+                self.grupo.tramos.cierres(rides)
+            d = self.node(id_, {"gpx": str(self.archivo(id_)), "past": rides, "o": {"by": by, "who": who, "name": name, "app": app, "montado": bool(montado)}})
         except Exception as e:
             if antes == "repaso":       # el análisis que ya tenía sigue valiendo
                 return fin("lista", ride=vieja)
             fin("nueva" if intentos < 2 else "fallo", str(e))
             time.sleep(1)
             return
-        finally:
-            t.unlink(missing_ok=True)
         if "error" in d:
             return fin("no", d["error"]) if antes == "nueva" else fin("lista", ride=vieja)
         z = d.pop("traza", None)        # lleva la salida y la llegada: no puede ir en el documento que ve el grupo

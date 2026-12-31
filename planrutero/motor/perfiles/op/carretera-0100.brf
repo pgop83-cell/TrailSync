@@ -1,0 +1,71 @@
+---context:global
+assign downhillcost = 0
+assign uphillcost = 0
+assign downhillcutoff = 0
+assign uphillcutoff = 0
+assign turnInstructionMode = 0
+assign considerTurnRestrictions = false
+assign processUnusedTags = true
+assign pass1coefficient = 1.5
+assign pass2coefficient = 1
+assign sendero = false
+assign legal = true
+# vetado: ni un metro por donde haya un acceso restringido. sinauto: ni autopistas ni autovías
+assign vetado = false
+assign sinauto = false
+
+---context:way
+assign turncost = 0
+assign initialcost = 0
+# acceso de una moto: manda la etiqueta más concreta
+assign no_moto =
+  switch motorcycle= switch motor_vehicle= switch vehicle= access=no
+      vehicle=no motor_vehicle=no motorcycle=no
+assign restringido =
+  switch motorcycle= switch motor_vehicle= switch vehicle= or access=private or access=permit or access=customers or access=delivery or access=military access=agricultural
+      or vehicle=private or vehicle=permit or vehicle=military vehicle=agricultural
+      or motor_vehicle=private or motor_vehicle=permit motor_vehicle=agricultural
+      or motorcycle=private or motorcycle=permit motorcycle=agricultural
+assign permitido = or motorcycle=yes|designated|permissive|destination motor_vehicle=yes|designated|permissive|destination
+assign suelo = surface=unpaved|gravel|ground|dirt|grass|compacted|sand|fine_gravel|earth|mud|clay|rock|stone|pebblestone
+assign duro = or smoothness=very_bad|horrible|very_horrible|impassable or tracktype=grade5 and tracktype= surface=rock|stone|mud|sand
+assign facil = and not smoothness=bad or tracktype=grade1|grade2 and tracktype= surface=gravel|fine_gravel|compacted|pebblestone|asphalt|concrete|paved
+assign moto = or motorcycle=yes|designated|permissive motor_vehicle=yes|designated|permissive
+assign base =
+  switch route=ferry 10000
+  switch highway= 10000
+  switch and sinauto or highway=motorway|motorway_link motorroad=yes 10000
+  switch highway=motorway|motorway_link 9.474
+  switch highway=trunk|trunk_link 3.368
+  switch highway=primary|primary_link 1.579
+  switch highway=secondary|secondary_link 1.053
+  switch highway=tertiary|tertiary_link switch suelo 12.000 1.000
+  switch highway=unclassified|road switch suelo 14.526 1.211
+  switch highway=residential|living_street switch suelo 21.474 1.789
+  switch highway=service switch service=driveway|parking_aisle|parking 21.053 switch suelo 50.526 4.211
+  switch highway=track multiply 42.105 multiply switch duro 1.6 switch facil 1 1 switch legal switch permitido 1 2.5 1
+  switch and highway=path|bridleway or sendero and moto false 3.158
+  10000
+assign costfactor
+  switch no_moto 10000
+  switch restringido switch or legal vetado 10000 add 5 multiply base 5
+  switch and duro not highway=track multiply base 1.6
+  base
+assign priorityclassifier = 0
+assign isbadoneway = 0
+assign isgoodoneway = 0
+assign isroundabout = 0
+assign islinktype = 0
+assign isgoodforcars = 0
+
+assign onewaypenalty =
+  switch reversedirection=yes
+     switch or oneway=yes|true|1 or junction=roundabout highway=motorway|motorway_link switch oneway=no 0 10000 0
+     switch oneway=-1 10000 0
+
+---context:node
+assign initialcost =
+  switch motorcycle=yes|designated|permissive 0
+  switch or motorcycle=no|private or motor_vehicle=no|private access=no|private 1000000
+  switch barrier=bollard|block 1000000
+  0

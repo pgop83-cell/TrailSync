@@ -1,7 +1,7 @@
 """Las cuentas del grupo: qué tiene cada salida, cuánto puntúa y qué medallas y retos cumple. No toca la base ni la red.
 
 Normas que mandan sobre todo lo demás:
-- Nada premia la velocidad ni el tiempo.
+- Nada premia la velocidad. El tiempo en un tramo tiene su clasificación (tramos.py), pero no da puntos ni medallas de estas.
 - El off solo cuenta donde consta que se puede ir en moto (lo decide bot/analisis.js, código «o» del recorrido).
 - Una salida con menos del 80 % dentro del límite genérico no suma kilómetros, medallas ni retos.
 - Como mucho 400 km y 8 horas al día, y nada entre las 0:00 y las 6:00.
@@ -301,6 +301,7 @@ SUMA = {
     "limite_salidas": lambda r: r["dentro"] is not None and r["dentro"] >= 95 and r["km"] >= 10, "lados": lambda r: r["lados"] is not None and r["lados"] <= 3, "comida": lambda r: r.get("comida", 0), "paradas": lambda r: len(r["paradas"]),
     "parada_larga": lambda r: any(p[1] >= 2700 for p in r["paradas"]), "paradas_buenas": lambda r: r["km"] > 150 and r["descansa"], "noche_km": lambda r: r.get("noche", 0), "luna": lambda r: r.get("luna", 0),
     "tramo_mejoras": lambda r: sum(t["prev"] is not None and t["flow"] > t["prev"] for t in r["tramos"]), "tramo_oros": lambda r: sum(t["oro"] for t in r["tramos"]),
+    "tramo_podio": lambda r: r.get("tpo", 0), "tramo_reconquista": lambda r: r.get("tre", 0), "tramo_primero": lambda r: r.get("tpr", 0),
     "grupo_salidas": lambda r: bool(r["con"]), "grupo_km": lambda r: max([v[0] for v in r["con"].values()] or [0]),
 }
 MEJOR = {
@@ -315,6 +316,7 @@ VARIOS = {
     "dias": lambda r: [r["d"]], "meses_dist": lambda r: [r["d"].month], "estaciones": lambda r: [r["d"].month % 12 // 3], "semanas_ano": lambda r: [lunes(r["d"])], "dias_semana": lambda r: [r["d"].weekday()], "puertos_dist": lambda r: r["puertos"],
     "cuadros": lambda r: r["cuad"], "off_cuadros": lambda r: r["offcuad"], "tramos_dist": lambda r: [t["k"] for t in r["tramos"]], "tramos_finos": lambda r: [t["k"] for t in r["tramos"] if t["flow"] >= 80], "grupo_dist": lambda r: r["con"],
     "apps": lambda r: [r["app"]] if r["app"] else [], "alt_dias": lambda r: [r["d"]] if (r["top"] or 0) >= 1500 else [], "off_dias": lambda r: [r["d"]] if r["off"] >= 10 else [], "miradores": lambda r: r.get("mir", []),
+    "tramos_seda": lambda r: r.get("tse", []), "tramos_seda_off": lambda r: r.get("tof", []), "tramos_seda_cuesta": lambda r: r.get("tcu", []),
     "off_miradores": lambda r: r.get("offmir", []), "pueblos": lambda r: r.get("pueblos", []),
 }
 PLAZO = {"salida": lambda r: r["id"], "dia": lambda r: r["d"], "semana": lambda r: lunes(r["d"]), "mes": lambda r: (r["d"].year, r["d"].month), "ano": lambda r: r["d"].year, "total": lambda r: 0}
