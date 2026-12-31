@@ -1,0 +1,50 @@
+"""Prueba el servidor y el bot de verdad, en una carpeta temporal. Uso: prueba.py <carpeta con planrutero_servidor.py y bot/> <GPX grabado> <java> <carpeta .rd5>"""
+import gzip, json, re, shutil, subprocess, sys, tempfile, time, urllib.error, urllib.request
+from pathlib import Path
+srv, gpx, java, seg = map(Path, sys.argv[1:5]); d = Path(tempfile.mkdtemp()); K, M = "clave-de-prueba", "m" * 40
+(d / "clave.txt").write_text(K); (d / "maps.txt").write_text(M)
+(d / "config.json").write_text(json.dumps(dict(node=shutil.which("node"), java=str(java), mapas=str(seg), clave_trailsync=str(d / "maps.txt"))))
+P = subprocess.Popen([sys.executable, str(srv / "planrutero_servidor.py"), "--datos", str(d), "--puerto", "8799", "--solo-local"], stdout=subprocess.DEVNULL)
+def h(m, p, b=None, k={"X-PlanRutero-Key": K}):
+    try:
+        r = urllib.request.urlopen(urllib.request.Request("http://127.0.0.1:8799" + p, b, k, method=m), timeout=60); return r.status, json.loads(r.read())
+    except urllib.error.HTTPError as e: return e.code, json.loads(e.read())
+def espera(i):
+    for _ in range(200):
+        e = h("GET", "/api/salidas/" + i)[1]
+        if e["estado"] != "nueva": return e
+        time.sleep(.2)
+    raise SystemExit("el bot no termina")
+try:
+    for _ in range(50):
+        try: h("GET", "/salud"); break
+        except OSError: time.sleep(.1)
+    T = {"X-TrailSync-Key": M}; g = gpx.read_bytes(); z = gzip.compress(g)
+    q = lambda by, quien, app="trailsync": f"?yo={by}&quien={quien}&app={app}&montado=1&nombre=Vuelta%20de%20prueba"
+    assert h("PUT", "/api/salidas/a1" + q("ana12345", "Ana"), z, {})[0] == 401
+    assert h("PUT", "/api/salidas/a1" + q("ana12345", "Ana"), z, {"X-TrailSync-Key": "x" * 40})[0] == 401
+    assert h("GET", "/api/plans", k=T)[0] == 401 and h("GET", "/api/salidas/a1/gpx", k=T)[0] == 401
+    assert h("PUT", "/api/salidas/a0" + q("ana12345", ""), z, T)[0] == 400 and h("PUT", "/api/salidas/a0" + q("ana12345", "Ana"), b"hola", T)[0] == 400
+    assert h("PUT", "/api/salidas/..%2f..%2fx" + q("ana12345", "Ana"), z, T)[0] == 404
+    assert h("PUT", "/api/salidas/a1" + q("ana12345", "Ana"), z, T) == (200, {"ok": True, "estado": "nueva"})
+    e = espera("a1"); assert e["estado"] == "lista" and e["flow"] > 0 and len(e["med"]) == 3, e
+    assert h("PUT", "/api/salidas/a1" + q("ana12345", "Ana"), z, T)[1]["estado"] == "lista"
+    R = h("GET", "/api/rides")[1]; assert len(R) == 1 and R[0]["by"] == "ana12345" and R[0]["bot"]["mapa"] and R[0]["name"] == "Vuelta de prueba" and R[0]["sec"], R
+    # la misma, a la vez y con la otra app
+    h("PUT", "/api/salidas/a2" + q("ana12345", "Ana", "rodybook"), g, T); assert espera("a2")["estado"] == "doble"
+    # otra persona por el mismo sitio: se comparan tramos y hay medallas contra el grupo
+    h("PUT", "/api/salidas/b1" + q("beto1234", "Beto"), z, T); assert espera("b1")["estado"] == "lista"
+    b = [r for r in h("GET", "/api/rides")[1] if r["by"] == "beto1234"][0]; assert [s["name"] for s in b["sec"]] == [s["name"] for s in R[0]["sec"]]
+    assert {m["id"]: m["name"] for m in h("GET", "/api/moteros", k=T)[1]} == {"ana12345": "Ana", "beto1234": "Beto"}
+    # la 0.2.0 vuelve a guardar una salida sin perder lo del bot
+    v = {k: x for k, x in R[0].items() if k not in ("bot", "_id")}; h("PUT", "/api/rides/" + R[0]["id"], json.dumps(v).encode()); assert any("bot" in r for r in h("GET", "/api/rides/" + R[0]["id"])[1])
+    n = lambda y: len(re.findall("<trkpt", h("GET", "/api/salidas/a1/gpx?yo=" + y)[1]["gpx"]))
+    print("puntos: dueño", n("ana12345"), "y grupo", n("beto1234")); assert n("ana12345") > n("beto1234") > 100
+    corta = re.sub(rb"(<trkpt.*?</trkpt>\s*){20}.*</trkseg>", lambda m: m[0][:2000].rsplit(b"</trkpt>", 1)[0] + b"</trkpt></trkseg>", g, count=1, flags=re.S)
+    h("PUT", "/api/salidas/c1" + q("ana12345", "Ana"), corta, T); assert espera("c1") | {} and espera("c1")["estado"] == "no", espera("c1")
+    assert h("DELETE", "/api/salidas/a1?yo=beto1234")[0] == 403 and h("DELETE", "/api/salidas/a1?yo=ana12345")[0] == 200
+    assert all(r["by"] != "ana12345" for r in h("GET", "/api/rides")[1]) and not (d / "salidas/a1.gpx.gz").exists()
+    assert h("PUT", "/api/plans/p1", b'{"id":"p1"}')[0] == 200 and h("GET", "/api/plans")[1][0]["id"] == "p1"
+    print("todo bien")
+finally:
+    P.terminate(); P.wait(); shutil.rmtree(d, ignore_errors=True)

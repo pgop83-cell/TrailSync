@@ -6,14 +6,19 @@ La primera vez crea la carpeta «datos» con la base y la clave del grupo, y la 
 Solo necesita Python 3.8 o posterior, nada más.
 
 Opciones: --puerto 8765  --datos carpeta  --solo-local (si va detrás de un túnel o proxy con https)
+
+Las salidas grabadas llegan a /api/salidas y las analiza bot/bot.js, de una en una. Para eso hacen falta Node, Java y los
+mapas .rd5, que se indican en datos/config.json: {"node": "...", "java": "...", "mapas": "...", "clave_trailsync": "archivo"}.
 """
-import argparse, hmac, json, re, secrets, sqlite3, threading, time
+import argparse, gzip, hmac, json, math, os, re, secrets, sqlite3, subprocess, threading, time, zlib
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from pathlib import Path
-from urllib.parse import unquote, urlsplit
+from urllib.parse import parse_qsl, unquote, urlsplit
 
 COLECCIONES = {"plans", "votes", "rides"}
 MAX = 5 * 1024 * 1024          # un plan normal ocupa menos de 100 KB
+MAX_GPX = 25 * 1024 * 1024     # comprimido; una salida de 5 horas ronda 0,6 MB
+MAX_GPX_ABIERTO = 200 * 1024 * 1024
 ID = re.compile(r"[A-Za-z0-9_.-]{1,120}")
 
 
@@ -26,6 +31,13 @@ class Base:
             self.con.execute("CREATE TABLE IF NOT EXISTS docs(col TEXT, id TEXT, json TEXT NOT NULL, t REAL NOT NULL, PRIMARY KEY(col, id))")
             # copia de lo que había antes de cada cambio, por si alguien pisa el plan de otro
             self.con.execute("CREATE TABLE IF NOT EXISTS historial(n INTEGER PRIMARY KEY, col TEXT, id TEXT, json TEXT, t REAL)")
+            # estado: nueva, lista, doble (la misma salida con otra app), no (no se puede analizar), fallo, borrada
+            self.con.execute("CREATE TABLE IF NOT EXISTS salidas(id TEXT PRIMARY KEY, by TEXT, who TEXT, name TEXT, app TEXT, montado INTEGER, t REAL, estado TEXT, motivo TEXT, intentos INTEGER DEFAULT 0, ride TEXT)")
+            self.con.execute("CREATE TABLE IF NOT EXISTS moteros(id TEXT PRIMARY KEY, name TEXT, t REAL)")
+
+    def sql(self, q, a=()):
+        with self.lock, self.con:
+            return self.con.execute(q, a).fetchall()
 
     def lista(self, col):
         with self.lock:
@@ -36,13 +48,105 @@ class Base:
             v = self.con.execute("SELECT json, t FROM docs WHERE col=? AND id=?", (col, id_)).fetchone()
             if v and v[0] == texto:
                 return
+            if v and col == "rides":      # la 0.2.0 puede volver a guardar una salida ya analizada: no se pierde lo del bot
+                a, b = json.loads(v[0]), json.loads(texto)
+                if "bot" in a and "bot" not in b:
+                    texto = json.dumps({**b, "bot": a["bot"]}, ensure_ascii=False, separators=(",", ":"))
             if v:
                 self.con.execute("INSERT INTO historial(col, id, json, t) VALUES(?,?,?,?)", (col, id_, *v))
                 self.con.execute("DELETE FROM historial WHERE col=? AND id=? AND n NOT IN (SELECT n FROM historial WHERE col=? AND id=? ORDER BY n DESC LIMIT 20)", (col, id_, col, id_))
             self.con.execute("INSERT OR REPLACE INTO docs VALUES(?,?,?,?)", (col, id_, texto, time.time()))
 
 
-def manejador(base, clave):
+def abre_gpx(b):
+    """GPX en texto, venga comprimido o no, sin dejar que uno preparado a mala idea llene la memoria."""
+    if b[:2] == b"\x1f\x8b":
+        d = zlib.decompressobj(31)
+        b = d.decompress(b, MAX_GPX_ABIERTO)
+        if d.unconsumed_tail or not d.eof:
+            raise ValueError("gzip")
+    if len(b) > MAX_GPX_ABIERTO or b"<trkpt" not in b:
+        raise ValueError("gpx")
+    return b
+
+
+def recorta(gpx, metros=300):
+    """Quita el principio y el final del recorrido, para no enseñar al grupo dónde vive nadie."""
+    s = gpx.decode("utf-8", "replace")
+    pts = []
+    for m in re.finditer(r"<trkpt\b([^>]*?)(?:/>|>.*?</trkpt>)\s*", s, re.S):
+        la, lo = re.search(r"\blat=[\"']([-\d.]+)", m[1]), re.search(r"\blon=[\"']([-\d.]+)", m[1])
+        if la and lo:
+            pts.append((m.start(), m.end(), float(la[1]), float(lo[1])))
+    lejos = lambda p, q: math.hypot((p[3] - q[3]) * math.cos(math.radians(p[2])), p[2] - q[2]) * 111195 > metros
+    a = next((i for i, p in enumerate(pts) if lejos(p, pts[0])), len(pts))
+    z = next((i for i in range(len(pts) - 1, -1, -1) if lejos(pts[i], pts[-1])), -1)
+    if a > z:
+        return None
+    fuera, o, k = pts[:a] + pts[z + 1:], [], 0
+    for p in fuera:
+        o.append(s[k:p[0]])
+        k = p[1]
+    return re.sub(r"<wpt\b.*?</wpt>\s*", "", "".join(o) + s[k:], flags=re.S).encode()
+
+
+class Bot(threading.Thread):
+    """Analiza las salidas que llegan, de una en una, con las mismas cuentas que la aplicación."""
+
+    def __init__(self, base, datos, cfg):
+        super().__init__(daemon=True)
+        self.base, self.dir, self.cfg, self.aviso = base, datos / "salidas", cfg, threading.Event()
+        self.dir.mkdir(exist_ok=True)
+        self.js = Path(__file__).resolve().parent / "bot" / "bot.js"
+
+    def archivo(self, id_):
+        return self.dir / (id_ + ".gpx.gz")
+
+    def run(self):
+        while True:
+            try:
+                f = self.base.sql("SELECT id, by, who, name, app, montado, intentos FROM salidas WHERE estado='nueva' ORDER BY intentos, t LIMIT 1")
+                if f and self.cfg.get("node") and self.js.exists():
+                    self.una(*f[0])
+                    continue
+            except Exception as e:
+                print("bot:", e)
+            self.aviso.wait(60)
+            self.aviso.clear()
+
+    def una(self, id_, by, who, name, app, montado, intentos):
+        def fin(estado, motivo="", ride=None):
+            # si la han borrado mientras se analizaba, se queda borrada
+            self.base.sql("UPDATE salidas SET estado=?, motivo=?, ride=?, intentos=? WHERE id=? AND estado='nueva'", (estado, motivo[:300], ride, intentos + 1, id_))
+
+        rides = [json.loads(j) for _, j in self.base.lista("rides")]
+        t = self.dir / (id_ + ".trabajo.json")
+        try:
+            t.write_text(json.dumps({"gpx": str(self.archivo(id_)), "java": self.cfg.get("java"), "mapas": self.cfg.get("mapas"), "past": rides,
+                                     "o": {"by": by, "who": who, "name": name, "app": app, "montado": bool(montado)}}), encoding="utf-8")
+            r = subprocess.run([self.cfg["node"], str(self.js), str(t)], capture_output=True, timeout=300, creationflags=0x08004000 if os.name == "nt" else 0)  # sin ventana y con prioridad baja
+            d = json.loads(r.stdout.decode("utf-8")) if r.returncode == 0 else None
+            if d is None:
+                raise RuntimeError(r.stderr.decode("utf-8", "replace")[-300:])
+        except Exception as e:
+            fin("nueva" if intentos < 2 else "fallo", str(e))
+            time.sleep(1)
+            return
+        finally:
+            t.unlink(missing_ok=True)
+        if "error" in d:
+            return fin("no", d["error"])
+        a, b = d["ts"], d["bot"]["fin"]
+        for o in rides:     # la misma salida grabada a la vez con TrailSync y Rodybook solo cuenta una vez
+            x, y = o.get("ts"), (o.get("bot") or {}).get("fin")
+            if o.get("by") == by and y and o["bot"].get("app") != app and min(b, y) - max(a, x) > .5 * min(b - a, y - x):
+                return fin("doble", o["bot"].get("app") or "", o["id"])
+        if self.base.sql("SELECT 1 FROM salidas WHERE id=? AND estado='nueva'", (id_,)):
+            self.base.guarda("rides", d["id"], json.dumps(d, ensure_ascii=False, separators=(",", ":")))
+            fin("lista", ride=d["id"])
+
+
+def manejador(base, clave, bot, clave_ts=""):
     class M(BaseHTTPRequestHandler):
         protocol_version = "HTTP/1.1"
         server_version = "PlanRutero"
@@ -64,14 +168,117 @@ def manejador(base, clave):
             if p == ["salud"]:
                 self.resp(200, b'{"ok":true}')
                 return None
-            if not hmac.compare_digest(self.headers.get("X-PlanRutero-Key", "").encode(), clave.encode()):
+            grupo = hmac.compare_digest(self.headers.get("X-PlanRutero-Key", "").encode(), clave.encode())
+            # TrailSync ya lleva la clave de los mapas: con ella solo puede mandar salidas y ver quién es quién
+            ts = len(clave_ts) >= 32 and hmac.compare_digest(self.headers.get("X-TrailSync-Key", "").encode(), clave_ts.encode())
+            if not grupo and not (ts and p[:1] == ["api"] and p[1:2] in (["salidas"], ["moteros"]) and p[3:] != ["gpx"]):
                 time.sleep(0.5)      # frena a quien pruebe claves
                 self.resp(401, b'{"error":"clave"}', True)
+                return None
+            if p[0] == "api" and p[1:2] in (["salidas"], ["moteros"]):
+                self.salidas([unquote(x) for x in p[1:]], dict(parse_qsl(urlsplit(self.path).query)))
                 return None
             if len(p) not in (2, 3) or p[0] != "api" or p[1] not in COLECCIONES or (len(p) == 3 and not ID.fullmatch(unquote(p[2]))):
                 self.resp(404, b'{"error":"no existe"}', True)
                 return None
             return p[1], unquote(p[2]) if len(p) == 3 else None
+
+        def json(self, d, estado=200):
+            self.resp(estado, json.dumps(d, ensure_ascii=False).encode())
+
+        def cuerpo(self, tope):
+            try:
+                n = int(self.headers.get("Content-Length", ""))
+            except ValueError:
+                n = -1
+            if n < 2 or n > tope:
+                self.resp(413 if n > tope else 400, b'{"error":"tama\\u00f1o"}', True)
+                return None
+            return self.rfile.read(n)
+
+        def salidas(self, p, q):
+            m, id_, by = self.command, p[1] if len(p) > 1 else None, q.get("yo", "")
+            if id_ is not None and not ID.fullmatch(id_) or id_ in (".", "..") or len(p) > 3 or len(p) == 3 and p[2] != "gpx":
+                return self.resp(404, b'{"error":"no existe"}', True)
+            if p[0] == "moteros":
+                if m == "GET" and not id_:
+                    g = {}
+                    for _, j in reversed(base.lista("rides")):
+                        d = json.loads(j)
+                        if d.get("by") and d.get("who"):
+                            g[d["by"]] = d["who"]
+                    for _, j in reversed(base.lista("votes")):
+                        d = json.loads(j)
+                        if d.get("id") and d.get("name"):
+                            g[d["id"]] = d["name"]
+                    g.update(base.sql("SELECT id, name FROM moteros ORDER BY t"))
+                    return self.json([{"id": str(i), "name": str(n)[:30]} for i, n in g.items()])
+                if m == "PUT" and id_:
+                    b = self.cuerpo(2000)
+                    if b is None:
+                        return
+                    try:
+                        n = str(json.loads(b)["name"]).strip()[:30]
+                    except (ValueError, KeyError, TypeError):
+                        n = ""
+                    if not n:
+                        return self.json({"error": "nombre"}, 400)
+                    base.sql("INSERT OR REPLACE INTO moteros VALUES(?,?,?)", (id_, n, time.time()))
+                    return self.json({"ok": True})
+                return self.resp(404, b'{"error":"no existe"}', True)
+            if m == "GET" and not id_:
+                c = "id by who name app t estado motivo ride".split()
+                return self.json([dict(zip(c, f)) for f in base.sql(f"SELECT {','.join(c)} FROM salidas WHERE estado!='borrada' ORDER BY t DESC LIMIT 500")])
+            f = base.sql("SELECT by, estado, motivo, ride FROM salidas WHERE id=?", (id_,)) if id_ else []
+            if m == "PUT" and id_:
+                b = self.cuerpo(MAX_GPX)
+                if b is None:
+                    return
+                if f:       # ya la teníamos: el móvil no se enteró y la manda otra vez
+                    return self.json({"ok": True, "estado": f[0][1]})
+                who = q.get("quien", "").strip()[:30]
+                if not ID.fullmatch(by) or not who:
+                    return self.json({"error": "quien"}, 400)
+                try:
+                    g = abre_gpx(b)
+                except (ValueError, zlib.error):
+                    return self.json({"error": "gpx"}, 400)
+                a = bot.archivo(id_)
+                x = a.with_name(f"{id_}.{secrets.token_hex(4)}.parte")
+                x.write_bytes(b if b[:2] == b"\x1f\x8b" else gzip.compress(g))
+                x.replace(a)
+                base.sql("INSERT OR IGNORE INTO salidas(id, by, who, name, app, montado, t, estado) VALUES(?,?,?,?,?,?,?,'nueva')",
+                         (id_, by, who, q.get("nombre", "").strip()[:80] or "Salida", q.get("app", "")[:20], q.get("montado") == "1", time.time()))
+                base.sql("INSERT OR REPLACE INTO moteros VALUES(?,?,?)", (by, who, time.time()))
+                bot.aviso.set()
+                return self.json({"ok": True, "estado": "nueva"})
+            if not f or f[0][1] == "borrada":
+                return self.resp(404, b'{"error":"no existe"}', True)
+            if m == "GET" and len(p) == 2:
+                r = base.sql("SELECT json FROM docs WHERE col='rides' AND id=?", (f[0][3],))
+                r = json.loads(r[0][0]) if r else {}
+                return self.json({**dict(zip(("by", "estado", "motivo", "ride"), f[0])), "flow": r.get("flow"), "med": r.get("med"), "km": r.get("km")})
+            if m == "GET":
+                try:
+                    g = abre_gpx(bot.archivo(id_).read_bytes())
+                except (OSError, ValueError, zlib.error):
+                    return self.resp(404, b'{"error":"no existe"}', True)
+                g = g if by == f[0][0] else recorta(g)
+                return self.json({"gpx": g.decode("utf-8", "replace")}) if g else self.json({"error": "corta"}, 404)
+            if m == "DELETE" and len(p) == 2:
+                if by != f[0][0]:
+                    return self.json({"error": "no es tuya"}, 403)
+                base.sql("UPDATE salidas SET estado='borrada', motivo='' WHERE id=?", (id_,))
+                if f[0][1] == "lista":
+                    base.sql("DELETE FROM docs WHERE col='rides' AND id=?", (f[0][3],))
+                    base.sql("DELETE FROM historial WHERE col='rides' AND id=?", (f[0][3],))
+                bot.archivo(id_).unlink(missing_ok=True)
+                return self.json({"ok": True})
+            self.resp(404, b'{"error":"no existe"}', True)
+
+        def do_DELETE(self):
+            if self.ruta():
+                self.resp(404, b'{"error":"no existe"}', True)
 
         def do_GET(self):
             r = self.ruta()
@@ -120,7 +327,16 @@ def main():
     clave = f.read_text().strip()
     if len(clave) < 8:
         raise SystemExit("La clave de clave.txt es demasiado corta")
-    s = ThreadingHTTPServer(("127.0.0.1" if o.solo_local else "0.0.0.0", o.puerto), manejador(Base(d / "planrutero.db"), clave))
+    f = d / "config.json"
+    cfg = json.loads(f.read_text(encoding="utf-8-sig")) if f.exists() else {}
+    try:
+        clave_ts = Path(cfg["clave_trailsync"]).read_text().strip()
+    except (KeyError, OSError):
+        clave_ts = ""
+    base = Base(d / "planrutero.db")
+    bot = Bot(base, d, cfg)
+    bot.start()
+    s = ThreadingHTTPServer(("127.0.0.1" if o.solo_local else "0.0.0.0", o.puerto), manejador(base, clave, bot, clave_ts))
     s.daemon_threads = True
     print(f"PlanRutero en marcha en el puerto {o.puerto}\nClave del grupo: {clave}\nBase de datos: {d / 'planrutero.db'}\nPara pararlo: Ctrl+C")
     try:

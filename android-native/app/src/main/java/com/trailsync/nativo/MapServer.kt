@@ -23,6 +23,13 @@ object MapServer {
     val baseUrl: String get() = override.ifEmpty { builtIn }
     val usingOverride: Boolean get() = override.isNotEmpty()
 
+    /** Servidor de salidas del grupo: mismo ordenador, puerto 8443. Solo por https, porque lleva recorridos. */
+    val ridesUrl: String by lazy { ridesFrom(builtIn) }
+    fun ridesFrom(maps: String): String {
+        val host = maps.removePrefix("https://").substringBefore('/').substringBefore(':')
+        return if (maps.startsWith("https://") && '.' in host) "https://$host:8443" else ""
+    }
+
     /** Limpia lo que se pegue a mano: espacios, falta de https://, barra final o un archivo al final. */
     fun normalize(v: String): String {
         var u = v.replace(Regex("\\s"), "")

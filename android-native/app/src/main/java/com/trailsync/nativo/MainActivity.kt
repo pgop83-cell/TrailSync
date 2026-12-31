@@ -1,5 +1,8 @@
 package com.trailsync.nativo
 
+import androidx.compose.runtime.produceState
+import androidx.compose.material3.Checkbox
+import androidx.compose.foundation.horizontalScroll
 import android.Manifest
 import android.annotation.SuppressLint
 import android.content.Intent
@@ -343,6 +346,8 @@ class MainActivity : ComponentActivity() {
         ObdManager.init(this)
         GroupManager.init(this)
         VoiceChat.init(this)
+        Rides.init(this)
+        Rides.schedule()
         if (GroupManager.state.value.code != null) showLobby.value = false
         if (savedInstanceState?.getBoolean("enMapa") == true) showLobby.value = false
         MapLibre.getInstance(this)
@@ -2040,15 +2045,17 @@ class MainActivity : ComponentActivity() {
         }
     }
 
-    private fun saveRecorded(name: String, desc: String = "") {
+    private fun saveRecorded(name: String, desc: String = "", upload: Boolean = false, mounted: Boolean = false) {
         val pts = lastRecorded
         val file = File(routesDir, safeFileName(name) + ".gpx")
         lifecycleScope.launch(Dispatchers.IO) {
-            file.writeText(Gpx.write(name, pts, desc = desc))
+            val gpx = Gpx.write(name, pts, desc = desc)
+            file.writeText(gpx)
+            val queued = upload && runCatching { Rides.enqueue(name, gpx, mounted) }.onFailure { AppLog.log("salidas", "No se pudo poner en cola: ${it.javaClass.simpleName}") }.isSuccess
             withContext(Dispatchers.Main) {
                 refreshRoutes()
                 TrackRepository.clearTrack()
-                toast(getString(R.string.saved_as, file.name))
+                toast(getString(R.string.saved_as, file.name) + if (queued) ". Se sube sola en cuanto haya conexión" else if (upload) ". No se ha podido preparar la subida" else "")
             }
         }
     }
@@ -4024,7 +4031,20 @@ class MainActivity : ComponentActivity() {
         var name by remember(initial) { mutableStateOf(initial) }
         var desc by remember { mutableStateOf("") }
         fun done() { pendingSaveName.value = null; if (afterSaveGoLobby) showLobby.value = true }
-        fun finalName() = name.ifBlank { "Ruta " + SimpleDateFormat("yyyy-MM-dd HH.mm", Locale.ROOT).format(Date()) }
+        // Subida al servidor del grupo. Quién eres se pregunta solo la primera vez
+        val canUpload = Rides.configured
+        var upload by remember(initial) { mutableStateOf(canUpload) }
+        var mounted by remember { mutableStateOf(Rides.mounted) }
+        val known by produceState(emptyList<Rides.Rider>()) { if (canUpload) value = withContext(Dispatchers.IO) { Rides.riders() } }
+        var who by remember { mutableStateOf(Rides.me?.name ?: GroupManager.savedNick()) }
+        var askWho by remember { mutableStateOf(Rides.me == null) }
+        val sensors = remember(initial) { lastRecorded.any { it.moto?.motion?.leanDeg != null } }
+        fun save(): String {
+            val n = finalNameOf(name)
+            if (upload) { Rides.setMe(who, known); if (sensors) Rides.mounted = mounted }
+            saveRecorded(n, desc, upload, sensors && mounted)
+            return n
+        }
         AlertDialog(
             onDismissRequest = {},
             title = { Text("💾 ¿Guardar ruta realizada?") },
@@ -4038,16 +4058,42 @@ class MainActivity : ComponentActivity() {
                     Text("Descripción y notas del recorrido", fontWeight = FontWeight.Bold, fontSize = 13.sp, color = Ts.text2)
                     OutlinedTextField(desc, { desc = it }, Modifier.fillMaxWidth().height(96.dp), placeholder = { Text("Estado de las pistas, puntos de interés, dificultad, observaciones...") }, shape = RoundedCornerShape(14.dp))
                     Spacer(Modifier.height(12.dp))
-                    SolidButton("💾 Guardar ruta + descargar .GPX", Color(0xFF16A34A)) {
-                        val n = finalName(); saveRecorded(n, desc); exportGpx.launch(safeFileName(n) + ".gpx"); done()
+                    if (canUpload) {
+                        CheckLine("Subirla al grupo y analizarla", upload) { upload = it }
+                        if (upload) {
+                            if (sensors) CheckLine("El móvil iba fijo a la moto", mounted) { mounted = it }
+                            if (askWho) {
+                                Text("¿Quién eres? *", fontWeight = FontWeight.Bold, fontSize = 13.sp, color = Ts.text2)
+                                OutlinedTextField(who, { who = it.take(30) }, Modifier.fillMaxWidth(), placeholder = { Text("El mismo nombre que en PlanRutero") }, singleLine = true, shape = RoundedCornerShape(14.dp))
+                                if (known.isNotEmpty()) Row(Modifier.padding(top = 6.dp).horizontalScroll(rememberScrollState()), horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+                                    known.forEach { r -> MiniPill(r.name) { who = r.name } }
+                                }
+                            } else Row(verticalAlignment = Alignment.CenterVertically) {
+                                Text("La sube $who", Modifier.weight(1f), fontSize = 13.sp, color = Ts.muted)
+                                MiniPill("Cambiar") { askWho = true }
+                            }
+                        }
+                        Spacer(Modifier.height(12.dp))
                     }
+                    val ready = !upload || who.isNotBlank()
+                    SolidButton("💾 Guardar ruta", Color(0xFF16A34A), enabled = ready) { save(); done() }
                     Spacer(Modifier.height(8.dp))
-                    SolidButton("📁 Guardar solo en mis rutas locales", Ts.blue) { saveRecorded(finalName(), desc); done() }
+                    SolidButton("📁 Guardar ruta + descargar .GPX", Ts.blue, enabled = ready) { exportGpx.launch(safeFileName(save()) + ".gpx"); done() }
                     Spacer(Modifier.height(8.dp))
                     SolidButton("No guardar (solo finalizar)", Ts.card2, textColor = Ts.text2) { TrackRepository.clearTrack(); done() }
                 }
             },
         )
+    }
+
+    private fun finalNameOf(name: String) = name.ifBlank { "Ruta " + SimpleDateFormat("yyyy-MM-dd HH.mm", Locale.ROOT).format(Date()) }
+
+    @Composable
+    private fun CheckLine(text: String, on: Boolean, onChange: (Boolean) -> Unit) {
+        Row(Modifier.fillMaxWidth().clickable { onChange(!on) }, verticalAlignment = Alignment.CenterVertically) {
+            Checkbox(on, onChange)
+            Text(text, fontSize = 14.sp, color = Ts.text)
+        }
     }
 
     /** Telemetría del trayecto (#telemetryModal). */
