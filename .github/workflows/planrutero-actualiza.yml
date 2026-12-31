@@ -33,6 +33,7 @@ jobs:
           A=android/app/src/main/assets; mkdir -p $A/perfiles $A/www; cp motor/perfiles/* $A/perfiles/
           echo '<!DOCTYPE html><meta charset="utf-8"><title>Prueba</title><p>Prueba' > $A/www/index.html; echo > $A/www/app.js
           cd android
+          sed -i 's/versionCode = [0-9]*/versionCode = 400/; s/versionName = "[^"]*"/versionName = "0.4.0"/' app/build.gradle.kts
           gradle --no-daemon -q assembleDebug; cp app/build/outputs/apk/debug/app-debug.apk "$RUNNER_TEMP/v400.apk"
           sed -i 's/versionCode = [0-9]*/versionCode = 401/; s/versionName = "[^"]*"/versionName = "0.4.1"/' app/build.gradle.kts
           gradle --no-daemon -q assembleDebug; cp app/build/outputs/apk/debug/app-debug.apk "$RUNNER_TEMP/v401.apk"

@@ -161,6 +161,19 @@ public class Puente {
             a.startActivity(Intent.createChooser(new Intent(Intent.ACTION_SEND).setType("text/plain").putExtra(Intent.EXTRA_TEXT, "Instala PlanRutero, la aplicación de rutas del grupo. Es solo para nosotros, no lo reenvíes:\n" + g[0] + camino), "Invitar al grupo")); return ""; });
     }
 
+    /** Abre una aplicación de navegar, con un GPX o sin él. Le dice quién eres, para que no lo vuelva a preguntar. */
+    @JavascriptInterface public void openIn(String id, String paq, String n, String nick, String yo) {
+        en(io, id, () -> {
+            PackageManager pm = a.getPackageManager(); Intent q;
+            if (n.isEmpty()) { q = pm.getLaunchIntentForPackage(paq); if (q == null) throw new IOException("no está"); }
+            else {
+                Uri u = Archivos.uri(Archivos.limpio(n)); q = new Intent(Intent.ACTION_VIEW).setDataAndType(u, "application/gpx+xml").addCategory(Intent.CATEGORY_DEFAULT).setPackage(paq).addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION);
+                if (pm.queryIntentActivities(q, PackageManager.MATCH_DEFAULT_ONLY).isEmpty()) throw new IOException("no abre rutas");
+            }
+            a.startActivity(q.putExtra("com.planrutero.extra.NICK", nick).putExtra("com.planrutero.extra.MOTERO", yo)); return "";
+        });
+    }
+
     // ---- archivos ----
     @JavascriptInterface public void saveFile(String id, String n, String mime, String b64) {
         en(io, id, () -> { File d = Archivos.dir(a); File[] v = d.listFiles(); if (v != null) for (File x : v) if (System.currentTimeMillis() - x.lastModified() > 7 * 86400000L) x.delete();

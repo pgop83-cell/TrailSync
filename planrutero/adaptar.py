@@ -14,8 +14,8 @@ for p in G: shutil.copy(p,out/'pois'/(p.stem+'.bin'))
 shutil.copy(sit/'towns.json',out);shutil.copy(aqui/'datos/es.json',out)
 # motos añadidas después de la previa
 M=json.load(open(out/'motos.json'));M['motos']+=[m for m in json.load(open(aqui/'datos/motos-nuevas.json')) if m['id'] not in {x['id'] for x in M['motos']}];(out/'motos.json').write_text(json.dumps(M,ensure_ascii=False))
-for f in('movil.js','movil.css'): shutil.copy(aqui/'web'/f,out/f)
-shutil.copytree(aqui/'web/fuente',out/'fuente')
+for f in('movil.js','movil.css','portada.js','portada.css','mantenimiento.json'): shutil.copy(aqui/'web'/f,out/f)
+shutil.copytree(aqui/'web/fuente',out/'fuente');shutil.copy(aqui/'web/trailsync-icono.webp',out)
 s=(prev/'app.js').read_text()
 def r(a,b,n=1):
     global s
@@ -69,10 +69,16 @@ r("function satCover(){","function satCover(){const pc=PRN.cover(legs);if(pc)ret
 r("['pois.json','towns.json','prices.json','photos.json','recs.json','met.json','motos.json'].map(J)","['','towns.json','prices.json','','recs.json','','motos.json'].map(f=>f?J(f):[])")
 r("mergeRecs();\n","mergeRecs();met=null;photos=P.fotos||[];await PRN.boot(APP);\n")
 r("else getDb();initAsk()})();","else getDb();initAsk();PRN.started()})();")
-r("(async()=>{render();const J=","""const APP={get P(){return P},get pois(){return pois},get towns(){return towns},get legs(){return legs},get map(){return map},get panel(){return panel},memo,get met(){return met},set met(v){met=v},get photos(){return photos},set photos(v){photos=v},flowLen:()=>flow().length,avaPf:()=>ava(pf,190),plan,reroute,render,draw,focus,tip,untip,say,busy,poiDraw,total,imp,rideFile,ME};
+r("(async()=>{render();const J=","""const APP={get P(){return P},get pois(){return pois},get towns(){return towns},get legs(){return legs},get map(){return map},get panel(){return panel},memo,get met(){return met},set met(v){met=v},get photos(){return photos},set photos(v){photos=v},flowLen:()=>flow().length,avaPf:()=>ava(pf,190),plan,reroute,render,draw,focus,tip,untip,say,busy,poiDraw,total,imp,rideFile,ME,elev,bikeOf,get motos(){return motos},get ready(){return ready},
+ setPf(o){pf={...pub(),...o,id:ME.id,own:!o.moto};pfSave();if(panel==='perfil')panel=null;render();return fuelCheck()},
+ async abrePlan(p){if(panel==='vuelo')flyEnd();mark();P={...def(),...JSON.parse(JSON.stringify(p))};photos=P.fotos||[];day=0;panel=null;untip();grpSync();await reroute();focus()},
+ // traza un plan guardado sin tocar el que se está editando: P y legs solo cambian mientras no hay esperas
+ async planDe(p){const q={...def(),...JSON.parse(JSON.stringify(p)),levels:null},con=f=>{const o=[P,legs];P=q;try{return f()}finally{[P,legs]=o}},R=await con(()=>trace(q.stops));if(R.some(r=>r.err))return null;await PRN.cells(R.flatMap(r=>r.c));
+  const g=con(()=>{legs=R;return[total(),gpx()]});return{km:g[0].d,h:g[0].h,c:R.flatMap(r=>r.c),gpx:await g[1]}}};
 (async()=>{render();const J=""")
 r("P={...def(),...JSON.parse(JSON.stringify(plans.L[i]))};day=0;","P={...def(),...JSON.parse(JSON.stringify(plans.L[i]))};photos=P.fotos||[];day=0;")
 r("new(){mark();P=def();day=0;","new(){mark();P=def();photos=[];day=0;")
+r("await d.doc('plans/'+P.id).set({...JSON.parse(JSON.stringify(P)),km:Math.round(t.d),saved:Date.now()});busy('');say(`«${P.name}» está guardado.`)","await d.doc('plans/'+P.id).set(await PRN.doc());PRN.portada?.cambia();busy('');say(`«${P.name}» está guardado. Lo tienes en tu perfil, en «Mis rutas».`)")
 # textos
 for a,b in [
  ("La previa cubre un pasillo de unos 35 km entre Santander y Barcelona.","Mueve la salida o la llegada a una carretera o pista."),
@@ -92,7 +98,7 @@ r('Flow, inclinación y sectores para picaros con el grupo</small></button></div
 (out/'app.js').write_text(s)
 h=(out/'index.html').read_text()
 h=re.sub(r'<link rel="stylesheet" href="https://fonts[^>]*>','<link rel="stylesheet" href="fuente/overpass.css">',h);h=re.sub(r'<meta name="claude:search"[^>]*>\n','',h)
-for a,b in [('<link rel="stylesheet" href="app.css">','<link rel="stylesheet" href="app.css"><link rel="stylesheet" href="movil.css">'),('<script src="plan.js">','<script src="movil.js"></script><script src="plan.js">'),('width=device-width,initial-scale=1"','width=device-width,initial-scale=1,viewport-fit=cover"'),('Previa: Cantabria a Barcelona por el Pirineo','Planificador de rutas en moto')]:
+for a,b in [('<link rel="stylesheet" href="app.css">','<link rel="stylesheet" href="app.css"><link rel="stylesheet" href="movil.css">'),('<script src="plan.js">','<script src="movil.js"></script><script src="portada.js"></script><script src="plan.js">'),('width=device-width,initial-scale=1"','width=device-width,initial-scale=1,viewport-fit=cover"'),('Previa: Cantabria a Barcelona por el Pirineo','Planificador de rutas en moto')]:
     if a not in h: sys.exit('index.html ha cambiado: '+a)
     h=h.replace(a,b)
 (out/'index.html').write_text(h)
