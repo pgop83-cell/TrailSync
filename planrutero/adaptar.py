@@ -14,7 +14,7 @@ for p in G: shutil.copy(p,out/'pois'/(p.stem+'.bin'))
 shutil.copy(sit/'towns.json',out);shutil.copy(aqui/'datos/es.json',out)
 # motos añadidas después de la previa
 M=json.load(open(out/'motos.json'));M['motos']+=[m for m in json.load(open(aqui/'datos/motos-nuevas.json')) if m['id'] not in {x['id'] for x in M['motos']}];(out/'motos.json').write_text(json.dumps(M,ensure_ascii=False))
-for f in('movil.js','movil.css','portada.js','portada.css','mantenimiento.json'): shutil.copy(aqui/'web'/f,out/f)
+for f in('movil.js','movil.css','portada.js','portada.css','grupo.js','medallas.json','mantenimiento.json'): shutil.copy(aqui/'web'/f,out/f)
 shutil.copytree(aqui/'web/fuente',out/'fuente');shutil.copy(aqui/'web/trailsync-icono.webp',out)
 s=(prev/'app.js').read_text()
 def r(a,b,n=1):
@@ -98,7 +98,7 @@ r('Flow, inclinación y sectores para picaros con el grupo</small></button></div
 (out/'app.js').write_text(s)
 h=(out/'index.html').read_text()
 h=re.sub(r'<link rel="stylesheet" href="https://fonts[^>]*>','<link rel="stylesheet" href="fuente/overpass.css">',h);h=re.sub(r'<meta name="claude:search"[^>]*>\n','',h)
-for a,b in [('<link rel="stylesheet" href="app.css">','<link rel="stylesheet" href="app.css"><link rel="stylesheet" href="movil.css">'),('<script src="plan.js">','<script src="movil.js"></script><script src="portada.js"></script><script src="plan.js">'),('width=device-width,initial-scale=1"','width=device-width,initial-scale=1,viewport-fit=cover"'),('Previa: Cantabria a Barcelona por el Pirineo','Planificador de rutas en moto')]:
+for a,b in [('<link rel="stylesheet" href="app.css">','<link rel="stylesheet" href="app.css"><link rel="stylesheet" href="movil.css">'),('<script src="plan.js">','<script src="movil.js"></script><script src="portada.js"></script><script src="grupo.js"></script><script src="plan.js">'),('width=device-width,initial-scale=1"','width=device-width,initial-scale=1,viewport-fit=cover"'),('Previa: Cantabria a Barcelona por el Pirineo','Planificador de rutas en moto')]:
     if a not in h: sys.exit('index.html ha cambiado: '+a)
     h=h.replace(a,b)
 (out/'index.html').write_text(h)

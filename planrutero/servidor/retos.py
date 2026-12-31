@@ -25,11 +25,20 @@ def sitios(L, mes, usados, rnd, ok):
     return sorted(q, key=lambda p: usados.get(p["id"], 0))      # primero los que hace más que no salen
 
 
+def el(n):
+    """«el puerto de Orduña», pero «Frías»."""
+    return "el " + n[0].lower() + n[1:] if n.split()[0] in ("Puerto", "Mirador", "Alto", "Portillo", "Faro", "Balcón") else n
+
+
+def al(n):
+    return "a " + n if el(n) == n else "al" + el(n)[2:]
+
+
 def al_sitio(p, dif, frases, rnd):
     alt = f" Está a {p['alt']} m." if (p.get("alt") or 0) >= 500 else ""
     a, b = p["km"]
     lejos = (f"entre {a} y {b} km, según de dónde salgas" if b - a > 4 else f"a unos {a} km") + (". Da para un fin de semana con noche fuera." if b > 190 else ".")
-    return {"n": rnd.choice(frases).format(p["n"]), "tx": f"Llega a {p['n']}, {lejos}{alt}",
+    return {"n": rnd.choice(frases).format(N=p["n"], el=el(p["n"]), al=al(p["n"])), "tx": f"Llega {al(p['n'])}, {lejos}{alt}",
             "dif": dif, "dato": "lugar", "meta": 1, "si": {"sitio": "l:" + p["id"]}, "lugar": p["id"]}
 
 
@@ -38,7 +47,7 @@ def semana(ini, L, usados, activos):
     S = sitios(L, ini.month, usados, r, lambda p: p["km"][0] <= 60 and p["km"][1] <= 82)
     a = S[0]
     b = next((p for p in S[1:] if abs(p["p"][0] - a["p"][0]) + abs(p["p"][1] - a["p"][1]) > .25), S[1])     # que no caigan los dos en el mismo lado
-    F = ["Asómate a {}", "Un café en {}", "Hasta {} y vuelta", "Bandera en {}", "Hoy toca {}"]
+    F = ["Asómate {al}", "Hasta {el} y vuelta", "Vuelta corta: {N}", "Hoy toca {el}", "Escapada {al}"]
     R = [al_sitio(a, "fácil", F[:3], r), al_sitio(b, "fácil", F[3:], r)]
     k = r.choice([15, 20, 25, 30])
     v = r.choice([80, 100, 120, 150])
@@ -71,7 +80,7 @@ def mes(ini, fin, L, usados, activos):
     verano = 5 <= m <= 10
     altos = sitios(L, m, usados, r, lambda p: (p.get("alt") or 0) >= (1200 if verano else 850))
     lejos = [p for p in sitios(L, m, usados, r, lambda p: p["km"][0] >= 85) if p not in altos[:2]]
-    G = ["{}, sin excusas", "A por {}", "{} te espera", "Foto o no vale: {}"]
+    G = ["{N}, sin excusas", "A por {el}", "{N} te espera", "Foto o no vale: {N}"]
     r.shuffle(G)
     P = altos[:2] + lejos[:2]
     R = [al_sitio(p, "difícil" if p["km"][0] > 100 or (p.get("alt") or 0) >= 1200 else "medio", [g], r) for p, g in zip(P, G)]

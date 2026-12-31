@@ -255,5 +255,6 @@ async function gps(){A.map.on('movestart',e=>{if(e.originalEvent)tocado=true});c
   try{await fijo()}catch{return}if(!dentro(yo)||A.P.done||A.panel||tocado||!$('#tip').hidden)return;
   if(nuevo&&A.P.q===0&&!A.P.stops.some(s=>s.mine)){nuevo=false;mapaYo(9.5);return salgo().catch(()=>{})}mapaYo(9.5)}
 // lo que usa la portada (portada.js)
-X.k={esc,norm,nat,http,all,get1,put,del,sync,db,quien,unido,sver,sal,apps,srv:srvTip,tiene,navega,tesela:foto,hay:()=>!!srv.url};
+X.k={esc,norm,nat,http,all,get1,put,del,sync,db,quien,unido,sver,sal,apps,srv:srvTip,tiene,navega,tesela:foto,hay:()=>!!srv.url,
+ met:async(la,lo)=>(await(await fetch(`https://api.met.no/weatherapi/locationforecast/2.0/compact?lat=${la.toFixed(2)}&lon=${lo.toFixed(2)}`)).json()).properties.timeseries};
 }

@@ -18,7 +18,7 @@ GRACIA = 3          # días que se esperan las salidas que se suben tarde antes 
 PIQUES = {          # lo que se puede retar: dato, ámbito, tope y cómo se dice
     "off": ("off_km", "total", 600, "{} km de off"), "km": ("km", "total", 3000, "{} km"), "dia": ("off_km", "salida", 200, "{} km de off en una salida"), "flow": ("flow", "salida", 95, "Flow de {} o más en 30 km"),
     "curvas": ("curvas", "total", 5000, "{} curvas"), "puertos": ("puertos_dist", "total", 40, "{} puertos distintos"), "alt": ("alt_max", "salida", 2500, "Subir a {} m con la moto"), "cuadros": ("cuadros_nuevos", "total", 300, "{} cuadros nuevos del mapa"),
-    "lugar": ("lugar", "total", 1, "Llegar a {}"), "libre": (None, "", 1, "{}")}
+    "lugar": ("lugar", "total", 1, "Llegar {}"), "libre": (None, "", 1, "{}")}
 CORRER = re.compile(r"\d\s*(km\s*/?\s*h|kmh|por hora)|a fondo|a tope|velocidad|más r[aá]pido|mas rapido|caballito|sin casco|picar(se|nos) en carretera", re.I)
 
 
@@ -564,7 +564,7 @@ class Grupo:
                 for u, x in E.items():
                     if x in ("acepta", "hecho") and u in e["S"]:
                         V[u] = round(self.valor(q, [r for r in e["S"][u] if t <= r["ts"] < fin], e["A"][u])[0], 1)
-            o.append({"id": i, "de": de, "t": round(t), "fin": round(fin), "n": q["n"], "tx": q.get("frase", ""), "meta": q["meta"], "tipo": q["tipo"], "e": E, "v": V, "p": self.sitio(q)})
+            o.append({"id": i, "de": de, "t": round(t), "fin": round(fin), "n": q["n"], "tx": q.get("frase", ""), "meta": q["meta"], "tipo": q["tipo"], "lugar": q.get("lugar"), "e": E, "v": V, "p": self.sitio(q)})
         return o
 
     def mira_muro(self, e, tope=60):
@@ -724,7 +724,7 @@ class Grupo:
             p = next((p for p in self.lugares if p["id"] == d.get("lugar")), None)
             if not p:
                 return 400, {"error": "lugar"}
-            q.update({"n": tit.format(p["n"]), "lugar": p["id"], "si": {"sitio": "l:" + p["id"]}})
+            q.update({"n": tit.format(BOT.al(p["n"])), "lugar": p["id"], "si": {"sitio": "l:" + p["id"]}})
         elif tipo == "libre":
             q["n"] = str(d.get("n") or "").strip()[:80]
             if not q["n"]:
@@ -740,9 +740,9 @@ class Grupo:
             if tipo == "flow":
                 q["si"] = {"km_min": 30}
         if CORRER.search(q["n"] + " " + frase):
-            return 400, {"error": "correr"}
+            return 422, {"error": "correr"}
         dias = max(1, min(60, int(d["dias"]) if str(d.get("dias", "")).isdigit() else 14))
-        fin = ts(date.fromtimestamp(self.ahora()) + timedelta(dias + 1))
+        fin = ts(date.fromtimestamp(self.ahora()) + timedelta(dias))
         self.base.sql("INSERT INTO piques VALUES(?,?,?,?,?)", (i, yo, self.ahora(), fin, json.dumps(q, ensure_ascii=False)))
         for x in para:
             self.base.sql("INSERT INTO picados VALUES(?,?,'nuevo',?)", (i, x, self.ahora()))
