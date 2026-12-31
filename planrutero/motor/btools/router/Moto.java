@@ -1,4 +1,6 @@
 package btools.router;
+import java.io.*;
+import java.nio.file.*;
 import java.util.*;
 import btools.mapaccess.*;
 
@@ -36,16 +38,24 @@ public final class Moto {
         String q=one(segDir,profile,op,p,nogos,maxMs);boolean same=w==0?q.contains("from-position not"):q.contains("to-position not");if(!same){r=q;ok=true;break;}}if(ok||stop)break;}
       if(!ok||r.startsWith("{\"c\""))return r;}
     return r;}
-  static Map<String,String> claves(boolean[] op){Map<String,String> m=new HashMap<>();String[] n={"sendero","legal","vetado","sinauto"};for(int i=0;i<4;i++)m.put(n[i],op[i]?"1":"0");return m;}
+  static final Map<String,String> HECHOS=new HashMap<>();
+  /** BRouter 1.6.1 no pasa opciones al perfil (keyValues solo le sirve a otro modelo): se escribe una copia del perfil con ellas puestas. */
+  static synchronized String perfil(String base,boolean[] op){
+    StringBuilder k=new StringBuilder();for(int i=0;i<4;i++)k.append(op[i]?'1':'0');if(k.indexOf("1")<0)return base;
+    String h=HECHOS.get(base+k);if(h!=null&&new File(h).exists())return h;
+    try{File f=new File(base),d=new File(f.getParentFile(),"op");d.mkdirs();File l=new File(d,"lookups.dat");Files.copy(new File(f.getParentFile(),"lookups.dat").toPath(),l.toPath(),StandardCopyOption.REPLACE_EXISTING);
+      String t=new String(Files.readAllBytes(f.toPath()),"UTF-8");String[] n={"sendero","legal","vetado","sinauto"};
+      for(int i=0;i<4;i++){String v="assign "+n[i]+" = false";if(!t.contains(v))throw new IOException("al perfil le falta "+n[i]);if(op[i])t=t.replace(v,"assign "+n[i]+" = true");}
+      File o=new File(d,f.getName().replace(".brf","-"+k+".brf"));Files.write(o.toPath(),t.getBytes("UTF-8"));HECHOS.put(base+k,o.getPath());return o.getPath();
+    }catch(IOException e){throw new RuntimeException(e);}}
   /** El punto más cercano, hasta 1,4 km, por el que este perfil deja pasar. Null si no hay. */
   static double[] cerca(String segDir,String profile,boolean[] op,double lon,double lat){
-    RoutingContext rc=new RoutingContext();rc.localFunction=profile;rc.memoryclass=128;rc.keyValues=claves(op);ProfileCache.parseProfile(rc);
+    RoutingContext rc=new RoutingContext();rc.localFunction=perfil(profile,op);rc.memoryclass=128;ProfileCache.parseProfile(rc);
     try{NodesCache nc=new NodesCache(segDir,rc.expctxWay,false,128L*1024*1024/3,null,false);
       try{MatchedWaypoint m=new MatchedWaypoint();m.waypoint=node(lon,lat,"p");m.name="p";List<MatchedWaypoint> L=new ArrayList<>();L.add(m);nc.matchWaypointsToNodes(L,1400,new OsmNodePairSet(1));
         return m.crosspoint==null?null:new double[]{m.crosspoint.ilon/1e6-180,m.crosspoint.ilat/1e6-90};}catch(IllegalArgumentException nada){return null;}finally{nc.close();}}finally{ProfileCache.releaseProfile(rc);}}
   static String one(String segDir,String profile,boolean[] op,double[] pts,double[] nogos,long maxMs){
-    RoutingContext rc=new RoutingContext();rc.localFunction=profile;rc.memoryclass=128;
-    rc.keyValues=claves(op);
+    RoutingContext rc=new RoutingContext();rc.localFunction=perfil(profile,op);rc.memoryclass=128;
     List<OsmNodeNamed> ng=new ArrayList<>();for(int i=0;i+2<nogos.length;i+=3){OsmNodeNamed n=node(nogos[i],nogos[i+1],"nogo"+Math.round(nogos[i+2]));n.isNogo=true;n.radius=nogos[i+2];n.nogoWeight=Double.NaN;ng.add(n);}
     if(!ng.isEmpty()){RoutingContext.prepareNogoPoints(ng);rc.nogopoints=ng;}
     List<OsmNodeNamed> wp=new ArrayList<>();for(int i=0;i+1<pts.length;i+=2)wp.add(node(pts[i],pts[i+1],i==0?"from":i+3>pts.length?"to":"via"+i));
@@ -67,7 +77,7 @@ public final class Moto {
     return o.append("],\"h\":").append(f(h)).append(",\"d\":").append(f(D)).append(",\"runs\":[").append(r).append("],\"priv\":").append(f(pr)).append(",\"bl\":0,\"bd\":0,\"niv\":[").append(v).append("],\"nk\":[").append(f(nk[0])).append(',').append(f(nk[1])).append(',').append(f(nk[2])).append(',').append(f(nk[3])).append(',').append(f(nk[4])).append(',').append(f(nk[5])).append(',').append(f(nk[6])).append("]}").toString();}
   /** Vía por la que pasa cada punto de un recorrido grabado. Mismo resultado que match() de router.js. */
   public static String match(String segDir,String profile,double[] pts){
-    RoutingContext rc=new RoutingContext();rc.localFunction=profile;rc.memoryclass=128;rc.keyValues=new HashMap<>();ProfileCache.parseProfile(rc);
+    RoutingContext rc=new RoutingContext();rc.localFunction=profile;rc.memoryclass=128;ProfileCache.parseProfile(rc);
     double[] top={-9999};int N=pts.length/2;int[] cl=new int[N],sf=new int[N],nv=new int[N];Arrays.fill(nv,-1);Arrays.fill(cl,-1);Map<String,Map<String,String>> seen=new HashMap<>();
     try{for(int a=0;a<N;a+=60){int b=Math.min(N,a+60);NodesCache nc=new NodesCache(segDir,rc.expctxWay,false,128L*1024*1024/3,null,false);
       try{List<MatchedWaypoint> L=new ArrayList<>();for(int i=a;i<b;i++){MatchedWaypoint m=new MatchedWaypoint();m.waypoint=node(pts[2*i],pts[2*i+1],"p"+i);m.name="p"+i;L.add(m);}

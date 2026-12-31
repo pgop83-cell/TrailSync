@@ -22,6 +22,7 @@ Con `PLANRUTERO_SERVIDOR` (dirección https) y `PLANRUTERO_CLAVE` la APK sale ya
 
 ## Niveles
 0 autovía, 1 carretera, 2 off fácil (grade1 y grade2, o grava), 3 off medio (grade3 y grade4), 4 off difícil (grade5, muy mal piso, o piedra, barro y arena), 5 sendero y 6 pista sin datos. Los calcula `nivel()` en `Moto.java` y los colores están en `NIV`, en `planificador.js`. Casi la mitad de las pistas no tienen dificultad en OpenStreetMap: van en amarillo, como «sin saber», y no se inventa el nivel.
+Las opciones (senderos, solo permitido, sin restringidos, sin autovías) no se le pueden pasar a BRouter 1.6.1: `Moto.perfil()` escribe una copia del perfil con ellas en `perfiles/op/`. Hasta la 0.5.0 se ignoraban en el móvil.
 Si se llega a un pico o a un sitio conocido, la ruta no usa accesos restringidos y para en el punto permitido más cercano.
 
 ## Carpeta de mapas
