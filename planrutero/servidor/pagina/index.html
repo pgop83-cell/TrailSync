@@ -1,0 +1,147 @@
+<!DOCTYPE html>
+<html lang="es"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="robots" content="noindex">
+<meta name="color-scheme" content="light">
+<title>PlanRutero para Android</title>
+<meta property="og:title" content="PlanRutero para Android">
+<meta property="og:description" content="Planifica rutas en moto por monte y carretera, analiza tus salidas y pícate con tu grupo.">
+<style>
+@font-face{font-family:Overpass;font-weight:400;font-display:swap;src:url({{E}}/o400.woff2)}
+@font-face{font-family:Overpass;font-weight:700;font-display:swap;src:url({{E}}/o700.woff2)}
+@font-face{font-family:Overpass;font-weight:800;font-display:swap;src:url({{E}}/o800.woff2)}
+:root{--az:#0b4ea2;--no:#0a2240;--am:#ffcc00;--ti:#10243a;color-scheme:light}
+*{box-sizing:border-box;min-width:0}
+html{scroll-padding-top:76px;-webkit-text-size-adjust:100%}
+body{margin:0;background:#fff;color:var(--ti);font:400 17px/1.5 Overpass,system-ui,sans-serif;overflow-x:clip}
+h1,h2,h3,p,ol,ul,figure{margin:0}
+h1,h2{font-weight:800;line-height:1.06;text-wrap:balance}
+h1{font-size:clamp(38px,6vw,64px)}
+h2{font-size:clamp(30px,4vw,46px)}
+h3{font-size:20px;line-height:1.25}
+img{display:block;max-width:100%}
+a{color:inherit}
+a:focus-visible{outline:4px solid var(--ti);outline-offset:3px;box-shadow:0 0 0 3px #fff}
+.w{width:min(1120px,100% - 40px);margin-inline:auto}
+.bar{position:sticky;top:0;z-index:5;background:var(--az);color:#fff}
+.bar .w{display:flex;align-items:center;gap:10px;min-height:64px}
+.bar b{font-size:20px;font-weight:800;flex:1}
+.bar svg{width:38px;height:38px;flex:none}
+.bt{display:inline-flex;align-items:center;justify-content:center;min-height:48px;padding:4px 20px 0;border-radius:24px;background:var(--am);color:var(--ti);font-weight:800;text-decoration:none}
+.bt.g{min-height:62px;padding:4px 34px 0;border-radius:31px;font-size:21px}
+.he{background:var(--az);color:#fff;position:relative;overflow:hidden}
+.he .t{padding-top:clamp(20px,4vw,56px);max-width:620px}
+.he .t p{font-size:19px;margin:14px 0 22px;max-width:34em}
+.he small{display:block;margin-top:12px;font-size:15px;color:#dce9fa}
+.he .mt{position:absolute;left:0;right:0;bottom:0;height:min(640px,58%);width:100%;max-width:none;object-fit:cover;object-position:50% 0}
+.he .w{position:relative}
+.he .tel{margin:34px auto -90px}
+.tel{width:min(300px,78vw);border:9px solid #0c1118;border-radius:42px;background:#0c1118;overflow:hidden;box-shadow:0 18px 40px #04122455;flex:none}
+.tel img{width:100%;height:auto;aspect-ratio:640/1385;border-radius:32px}
+section{padding-block:clamp(52px,7vw,96px)}
+.az{background:var(--az);color:#fff}.no{background:var(--no);color:#fff}.am{background:var(--am)}
+.d{display:grid;gap:36px;justify-items:center}
+.d .x{max-width:520px}
+.x p{margin-top:14px}
+.x ul{list-style:none;padding:0;margin-top:22px;display:grid;gap:16px}
+.x li{padding-left:18px;border-left:0;position:relative}
+.x li::before{content:"";position:absolute;left:0;top:.42em;width:9px;height:9px;border-radius:50%;background:currentColor}
+.x li b{font-weight:700}
+.niv{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:14px 22px;margin-top:24px}
+.niv span{display:block;font-weight:700}
+.niv i{display:block;height:9px;border-radius:5px;margin-bottom:8px}
+.cta{max-width:640px}.cta p{margin-top:14px}
+.tira{display:flex;gap:26px;overflow-x:auto;scroll-snap-type:x mandatory;padding:36px max(20px,(100% - 1120px)/2) 26px;scrollbar-width:none}
+.tira::-webkit-scrollbar{display:none}
+.tira figure{flex:none;width:min(300px,78vw);scroll-snap-align:center}
+.tira .tel{width:100%}
+figcaption{margin-top:18px}figcaption h3{margin-bottom:4px}
+.tres{display:grid;gap:26px;margin-top:34px}
+.tres p{margin-top:6px}
+ol.in{list-style:none;padding:0;counter-reset:n;display:grid;gap:20px;margin:28px 0 30px;max-width:640px}
+ol.in li{counter-increment:n;display:grid;grid-template-columns:44px 1fr;gap:14px;align-items:start}
+ol.in li::before{content:counter(n);width:44px;height:44px;border-radius:50%;background:var(--az);color:#fff;font-weight:800;font-size:20px;display:grid;place-items:center;padding-top:3px}
+.nov{max-width:640px;margin:16px 0 0;padding-left:20px}.nov li{margin-top:8px}
+.fin{padding-block:30px 44px;font-size:15px}.fin p+p{margin-top:10px}
+@media(min-width:820px){
+ .he .w{display:grid;grid-template-columns:1fr 330px;gap:40px;align-items:start}
+ .he .t{padding-top:84px}.he .tel{width:330px;margin:44px 0 -120px}.he .mt{height:56%}
+ .he .t small{text-shadow:0 1px 4px #0b4ea2}
+ .d{grid-template-columns:1fr 1fr;align-items:center}.d.r .x{order:2}
+ .tira{justify-content:center;overflow:visible}
+ .tres{grid-template-columns:repeat(3,1fr)}
+}
+@media(prefers-reduced-motion:no-preference){html{scroll-behavior:smooth}}
+</style></head><body>
+<header class="bar"><div class="w"><svg viewBox="26 12 60 74" aria-hidden="true"><path d="M36 74C36 60 72 66 72 52C72 42 58 44 56 38" fill="none" stroke="#fff" stroke-width="7" stroke-linecap="round"/><circle cx="36" cy="74" r="7" fill="#fff"/><circle cx="36" cy="74" r="3" fill="#0b4ea2"/><path d="M56 42C50 34 46 31 46 26A10 10 0 0 1 66 26C66 31 62 34 56 42Z" fill="#fc0"/><circle cx="56" cy="26" r="3.6" fill="#0b4ea2"/></svg><b>PlanRutero</b><a class="bt" href="{{APK}}">Descargar</a></div></header>
+<main>
+<div class="he"><img class="mt" src="{{E}}/monte.webp" width="1400" height="760" alt="">
+ <div class="w"><div class="t"><h1>Todo el viaje en moto, en una sola app</h1>
+ <p>Dibuja la ruta por monte o carretera, sal con ella y descubre cómo has conducido.</p>
+ <a class="bt g" href="{{APK}}">Descargar PlanRutero</a>
+ <small>Versión {{VERSION}}, {{MB}} MB. Para Android 8 o posterior.</small></div>
+ <div class="tel"><img src="{{E}}/mapa.webp" width="640" height="1385" alt="Ruta circular por el Sobrarbe y la Ribagorza sobre el mapa de satélite, con cada tramo del color de su dificultad"></div></div>
+</div>
+
+<section><div class="w"><div class="cta"><h2>Sabes qué vas a pisar antes de salir</h2>
+<p>La línea de la ruta cambia de color según el camino, sobre el mapa de satélite. Las pistas con acceso restringido van marcadas aparte.</p></div>
+<div class="niv"><span><i style="background:#c3ccd6"></i>Carretera</span><span><i style="background:#35d95b"></i>Off fácil</span><span><i style="background:#ff9a1f"></i>Off medio</span><span><i style="background:#ff3131"></i>Off difícil</span><span><i style="background:#ffe14d"></i>Sin saber</span></div>
+<p style="margin-top:18px;max-width:640px">Si nadie ha apuntado cómo está una pista, te lo decimos en amarillo en vez de inventarlo.</p></div></section>
+
+<section class="no"><div class="w d"><div class="x"><h2>De Cantabria a Barcelona en cinco días, o una vuelta el domingo</h2>
+<p>Contestas unas preguntas y la ruta se va dibujando. Después la cambias como quieras.</p>
+<ul><li><b>Viajes de varios días</b>, con etapas, comidas, gasolina y dónde dormir.</li>
+<li><b>Rutas de un día</b>, circulares o hasta un sitio, por horas o por kilómetros.</li>
+<li><b>Sin cobertura:</b> descargas la zona una vez y el móvil calcula la ruta solo.</li>
+<li><b>Sale en GPX</b>, para abrirla en TrailSync o en la app que uses para navegar.</li></ul></div>
+<div class="tel"><img loading="lazy" src="{{E}}/viaje.webp" width="640" height="1385" alt="Planificador con un viaje de cinco días por el Pirineo, con sus noches, comidas y gasolineras"></div></div></section>
+
+<section class="am"><div class="w d r"><div class="x"><h2>79 rutas de moteros, listas para salir</h2>
+<p>Sacadas de foros y webs de moteros de España, de asfalto y de trail. Mueves el mapa y ves las que pasan por ahí.</p>
+<ul><li><b>Eliges una</b> y la abres en el planificador para hacerla tuya.</li>
+<li><b>Más de 88.000 sitios</b> en el mapa: picos, miradores, puertos, embalses, cascadas y ermitas.</li></ul></div>
+<div class="tel"><img loading="lazy" src="{{E}}/rutas.webp" width="640" height="1385" alt="Mapa con las rutas de moteros en amarillo y la lista de las que pasan por la zona"></div></div></section>
+
+<section><div class="w d"><div class="x"><h2>Tu salida, analizada curva a curva</h2>
+<p>Grabas con TrailSync y la salida llega sola, con su nota de flow. Mide lo fino que vas, no lo rápido.</p>
+<ul><li><b>Suavidad, trazada y frenada</b>, cada una con su nota.</li>
+<li><b>Velocidad, altitud e inclinación</b> en cada punto del recorrido.</li>
+<li><b>Comparada con la vez anterior</b> que hiciste la misma ruta.</li></ul></div>
+<div class="tel"><img loading="lazy" src="{{E}}/salida.webp" width="640" height="1385" alt="Análisis de una salida, con la comparación con la anterior y la gráfica de inclinación"></div></div></section>
+
+<!--desde 0.7.0-->
+<section class="az"><div class="w"><div class="cta"><h2>El grupo tira de ti todo el año</h2>
+<p>Cada semana hay cinco retos nuevos y cada mes, diez más serios. La app comprueba sola quién los cumple.</p></div></div>
+<div class="tira" tabindex="0" role="region" aria-label="Pantallas del grupo">
+<figure><div class="tel"><img loading="lazy" src="{{E}}/retos.webp" width="640" height="1385" alt="Pantalla de retos, con un reto de un compañero para aceptar o rajarse"></div><figcaption><h3>Retos con pique</h3>Retas a quien quieras con una frase. Puede aceptar o rajarse.</figcaption></figure>
+<figure><div class="tel"><img loading="lazy" src="{{E}}/ranking.webp" width="640" height="1385" alt="Clasificación del mes con los puntos de cada persona"></div><figcaption><h3>Ranking del mes</h3>Suman las salidas, el off permitido, el flow y la dificultad. Correr no da puntos.</figcaption></figure>
+<figure><div class="tel"><img loading="lazy" src="{{E}}/conquista.webp" width="640" height="1385" alt="Mapa con los cuadros por los que ha pasado el grupo"></div><figcaption><h3>Mapa conquistado</h3>Cada sitio nuevo se pinta. No se ve dónde empieza ni dónde acaba cada uno.</figcaption></figure>
+</div></section>
+
+<section><div class="w d r"><div class="x"><h2>Más de 400 medallas por ganar</h2>
+<p>Por curvas bien hechas, puertos, kilómetros de monte, constancia o provincias nuevas.</p>
+<ul><li><b>Bronce, plata y oro:</b> la mayoría se ganan tres veces.</li>
+<li><b>Algunas son secretas</b> y no se enseñan hasta que las ganas.</li></ul></div>
+<div class="tel"><img loading="lazy" src="{{E}}/medallas.webp" width="640" height="1385" alt="Colección de medallas de curvas y carretera fina"></div></div></section>
+<!--/desde-->
+
+<!-- Aquí van los tramos y el mapa de calor. Se añade su bloque entre «desde 0.8.0» y «/desde», como el del grupo: solo se enseña cuando esa versión está publicada. -->
+
+<section class="no"><div class="w d"><div class="x"><h2>Tu moto te dice qué le toca</h2>
+<p>Apuntas los kilómetros una vez y cada salida los suma. El Garaje calcula cuánto le queda a cada pieza.</p>
+<ul><li><b>Aceite, cadena, ruedas, frenos y batería</b>, cada uno con su barra.</li>
+<li><b>Historial de cambios</b>, para saber qué rueda te ha durado más.</li>
+<li><b>Aviso antes de salir</b> si algo va a tocar durante la ruta.</li></ul></div>
+<div class="tel"><img loading="lazy" src="{{E}}/garaje.webp" width="640" height="1385" alt="Garaje con lo que le queda al aceite, los filtros y las bujías"></div></div></section>
+
+<section id="instalar"><div class="w"><h2>Instálala en un par de minutos</h2>
+<ol class="in"><li><div><h3>Descarga el archivo</h3>Si el navegador avisa de que puede ser dañino, elige descargarlo igualmente. Sale con las aplicaciones que no vienen de Play Store.</div></li>
+<li><div><h3>Ábrelo</h3>La primera vez, Android te pide permiso para instalar desde el navegador. Actívalo y vuelve atrás.</div></li>
+<li><div><h3>Pulsa «Instalar»</h3>Si ya la tenías, se instala encima y no pierdes nada. Las versiones nuevas te las avisa la propia app.</div></li></ol>
+<a class="bt g" href="{{APK}}">Descargar PlanRutero</a></div></section>
+
+<section class="am"><div class="w"><h2>Novedades de la {{VERSION}}</h2><ul class="nov">{{NOVEDADES}}</ul></div></section>
+</main>
+<footer class="no fin"><div class="w"><p><b>Este enlace es solo para el grupo.</b> No lo publiques ni reenvíes el archivo: dan acceso a los planes y las salidas de todos.</p>
+<p>Las pantallas son de la app, con personas y salidas de ejemplo. En el monte manda siempre la señal. Mapas: colaboradores de OpenStreetMap, PNOA scne.es, Esri y OpenFreeMap.</p></div></footer>
+</body></html>
