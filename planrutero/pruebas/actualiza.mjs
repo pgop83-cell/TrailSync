@@ -38,6 +38,12 @@ let mal=0;try{
   // abrir otra aplicación desde los botones de abajo
   ok(/no está/.test((await js(`nat('openIn','com.trailsync.nativo','','Ana','ana1')`))[0]),'avisa si la otra aplicación no está');
   await js(`nat('saveFile','ruta.gpx','application/gpx+xml',btoa('<gpx/>'))`);ok(/no abre rutas/.test((await js(`nat('openIn','com.android.settings','ruta.gpx','Ana','ana1')`))[0]),'no manda una ruta a quien no abre rutas');
-  ok(!(await js(`nat('openIn','com.android.settings','','Ana','ana1')`))[0],'abre otra aplicación');await espera(3000);ok(/settings/i.test((sh('dumpsys','window').match(/mCurrentFocus=.*/)||[''])[0]),'y queda delante');
+  ok(!(await js(`nat('openIn','com.android.settings','','Ana','ana1')`))[0],'abre otra aplicación');let del=false;for(let i=0;i<10&&!del;i++){await espera(2000);del=/settings/i.test((sh('dumpsys','window').match(/mCurrentFocus=.*/)||[''])[0])}ok(del,'y queda delante');
+  // rutas en el móvil: baja una zona y comprueba que las opciones cambian el camino
+  sh('am','start','-n',P+'/.MainActivity');await espera(3000);await conecta();await js(`window.zo='';window.__przona=(z,a,b,s)=>{if(s)zo=s};nat('zoneGet','W5_N40')`);
+  for(let i=0;i<60&&!await js('zo');i++)await espera(3000);ok(await js('zo')==='ok','descargada la zona W5_N40');
+  const km=async(p,x)=>{await js(`window.ru=null;nat('route',${JSON.stringify(JSON.stringify({perfil:p,p:[-3.8,43.46,-2.93,43.26],av:[],...x}))}).then(r=>ru=r);1`);for(let i=0;i<60;i++){const r=await js('ru');if(r){if(r[0])throw Error(r[0]);const o=JSON.parse(r[1]);if(o.err)throw Error(o.err);return Math.round((o.d>1000?o.d/1000:o.d)*10)/10}await espera(2000)}throw Error('la ruta tarda demasiado')};
+  const a1=await km('directa',{}),a2=await km('directa',{sinauto:true});console.log('Santander-Bilbao:',a1,'km; sin autovías:',a2,'km');ok(a1>80&&a1<140&&a2>a1+2,'evitar autovías cambia la ruta');
+  for(const p of['facil','divertida','dificil','trail'])ok(await km(p,{sen:true})>80,'perfil '+p);
 }catch(e){console.error(e);try{foto('error')}catch{}mal=1}
 s.kill();process.exit(mal);
