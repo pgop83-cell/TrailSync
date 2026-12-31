@@ -21,7 +21,7 @@ from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from pathlib import Path
 from urllib.parse import parse_qsl, unquote, urlsplit
 
-COLECCIONES = {"plans", "votes", "rides"}
+COLECCIONES = {"plans", "votes", "rides", "retos"}
 MAX = 5 * 1024 * 1024          # un plan normal ocupa menos de 100 KB
 MAX_GPX = 25 * 1024 * 1024     # comprimido; una salida de 5 horas ronda 0,6 MB
 MAX_GPX_ABIERTO = 200 * 1024 * 1024
