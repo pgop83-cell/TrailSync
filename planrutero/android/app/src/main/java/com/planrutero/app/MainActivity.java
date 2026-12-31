@@ -19,10 +19,10 @@ import org.json.JSONObject;
 
 public class MainActivity extends Activity {
     static final String HOST = "appassets.androidplatform.net", INICIO = "https://" + HOST + "/index.html"; // dominio reservado por Android para contenido local
-    private static final int VOZ = 1, ARCHIVO = 2, CARPETA = 3;
+    private static final int VOZ = 1, ARCHIVO = 2, CARPETA = 3, SITIO = 4;
     final AtomicReference<Uri> pendiente = new AtomicReference<>();
     private static int caidas; private static long ultima; // cierres seguidos del navegador interno
-    private WebView w; private Puente p; private String voz; private ValueCallback<Uri[]> elige;
+    private WebView w; private Puente p; private String voz; private GeolocationPermissions.Callback sitio; private ValueCallback<Uri[]> elige;
 
     @Override protected void onCreate(Bundle b) {
         super.onCreate(b);
@@ -46,12 +46,21 @@ public class MainActivity extends Activity {
                 Intent i = new Intent(Intent.ACTION_GET_CONTENT).addCategory(Intent.CATEGORY_OPENABLE).setType(img ? "image/*" : "*/*").putExtra(Intent.EXTRA_ALLOW_MULTIPLE, q.getMode() == FileChooserParams.MODE_OPEN_MULTIPLE);
                 try { startActivityForResult(i, ARCHIVO); } catch (ActivityNotFoundException e) { elige = null; return false; } return true;
             }
+            @Override public void onGeolocationPermissionsShowPrompt(String o, GeolocationPermissions.Callback cb) {
+                if (!("https://" + HOST + "/").equals(o) && !("https://" + HOST).equals(o)) { cb.invoke(o, false, false); return; }
+                if (hayUbicacion()) { cb.invoke(o, true, false); return; }
+                if (sitio != null) sitio.invoke(o, false, false); sitio = cb; requestPermissions(UBICACION, SITIO);
+            }
             @Override public boolean onConsoleMessage(ConsoleMessage m) { if (m.messageLevel() == ConsoleMessage.MessageLevel.ERROR) android.util.Log.w("PlanRutero", m.message() + " " + m.sourceId() + ":" + m.lineNumber()); return true; }
         });
         if (b == null) recibe(getIntent());
         if (Build.VERSION.SDK_INT >= 33) getOnBackInvokedDispatcher().registerOnBackInvokedCallback(0, this::atras);
         w.loadUrl(INICIO);
     }
+
+    private static final String[] UBICACION = {android.Manifest.permission.ACCESS_FINE_LOCATION, android.Manifest.permission.ACCESS_COARSE_LOCATION};
+    private boolean hayUbicacion() { for (String x : UBICACION) if (checkSelfPermission(x) == PackageManager.PERMISSION_GRANTED) return true; return false; }
+    @Override public void onRequestPermissionsResult(int q, String[] n, int[] r) { super.onRequestPermissionsResult(q, n, r); if (q == SITIO && sitio != null) { sitio.invoke("https://" + HOST + "/", hayUbicacion(), false); sitio = null; } }
 
     private void avisaWebView() {
         TextView t = new TextView(this); t.setText("El navegador interno del móvil (Android System WebView) se cierra solo. Actualízalo en Play Store y vuelve a abrir PlanRutero."); t.setTextColor(Color.WHITE); t.setTextSize(18); t.setPadding(60, 160, 60, 60);

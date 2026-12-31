@@ -127,18 +127,42 @@ window.claude={use:async n=>({db,downloads:{save},dictation:dict})[n]||null};
 const asFile=(n,t)=>new File([t],n||'ruta.gpx',{type:'application/gpx+xml'});let inc=null;
 async function incoming(){const r=JSON.parse(await nat('pending'));if(!r)return;if(r.err)return A.say(r.err);inc=asFile(r.n,r.t);const rec=(r.t.match(/<time>/g)||[]).length>30;A.tip(`<b>${esc(inc.name)}</b><p>¿Qué hago con este GPX?</p><div class="opts"><button data-prn="ginc" data-v="ruta" ${rec?'':'class="go"'}>Verlo y editarlo como ruta</button><button data-prn="ginc" data-v="salida" ${rec?'class="go"':''}>Analizar la salida</button></div><button data-a="tipx">Cerrar</button>`)}
 window.__printent=()=>{if(A?.ready)incoming()};
-window.__prback=()=>{if(!A?.ready)return false;const t=$('#tip'),l=$('#lay');if(!t.hidden){A.untip();return true}if(!l.hidden){l.hidden=true;return true}const b=$('#body [data-a=rsec][data-i="-1"],#body [data-a=dx],#body [data-a=fx],#body [data-a=gx],#body [data-a=bx],#body [data-a=pfx],#body [data-a=rx],#body [data-a=back]');if(b){b.click();return true}return false};
+window.__prback=()=>{if(!A?.ready)return false;const t=$('#tip'),l=$('#lay');if(!t.hidden){A.untip();return true}if(!l.hidden){l.hidden=true;return true}if(rmOn){rmVer(false);return true}const b=$('#body [data-a=rsec][data-i="-1"],#body [data-a=dx],#body [data-a=fx],#body [data-a=gx],#body [data-a=bx],#body [data-a=pfx],#body [data-a=rx],#body [data-a=back]');if(b){b.click();return true}return false};
 
 // ---------- rutas de moteros ----------
-let cat=null,cq='';
-async function rutas(){cat??=await(await fetch(U('rutas/indice.json'))).json();const q=norm(cq),L=cat.filter(r=>!q||norm(r.n+' '+r.r).includes(q));A.tip(`<b>Rutas de moteros</b><p class="mut">${cat.length} rutas sacadas de foros y webs de moteros. El trazado lo hemos calculado nosotros con los lugares que citan.</p><input type="search" id="rq" placeholder="Buscar por nombre o región" value="${esc(cq)}">${L.slice(0,60).map(r=>`<div class="place"><div><b>${esc(r.n)}</b><small>${r.km} km, ${r.t}${r.r?', '+esc(r.r):''}. <a href="${esc(r.u)}" target="_blank">Fuente</a></small></div><button data-prn="rget" data-v="${esc(r.id)}">Ver</button></div>`).join('')||'<p>No hay ninguna con ese nombre.</p>'}<button data-a="tipx">Cerrar</button>`)}
-document.addEventListener('input',e=>{if(e.target.id==='rq'){cq=e.target.value;const p=e.target.selectionStart;rutas().then(()=>{const i=$('#rq');i.focus();i.setSelectionRange(p,p)})}});
+// La lista son las que pasan por el trozo de mapa que se ve, y cambia sola al mover o ampliar.
+let cat=null,cq='',rmOn=false,rmSel='',rmKey='',rmT=0;const HID=['rc','route','kinds','alt','imp'];
+const box=(r,b)=>r.b[0]<=b[2]&&r.b[2]>=b[0]&&r.b[1]<=b[3]&&r.b[3]>=b[1];
+const cruza=(p,q,b)=>{let a=0,z=1;const d=[q[0]-p[0],q[1]-p[1]];for(const i of[0,1]){if(!d[i]){if(p[i]<b[i]||p[i]>b[i+2])return false;continue}let u=(b[i]-p[i])/d[i],v=(b[i+2]-p[i])/d[i];if(u>v)[u,v]=[v,u];a=Math.max(a,u);z=Math.min(z,v);if(a>z)return false}return true};
+const vista=()=>{const w=innerWidth>=800?420:0,h=w?innerHeight:Math.max(90,innerHeight-$('#sheet').offsetHeight),P=[[w,64],[innerWidth,64],[w,h],[innerWidth,h]].map(p=>A.map.unproject(p));return[Math.min(...P.map(p=>p.lng)),Math.min(...P.map(p=>p.lat)),Math.max(...P.map(p=>p.lng)),Math.max(...P.map(p=>p.lat))]};
+const pasa=(r,b)=>box(r,b)&&r.c.some((p,i)=>i&&cruza(r.c[i-1],p,b));
+const lejos=(r,o)=>{const k=Math.cos(o[1]*Math.PI/180);return Math.min(...r.c.map(p=>Math.hypot((p[0]-o[0])*k,p[1]-o[1])))*111.3};
+const fila=(r,x='')=>`<div class="place${r.id===rmSel?' on':''}" data-prn="rsel" data-v="${esc(r.id)}"><div><b>${esc(r.n)}</b><small>${r.km} km, ${r.t}${r.r?', '+esc(r.r):''}${x}. <a href="${esc(r.u)}" target="_blank">Fuente</a></small></div><button data-prn="rget" data-v="${esc(r.id)}">Abrir</button></div>`;
+function rmPinta(){if(!rmOn)return;const q=norm(cq),b=vista();let L,t,x=null;
+  if(q){L=cat.filter(r=>norm(r.n+' '+r.r).includes(q));t=L.length?`${L.length} con ese nombre, en todo el mapa`:'Ninguna con ese nombre'}
+  else{L=cat.filter(r=>pasa(r,b));t=L.length===1?'1 ruta pasa por aquí':L.length?`${L.length} rutas pasan por aquí`:'Ninguna pasa por aquí. Las más cercanas:';
+    if(!L.length){const o=[(b[0]+b[2])/2,(b[1]+b[3])/2];x=cat.map(r=>[r,lejos(r,o)]).sort((a,c)=>a[1]-c[1]).slice(0,3)}}
+  if(rmSel&&!L.some(r=>r.id===rmSel)&&!x?.some(e=>e[0].id===rmSel))rmSel='';L.sort((a,c)=>(c.id===rmSel)-(a.id===rmSel)||a.n.localeCompare(c.n,'es'));
+  const k=t+rmSel+L.map(r=>r.id)+(x||[]).map(e=>e[0].id+Math.round(e[1]));if(k===rmKey)return;rmKey=k;$('#rmt').textContent=t;$('#rml').innerHTML=x?x.map(([r,d])=>fila(r,`, a ${Math.round(d)} km`)).join(''):L.map(r=>fila(r)).join('');
+  A.map.setFilter('rm-on',['==',['get','id'],rmSel])}
+const rmPronto=()=>{if(rmOn&&!rmT)rmT=setTimeout(()=>{rmT=0;rmPinta()},120)};
+async function rutas(){A.untip();
+  if(!cat){const[I,T]=await Promise.all(['rutas/indice.json','rutas/trazos.json'].map(f=>fetch(U(f)).then(r=>r.json())));for(const r of I){r.c=T[r.id];r.b=[0,1,2,3].map(i=>Math[i<2?'min':'max'](...r.c.map(p=>p[i%2])))}cat=I;
+    const s=document.createElement('section');s.id='rm';s.innerHTML='<div class="row"><h2 class="grow">Rutas de moteros</h2><button data-prn="rfin">Cerrar</button></div><input type="search" id="rq" placeholder="Buscar por nombre o región" aria-label="Buscar por nombre o región"><p id="rmt" role="status"></p><div id="rml"></div><p class="mut">Mueve el mapa y la lista cambia sola. Salen de foros y webs de moteros; el trazado lo hemos calculado nosotros con los lugares que citan.</p>';$('#sheet').append(s);
+    $('#rq').addEventListener('input',e=>{cq=e.target.value;rmPinta()});new ResizeObserver(rmPronto).observe($('#sheet'));A.map.on('move',rmPronto)}
+  const m=A.map;if(!m.getSource('rm')){m.addSource('rm',{type:'geojson',data:{type:'FeatureCollection',features:cat.map(r=>({type:'Feature',properties:{id:r.id},geometry:{type:'LineString',coordinates:r.c}}))}});
+    const J={'line-join':'round','line-cap':'round'};m.addLayer({id:'rm-c',type:'line',source:'rm',layout:J,paint:{'line-color':'#04121f','line-width':6}});m.addLayer({id:'rm',type:'line',source:'rm',layout:J,paint:{'line-color':'#ffcc00','line-width':3.4}});m.addLayer({id:'rm-on',type:'line',source:'rm',filter:['==',['get','id'],''],layout:J,paint:{'line-color':'#19e0ff','line-width':6.5}})}
+  rmVer(true);rmKey='';rmSel='';if(yo&&!tocado&&dentro(yo))mapaYo(8.5);rmPinta()}
+function rmVer(v){rmOn=v;document.body.classList.toggle('rm',v);for(const l of HID)if(A.map.getLayer(l))A.map.setLayoutProperty(l,'visibility',v?'none':'visible');for(const l of['rm-c','rm','rm-on'])A.map.setLayoutProperty(l,'visibility',v?'visible':'none');if(!v){clearTimeout(rmT);rmT=0;$('#sheet').scrollTop=0}}
+/** Toque en el mapa: con las rutas a la vista elige la que se toca. */
+X.tap=e=>{if(!rmOn)return false;const p=e.point,f=A.map.queryRenderedFeatures([[p.x-14,p.y-14],[p.x+14,p.y+14]],{layers:['rm']});if(f.length){const I=[...new Set(f.map(x=>x.properties.id))];rmSel=I[(I.indexOf(rmSel)+1)%I.length];rmPinta();$('#rm').scrollTop=0}return true};
+document.addEventListener('click',e=>{if(rmOn&&e.target.closest('#undo'))rmVer(false)},true);
 const probar=async()=>{state('Probando…');try{for(const c of['plans','rides','votes'])await sync(c);state('Conectado, todo al día')}catch(e){state(e.s===401||e.s===403?(fija?'La clave ha cambiado. Pide la última versión de la aplicación':'La clave no es correcta'):fija?'No responde. Puede que el ordenador del servidor esté apagado':'No responde. Comprueba la dirección y que esté encendido')}};
 const D={zget(b){nat('zoneGet',b.dataset.z);dl[b.dataset.z]={};b.remove()},zdel(b){nat('zoneDel',b.dataset.z).then(()=>zonasTip(null,true))},zall(b){auto=true;for(const z of miss)if(!have.has(z)&&!dl[z]){nat('zoneGet',z);dl[z]={}}b.remove()},carpeta(){nat('askFolder')},zonas(){$('#lay').hidden=true;miss.clear();zonasTip(null)},
   srv(){$('#lay').hidden=true;srvTip()},async ssave(){let u=$('#su').value.trim().replace(/\/+$/,'');if(u&&!/^https?:\/\//.test(u))u='https://'+u;srv={url:u,key:$('#sk').value.trim()};localStorage.setItem('planrutero-servidor',JSON.stringify(srv));if(!u)return state('Sin servidor: todo se queda en este móvil');probar()},stry(){probar()},
   fopen(){nat('openWith',file.n,file.mime).catch(()=>A.say('No hay ninguna aplicación en el móvil que abra archivos GPX.'))},fshare(){nat('share',file.n,file.mime)},fdown(){nat('toDownloads',file.n,file.mime).then(()=>A.say('Guardado en Descargas/PlanRutero.')).catch(()=>A.say('No se ha podido guardar en Descargas.'))},
-  ginc(b){A.untip();b.dataset.v==='ruta'?A.imp(inc):A.rideFile(inc)},rutas,async rget(b){const r=cat.find(x=>x.id===b.dataset.v),t=new TextDecoder().decode(await gun(await(await fetch(U(`rutas/${r.id}.bin`))).arrayBuffer()));A.imp(asFile(r.n+'.gpx',t))}};
-document.addEventListener('click',e=>{const b=e.target.closest('[data-prn]');if(b&&A?.ready)D[b.dataset.prn]?.(b)});
+  ginc(b){A.untip();b.dataset.v==='ruta'?A.imp(inc):A.rideFile(inc)},async yo(){try{if(!yo){A.busy('Buscando tu posición…');await fijo();A.busy('')}mapaYo(Math.max(12,A.map.getZoom()))}catch(e){A.busy('');sinGps(e)}},async aqui(){try{if(!yo){A.busy('Buscando tu posición…');await fijo()}A.busy('');if(!dentro(yo))return A.say(LEJOS());X.mark()}catch(e){A.busy('');return sinGps(e)}const n=++vez;try{await salgo();if(n===vez)A.focus()}catch{}},rutas,rfin(){rmVer(false)},rsel(b){rmSel=b.dataset.v;rmPinta()},async rget(b){rmVer(false);const r=cat.find(x=>x.id===b.dataset.v),t=new TextDecoder().decode(await gun(await(await fetch(U(`rutas/${r.id}.bin`))).arrayBuffer()));A.imp(asFile(r.n+'.gpx',t))}};
+document.addEventListener('click',e=>{const b=e.target.closest('[data-prn]');if(b&&A?.ready&&!(e.target.closest('a')&&b.dataset.prn==='rsel'))D[b.dataset.prn]?.(b)});
 
 // ---------- panel: se arrastra con el dedo y se queda donde se suelta ----------
 {const S=$('#sheet'),G=$('#grab');let y0=null,h0=0,mv=0,own=0;
@@ -153,5 +177,19 @@ const fin=e=>{e.stopImmediatePropagation();if(y0==null)return;y0=null;S.style.tr
 G.addEventListener('pointerup',fin,true);G.addEventListener('pointercancel',fin,true);
 G.addEventListener('click',e=>{if(mv>=6){e.stopImmediatePropagation();mv=0}},true)}
 X.boot=async a=>{A=a;await zones().catch(()=>{});A.ready=true;if(fija)probar()};
-X.started=()=>incoming();
+X.started=()=>{incoming();gps()};
+
+// ---------- dónde estoy ----------
+let vez=0,yo=null,yoM=null,wid=null,nuevo=false,tocado=false;try{nuevo=!localStorage.getItem('planrutero-borrador')}catch{}
+const LEJOS=()=>'Estás fuera de España y Portugal, y aquí no hay caminos para trazar.',dentro=y=>y.lon>-18.4&&y.lon<4.5&&y.lat>27.4&&y.lat<43.95;
+const fijo=()=>new Promise((ok,ko)=>navigator.geolocation?navigator.geolocation.getCurrentPosition(p=>{veo(p);ok(yo)},ko,{enableHighAccuracy:true,timeout:20000,maximumAge:30000}):ko({code:2}));
+function veo(p){yo={lon:p.coords.longitude,lat:p.coords.latitude,m:Math.round(p.coords.accuracy)};if(!yoM){const e=document.createElement('div');e.className='yo';e.setAttribute('role','img');e.setAttribute('aria-label','Estás aquí');yoM=new maplibregl.Marker({element:e}).setLngLat([yo.lon,yo.lat]).addTo(A.map)}else yoM.setLngLat([yo.lon,yo.lat]);
+  if(wid==null)wid=navigator.geolocation.watchPosition(veo,()=>{},{enableHighAccuracy:true,maximumAge:5000})}
+const mapaYo=(z=11)=>{const h=innerWidth>=800?0:$('#sheet').offsetHeight;A.map.easeTo({center:[yo.lon,yo.lat],zoom:z,offset:[innerWidth>=800?210:0,-Math.min(h,innerHeight*.6)/2+30],duration:700})};
+const sinGps=e=>A.say(e?.code===1?'PlanRutero no tiene permiso para usar la ubicación. Actívalo en los ajustes del móvil, en Aplicaciones, PlanRutero, Permisos.':'No encuentro tu posición. Comprueba que la ubicación del móvil está encendida y prueba a cielo abierto.');
+async function salgo(){const P=A.P,t=X.nearTowns(A.towns,[[yo.lon,yo.lat]]).map(t=>[t,Math.hypot((t[1]-yo.lon)*.76,t[2]-yo.lat)*111.3]).sort((a,b)=>a[1]-b[1])[0];P.start={name:t&&t[1]<6?t[0][0]:'Mi posición',lon:yo.lon,lat:yo.lat};if(P.mode==='dia')P.end={...P.start};await A.plan()}
+/** Al abrir: sin ningún plan a medias, la salida es donde estás. Con uno a medias no se toca, solo se marca tu sitio. */
+async function gps(){A.map.on('movestart',e=>{if(e.originalEvent)tocado=true});const b=document.createElement('button');b.id='yo';b.dataset.prn='yo';b.setAttribute('aria-label','Ir a donde estoy');b.innerHTML='<svg viewBox="0 0 24 24"><path d="M12 8a4 4 0 1 0 0 8 4 4 0 0 0 0-8zm8.9 3A9 9 0 0 0 13 3.1V1h-2v2.1A9 9 0 0 0 3.1 11H1v2h2.1a9 9 0 0 0 7.9 7.9V23h2v-2.1a9 9 0 0 0 7.9-7.9H23v-2zM12 19a7 7 0 1 1 0-14 7 7 0 0 1 0 14z"/></svg>';$('#sheet').append(b);
+  try{await fijo()}catch{return}if(!dentro(yo)||A.P.done||A.panel||tocado||!$('#tip').hidden)return;
+  if(nuevo&&A.P.q===0&&!A.P.stops.some(s=>s.mine)){nuevo=false;mapaYo(9.5);return salgo().catch(()=>{})}mapaYo(9.5)}
 }

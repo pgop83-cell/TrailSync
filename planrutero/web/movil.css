@@ -9,3 +9,11 @@ body{-webkit-user-select:none;user-select:none;-webkit-tap-highlight-color:trans
 /* tirador del panel: sin touch-action el navegador se queda el gesto */
 #grab{touch-action:none;height:36px;min-height:36px;cursor:grab}#grab i{width:56px;height:6px;background:var(--mut)}
 body[style*="--panel"] .maplibregl-ctrl-bottom-right{bottom:min(var(--panel),70%);transition:none}
+/* rutas de moteros sobre el mapa */
+#rm{display:none;overflow:auto;flex:1;padding:0 16px calc(24px + env(safe-area-inset-bottom));overscroll-behavior:contain}
+body.rm #rm{display:block}body.rm #body,body.rm .mk{display:none!important}
+#rm h2{margin:0}#rm input{width:100%;margin:10px 0 0}#rmt{font-weight:700;margin:12px 0 6px}#rm .place{cursor:pointer}
+/* dónde estoy */
+#yo{position:absolute;top:-58px;left:12px;width:46px;height:46px;min-height:46px;padding:0;display:grid;place-items:center;border-radius:12px;box-shadow:0 2px 8px #0005}#yo svg{width:24px;height:24px;fill:currentColor}
+@media(min-width:800px){#yo{top:auto;bottom:0;left:calc(100% + 12px)}}
+.yo{width:18px;height:18px;border-radius:50%;background:#1a73ff;border:3px solid #fff;box-shadow:0 0 0 8px #1a73ff40,0 1px 5px #0008;z-index:2}

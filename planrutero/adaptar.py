@@ -2,7 +2,7 @@
 """Monta la web de la aplicación: previa + web/movil.js + datos.
 Uso: python3 -I adaptar.py <site de la previa> <datos-site> <salida de datos/sitios.py> <rutas-gpx> <destino www>
 Cada cambio comprueba que el texto sigue ahí: si la previa cambia y algo no encaja, avisa en vez de callar."""
-import sys,shutil,json,gzip,re
+import math,sys,shutil,json,gzip,re
 from pathlib import Path
 aqui=Path(__file__).parent;prev,dat,sit,rut,out=map(Path,sys.argv[1:6])
 shutil.rmtree(out,ignore_errors=True);out.mkdir(parents=True)
@@ -25,6 +25,9 @@ def rx(a,b):
     if n!=1: sys.exit(f'La previa ha cambiado y no encuentro el patrón: {a[:120]}')
 # zona y motor
 r("bottom:{low:140,mid:innerHeight*.46+25,high:innerHeight*.5}[$('#sheet').dataset.h]","bottom:PRN.panel()??{low:140,mid:innerHeight*.46+25,high:innerHeight*.5}[$('#sheet').dataset.h]")
+r("`).join('')+`<datalist id=\"tl\">","${k==='start'?'<button data-prn=\"aqui\" style=\"width:100%;margin-top:8px\">Salir desde donde estoy</button>':''}`).join('')+`<datalist id=\"tl\">")
+r("const mark=()=>{","const mark=PRN.mark=()=>{")
+r("map.on('click',e=>tap(e))","map.on('click',e=>PRN.tap(e)||tap(e))")
 r("const Z={w:-4.05,e:2.3,s:41.3,n:43.6}","const Z={w:-18.4,e:4.5,s:27.4,n:43.95}")
 r("memo.set(k,ask({a:[a.lon,a.lat],b:[b.lon,b.lat],style,o}))","memo.set(k,PRN.leg({a:[a.lon,a.lat],b:[b.lon,b.lat],style,o},ask))")
 r("await ask({match:I.map(i=>[S.q[i].lon,S.q[i].lat])})","await PRN.match(I.map(i=>[S.q[i].lon,S.q[i].lat]),ask)")
@@ -83,9 +86,22 @@ for a,b in [('<link rel="stylesheet" href="app.css">','<link rel="stylesheet" hr
 d=json.load(open(rut/'indice.json'));L=d if isinstance(d,list) else d['rutas'];I=[];(out/'rutas').mkdir()
 REG={'cataluna':'Cataluña','aragon':'Aragón','andalucia':'Andalucía','castilla-y-leon':'Castilla y León','pais-vasco':'País Vasco','castilla-la-mancha':'Castilla-La Mancha','la-rioja':'La Rioja','murcia':'Murcia','comunidad-valenciana':'Comunidad Valenciana','navarra':'Navarra'}
 T={'carretera':'carretera','trail':'trail','mixta':'mixta'}
+def fino(c,e=.0004):
+    """Douglas-Peucker sin recursión; unos 40 m de tolerancia, de sobra para dibujarla de lejos."""
+    k=[False]*len(c);k[0]=k[-1]=True;p=[(0,len(c)-1)]
+    while p:
+        a,b=p.pop();(x0,y0),(x1,y1)=c[a],c[b];dx,dy=(x1-x0)*.76,y1-y0;n=dx*dx+dy*dy;m,j=0,0
+        for i in range(a+1,b):
+            u,v=(c[i][0]-x0)*.76,c[i][1]-y0;t=max(0,min(1,(u*dx+v*dy)/n)) if n else 0;d=math.hypot(u-t*dx,v-t*dy)
+            if d>m: m,j=d,i
+        if m>e: k[j]=True;p+=[(a,j),(j,b)]
+    return [[round(x,4),round(y,4)] for (x,y),q in zip(c,k) if q]
+TR={}
 for x in L:
     if x['origen']!='trazado_desde_itinerario': continue
     g=(rut/((x['version_legal'] or {}).get('gpx') or x['gpx'])).read_bytes();(out/'rutas'/(x['id']+'.bin')).write_bytes(gzip.compress(g,9))
+    TR[x['id']]=fino([(float(re.search(rb'lon="([^"]+)"',m)[1]),float(re.search(rb'lat="([^"]+)"',m)[1])) for m in re.findall(rb'<trkpt\b[^>]*>',g)]);assert len(TR[x['id']])>1,x['id']
     I.append(dict(id=x['id'],n=x['nombre'],t=T.get(x['tipo'],x['tipo']),km=round((x['version_legal'] or x)['km']),r=', '.join(REG.get(q,q.replace('-',' ').title()) for q in x['regiones']),u=x['fuente']))
+(out/'rutas/trazos.json').write_text(json.dumps(TR,separators=(',',':')))
 (out/'rutas/indice.json').write_text(json.dumps(sorted(I,key=lambda i:i['n']),ensure_ascii=False));print(len(I),'rutas')
 if re.search(r'previa(?!m)',s): print('aviso: queda «previa» en',[s[m.start()-60:m.end()+40] for m in re.finditer(r'previa(?!m)',s)])
