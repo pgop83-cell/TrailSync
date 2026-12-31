@@ -158,7 +158,7 @@ public class Puente {
     /** Comparte el enlace de la página de descarga. La web solo conoce la parte final, no el servidor. */
     @JavascriptInterface public void invite(String id, String camino) {
         en(io, id, () -> { String[] g = Grupo.datos(a); if (g.length != 2 || !camino.matches("/d/[A-Za-z0-9_-]{20,80}")) throw new IOException("sin enlace");
-            a.startActivity(Intent.createChooser(new Intent(Intent.ACTION_SEND).setType("text/plain").putExtra(Intent.EXTRA_TEXT, "Instala PlanRutero, la aplicación de rutas del grupo. Es solo para nosotros, no lo reenvíes:\n" + g[0] + camino), "Invitar al grupo")); return ""; });
+            a.startActivity(Intent.createChooser(new Intent(Intent.ACTION_SEND).setType("text/plain").putExtra(Intent.EXTRA_TEXT, "Instala PlanRutero, la aplicación de rutas del grupo. Es solo para nosotros, no lo reenvíes:\n" + g[0] + camino + "?app=planrutero"), "Invitar al grupo")); return ""; });
     }
 
     /** Abre una aplicación de navegar, con un GPX o sin él. Le dice quién eres, para que no lo vuelva a preguntar. */
