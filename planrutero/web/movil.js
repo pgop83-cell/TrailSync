@@ -28,19 +28,21 @@ X.leg=async(m,ask)=>{
   return r};
 // El servidor del grupo lleva el mismo motor y los mismos perfiles. Se le pide a él si es más rápido que este móvil: los primeros tramos de cada semana los hacen los dos, se usa el que llegue antes y se comparan.
 // Si no contesta, las hace el móvil y no se vuelve a probar en cinco minutos. La posición no sale a ningún otro sitio.
-let MO={s:[],m:[],t:0},srvNo=0;try{MO=JSON.parse(localStorage.getItem('planrutero-motor'))||MO}catch{}
-const med=L=>[...L.slice(2)].sort((a,b)=>a-b)[L.length>>1],pide=m=>({perfil:m.style,sen:!!m.o.sen,legal:!!m.o.legal,vet:!!m.o.vet,sinauto:!!m.o.sinauto,p:[...m.a,...m.b],av:(m.o.av||[]).flat()});
+let MO={s:[],m:[],t:0},srvNo=0,juntos=0;try{MO=JSON.parse(localStorage.getItem('planrutero-motor'))||MO}catch{}
+const med=L=>{L=L.slice(2).sort((a,b)=>a-b);return L[L.length>>1]},pide=m=>({perfil:m.style,sen:!!m.o.sen,legal:!!m.o.legal,vet:!!m.o.vet,sinauto:!!m.o.sinauto,p:[...m.a,...m.b],av:(m.o.av||[]).flat()});
 const mide=(k,ms)=>{MO[k].push(Math.round(ms));if(MO.s.length>=10&&MO.m.length>=10)MO.t=Date.now();try{localStorage.setItem('planrutero-motor',JSON.stringify(MO))}catch{}};
 X.motor=()=>!srv.url?'':MO.t?`Las rutas las calcula ${med(MO.s)<med(MO.m)?'tu servidor':'este móvil'}, que es más rápido: ${(med(MO.s)/1e3).toFixed(1).replace('.',',')} s el servidor y ${(med(MO.m)/1e3).toFixed(1).replace('.',',')} s el móvil por tramo.`:'Las rutas las calcula tu servidor si contesta antes que este móvil. Se sabrá tras las primeras.';
-const legSrv=async(m,tope=12e3)=>{const r=await Promise.race([http('POST','/api/ruta',JSON.stringify(pide(m))),new Promise((_,ko)=>setTimeout(ko,tope,Error('tarda')))]);if(!r||!r.c&&/\.rd5 not found|^motor$|memory|timeout|watchdog/i.test(r.err||'motor'))throw Error(r?.err||'motor');return r};
+const legSrv=async m=>{const r=await http('POST','/api/ruta',JSON.stringify(pide(m)));if(!r||!r.c&&/\.rd5 not found|^motor$|memory|timeout|watchdog/i.test(r.err||'motor'))throw Error(r?.err||'motor');return r};
 const legMov=async m=>{const f=zonesOf(m.a,m.b).filter(z=>!have.has(z));if(f.length){need(f);return{err:'falta zona'}}
   let r;try{r=JSON.parse(await nat('route',JSON.stringify(pide(m))))}catch(e){r={err:e.message}}
   const q=/datafile (\w+)\.rd5 not found/.exec(r.err||'');if(q)need([q[1]]);return r};
 const legNat=async m=>{if(!srv.url||Date.now()<srvNo)return legMov(m);if(MO.t&&Date.now()-MO.t>6048e5)MO={s:[],m:[],t:0};
-  const puede=!zonesOf(m.a,m.b).some(z=>!have.has(z)),cron=async(k,f)=>{const t=performance.now(),r=await f(m,puede&&MO.t?Math.max(5e3,med(MO.m)*5):undefined);if(r.c&&r.d>5&&!MO.t)mide(k,performance.now()-t);return r},no=e=>{srvNo=Date.now()+(e.s===404||e.s===401?36e5:3e5);console.warn('rutas del servidor',e.message)};
+  const puede=!zonesOf(m.a,m.b).some(z=>!have.has(z)),cron=async(k,f)=>{const t=performance.now(),r=await f(m);if(r.c&&r.d>5&&!MO.t)mide(k,performance.now()-t);return r},no=e=>{srvNo=Date.now()+(e.s===404||e.s===401?36e5:3e5);console.warn('rutas del servidor',e.message)};
   if(puede&&MO.t&&med(MO.s)>=med(MO.m))return legMov(m);
-  const s=cron('s',legSrv);if(!puede||MO.t)return s.catch(e=>{no(e);return legMov(m)});
-  const mv=cron('m',legMov);return Promise.race([s.catch(e=>{no(e);return mv}),mv])};
+  const s=cron('s',legSrv);if(!puede)return s.catch(e=>{no(e);return legMov(m)});
+  // ya se sabe que gana el servidor: el móvil solo empieza si tarda mucho o falla. Vale lo primero que llegue
+  let mv,t;const movil=()=>mv??=cron('m',legMov),sr=s.catch(e=>{no(e);return movil()}),mo=new Promise(k=>{t=setTimeout(k,!MO.t&&juntos++<12?0:Math.max(5e3,(med(MO.m)||0)*3))}).then(movil).then(r=>r.c?r:sr);
+  return Promise.race([sr,mo]).finally(()=>clearTimeout(t))};
 X.match=async(c,ask)=>{if(c.every((p,i)=>i%20||inPas(p)))return ask({match:c});const z=[...new Set(c.filter((_,i)=>i%10===0).map(p=>zone(...p)))].filter(z=>!have.has(z));if(z.length){need(z);return{road:0,base:0,dud:0,nueva:0,send:0,fuera:0}}
   try{const m=JSON.parse(await nat('match',JSON.stringify(c.flat())));return await X.pis.match(c,m).catch(()=>m)}catch{return{road:0,base:0,dud:0,nueva:0,send:0,fuera:0}}};
 const redo=async()=>{A.memo.clear();await(A.P.stops.length||A.P.done?A.reroute():A.plan());A.focus()};
