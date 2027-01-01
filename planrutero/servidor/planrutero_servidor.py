@@ -335,6 +335,23 @@ BOTON = """<a href="%s">Descargar PlanRutero</a><small>Versión %s, %d MB</small
 <h2>Es solo para el grupo</h2><p>No publiques este enlace ni el archivo: dan acceso a los planes y las salidas de todos.</p>"""
 
 
+TIPOS = {".webp": "image/webp", ".woff2": "font/woff2"}
+
+
+def presenta(carpeta, a, enlace):
+    """La página de descarga: pagina/index.html con los datos de la versión publicada. Se lee en cada visita, así que se cambia sin
+    reiniciar. Lo que va entre <!--desde X.Y.Z--> y <!--/desde--> solo sale si la publicada es esa o una posterior. Si falta, None."""
+    try:
+        t = (carpeta / "index.html").read_text(encoding="utf-8")
+    except (OSError, ValueError):
+        return None
+    num = lambda v: [int(x) for x in re.findall(r"\d+", v)[:3]]
+    t = re.sub(r"<!--desde ([\d.]+)-->(.*?)<!--/desde-->", lambda m: m[2] if num(a["version"]) >= num(m[1]) else "", t, flags=re.S)
+    d = {"E": f"/d/{enlace}", "APK": f"/d/{enlace}/planrutero.apk", "VERSION": html.escape(a["version"]), "MB": str(round(a["bytes"] / 1e6)),
+         "NOVEDADES": "".join(f"<li>{html.escape(x.strip())}</li>" for x in a["novedades"].splitlines() if x.strip())}
+    return re.sub(r"\{\{([A-Z]+)\}\}", lambda m: d.get(m[1], ""), re.sub(r"<!--.*?-->", "", t, flags=re.S))
+
+
 def manejador(base, clave, bot, clave_ts="", fotos=None, apps=None, enlace=""):
     class M(BaseHTTPRequestHandler):
         protocol_version = "HTTP/1.1"
@@ -380,17 +397,28 @@ def manejador(base, clave, bot, clave_ts="", fotos=None, apps=None, enlace=""):
                     queda -= len(b)
 
         def pagina(self, p):
-            """/d/<enlace>: página para el grupo. /d/<enlace>/planrutero.apk: la aplicación. No lleva clave: lo secreto es el enlace."""
-            if self.command != "GET" or len(enlace) < 20 or len(p) not in (2, 3) or not hmac.compare_digest(p[1].encode(), enlace.encode()) or p[2:] not in ([], ["planrutero.apk"]):
+            """/d/<enlace>: página para el grupo. /d/<enlace>/planrutero.apk: la aplicación. /d/<enlace>/<foto>: lo de pagina/. No lleva clave: lo secreto es el enlace."""
+            if self.command != "GET" or len(enlace) < 20 or len(p) not in (2, 3) or not hmac.compare_digest(p[1].encode(), enlace.encode()) or not re.fullmatch(r"|planrutero\.apk|[a-z0-9-]{1,40}\.(webp|woff2)", "/".join(p[2:])):
                 time.sleep(0.5)
                 return self.resp(404, b"No existe", True, "text/plain; charset=utf-8")
+            pag = Path(__file__).resolve().parent / "pagina"
+            if len(p) == 3 and p[2] != "planrutero.apk":
+                try:
+                    b = (pag / p[2]).read_bytes()
+                except OSError:
+                    return self.resp(404, b"No existe", True, "text/plain; charset=utf-8")
+                self.send_response(200)
+                for k, v in (("Content-Type", TIPOS[Path(p[2]).suffix]), ("Content-Length", str(len(b))), ("Cache-Control", "private, max-age=3600"), ("X-Robots-Tag", "noindex")):
+                    self.send_header(k, v)
+                self.end_headers()
+                return self.wfile.write(b)
             a = apps.mira().get("planrutero")
             if len(p) == 3:
                 return self.baja(a) if a else self.resp(404, b"No existe", True, "text/plain; charset=utf-8")
             nov = f'<h2>Novedades</h2><p class="n">{html.escape(a["novedades"])}</p>' if a and a["novedades"] else ""
-            b = (PAGINA % (BOTON % (f"/d/{enlace}/planrutero.apk", html.escape(a["version"]), round(a["bytes"] / 1e6), nov) if a else "<p>Ahora mismo no hay ninguna versión para descargar. Prueba más tarde.</p>")).encode()
+            b = (a and presenta(pag, a, enlace) or PAGINA % (BOTON % (f"/d/{enlace}/planrutero.apk", html.escape(a["version"]), round(a["bytes"] / 1e6), nov) if a else "<p>Ahora mismo no hay ninguna versión para descargar. Prueba más tarde.</p>")).encode()
             self.send_response(200)
-            for k, v in (("Content-Type", "text/html; charset=utf-8"), ("Content-Length", str(len(b))), ("Cache-Control", "no-store"), ("X-Robots-Tag", "noindex"), ("Referrer-Policy", "no-referrer"), ("Content-Security-Policy", "default-src 'none'; style-src 'unsafe-inline'")):
+            for k, v in (("Content-Type", "text/html; charset=utf-8"), ("Content-Length", str(len(b))), ("Cache-Control", "no-store"), ("X-Robots-Tag", "noindex"), ("Referrer-Policy", "no-referrer"), ("Content-Security-Policy", "default-src 'none'; style-src 'unsafe-inline'; img-src 'self'; font-src 'self'")):
                 self.send_header(k, v)
             self.end_headers()
             self.wfile.write(b)
