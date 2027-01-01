@@ -63,7 +63,11 @@ let mal=0;try{
     ok(await js('PRNative.hasGroup()'),'lleva el grupo');ok(await js('PRNative.notices()')==='pide','aún no ha preguntado por los avisos');await js(`PRNative.who('ana1');PRNative.askNotices()`);await espera(2500);foto('5-avisos');ok(await toca(/^(allow|permitir)$/i),'se dan');await espera(1500);ok(await js('PRNative.notices()')==='si','avisos activos');
     sh('input','keyevent','KEYCODE_HOME');await espera(1500);await tarea();await pon('/api/grupo/muro?yo=beto1',{tx:'Mañana a las diez en el puerto'});await tarea();ok(/Mañana a las diez en el puerto/.test(sh('dumpsys','notification','--noredact')),'llega la notificación');
     sh('cmd','statusbar','expand-notifications');await espera(2500);foto('6-notificacion');ok(await toca(/Mañana a las diez/),'se toca');await espera(4000);ok(/planrutero/.test(foco()),'abre la aplicación');await conecta();ok(await js('PRNative.goTo()')==='grupo','y sabe a qué pantalla ir');
-    await pon('/api/grupo/muro?yo=ana1',{tx:'esto es mío'});sh('input','keyevent','KEYCODE_HOME');await tarea();ok(!/esto es mío/.test(sh('dumpsys','notification','--noredact')),'de lo propio no avisa')}
+    await pon('/api/grupo/muro?yo=ana1',{tx:'esto es mío'});sh('input','keyevent','KEYCODE_HOME');await tarea();ok(!/esto es mío/.test(sh('dumpsys','notification','--noredact')),'de lo propio no avisa');
+    // versión nueva: una notificación, una sola vez, y al tocarla la aplicación sabe qué enseñar
+    fs.writeFileSync(D+'/apps/apps.json',JSON.stringify({planrutero:{...app,codigo:402,version:'0.4.2',novedades:'Novedad de prueba'}}));const hay=()=>sh('cmd','notification','list').includes(P+'|-1|');
+    await tarea();ok(hay(),'avisa de la versión nueva');sh('cmd','statusbar','expand-notifications');await espera(2500);foto('7-version');ok(await toca(/0\.4\.2 ya está disponible/),'se toca');await espera(4000);await conecta();ok(await js('PRNative.goTo()')==='version','y abre la versión nueva');
+    sh('input','keyevent','KEYCODE_HOME');await tarea();ok(!hay(),'no repite el aviso de la misma versión')}
   // rutas en el móvil: baja una zona y comprueba que las opciones cambian el camino
   sh('am','start','-n',P+'/.MainActivity');await espera(3000);await conecta();await js(`window.zo='';window.__przona=(z,a,b,s)=>{if(s)zo=s};nat('zoneGet','W5_N40')`);
   for(let i=0;i<60&&!await js('zo');i++)await espera(3000);ok(await js('zo')==='ok','descargada la zona W5_N40');
