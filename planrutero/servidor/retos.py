@@ -3,7 +3,8 @@
 Son sobre todo de trail: subir a un sitio por pista o sumar km de off. De carretera hay uno por semana y uno o dos al mes.
 Cada reto es una regla de cuentas.py, así que el servidor comprueba solo quién lo cumple. Los sitios están en lugares.json: a todos
 se llega por vía abierta a motos y los altos que cierran con nieve solo salen en su época. «pista» son los km de pista del final;
-«cierre», que esas pistas son de Cantabria y no se proponen mientras están cerradas (2, además, las del oeste y el sur, de agosto a mediados de octubre). Ningún reto habla de velocidad ni de tiempo.
+«cierre», que esas pistas son de Cantabria y no se proponen mientras están cerradas (2, además, las del oeste y el sur, de agosto a mediados de octubre). «d» es la descripción de un sitio que merece la visita; «p» es
+donde para la moto, aunque después haya que andar. Ningún reto habla de velocidad ni de tiempo.
 """
 import random
 from datetime import timedelta
@@ -35,12 +36,14 @@ def sitios(L, ini, fin, usados, rnd, ok):
 
 
 def el(n):
-    """«el puerto de Orduña», pero «Frías»."""
-    return "el " + n[0].lower() + n[1:] if n.split()[0] in ("Puerto", "Mirador", "Alto", "Portillo", "Faro", "Balcón", "Embalse", "Monte", "Pico", "Collado") else n
+    """«el puerto de Orduña» y «la cascada de Peñaladros», pero «Frías»."""
+    a = "el " if n.split()[0] in ("Puerto", "Mirador", "Alto", "Portillo", "Faro", "Balcón", "Embalse", "Monte", "Pico", "Collado", "Castillo", "Monasterio", "Columpio", "Salto", "Pozo") else \
+        "la " if n.split()[0] in ("Cascada", "Ermita", "Torre", "Fuentona") else "las " if n.split()[0] == "Secuoyas" else ""
+    return a + n[0].lower() + n[1:] if a else n
 
 
 def al(n):
-    return "a " + n if el(n) == n else "al" + el(n)[2:]
+    return "al" + el(n)[2:] if el(n).startswith("el ") else "a " + el(n)
 
 
 def al_sitio(p, dif, frases, rnd):
@@ -49,7 +52,9 @@ def al_sitio(p, dif, frases, rnd):
     lejos = (f"entre {a} y {b} km, según de dónde salgas" if b - a > 4 else f"a unos {a} km") + (". Da para un fin de semana con noche fuera." if b > 190 else ".")
     if p.get("pista"):
         lejos += f" El final es de pista, unos {max(1, round(p['pista']))} km."
-        alt += " Vale llegar por la pista hasta el sitio. Si una señal lo prohíbe, no sigas."
+        alt += ("" if p.get("d") else " Vale llegar por la pista hasta el sitio.") + " Si una señal lo prohíbe, no sigas."
+    if p.get("d"):
+        alt += " " + p["d"]
     return {"n": rnd.choice(frases).format(N=p["n"], el=el(p["n"]), al=al(p["n"])), "tx": f"Llega {al(p['n'])}, {lejos}{alt}",
             "dif": dif, "dato": "lugar", "meta": 1, "si": {"sitio": "l:" + p["id"]}, "lugar": p["id"]}
 
@@ -75,7 +80,7 @@ def semana(ini, L, usados, activos):
     R = [al_sitio(a, "fácil", F[:2], r), al_sitio(separa(M, a), "fácil", F[2:], r)]
     k = r.choice([30, 40, 50] if seco else [20, 25, 30])
     R.append({"n": r.choice(["Barro en las botas", f"{k} km de pistas", "Ración de monte"]), "tx": f"Suma {k} km de off entre todas tus salidas de la semana. " + nota_off(ini, fin), "dato": "off_km", "meta": k})
-    R.append(al_sitio(A[0], "fácil", ["Conquista {el}", "Hasta {el} y vuelta", "Uno de carretera: {N}"], r))
+    R.append(al_sitio(A[0], "fácil", ["Conquista {el}", "Hasta {el} y vuelta", "Uno de carretera: {N}"] if not A[0].get("d") else ["Descubre {el}", "Hasta {el} y vuelta"], r))
     u, f = r.choice([10, 12, 15]), r.choice([70, 72, 75])
     X = [{"n": "Media y media", "tx": f"Una salida con 20 km de asfalto y {u} de off. " + nota_off(ini, fin), "dato": "salidas", "meta": 1, "si": {"road_min": 20, "off_min": u}},
          {"n": "Camino nuevo", "tx": "Haz 15 km por donde no habías pasado nunca.", "dato": "km_nuevos", "meta": 15},
@@ -100,8 +105,8 @@ def mes(ini, fin, L, usados, activos):
         P.append(next((p for p in M if ok(p) and p not in P), None) or next(p for p in M if p not in P))
     G = ["{N}, sin excusas", "A por {el}", "{N} te espera", "Hasta arriba: {N}" if (P[0].get("alt") or 0) >= alto else "Foto o no vale: {N}"]
     Q = [al_sitio(p, "difícil" if p["km"][0] >= 65 or (p.get("alt") or 0) >= 1100 else "medio", [g], r) for p, g in zip(P, [G[3]] + r.sample(G[:3], 3))]
-    C = sitios(L, ini, fin, usados, r, lambda p: not de_pista(p) and ((p.get("alt") or 0) >= (1000 if verano else 800) or p["km"][0] >= 100) and p["n"].split()[0] in ("Puerto", "Portillo", "Alto"))
-    Q.append(al_sitio(C[0], "difícil" if C[0]["km"][0] > 100 or (C[0].get("alt") or 0) >= 1200 else "medio", ["Conquista {el}"], r))
+    C = sitios(L, ini, fin, usados, r, lambda p: not de_pista(p) and (p.get("d") or ((p.get("alt") or 0) >= (1000 if verano else 800) or p["km"][0] >= 100) and p["n"].split()[0] in ("Puerto", "Portillo", "Alto")))
+    Q.append(al_sitio(C[0], "difícil" if C[0]["km"][0] > 100 or (C[0].get("alt") or 0) >= 1200 else "medio", ["Descubre {el}" if C[0].get("d") else "Conquista {el}"], r))
     if not verano:
         for q, p in zip(Q, P + C[:1]):
             if (p.get("alt") or 0) >= 800:
