@@ -217,6 +217,13 @@ class Grupo:
 
     def crea(self, hoy, activos):
         """Los retos de esta semana y de este mes, si aún no están."""
+        if int(self.meta("retos", 1)) < 2:      # cambio a retos de trail: los que están en marcha se cambian si nadie ha cumplido aún ninguno
+            for p, ini, fin in self.periodos(hoy):
+                if not self.base.sql("SELECT 1 FROM logros WHERE clave LIKE ? LIMIT 1", (f"bot:{p}-%",)):
+                    self.base.sql("DELETE FROM botretos WHERE per=?", (p,))
+                    for t in ("avisos", "muro"):
+                        self.base.sql(f"DELETE FROM {t} WHERE clave=?" + (" AND n NOT IN (SELECT n FROM reac UNION SELECT n FROM coment)" if t == "muro" else ""), ("bot:" + p,))
+            self.meta("retos", 1, 2)
         for p, ini, fin in self.periodos(hoy):
             if self.base.sql("SELECT 1 FROM botretos WHERE per=?", (p,)):
                 continue
@@ -566,11 +573,11 @@ class Grupo:
                 sab = hoy if hoy.weekday() == 6 else hoy + timedelta(5 - hoy.weekday())
                 hechos, visto = T.get(yo, set()), {x[2:] for r in e["S"].get(yo, []) for x in r["lug"] if x[:2] == "l:"}
                 R = {q["lugar"]: q["n"] for q in e["res"].values() if q.get("lugar") and q["id"] not in hechos and q["ini"] <= ahora < q["fin"]}
-                L = [p for p in self.lugares if not p.get("meses") or p["meses"][0] <= sab.month <= p["meses"][1]]
-                C2 = [{**p, "por": R[p["id"]]} for p in L if p["id"] in R] + sorted((p for p in L if p["id"] not in R and p["id"] not in visto and p["km"][1] < 130), key=lambda p: sum(map(ord, p["id"])) * sab.toordinal() % 997)[:4]
+                L = [p for p in self.lugares if BOT.abierto(p, sab)]
+                C2 = [{**p, "por": R[p["id"]]} for p in L if p["id"] in R] + [p for pista, n in ((True, 3), (False, 1)) for p in sorted((p for p in L if bool(p.get("pista")) == pista and p["id"] not in R and p["id"] not in visto and p["km"][1] < 130), key=lambda p: sum(map(ord, p["id"])) * sab.toordinal() % 997)[:n]]
                 finde = {"dias": [str(sab)] if hoy.weekday() == 6 else [str(sab), str(sab + timedelta(1))], "l": [{k: p[k] for k in ("id", "n", "p", "km", "alt", "por") if k in p} for p in C2]}
             return {"yo": yo, "t": round(ahora), "gente": e["gente"], "det": e["det"], "bot": bot, "finde": finde, "piques": self.mis_piques(yo, e), "muro": self.mira_muro(e), "cerca": self.cerca.get(yo, []), "act": [i for i, m in self.med.items() if m["cat"] != "raras"],
-                    "camp": [{"mes": k[8:], "l": json.loads(v)} for k, v in self.base.sql("SELECT k, v FROM meta WHERE k LIKE 'campeon:%' ORDER BY k DESC LIMIT 12")], "lugares": [{"id": p["id"], "n": p["n"], "km": p["km"]} for p in self.lugares], "caras": CARAS}
+                    "camp": [{"mes": k[8:], "l": json.loads(v)} for k, v in self.base.sql("SELECT k, v FROM meta WHERE k LIKE 'campeon:%' ORDER BY k DESC LIMIT 12")], "lugares": [{"id": p["id"], "n": p["n"], "km": p["km"], **({} if BOT.abierto(p, hoy) else {"no": 1})} for p in self.lugares], "caras": CARAS}
 
     def sitio(self, q):
         return next((p["p"] for p in self.lugares if p["id"] == q.get("lugar")), None)

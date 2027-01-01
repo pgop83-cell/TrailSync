@@ -73,7 +73,8 @@ Las APK publicadas están en `apps`, junto al servidor, con `apps.json`. `servid
 - Nada premia correr. Una salida con menos del 80 % dentro del límite genérico (en pista, 30 km/h) solo suma los 10 de salir. No cuenta lo que pase de 400 km u 8 horas al día ni lo de 0:00 a 6:00.
 - Off permitido (`permiso` en `bot/analisis.js`): pistas marcadas como abiertas a motos en cualquier sitio, y las demás solo en las comunidades de `legal.json.gz` donde se puede, fuera de parques y del biotopo de la Zona Minera. Cantabria no cuenta en época de incendios. Es una ayuda, no una garantía: manda la señal.
 - El recorrido de cada salida (`trazos`) no sale del servidor. Los cuadros del mapa quitan los 300 m de la salida y la llegada.
-- `servidor/lugares.json`: sitios de los retos, comprobados con el motor de rutas desde Castro Urdiales y Barakaldo por vía abierta. `meses` es cuándo se proponen los altos que se cierran con nieve.
+- `servidor/lugares.json`: sitios de los retos, comprobados con el motor de rutas desde Castro Urdiales y Barakaldo por vía abierta. `meses` es cuándo se proponen los altos que se cierran con nieve. `pista` son los km de pista permitida del final; `cierre`, que son pistas de Cantabria y no se proponen mientras están cerradas (`abierto` en `retos.py`); `antes`, que sale el primero.
+- Retos del bot: cada semana, dos sitios por pista, km de off, uno de carretera y uno variado. Cada mes, cuatro sitios por pista, un puerto de carretera, km de off, altura y uno de equipo.
 - Provincias: es-atlas (MIT, Martín González), con datos del INE y el IGN.
 - Medallas: las que piden datos que aún no hay no se enseñan (`puede` en `cuentas.py`).
 - Avisos: el móvil pregunta cada 15 minutos (`Avisos.java`), de 8:00 a 22:00, sin servicios de Google.

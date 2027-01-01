@@ -3,7 +3,7 @@ import json, math, random, sys, time
 from datetime import datetime
 from pathlib import Path
 sys.path.insert(0, sys.argv[1])
-import planrutero_servidor as srv, grupo, cuentas as C
+import planrutero_servidor as srv, grupo, retos, cuentas as C
 f = Path(sys.argv[2] if len(sys.argv) > 2 else ":memory:")
 if f.exists(): f.unlink()
 base, reloj = srv.Base(f), [datetime(2027, 1, 13, 9).timestamp()]
@@ -86,4 +86,16 @@ base.guarda("rides", "rB", json.dumps({"id": "rB", "by": "beto3333", "sec": [{"m
 assert C.racha({datetime(2027, 1, 4).date(), datetime(2027, 1, 18).date(), datetime(2027, 1, 25).date()}) == 3 and C.racha({datetime(2027, 1, 4).date(), datetime(2027, 1, 25).date()}) == 1
 r2 = [T(2026, 12, 31, 18)]; G2 = grupo.Grupo(srv.Base(":memory:"), lambda: r2[0]); e = G2.para("x")["bot"]; assert e["mes"]["ini"] == T(2027, 1, 1) and e["sem"]["ini"] == T(2026, 12, 28), e
 r2[0] = T(2027, 1, 30, 9); G2.repasa(); assert G2.para("x")["bot"]["mes"]["ini"] == T(2027, 1, 1); r2[0] = T(2027, 2, 1, 9); G2.repasa(); assert G2.para("x")["bot"]["mes"]["ini"] == T(2027, 2, 1)
+# los retos son sobre todo de trail, y ninguno manda a una pista cerrada
+from datetime import date, timedelta
+D, us = {p["id"]: p for p in G.lugares}, {}
+for k in range(60):
+    d = date(2026, 12, 28) + timedelta(7 * k); R = retos.semana(d, G.lugares, us, 2); P = [D[q["lugar"]] for q in R if "lugar" in q]; us.update({p["id"]: k + 1 for p in P})
+    assert len({q["n"] for q in R}) == 5 and sum("pista" in p for p in P) == 2 and len(P) == 3 and R[2]["dato"] == "off_km" and not any(p.get("cierre") and (retos.cierra(d) or retos.cierra(d + timedelta(6))) for p in P), (d, R)
+for k in range(12):
+    d, f = date(2027, k + 1, 1), (date(2027, k + 1, 1) + timedelta(32)).replace(day=1) - timedelta(1); R = retos.mes(d, f, G.lugares, us, 2); P = [D[q["lugar"]] for q in R if "lugar" in q]
+    assert len({q["n"] for q in R}) == 10 and sum("pista" in p for p in P) == 4 and len(P) == 5 and not any(p.get("cierre") and (retos.cierra(d) or retos.cierra(f)) for p in P), (d, R)
+# al cambiar a los de trail, los que ya estaban puestos se cambian una vez si nadie ha cumplido ninguno
+G3 = grupo.Grupo(srv.Base(":memory:"), lambda: T(2027, 1, 1, 12)); G3.repasa(); G3.meta("retos", 1, 1); G3.base.sql("UPDATE botretos SET json=replace(json, '\"n\": \"', '\"n\": \"viejo ')"); G3.base.sql("INSERT INTO logros VALUES('a', 'bot:m2027-01-3', 1, 0, NULL)")
+G3.repasa(); e = G3.para("x")["bot"]; assert not any("viejo" in q["n"] for q in e["sem"]["l"]) and all("viejo" in q["n"] for q in e["mes"]["l"]) and len(e["sem"]["l"]) == 5 and "Juncal" in json.dumps(e["sem"], ensure_ascii=False), e
 t = time.time(); G.repasa(); print("repaso", round(time.time() - t, 2), "s; respuesta", len(json.dumps(G.para("pablo111"))) // 1024, "KB\ntodo bien")
