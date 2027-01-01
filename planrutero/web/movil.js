@@ -179,8 +179,8 @@ window.__prback=()=>{if(!A?.ready)return false;const t=$('#tip'),l=$('#lay');if(
 
 // ---------- aplicaciones del grupo ----------
 // Las APK están en el servidor. La aplicación avisa de su versión nueva y deja instalar las otras; Android siempre pide confirmar.
-const YO='com.planrutero.app';let ap={},apE='',apI={},apT=0,apB='';
-async function miraApps(){const r=await http('GET','/api/apps');ap=r.apps;apE=fija?r.enlace:'';apI=JSON.parse(await nat('installed',JSON.stringify([YO,...Object.values(ap).map(a=>a.paquete)])));apT=Date.now()}
+const YO='com.planrutero.app';let ap={},apE='',apI={},apB='',vn=null,vnT=-1,vnY=false;
+async function miraApps(){const r=await http('GET','/api/apps');ap=r.apps;apE=fija?r.enlace:'';apI=JSON.parse(await nat('installed',JSON.stringify([YO,...Object.values(ap).map(a=>a.paquete)])));vnT=Date.now();ponV(Object.entries(ap).find(([,a])=>a.paquete===YO))}
 const falta=a=>apI[a.paquete]<0,vieja=a=>!falta(a)&&apI[a.paquete]<a.codigo,mb=b=>Math.round(b/1e6)+' MB';
 async function apps(t){A.busy('Mirando qué hay en el servidor…');try{await miraApps()}catch(e){A.busy('');return A.say(e.s===404?'El servidor todavía no reparte aplicaciones.':srv.url?'No hay conexión con el servidor. Prueba más tarde.':'Para instalar aplicaciones hace falta poner el servidor.')}A.busy('');
   const L=Object.entries(ap);A.tip(`<b>Aplicaciones del grupo</b>${t?`<p>${esc(t)}</p>`:''}${L.map(([i,a])=>`<div class="place"><div><b>${esc(a.nombre)}</b><small>${falta(a)?`Sin instalar. ${mb(a.bytes)}`:vieja(a)?`Hay una versión nueva, la ${esc(a.version)}`:'Instalada y al día'}</small></div>${falta(a)||vieja(a)?`<button data-prn="ainst" data-v="${esc(i)}">${falta(a)?'Instalar':'Actualizar'}</button>`:''}</div>`).join('')||'<p>Todavía no hay ninguna publicada en el servidor.</p>'}${apE?'<button data-prn="ainv" style="width:100%;margin:8px 0">Invitar a alguien del grupo</button><p class="mut">Se comparte un enlace para descargar PlanRutero. Quien lo tenga puede ver los planes y las salidas del grupo.</p>':''}<button data-a="tipx">Cerrar</button>`)}
@@ -189,9 +189,16 @@ window.__prapp=(i,h,t)=>{const e=$('#apst');if(e&&apB===i)e.textContent=`Descarg
 async function instala(i){if(apB)return;apB=i;const a=ap[i],b=$('#apgo'),d=t=>{const e=$('#apst');if(e)e.textContent=t;else A.say(t)};if(b)b.disabled=true;d('Descargando…');
   try{await nat('appGet',JSON.stringify({id:i,paquete:a.paquete,codigo:a.codigo,sha256:a.sha256,bytes:a.bytes,...(fija?{}:{u:srv.url,k:srv.key})}));d('Descargada. Confirma la instalación en la pantalla de Android. Si la has cerrado, vuelve a pulsar el botón.')}
   catch(e){d(/espacio/.test(e.message)?'No queda espacio en el móvil para descargarla.':/https/.test(e.message)?'La dirección del servidor tiene que empezar por https para poder instalar.':/coincide|esperada/.test(e.message)?'La descarga no coincide con la publicada, así que no la instalo. Avisa a quien lleva el servidor.':'No se ha podido descargar. Vuelve a pulsar para seguir donde se quedó.')}finally{apB='';if(b)b.disabled=false}}
-/** Aviso de versión nueva de PlanRutero: se mira cada 6 horas, y «Más tarde» lo calla un día. Nunca tapa otra ventana. */
-async function novedad(){if(!srv.url||apB||Date.now()-apT<216e5)return;try{await miraApps()}catch{return}const e=Object.entries(ap).find(([,a])=>a.paquete===YO);if(!e||!vieja(e[1]))return;
-  const[c,t]=(localStorage.getItem('planrutero-luego')||'').split(' ');if(+c===e[1].codigo&&Date.now()-t<864e5)return;if(!$('#tip').hidden||A.panel||X.portada?.ocupada()||/INPUT|SELECT|TEXTAREA/.test(document.activeElement?.tagName||'')){apT=0;return}pregunta(e[0],true)}
+/** La versión nueva de PlanRutero, o null. Se guarda: la señal sigue puesta sin conexión y hasta que se instala. */
+function ponV(e){const a=e&&vieja(e[1])?{...e[1],i:e[0]}:null;if(JSON.stringify(a)===JSON.stringify(vn))return;vn=a;try{a?localStorage.setItem('planrutero-version',JSON.stringify(a)):localStorage.removeItem('planrutero-version')}catch{}X.portada?.version()}
+X.version={get v(){return vn},instala(){if(vn){const i=vn.i;pregunta(i);instala(i)}},
+  /** Al tocar la notificación. */
+  async abre(){try{await miraApps()}catch{}vn?pregunta(vn.i):A.say('Ya tienes la última versión de PlanRutero.')}};
+/** Mira si hay versión nueva cada vez que se abre la aplicación o se vuelve a ella, como mucho una vez por minuto. La señal de Yo queda fija; la ventana se calla un día con «Más tarde» y nunca tapa otra. */
+async function novedad(){if(!srv.url||apB||vnY)return;vnY=true;try{
+  if(vnT<0){vnT=0;try{const g=JSON.parse(localStorage.getItem('planrutero-version'));if(g){apI=JSON.parse(await nat('installed',JSON.stringify([YO])));ap={[g.i]:g};ponV([g.i,g])}}catch{}}
+  if(Date.now()-vnT>6e4)try{await miraApps()}catch{}}finally{vnY=false}if(!vn||apB)return;
+  const[c,t]=(localStorage.getItem('planrutero-luego')||'').split(' ');if(+c===vn.codigo&&Date.now()-t<864e5)return;if(!$('#tip').hidden||A.panel||X.portada?.ocupada()||/INPUT|SELECT|TEXTAREA/.test(document.activeElement?.tagName||''))return;pregunta(vn.i,true)}
 /** Las dos aplicaciones de navegar. Van también en <queries> del manifiesto: sin eso Android dice que no están. */
 const PAQ={trailsync:'com.trailsync.nativo',rodybook:'app.rodybook'},paq=i=>ap[i]?.paquete||PAQ[i];
 /** Si la aplicación está en el móvil. */
