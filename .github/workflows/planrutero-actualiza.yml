@@ -43,9 +43,10 @@ jobs:
           PLANRUTERO_KEYSTORE="$RUNNER_TEMP/k.jks" PLANRUTERO_KEYSTORE_PASSWORD=prueba123 PLANRUTERO_SERVIDOR=http://10.0.2.2:8766 PLANRUTERO_CLAVE=clave-de-prueba gradle --no-daemon -q assembleDebug; cp app/build/outputs/apk/debug/app-debug.apk "$RUNNER_TEMP/grupo.apk"
       - name: El servidor, como en el PC
         run: |
-          mkdir -p "$RUNNER_TEMP/srv/bot/datos"; while read h de a; do cp "planrutero/$de" "$RUNNER_TEMP/srv/$a"; done < planrutero/servidor/archivos.sha256
+          mkdir -p "$RUNNER_TEMP/srv/bot/datos" "$RUNNER_TEMP/srv/pagina"; while read h de a; do cp "planrutero/$de" "$RUNNER_TEMP/srv/$a"; done < planrutero/servidor/archivos.sha256
           cd "$RUNNER_TEMP/srv" && awk '{print $1"  "$3}' "$GITHUB_WORKSPACE/planrutero/servidor/archivos.sha256" | sha256sum -c --quiet
           TZ=Europe/Madrid python3 "$GITHUB_WORKSPACE/planrutero/servidor/prueba_grupo.py" "$RUNNER_TEMP/srv"
+          TZ=Europe/Madrid python3 "$GITHUB_WORKSPACE/planrutero/servidor/prueba_tramos.py" "$RUNNER_TEMP/srv"
       - name: Activar KVM
         run: |
           echo 'KERNEL=="kvm", GROUP="kvm", MODE="0666", OPTIONS+="static_node=kvm"' | sudo tee /etc/udev/rules.d/99-kvm4all.rules
