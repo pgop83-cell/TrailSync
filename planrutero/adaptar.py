@@ -27,6 +27,8 @@ def rx(a,b):
     if n!=1: sys.exit(f'La previa ha cambiado y no encuentro el patrón: {a[:120]}')
 # planificador: la línea en colores, el inicio de la ruta, los sitios y la ruta de un día están en web/planificador.js
 for n in('MODE','HOURS','dayTime','fits','again','FROM','LOOP','flow','flowN','ends','mix'): rx(r"(?<=\n)const "+n+r"=.*?\n(?=(?:const|function|let) |\];)","")
+rx(r"async function imp\(f\)\{.*?\n(?=function useimp\(\))",(aqui/'web/importar.js').read_text())
+r("import(){$('#gpxin').click()},useimp,","import(){$('#gpxin').click()},useimp(){const l=b.dataset.i&&imported.l?.[i];if(l)imported=l;return useimp()},")
 rx(r"// vuelta circular al azar:.*?(?=const placeOf=)",(aqui/'web/planificador.js').read_text())
 rx(r"const STY=\{.*?\};","const STY={directa:['Carretera rápida','Lo más rápido, con autovía'],divertida:['Carretera divertida','Nacionales y secundarias'],carretera:['Carretera de curvas','Asfalto secundario y puertos'],mixta:['Mixta','Pista y asfalto a partes parecidas'],facil:['Trail fácil','Pistas anchas y buenas'],trail:['Trail medio','Toda la pista posible'],dificil:['Trail difícil','Pistas rotas y con piedra']};")
 r("const LAD=['directa','carretera','mixta','trail']","const LAD=['directa','divertida','carretera','mixta','facil','trail','dificil']")
@@ -141,7 +143,6 @@ for a,b in [
  ("En la aplicación, tu paso las dejará marcadas como confirmadas, aunque pasar no quiere decir que sea legal.","Que se pueda pasar no quiere decir que sea legal."),
  ("Previa: Cantabria a Barcelona por el Pirineo","Planificador de rutas en moto"),
  (" Abre la previa con tu cuenta de Claude para bajar el GPX.",""),
- ("Se sale de la zona de esta previa, así que aquí solo se puede ver.","Queda fuera de España y Portugal, así que aquí solo se puede ver."),
  ("Pregunta ${q+1} de ${F.length}. La ruta del mapa ya se puede tocar y mover.","Pregunta ${q+1} de ${F.length}. La ruta del mapa ya se puede tocar y mover.")]: r(a,b)
 rx(r"<p class=\"mut\">En la aplicación Android,.*?</p>",'<p class="mut">El plan se guarda solo. «Sacar GPX» abre la lista de aplicaciones del móvil para elegir con cuál navegar.</p>')
 r("pistas y senderos, un poco más cerca.</p>`","pistas y senderos, un poco más cerca.</p><div class=\"row\"><button data-prn=\"srv\">Tu servidor</button><button data-prn=\"zonas\">Zonas sin cobertura</button></div>`")

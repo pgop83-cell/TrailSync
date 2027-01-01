@@ -8,6 +8,7 @@ La aplicación es la web de la previa dentro de un WebView, con un motor de ruta
 - `web/tramos.js`: la pestaña Tramos, la ficha de cada tramo, las chapas (Seda, mejor flow; Rayo, mejor tiempo; Pleno, los dos) y el mapa de calor, en Grupo y como capa del planificador.
 - `web/cerca.js`: ideas para salir cerca del GPS, en Yo, en el muro y en «Salidas del grupo». Solo salen si el grupo tiene menos de cuatro salidas en los últimos 30 días, y siempre como propuestas. Usa la última posición conocida; nunca pide el permiso sin que se pulse. Las imágenes son `datos/vistas`, hechas con `datos/herramientas/vistas.js`; una ruta sin imagen no se propone.
 - `web/planificador.js`: no es un archivo suelto de la web. `adaptar.py` lo mete dentro de `app.js`, en el sitio de la antigua `loop()`. Lleva los colores de la línea, el nuevo inicio, los sitios conocidos y la ruta de un día.
+- `web/importar.js`: abre un GPX como ruta. También va dentro de `app.js`. Si trae varias rutas o tramos sueltos, no los une: los dibuja aparte y deja elegir cuál editar.
 - `adaptar.py`: monta la web final a partir de la previa. Si la previa cambia y un enganche no encaja, falla y dice cuál.
 - `motor/`: BRouter 1.6.1 (licencia MIT, https://brouter.de), `Moto.java` y los perfiles de moto (`perfiles.py`). Los caminos (`.rd5`) se descargan en la aplicación por zonas.
 - `datos/`: `descargar.py` y `sitios.py` sacan pueblos y sitios de Overture Maps; `es.json` es la máscara de España para la ortofoto.
