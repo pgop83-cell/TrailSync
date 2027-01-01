@@ -203,7 +203,7 @@ for a,b in [('<link rel="stylesheet" href="app.css">','<link rel="stylesheet" hr
 # rutas de moteros: solo las trazadas por nosotros; las 219 de MotoRuta son de sus autores y no se incluyen
 d=json.load(open(rut/'indice.json'));L=d if isinstance(d,list) else d['rutas'];nu=aqui/'datos/rutas-nuestras';L=L+[{**x,'gpx':str(nu/x['gpx'])} for x in json.load(open(nu/'indice.json'))] # las nuestras van en el repositorio
 I=[];(out/'rutas').mkdir()
-REG={'cataluna':'Cataluña','aragon':'Aragón','andalucia':'Andalucía','castilla-y-leon':'Castilla y León','pais-vasco':'País Vasco','castilla-la-mancha':'Castilla-La Mancha','la-rioja':'La Rioja','murcia':'Murcia','comunidad-valenciana':'Comunidad Valenciana','navarra':'Navarra'}
+REG={'cataluna':'Cataluña','aragon':'Aragón','andalucia':'Andalucía','castilla-y-leon':'Castilla y León','pais-vasco':'País Vasco','castilla-la-mancha':'Castilla-La Mancha','la-rioja':'La Rioja','murcia':'Murcia','valencia':'Comunidad Valenciana','comunidad-valenciana':'Comunidad Valenciana','navarra':'Navarra'}
 T={'carretera':'carretera','trail':'trail','mixta':'mixta'}
 def fino(c,e=.0004):
     """Douglas-Peucker sin recursión; unos 40 m de tolerancia, de sobra para dibujarla de lejos."""
@@ -217,8 +217,8 @@ def fino(c,e=.0004):
     return [[round(x,4),round(y,4)] for (x,y),q in zip(c,k) if q]
 TR={};NV=json.load(open(aqui/'datos/rutas-niveles.json')) # [nivel, puntos seguidos] de cada GPX, sacado con herramientas/Niveles.java
 for x in L:
-    if x['origen']!='trazado_desde_itinerario': continue
-    g=(rut/((x['version_legal'] or {}).get('gpx') or x['gpx'])).read_bytes();(out/'rutas'/(x['id']+'.bin')).write_bytes(gzip.compress(g,9))
+    if x['origen']!='trazado_desde_itinerario' and not x.get('atribucion'): continue # de otros, solo las que se pueden repartir citando la fuente
+    g=(rut/((x['version_legal'] or {}).get('gpx') or x['gpx'])).read_bytes();g=gzip.decompress(g) if g[:2]==b'\x1f\x8b' else g;(out/'rutas'/(x['id']+'.bin')).write_bytes(gzip.compress(g,9))
     c=[(float(re.search(rb'lon="([^"]+)"',m)[1]),float(re.search(rb'lat="([^"]+)"',m)[1])) for m in re.findall(rb'<trkpt\b[^>]*>',g)];n=NV.get(x['id'],[]);T1=[];i=0
     if sum(q[1] for q in n)!=len(c): sys.exit('Faltan los niveles de '+x['id']+' en datos/rutas-niveles.json')
     for v,q in n: # los trozos de menos de 200 m se juntan con el anterior
@@ -229,7 +229,7 @@ for x in L:
     # minutos de moto, punto más alto, tanto por ciento donde no consta que se pueda ir en moto y si tiene vista en relieve (datos/vistas, hechas con herramientas/vistas.js)
     al=re.findall(rb'<ele>([-\d.]+)',g) or re.findall(rb'<ele>([-\d.]+)',(rut/x['gpx']).read_bytes());v=aqui/'datos/vistas'/(x['id']+'.webp')
     if v.exists(): (out/'rutas/vistas').mkdir(exist_ok=True);shutil.copy(v,out/'rutas/vistas')
-    I.append(dict(m=x['minutos_en_marcha'],top=round(max(map(float,al)),-1) if al else 0,du=round(x['legalidad']['dudoso']+x['legalidad']['prohibido']),v=int(v.exists()),pr=int(x['propuesta_propia']),id=x['id'],n=x['nombre'],t=T.get(x['tipo'],x['tipo']),km=round((x['version_legal'] or x)['km']),r=', '.join(REG.get(q,q.replace('-',' ').title()) for q in x['regiones']),u=x['fuente']))
+    I.append(dict(m=x['minutos_en_marcha'],top=round(max(map(float,al)),-1) if al else 0,du=round(x['legalidad']['dudoso']+x['legalidad']['prohibido']),v=int(v.exists()),pr=int(x['propuesta_propia']),id=x['id'],n=x['nombre'],t=T.get(x['tipo'],x['tipo']),km=round((x['version_legal'] or x)['km']),r=', '.join(REG.get(q,q.replace('-',' ').title()) for q in x['regiones']),u=x['fuente'],**({'at':x['atribucion']} if x.get('atribucion') else {})))
 (out/'rutas/trazos.json').write_text(json.dumps(TR,separators=(',',':')))
 (out/'rutas/indice.json').write_text(json.dumps(sorted(I,key=lambda i:i['n']),ensure_ascii=False));print(len(I),'rutas')
 if re.search(r'previa(?!m)',s): print('aviso: queda «previa» en',[s[m.start()-60:m.end()+40] for m in re.finditer(r'previa(?!m)',s)])

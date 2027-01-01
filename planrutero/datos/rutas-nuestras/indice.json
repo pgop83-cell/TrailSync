@@ -332,5 +332,509 @@
     "lon": -3.217
    }
   ]
+ },
+ {
+  "id": "cid-anillo-de-gallocanta",
+  "nombre": "Camino del Cid: Anillo de Gallocanta",
+  "tipo": "carretera",
+  "origen": "gpx_descargado",
+  "fuente": "https://www.caminodelcid.org/rutas/anillo-de-gallocanta-motor-635818",
+  "propuesta_propia": false,
+  "km": 77.6,
+  "legalidad": {
+   "legal": 100,
+   "dudoso": 0,
+   "prohibido": 0,
+   "legal_por_norma_general": 0.1
+  },
+  "viabilidad": {
+   "si": 100,
+   "dudosa": 0,
+   "no": 0
+  },
+  "minutos_en_marcha": 111,
+  "tipos_km": {
+   "local": 34.7,
+   "nacional": 21.6,
+   "urbana": 0.9,
+   "servicio": 12.1,
+   "pista_media": 0.1,
+   "comarcal": 7.2
+  },
+  "regiones": [
+   "aragon"
+  ],
+  "avisos": [],
+  "version_legal": null,
+  "puntos": [],
+  "atribucion": "Fuente: www.caminodelcid.org. Propiedad: Consorcio Camino del Cid",
+  "gpx": "cid/cid-anillo-de-gallocanta.gpx.gz"
+ },
+ {
+  "id": "cid-anillo-de-montalban",
+  "nombre": "Camino del Cid: Anillo de Montalbán",
+  "tipo": "carretera",
+  "origen": "gpx_descargado",
+  "fuente": "https://www.caminodelcid.org/rutas/anillo-de-montalban-motor-513318",
+  "propuesta_propia": false,
+  "km": 145.1,
+  "legalidad": {
+   "legal": 99.7,
+   "dudoso": 0,
+   "prohibido": 0.3,
+   "legal_por_norma_general": 0.7
+  },
+  "viabilidad": {
+   "si": 99.7,
+   "dudosa": 0.3,
+   "no": 0
+  },
+  "minutos_en_marcha": 171,
+  "tipos_km": {
+   "local": 60.9,
+   "nacional": 38.4,
+   "comarcal": 38.7,
+   "urbana": 0.8,
+   "pista_buena": 3.3,
+   "rural_asfaltada": 1.1,
+   "pista_media": 0.9,
+   "sendero": 0.4
+  },
+  "regiones": [
+   "aragon"
+  ],
+  "avisos": [
+   {
+    "clase": "prohibido",
+    "motivo": "Senda o camino no apto para vehículos",
+    "norma": "DL 1/2017, art. 92.2",
+    "region": "aragon",
+    "km": 0.4
+   },
+   {
+    "clase": "viabilidad_dudosa",
+    "motivo": "Senda estrecha",
+    "norma": "",
+    "region": "aragon",
+    "km": 0.4
+   }
+  ],
+  "version_legal": null,
+  "puntos": [],
+  "atribucion": "Fuente: www.caminodelcid.org. Propiedad: Consorcio Camino del Cid",
+  "gpx": "cid/cid-anillo-de-montalban.gpx.gz"
+ },
+ {
+  "id": "cid-anillo-de-morella",
+  "nombre": "Camino del Cid: Anillo de Morella",
+  "tipo": "carretera",
+  "origen": "gpx_descargado",
+  "fuente": "https://www.caminodelcid.org/rutas/anillo-de-morella-motor-515318",
+  "propuesta_propia": false,
+  "km": 103.7,
+  "legalidad": {
+   "legal": 100,
+   "dudoso": 0,
+   "prohibido": 0,
+   "legal_por_norma_general": 0.2
+  },
+  "viabilidad": {
+   "si": 100,
+   "dudosa": 0,
+   "no": 0
+  },
+  "minutos_en_marcha": 120,
+  "tipos_km": {
+   "urbana": 0.8,
+   "nacional": 36.2,
+   "rural_asfaltada": 4.6,
+   "pista_media": 0.2,
+   "comarcal": 46.1,
+   "local": 16.2
+  },
+  "regiones": [
+   "aragon",
+   "valencia"
+  ],
+  "avisos": [],
+  "version_legal": null,
+  "puntos": [],
+  "atribucion": "Fuente: www.caminodelcid.org. Propiedad: Consorcio Camino del Cid",
+  "gpx": "cid/cid-anillo-de-morella.gpx.gz"
+ },
+ {
+  "id": "cid-anillo-del-maestrazgo",
+  "nombre": "Camino del Cid: Anillo del Maestrazgo",
+  "tipo": "carretera",
+  "origen": "gpx_descargado",
+  "fuente": "https://www.caminodelcid.org/rutas/anillo-del-maestrazgo-motor-515118",
+  "propuesta_propia": false,
+  "km": 240.3,
+  "legalidad": {
+   "legal": 99.9,
+   "dudoso": 0,
+   "prohibido": 0.1,
+   "legal_por_norma_general": 0.9
+  },
+  "viabilidad": {
+   "si": 99.9,
+   "dudosa": 0.1,
+   "no": 0
+  },
+  "minutos_en_marcha": 268,
+  "tipos_km": {
+   "urbana": 1.9,
+   "nacional": 78.2,
+   "comarcal": 128.1,
+   "pista_media": 0.2,
+   "pista_buena": 2,
+   "rural_asfaltada": 0.1,
+   "local": 27.8,
+   "sendero": 0.1
+  },
+  "regiones": [
+   "aragon",
+   "valencia"
+  ],
+  "avisos": [
+   {
+    "clase": "prohibido",
+    "motivo": "Senda o camino no apto para vehículos",
+    "norma": "Decreto 91/2023, arts. 112 y 113",
+    "region": "valencia",
+    "km": 0.14
+   },
+   {
+    "clase": "viabilidad_dudosa",
+    "motivo": "Senda estrecha",
+    "norma": "",
+    "region": "valencia",
+    "km": 0.14
+   },
+   {
+    "clase": "prohibido",
+    "motivo": "Camino privado",
+    "norma": "Señalización recogida en OpenStreetMap",
+    "region": "valencia",
+    "km": 0.08
+   }
+  ],
+  "version_legal": null,
+  "puntos": [],
+  "atribucion": "Fuente: www.caminodelcid.org. Propiedad: Consorcio Camino del Cid",
+  "gpx": "cid/cid-anillo-del-maestrazgo.gpx.gz"
+ },
+ {
+  "id": "cid-el-destierro",
+  "nombre": "Camino del Cid: El Destierro",
+  "tipo": "carretera",
+  "origen": "gpx_descargado",
+  "fuente": "https://www.caminodelcid.org/rutas/el-destierro-motor-558318",
+  "propuesta_propia": false,
+  "km": 357.2,
+  "legalidad": {
+   "legal": 100,
+   "dudoso": 0,
+   "prohibido": 0,
+   "legal_por_norma_general": 0.4
+  },
+  "viabilidad": {
+   "si": 99.9,
+   "dudosa": 0.1,
+   "no": 0
+  },
+  "minutos_en_marcha": 427,
+  "tipos_km": {
+   "urbana": 4.2,
+   "pista_buena": 0.6,
+   "local": 220.4,
+   "nacional": 27.2,
+   "autovia": 1.8,
+   "comarcal": 96.8,
+   "pista_media": 0.4,
+   "pista_mala": 0.4,
+   "rural_asfaltada": 0.6,
+   "servicio": 0.1
+  },
+  "regiones": [
+   "castilla-y-leon",
+   "castilla-la-mancha"
+  ],
+  "avisos": [
+   {
+    "clase": "viabilidad_dudosa",
+    "motivo": "Pista en mal estado",
+    "norma": "",
+    "region": "castilla-y-leon",
+    "km": 0.43
+   }
+  ],
+  "version_legal": null,
+  "puntos": [],
+  "atribucion": "Fuente: www.caminodelcid.org. Propiedad: Consorcio Camino del Cid",
+  "gpx": "cid/cid-el-destierro.gpx.gz"
+ },
+ {
+  "id": "cid-la-conquista-de-valencia",
+  "nombre": "Camino del Cid: La Conquista de Valencia",
+  "tipo": "carretera",
+  "origen": "gpx_descargado",
+  "fuente": "https://www.caminodelcid.org/rutas/la-conquista-de-valencia-motor-514218",
+  "propuesta_propia": false,
+  "km": 202.1,
+  "legalidad": {
+   "legal": 99.9,
+   "dudoso": 0,
+   "prohibido": 0.1,
+   "legal_por_norma_general": 0.5
+  },
+  "viabilidad": {
+   "si": 100,
+   "dudosa": 0,
+   "no": 0
+  },
+  "minutos_en_marcha": 208,
+  "tipos_km": {
+   "local": 21.2,
+   "comarcal": 74.2,
+   "nacional": 69.5,
+   "pista_buena": 0.9,
+   "urbana": 2.8,
+   "servicio": 0.2,
+   "rural_asfaltada": 3.2,
+   "autovia": 29.9
+  },
+  "regiones": [
+   "aragon",
+   "valencia"
+  ],
+  "avisos": [
+   {
+    "clase": "prohibido",
+    "motivo": "Camino privado",
+    "norma": "Señalización recogida en OpenStreetMap",
+    "region": "valencia",
+    "km": 0.13
+   }
+  ],
+  "version_legal": null,
+  "puntos": [],
+  "atribucion": "Fuente: www.caminodelcid.org. Propiedad: Consorcio Camino del Cid",
+  "gpx": "cid/cid-la-conquista-de-valencia.gpx.gz"
+ },
+ {
+  "id": "cid-la-defensa-del-sur",
+  "nombre": "Camino del Cid: La Defensa del Sur",
+  "tipo": "carretera",
+  "origen": "gpx_descargado",
+  "fuente": "https://www.caminodelcid.org/rutas/la-defensa-del-sur-motor-514418",
+  "propuesta_propia": false,
+  "km": 231.6,
+  "legalidad": {
+   "legal": 100,
+   "dudoso": 0,
+   "prohibido": 0,
+   "legal_por_norma_general": 0
+  },
+  "viabilidad": {
+   "si": 100,
+   "dudosa": 0,
+   "no": 0
+  },
+  "minutos_en_marcha": 226,
+  "tipos_km": {
+   "urbana": 4.6,
+   "local": 20.2,
+   "comarcal": 55.3,
+   "nacional": 75,
+   "servicio": 0.1,
+   "autovia": 66.2,
+   "rural_asfaltada": 9
+  },
+  "regiones": [
+   "valencia"
+  ],
+  "avisos": [
+   {
+    "clase": "prohibido",
+    "motivo": "Prohibido a motos según el mapa",
+    "norma": "Señalización recogida en OpenStreetMap",
+    "region": "valencia",
+    "km": 0.09
+   }
+  ],
+  "version_legal": null,
+  "puntos": [],
+  "atribucion": "Fuente: www.caminodelcid.org. Propiedad: Consorcio Camino del Cid",
+  "gpx": "cid/cid-la-defensa-del-sur.gpx.gz"
+ },
+ {
+  "id": "cid-las-tres-taifas",
+  "nombre": "Camino del Cid: Las Tres Taifas",
+  "tipo": "carretera",
+  "origen": "gpx_descargado",
+  "fuente": "https://www.caminodelcid.org/rutas/las-tres-taifas-motor-514018",
+  "propuesta_propia": false,
+  "km": 326.4,
+  "legalidad": {
+   "legal": 100,
+   "dudoso": 0,
+   "prohibido": 0,
+   "legal_por_norma_general": 0
+  },
+  "viabilidad": {
+   "si": 100,
+   "dudosa": 0,
+   "no": 0
+  },
+  "minutos_en_marcha": 373,
+  "tipos_km": {
+   "urbana": 9.6,
+   "nacional": 123.2,
+   "rural_asfaltada": 21.6,
+   "local": 78.8,
+   "servicio": 0,
+   "comarcal": 92.7,
+   "pista_mala": 0,
+   "pista_media": 0,
+   "sendero": 0,
+   "pista_buena": 0.8
+  },
+  "regiones": [
+   "aragon",
+   "castilla-la-mancha"
+  ],
+  "avisos": [],
+  "version_legal": null,
+  "puntos": [],
+  "atribucion": "Fuente: www.caminodelcid.org. Propiedad: Consorcio Camino del Cid",
+  "gpx": "cid/cid-las-tres-taifas.gpx.gz"
+ },
+ {
+  "id": "cid-ramal-de-alvar-fanez",
+  "nombre": "Camino del Cid: Ramal de Álvar Fáñez",
+  "tipo": "carretera",
+  "origen": "gpx_descargado",
+  "fuente": "https://www.caminodelcid.org/rutas/ramal-de-alvar-fanez-motor-514718",
+  "propuesta_propia": false,
+  "km": 65,
+  "legalidad": {
+   "legal": 99.5,
+   "dudoso": 0.5,
+   "prohibido": 0,
+   "legal_por_norma_general": 0
+  },
+  "viabilidad": {
+   "si": 100,
+   "dudosa": 0,
+   "no": 0
+  },
+  "minutos_en_marcha": 89,
+  "tipos_km": {
+   "local": 35.7,
+   "urbana": 1.4,
+   "pista_buena": 0.3,
+   "comarcal": 24.6,
+   "nacional": 0.8
+  },
+  "regiones": [
+   "castilla-la-mancha"
+  ],
+  "avisos": [
+   {
+    "clase": "dudoso",
+    "motivo": "Caminos públicos sí. Pistas forestales, solo las abiertas al tránsito motorizado.",
+    "norma": "Ley 3/2008, art. 44.3 y Decreto 63/2006",
+    "region": "castilla-la-mancha",
+    "km": 0.29
+   }
+  ],
+  "version_legal": null,
+  "puntos": [],
+  "atribucion": "Fuente: www.caminodelcid.org. Propiedad: Consorcio Camino del Cid",
+  "gpx": "cid/cid-ramal-de-alvar-fanez.gpx.gz"
+ },
+ {
+  "id": "cid-ruta-de-castellon",
+  "nombre": "Camino del Cid: Ruta de Castellón",
+  "tipo": "carretera",
+  "origen": "gpx_descargado",
+  "fuente": "https://www.caminodelcid.org/rutas/ruta-de-castellon-motor-515518",
+  "propuesta_propia": false,
+  "km": 44.8,
+  "legalidad": {
+   "legal": 100,
+   "dudoso": 0,
+   "prohibido": 0,
+   "legal_por_norma_general": 0
+  },
+  "viabilidad": {
+   "si": 100,
+   "dudosa": 0,
+   "no": 0
+  },
+  "minutos_en_marcha": 46,
+  "tipos_km": {
+   "comarcal": 13.8,
+   "nacional": 24.1,
+   "local": 5.3,
+   "urbana": 1.2
+  },
+  "regiones": [
+   "valencia"
+  ],
+  "avisos": [],
+  "version_legal": null,
+  "puntos": [],
+  "atribucion": "Fuente: www.caminodelcid.org. Propiedad: Consorcio Camino del Cid",
+  "gpx": "cid/cid-ruta-de-castellon.gpx.gz"
+ },
+ {
+  "id": "cid-tierras-de-frontera",
+  "nombre": "Camino del Cid: Tierras de Frontera",
+  "tipo": "carretera",
+  "origen": "gpx_descargado",
+  "fuente": "https://www.caminodelcid.org/rutas/tierras-de-frontera-motor-513618",
+  "propuesta_propia": false,
+  "km": 264.2,
+  "legalidad": {
+   "legal": 100,
+   "dudoso": 0,
+   "prohibido": 0,
+   "legal_por_norma_general": 0
+  },
+  "viabilidad": {
+   "si": 100,
+   "dudosa": 0,
+   "no": 0
+  },
+  "minutos_en_marcha": 285,
+  "tipos_km": {
+   "urbana": 4.1,
+   "local": 88.3,
+   "nacional": 82,
+   "comarcal": 62.5,
+   "rural_asfaltada": 3.9,
+   "pista_media": 0,
+   "autovia": 18.5
+  },
+  "regiones": [
+   "castilla-la-mancha",
+   "castilla-y-leon",
+   "aragon"
+  ],
+  "avisos": [
+   {
+    "clase": "dudoso",
+    "motivo": "Caminos públicos sí. Pistas forestales, solo las abiertas al tránsito motorizado.",
+    "norma": "Ley 3/2008, art. 44.3 y Decreto 63/2006",
+    "region": "castilla-la-mancha",
+    "km": 0.05
+   }
+  ],
+  "version_legal": null,
+  "puntos": [],
+  "atribucion": "Fuente: www.caminodelcid.org. Propiedad: Consorcio Camino del Cid",
+  "gpx": "cid/cid-tierras-de-frontera.gpx.gz"
  }
 ]
