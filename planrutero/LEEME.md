@@ -6,13 +6,18 @@ La aplicación es la web de la previa dentro de un WebView, con un motor de ruta
 - `web/portada.js` y `portada.css`: lo primero que se ve. Perfil, rutas hechas y sin hacer, retos, medallas, garaje y los botones de abajo. Va encima del planificador, en su propio shadow, y usa `PRN.k` de `movil.js`. `mantenimiento.json` son los intervalos y manuales de cada moto.
 - `web/grupo.js`: la pestaña Grupo (muro, retos, ranking, medallas y mapa conquistado) y Navegar. Dibuja con las piezas de `portada.js` (`PRN.casa`) lo que calcula el servidor. `medallas.json` es el catálogo, el mismo para la aplicación y el servidor.
 - `web/tramos.js`: la pestaña Tramos, la ficha de cada tramo, las chapas (Seda, mejor flow; Rayo, mejor tiempo; Pleno, los dos) y el mapa de calor, en Grupo y como capa del planificador.
+- `web/cerca.js`: ideas para salir cerca del GPS, en Yo, en el muro y en «Salidas del grupo». Solo salen si el grupo tiene menos de cuatro salidas en los últimos 30 días, y siempre como propuestas. Usa la última posición conocida; nunca pide el permiso sin que se pulse. Las imágenes son `datos/vistas`, hechas con `datos/herramientas/vistas.js`; una ruta sin imagen no se propone.
 - `web/planificador.js`: no es un archivo suelto de la web. `adaptar.py` lo mete dentro de `app.js`, en el sitio de la antigua `loop()`. Lleva los colores de la línea, el nuevo inicio, los sitios conocidos y la ruta de un día.
+- `web/importar.js`: abre un GPX como ruta. También va dentro de `app.js`. Si trae varias rutas o tramos sueltos, no los une: los dibuja aparte y deja elegir cuál editar.
+- `web/pistas.js`: la base de pistas de toda España. La dibuja al acercar el mapa, dice la norma de cada pista al tocarla, cuenta los km legales y dudosos de las rutas y las salidas, y rodea las prohibidas cuando hay otro camino. Solo carga las celdas de un grado que hacen falta y guarda en memoria las 16 últimas.
 - `adaptar.py`: monta la web final a partir de la previa. Si la previa cambia y un enganche no encaja, falla y dice cuál.
 - `motor/`: BRouter 1.6.1 (licencia MIT, https://brouter.de), `Moto.java` y los perfiles de moto (`perfiles.py`). Los caminos (`.rd5`) se descargan en la aplicación por zonas.
 - `datos/`: `descargar.py` y `sitios.py` sacan pueblos y sitios de Overture Maps; `es.json` es la máscara de España para la ortofoto.
 - `datos/lugares.json.gz`: 88.000 picos, miradores, puertos, embalses, cascadas y ermitas de España, sacados con `lugares.py`. Cada fila de `L` es `[tipo, lon, lat, nombre, altura, zoom, id]`: tipo `m` pico, `v` mirador, `p` puerto, `l` embalse, `w` cascada y `x` ermita; `zoom` es desde cuándo se ve y `id` es el de OpenStreetMap, que no cambia al regenerar. En la aplicación, `await PRN.lug.carga()` devuelve la lista.
+- `datos/pistas/`: 308.034 tramos (276.658 km) en celdas de un grado, 10 MB. Se hacen con `python3 -I datos/pistas.py <carpeta pistas-v2>`, que explica el formato. Solo salen de OpenStreetMap. Una confirmación debe guardar `{id, lon, lat}`: `PRN.pis.tramo()` busca primero el id y, si ya no está, la pista que pasa por ese sitio. Todavía no hay confirmaciones guardadas. Al cambiar la base, repasa también el pasillo con `node datos/herramientas/base.js <router.js> <graph.bin>`, que lo apunta en `niveles.bin.gz`.
 - `datos/niveles.bin.gz` y `datos/rutas-niveles.json`: nivel de cada camino del grafo y de cada ruta de moteros. Se rehacen con `datos/herramientas/` (`pts.js` o `rutas.py`, después `Niveles.java` y `junta.py`).
-- `servidor/`: Python con SQLite, sin nada más. `planrutero_servidor.py` guarda y analiza; `grupo.py` lleva el grupo, con las cuentas en `cuentas.py` y los retos del bot en `retos.py`. `archivos.sha256` dice qué archivos van al PC: hay que rehacerlo si cambia alguno.
+- `datos/rutas-nuestras/`: rutas trazadas por nosotros que van en el repositorio, con el mismo formato que el `indice.json` de las rutas de moteros. `adaptar.py` las suma al catálogo. Necesitan sus niveles en `rutas-niveles.json` y, para salir en las ideas, su vista.
+- `servidor/`: Python con SQLite, sin nada más. `planrutero_servidor.py` guarda y analiza; `grupo.py` lleva el grupo, con las cuentas en `cuentas.py` y los retos del bot en `retos.py`. `sitios.py` es el bot de las paradas. `archivos.sha256` dice qué archivos van al PC: hay que rehacerlo si cambia alguno.
 - `android/`: proyecto Gradle.
 
 ## Compilar
@@ -36,10 +41,30 @@ Con permiso de acceso a todos los archivos, los caminos van a `MapasMoto/rd5` en
 ### Salidas y bot
 `PUT /api/salidas/<id>?yo=&quien=&app=&montado=&nombre=` recibe el GPX (mejor con gzip) y `bot/bot.js` lo analiza con las mismas cuentas que la aplicación. El resultado va a la colección `rides`. Si alguien pasa por los mismos tramos, se repasan las medallas de los demás. `datos/config.json` indica dónde están Node, Java, los `.rd5` y la clave de los mapas de TrailSync, que solo vale para mandar salidas y ver los nombres del grupo.
 `motor/btools` se compila en `bot/moto.jar` (`javac --release 11`). `servidor/prueba.py` prueba todo el recorrido. `servidor/archivos.sha256` lista lo que baja `servidor/instalar.ps1`: hay que rehacerlo si cambia algún archivo.
+
+### Rutas calculadas en el servidor
+
+- `servidor/rutas.py` contesta `POST /api/ruta` con el motor, los perfiles y las opciones del móvil (`motor/btools/router/Rutas.java`): el mismo tramo sale idéntico. Usa el Java y los `.rd5` del bot, se enciende con la primera ruta y se apaga a los diez minutos sin ninguna. No guarda ni apunta los puntos. Con `"rutas": false` en `config.json` no lo hace.
+- `legNat` en `web/movil.js` decide. Cada semana, los primeros tramos los calculan los dos: se usa el que llega antes y se compara. Después, el servidor solo se usa si es más rápido que ese móvil, o si al móvil le falta la zona. Si falla, calcula el móvil y no se vuelve a probar en cinco minutos; si tarda, el móvil empieza también y vale el primero. El resultado de la comparación sale en «Tu servidor».
+- La posición va al servidor del grupo y a ningún otro. No uses brouter.de.
+- Si cambia un perfil o `Moto.java`, hay que poner al día el servidor a la vez que la aplicación (`bot/moto.jar` y `archivos.sha256`), o los dos darán rutas distintas.
+
+### Otra ruta
+
+La barra `#otra` (`web/planificador.js`) pide otra propuesta con las mismas opciones y deja volver a las anteriores. `repite` mide cuánto pisa una ruta a las ya vistas, en celdas de 200 m: se admite hasta el 60 % en circulares y el 80 % en lo demás. Si no encuentra ninguna, lo dice. No sale en rutas importadas ni de moteros (`P.fija`).
+
+El coste de cada estilo (`N` en `motor/perfiles.py`) lleva cuatro valores: off fácil, medio, difícil y sin saber. En `adaptar.py` va la misma tabla para el motor del corredor: hay que cambiar las dos.
 La identidad es un id por persona sin contraseña: sirve para un grupo de confianza, no para protegerse de alguien del grupo.
 
+### Paradas
+`servidor/sitios.py` amplía cada noche a las 3 (o al encender el PC, si estaba apagado) una base propia, `datos/sitios.db`, con lugares que ver y bares y restaurantes moteros. Cada noche baja de Geofabrik el mapa de una comunidad (tres la primera), lo lee con `osm_pbf.py` y completa 14 trozos de un grado (30 la primera) con Wikidata, Wikipedia y Commons. Al mes vuelve a empezar. Con `"sitios": false` en `config.json` no lo hace.
+Parte de `sitios_semilla.json`, los elegidos a mano, cada uno con la página que lo recomienda. Para añadir uno basta con ponerlo ahí: `m` es 1 si lo recomiendan en un foro o una web de motos y 2 si es motero. No se pone ninguno sin fuente.
+`GET /api/sitios?desde=<rev>` da lo que ha cambiado y `/api/sitios/<id>/foto` la foto. `web/sitios.js` guarda la base entera en el móvil y busca allí lo que cae cerca: el servidor no recibe la posición ni la ruta.
+Cada parada lleva su municipio (`mu`) y su provincia (`pv`), sacados de `municipios.json.gz`, que se hace con `datos/municipios.py`. `falta` son las provincias que el bot no ha terminado. El buscador de la aplicación mira tipo, nombre, municipio y provincia en todo lo guardado.
+No uses Overpass para esto: no admite aplicaciones y bloquea la dirección. `servidor/prueba_sitios.py` lo prueba sin red.
+
 ## Datos y licencias
-Caminos: © colaboradores de OpenStreetMap (ODbL). Sitios: Overture Maps; los picos, miradores y demás lugares conocidos vienen de OpenStreetMap a través de Overture (ODbL). Las direcciones se buscan en Nominatim, solo al pulsar buscar. Ortofoto: PNOA CC-BY 4.0 scne.es y Esri World Imagery. Tiempo: MET Norway. Las rutas de MotoRuta no se incluyen: hace falta permiso de sus autores.
+Caminos: © colaboradores de OpenStreetMap (ODbL). Sitios: Overture Maps; los picos, miradores y demás lugares conocidos vienen de OpenStreetMap a través de Overture (ODbL). Las direcciones se buscan en Nominatim, solo al pulsar buscar. Ortofoto: PNOA CC-BY 4.0 scne.es y Esri World Imagery. Tiempo: MET Norway. Las rutas de MotoRuta no se incluyen: hace falta permiso de sus autores. Paradas: OpenStreetMap (ODbL, mapas de Geofabrik), Wikidata (CC0), descripciones de Wikipedia (CC BY-SA) y fotos de Wikimedia Commons, cada una con su autor y licencia. Municipios: es-atlas (MIT), con datos del IGN.
 
 ### Fotos de las motos
 Se dejan en `fotos-motos`, junto al servidor, sueltas o en un zip, y no hay que reiniciar nada. Cada archivo se une a su modelo de `motos.json` por el nombre, solo si no hay duda; los demás salen en `sin_casar` y se apuntan en `fotos-motos/nombres.json` (`{"archivo.png": "id"}`). Con la clave del grupo: `GET /api/motos` (lista), `/api/motos/<id>` (JSON con la foto en base64, lo que usa la aplicación) y `/api/motos/<id>.png` (la foto tal cual).
@@ -53,7 +78,7 @@ Se dejan en `fotos-motos`, junto al servidor, sueltas o en un zip, y no hay que 
 
 ### Actualizaciones y página de descarga
 Las APK publicadas están en `apps`, junto al servidor, con `apps.json`. `servidor/publicar.py` prepara la carpeta y comprueba las firmas. Se copian primero las APK y al final `apps.json`; no hay que reiniciar nada, y una APK a medio copiar no se ofrece.
-- `GET /api/apps` y `/api/apps/<id>.apk`, solo con la clave del grupo. PlanRutero lo mira cada 6 horas, baja la APK, comprueba SHA-256, paquete y versión, y abre el instalador de Android. La clave de los mapas de TrailSync no vale aquí: la APK de TrailSync está en las releases públicas, y la de PlanRutero lleva dentro la clave del grupo.
+- `GET /api/apps` y `/api/apps/<id>.apk`, solo con la clave del grupo. PlanRutero lo mira cada vez que se abre o se vuelve a ella, y `Avisos.java` cada cuarto de hora, con una sola notificación por versión. Mientras no se instala, Yo enseña las novedades (`novedades`, escritas para el grupo: `publicar.py` las exige) y su pestaña lleva una señal. Baja la APK, comprueba SHA-256, paquete y versión, y abre el instalador de Android. La clave de los mapas de TrailSync no vale aquí: la APK de TrailSync está en las releases públicas, y la de PlanRutero lleva dentro la clave del grupo.
 - `/d/<datos/enlace.txt>` es la página para repartir PlanRutero al grupo. Si se filtra, se borra `enlace.txt` y se reinicia el servidor: sale otro enlace.
 - Esa página es `servidor/pagina/index.html`, con sus imágenes al lado. Se lee en cada visita: se cambia sin reiniciar. Lo que va entre `<!--desde 0.8.0-->` y `<!--/desde-->` solo sale cuando la versión publicada es esa o posterior. Las capturas llevan personas y salidas inventadas. Nunca claves ni el enlace.
 - TrailSync se actualiza por su cuenta con `actualizaciones/estado.json` del servidor de mapas (`Updates.kt`). Al publicar una versión, la APK va a los dos sitios.
@@ -65,7 +90,7 @@ Las APK publicadas están en `apps`, junto al servidor, con `apps.json`. `servid
 - Retos: colección `retos`. Un documento por reto y otro por persona con su mejor nota, `res-<reto>-<persona>`, que calcula cada móvil con sus salidas. Borrar un reto es marcarlo con `borrado`.
 - Consumibles (`CONS` en `portada.js`): se ven siempre, aunque no haya plan ni km. El plazo sale, por este orden, de lo que ponga la persona, del fabricante si manda cambiarlo, o de la estimación general de `est` en `mantenimiento.json`. En `log`, `c:1` es una pieza nueva y `m` su marca; sin `c` son apuntes de la 0.5.0.
 - Garaje: se queda en el móvil (`planrutero-portada`). Los km suben con las salidas hechas después de apuntarlos.
-- Para abrir TrailSync o Rodybook se usa `openIn` en `Puente.java`, que manda también el nick y el id de la persona. El paquete de Rodybook sale de `apps.json`.
+- Para abrir TrailSync o Rodybook se usa `openIn` en `Puente.java`, que manda también el nick y el id de la persona. Los paquetes están en `PAQ` (`movil.js`) y en `<queries>` del manifiesto; si falta en `<queries>`, Android dice que la aplicación no está aunque esté.
 
 ## El grupo
 - `GET /api/grupo?yo=<id>` devuelve todo calculado; `/api/grupo/mapa`, los cuadros pisados; `/api/grupo/avisos?yo=&desde=`, lo nuevo. Con `PUT` y `DELETE` se escribe en `muro`, `reac`, `coment` y `pique`. Solo con la clave del grupo.
@@ -73,7 +98,8 @@ Las APK publicadas están en `apps`, junto al servidor, con `apps.json`. `servid
 - Nada premia correr. Una salida con menos del 80 % dentro del límite genérico (en pista, 30 km/h) solo suma los 10 de salir. No cuenta lo que pase de 400 km u 8 horas al día ni lo de 0:00 a 6:00.
 - Off permitido (`permiso` en `bot/analisis.js`): pistas marcadas como abiertas a motos en cualquier sitio, y las demás solo en las comunidades de `legal.json.gz` donde se puede, fuera de parques y del biotopo de la Zona Minera. Cantabria no cuenta en época de incendios. Es una ayuda, no una garantía: manda la señal.
 - El recorrido de cada salida (`trazos`) no sale del servidor. Los cuadros del mapa quitan los 300 m de la salida y la llegada.
-- `servidor/lugares.json`: sitios de los retos, comprobados con el motor de rutas desde Castro Urdiales y Barakaldo por vía abierta. `meses` es cuándo se proponen los altos que se cierran con nieve.
+- `servidor/lugares.json`: sitios de los retos, comprobados con el motor de rutas desde Castro Urdiales y Barakaldo por vía abierta. `meses` es cuándo se proponen los altos que se cierran con nieve. `pista` son los km de pista permitida del final; `cierre`, que son pistas de Cantabria y no se proponen mientras están cerradas (`abierto` en `retos.py`); `antes`, que sale el primero; `d`, la descripción de un sitio que merece la visita. En esos, `p` es donde para la moto, a menos de 500 m del sitio, salvo en el Nervión.
+- Retos del bot: cada semana, dos sitios por pista, km de off, uno de carretera y uno variado. Cada mes, cuatro sitios por pista, un puerto de carretera o un sitio con descripción, km de off, altura y uno de equipo.
 - Provincias: es-atlas (MIT, Martín González), con datos del INE y el IGN.
 - Medallas: las que piden datos que aún no hay no se enseñan (`puede` en `cuentas.py`).
 - Avisos: el móvil pregunta cada 15 minutos (`Avisos.java`), de 8:00 a 22:00, sin servicios de Google.

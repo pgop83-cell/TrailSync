@@ -21,7 +21,7 @@ import btools.router.Moto;
 public class Puente {
     static final String SEG = "https://brouter.de/brouter/segments4/";
     private final MainActivity a;
-    private final ExecutorService ruta = Executors.newFixedThreadPool(2), io = Executors.newFixedThreadPool(4), baja = Executors.newSingleThreadExecutor();
+    private final ExecutorService ruta = Executors.newFixedThreadPool(2), io = Executors.newFixedThreadPool(8), baja = Executors.newSingleThreadExecutor();
     private final File perfiles; final Mapas mapas;
 
     interface Tarea { String hacer() throws Exception; }
@@ -170,14 +170,16 @@ public class Puente {
             a.startActivity(Intent.createChooser(new Intent(Intent.ACTION_SEND).setType("text/plain").putExtra(Intent.EXTRA_TEXT, "Instala PlanRutero, la aplicación de rutas del grupo. Es solo para nosotros, no lo reenvíes:\n" + g[0] + camino + "?app=planrutero"), "Invitar al grupo")); return ""; });
     }
 
+    private static final String[] TIPOS = {"application/gpx+xml", "application/gpx", "application/xml", "text/xml", "application/octet-stream"};
     /** Abre una aplicación de navegar, con un GPX o sin él. Le dice quién eres, para que no lo vuelva a preguntar. */
     @JavascriptInterface public void openIn(String id, String paq, String n, String nick, String yo) {
         en(io, id, () -> {
             PackageManager pm = a.getPackageManager(); Intent q;
             if (n.isEmpty()) { q = pm.getLaunchIntentForPackage(paq); if (q == null) throw new IOException("no está"); }
             else {
-                Uri u = Archivos.uri(Archivos.limpio(n)); q = new Intent(Intent.ACTION_VIEW).setDataAndType(u, "application/gpx+xml").addCategory(Intent.CATEGORY_DEFAULT).setPackage(paq).addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION);
-                if (pm.queryIntentActivities(q, PackageManager.MATCH_DEFAULT_ONLY).isEmpty()) throw new IOException("no abre rutas");
+                Uri u = Archivos.uri(Archivos.limpio(n)); q = null;
+                for (String t : TIPOS) { Intent x = new Intent(Intent.ACTION_VIEW).setDataAndType(u, t).addCategory(Intent.CATEGORY_DEFAULT).setPackage(paq).addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION); if (!pm.queryIntentActivities(x, PackageManager.MATCH_DEFAULT_ONLY).isEmpty()) { q = x; break; } }
+                if (q == null) throw new IOException("no abre rutas");
             }
             a.startActivity(q.putExtra("com.planrutero.extra.NICK", nick).putExtra("com.planrutero.extra.MOTERO", yo)); return "";
         });
@@ -192,7 +194,7 @@ public class Puente {
     @JavascriptInterface public void openWith(String id, String n, String mime) {
         en(io, id, () -> {
             Uri u = Archivos.uri(Archivos.limpio(n)); PackageManager pm = a.getPackageManager(); LinkedHashMap<String, Intent> l = new LinkedHashMap<>(); List<ResolveInfo> r = new ArrayList<>();
-            for (String t : new String[]{"application/gpx+xml", "application/gpx", "application/xml", "text/xml", "application/octet-stream"}) {
+            for (String t : TIPOS) {
                 Intent q = new Intent(Intent.ACTION_VIEW).setDataAndType(u, t).addCategory(Intent.CATEGORY_DEFAULT).addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION);
                 for (ResolveInfo x : pm.queryIntentActivities(q, PackageManager.MATCH_DEFAULT_ONLY)) { String p = x.activityInfo.packageName; if (p.equals(a.getPackageName()) || !x.activityInfo.exported || l.containsKey(p)) continue; l.put(p, new Intent(q).setClassName(p, x.activityInfo.name)); r.add(x); }
             }

@@ -146,7 +146,7 @@ def rasgos(d, z, mundo, antes=None):
             r["prov"][k] = round(r["prov"].get(k, 0) + .5, 1)
             if off[i]:
                 r["offprov"][k] = round(r["offprov"].get(k, 0) + .5, 1)
-    r["lug"] = sorted({q for p in z for q in mundo["lug"].en(p)})
+    r["lug"] = sorted({q for p in z if p[3] != "x" for q in mundo["lug"].en(p)})      # por un camino prohibido no vale
     r["mir"] = sorted({q for p in z if p[3] in "ao" for q in mundo["mir"].en(p)})
     r["offmir"] = sorted({q for p in z if p[3] == "o" for q in mundo["mir"].en(p)})
     r["pueblos"] = sorted({q for p in z for q in mundo["pueblos"].en(p)})

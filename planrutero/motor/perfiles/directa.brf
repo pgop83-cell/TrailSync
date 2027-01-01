@@ -30,6 +30,7 @@ assign permitido = or motorcycle=yes|designated|permissive|destination motor_veh
 assign suelo = surface=unpaved|gravel|ground|dirt|grass|compacted|sand|fine_gravel|earth|mud|clay|rock|stone|pebblestone
 assign duro = or smoothness=very_bad|horrible|very_horrible|impassable or tracktype=grade5 and tracktype= surface=rock|stone|mud|sand
 assign facil = and not smoothness=bad or tracktype=grade1|grade2 and tracktype= surface=gravel|fine_gravel|compacted|pebblestone|asphalt|concrete|paved
+assign nosesabe = and tracktype= and smoothness= surface=
 assign moto = or motorcycle=yes|designated|permissive motor_vehicle=yes|designated|permissive
 assign base =
   switch route=ferry 10000
@@ -43,7 +44,7 @@ assign base =
   switch highway=unclassified|road switch suelo 2.727 2.727
   switch highway=residential|living_street switch suelo 3.636 3.636
   switch highway=service switch service=driveway|parking_aisle|parking 36.364 switch suelo 7.273 7.273
-  switch highway=track multiply 109.091 multiply switch duro 1.6 switch facil 1 1 switch legal switch permitido 1 2.5 1
+  switch highway=track multiply 109.091 multiply switch duro 1.6 switch facil 1 switch nosesabe 1 1 switch legal switch permitido 1 2.5 1
   switch and highway=path|bridleway or sendero and moto false 5.455
   10000
 assign costfactor

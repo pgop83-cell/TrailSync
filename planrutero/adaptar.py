@@ -14,7 +14,7 @@ for p in G: shutil.copy(p,out/'pois'/(p.stem+'.bin'))
 shutil.copy(sit/'towns.json',out);shutil.copy(aqui/'datos/es.json',out)
 # motos añadidas después de la previa
 M=json.load(open(out/'motos.json'));M['motos']+=[m for m in json.load(open(aqui/'datos/motos-nuevas.json')) if m['id'] not in {x['id'] for x in M['motos']}];(out/'motos.json').write_text(json.dumps(M,ensure_ascii=False))
-for f in('movil.js','movil.css','portada.js','portada.css','grupo.js','tramos.js','medallas.json','mantenimiento.json'): shutil.copy(aqui/'web'/f,out/f)
+for f in('movil.js','movil.css','pistas.js','portada.js','portada.css','grupo.js','tramos.js','cerca.js','sitios.js','medallas.json','mantenimiento.json'): shutil.copy(aqui/'web'/f,out/f)
 shutil.copytree(aqui/'web/fuente',out/'fuente');shutil.copy(aqui/'web/trailsync-icono.webp',out)
 s=(prev/'app.js').read_text()
 def r(a,b,n=1):
@@ -27,6 +27,9 @@ def rx(a,b):
     if n!=1: sys.exit(f'La previa ha cambiado y no encuentro el patrón: {a[:120]}')
 # planificador: la línea en colores, el inicio de la ruta, los sitios y la ruta de un día están en web/planificador.js
 for n in('MODE','HOURS','dayTime','fits','again','FROM','LOOP','flow','flowN','ends','mix'): rx(r"(?<=\n)const "+n+r"=.*?\n(?=(?:const|function|let) |\];)","")
+rx(r"async function imp\(f\)\{.*?\n(?=function useimp\(\))",(aqui/'web/importar.js').read_text())
+r("function render(){","function render(){pintaOtra();")
+r("import(){$('#gpxin').click()},useimp,","import(){$('#gpxin').click()},useimp(){const l=b.dataset.i&&imported.l?.[i];if(l)imported=l;return useimp()},")
 rx(r"// vuelta circular al azar:.*?(?=const placeOf=)",(aqui/'web/planificador.js').read_text())
 rx(r"const STY=\{.*?\};","const STY={directa:['Carretera rápida','Lo más rápido, con autovía'],divertida:['Carretera divertida','Nacionales y secundarias'],carretera:['Carretera de curvas','Asfalto secundario y puertos'],mixta:['Mixta','Pista y asfalto a partes parecidas'],facil:['Trail fácil','Pistas anchas y buenas'],trail:['Trail medio','Toda la pista posible'],dificil:['Trail difícil','Pistas rotas y con piedra']};")
 r("const LAD=['directa','carretera','mixta','trail']","const LAD=['directa','divertida','carretera','mixta','facil','trail','dificil']")
@@ -34,7 +37,7 @@ r("while(as?i<3:i>0)","while(as?i<LAD.length-1:i>0)")
 r("const def=()=>({v:1,id:'p'+Date.now().toString(36),name:'',cover:'sat',start:{name:'Santander',lon:-3.8,lat:43.455},","const def=()=>({v:1,id:'p'+Date.now().toString(36),name:'',cover:'sat',start:PRN.salida(),forma:'circ',dest:null,meta:'horas',kms:100,sinauto:false,")
 r("const opt=()=>({sen:P.sen,legal:P.legal,","const opt=()=>({sen:P.sen,legal:P.legal,...(P.sinauto?{sinauto:true}:{}),")
 r("async function leg(a,b,style){const o=opt(),","async function leg(a,b,style){const o={...opt(),...(a.lug||b.lug?{vet:true}:{})},") # a un pico o mirador, nunca por un acceso restringido
-r("async function plan(){if(P.mode==='dia')return loop();","async function plan(){sinImp();if(P.mode==='dia')return loop();")
+r("async function plan(){if(P.mode==='dia')return loop();","async function plan(){sinImp();if(P.mode==='dia')return loop();delete P.fija;")
 r("async function reroute(my=++seq){busy(","async function reroute(my=++seq){sinImp();busy(")
 r("k:Array(5).fill(0),priv:0,bl:0,bd:0,i0:i}","k:Array(5).fill(0),n:Array(7).fill(0),priv:0,bl:0,bd:0,i0:i}")
 r("cur.d+=L.d;cur.h+=","cur.d+=L.d;suma(cur.n,L);cur.h+=")
@@ -70,23 +73,23 @@ r("setA(){untip();mark();P.start={...T0,name:near(T0)||'Salida'};if(P.mode==='di
    lleva(){untip();mark();llega(lugDe(PRN.lug.L[i]))},lugadd(){untip();const o=lugDe(PRN.lug.L[i]);P.mode==='dia'&&!P.done?coloca('visita',o):put('poi',o)},lugs(){lsp=b.dataset.k;busy('Buscando sitios…');lugLista().finally(()=>busy(''))},lsk(){lsk=v;lugLista()},lsel(){untip();coloca(lsp,lugDe(PRN.lug.L[i]))},bsel(){untip();coloca(busca.k,busca.R[i][0])},
    vsube(){mark();const j=P.stops.findIndex(s=>s.id===v),V=visitas(),a=V[V.findIndex(s=>s.id===v)-1],q=P.stops.indexOf(a);[P.stops[j],P.stops[q]]=[P.stops[q],P.stops[j]];plan().then(focus)},vquita(){mark();P.stops=P.stops.filter(s=>s.id!==v);plan().then(focus)},
    vorden(){mark();const V=visitas(),d=P.stops.filter(s=>s.dest),H=(a,b)=>Plan.hav([a.lon,a.lat],[b.lon,b.lat]),F=d[0]||fin(),L=O=>[P.start,...O,F].reduce((t,s,i,A)=>i?t+H(A[i-1],s):0,0);let O=[],R=[...V];while(R.length){const u=O.at(-1)||P.start;R.sort((a,b)=>H(u,a)-H(u,b));O.push(R.shift())}for(let ok=true;ok;){ok=false;for(let i=0;i<O.length;i++)for(let j=i+1;j<O.length;j++){const Z=[...O.slice(0,i),...O.slice(i,j+1).reverse(),...O.slice(j+1)];if(L(Z)<L(O)-.01){O=Z;ok=true}}}P.stops=[...O,...d];plan().then(focus)}""")
-r("if(v==='dia'){P.end={...P.start}}else{P.end=def().end}plan().then(focus)},again(){mark();P.stops=[];loop().then(focus)}","P.dest=null;if(P.start.def||P.start.gps)P.start=PRN.salida();if(v==='dia'){P.forma='circ';P.end={...P.start}}else{P.end=def().end}plan().then(focus);PRN.sitio()},again(){mark();P.stops=P.stops.filter(s=>s.mine);loop().then(focus)}")
+r("if(v==='dia'){P.end={...P.start}}else{P.end=def().end}plan().then(focus)},again(){mark();P.stops=[];loop().then(focus)}","P.dest=null;if(P.start.def||P.start.gps)P.start=PRN.salida();if(v==='dia'){P.forma='circ';P.end={...P.start}}else{P.end=def().end}plan().then(focus);PRN.sitio()},again(){return otra()},prop(){return vuelve(+v)}")
 r("P[k]=k==='days'||k==='hours'?+v:","P[k]=['days','hours','kms'].includes(k)?+v:")
 r("const REPLAN={days:1,","const REPLAN={meta:1,kms:1,days:1,")
 r("tipx:untip,","tipx(){untip();sinImp()},")
 r("next(){if(P.q","next(){if(P.q===1&&falta())return say('Elige primero adónde queréis ir.');if(P.q")
 r("day=0;untip();reroute().then(focus)}\n// ---------- acciones","day=0;untip();sinImp();return reroute().then(focus)}\n// ---------- acciones")
-r("days:1,both:false,stops:v,done:true,q:9}","days:1,both:false,stops:v,done:true,q:9,...(imported.style?{style:imported.style}:{})}")
+r("days:1,both:false,stops:v,done:true,q:9}","days:1,both:false,stops:v,done:true,fija:true,q:9,...(imported.style?{style:imported.style}:{})}")
 r("['people','range'].includes(t.dataset.in)?+t.value:","t.dataset.in==='kms'?Math.min(600,Math.max(10,Math.round(+t.value)||100)):['people','range'].includes(t.dataset.in)?+t.value:")
 r("if(t.dataset.in==='range'){","if(t.dataset.in==='kms')plan().then(focus);if(t.dataset.in==='range'){")
 rx(r"if\(t\.dataset\.town\)\{const n=.*?o márcalo en el mapa\.'\)\}","if(t.dataset.town)busca(t.dataset.town,t.value);")
 r("map.getSource('route').setData(fc(DI.days.map(d=>ln(d.c,{on:true}))))","map.getSource('route').setData(fc(DI.days.map(d=>ln(d.c,{on:true,col:'#ffcc00'}))))")
 r("const auto=()=>P.mode==='dia'?`Vuelta desde ${P.start.name} de ${P.hours} h`:","const auto=()=>P.mode==='dia'?autoDia():")
-r("${P.mode==='dia'?again():''}<h3>Llévatela","${P.mode==='dia'&&P.forma!=='ida'?again():''}<h3>Llévatela")
+r("${P.mode==='dia'?again():''}<h3>Llévatela","<h3>Llévatela")
 # zona y motor
 r("bottom:{low:140,mid:innerHeight*.46+25,high:innerHeight*.5}[$('#sheet').dataset.h]","bottom:PRN.panel()??{low:140,mid:innerHeight*.46+25,high:innerHeight*.5}[$('#sheet').dataset.h]")
 r("const mark=()=>{","const mark=PRN.mark=()=>{")
-r("map.on('click',e=>tap(e))","map.on('click',e=>PRN.tap(e)||!pick&&PRN.tramos.tap(e,tap)||tap(e))")
+r("map.on('click',e=>tap(e))","map.on('click',e=>PRN.tap(e)||!pick&&(PRN.sitios.tap(e)||PRN.tramos.tap(e,tap))||tap(e))")
 r("const Z={w:-4.05,e:2.3,s:41.3,n:43.6}","const Z={w:-18.4,e:4.5,s:27.4,n:43.95}")
 r("memo.set(k,ask({a:[a.lon,a.lat],b:[b.lon,b.lat],style,o}))","memo.set(k,PRN.leg({a:[a.lon,a.lat],b:[b.lon,b.lat],style,o},ask))")
 r("await ask({match:I.map(i=>[S.q[i].lon,S.q[i].lat])})","await PRN.match(I.map(i=>[S.q[i].lon,S.q[i].lat]),ask)")
@@ -112,12 +115,21 @@ r("maplibregl.addProtocol('pr',async q=>({data:await bytes(q.url.slice(5))}));",
 r("await bytes(`dem/10-${k}.png`)","await PRN.dem(`dem/10-${k}.png`)")
 r("sat:{type:'raster',tiles:['pr://sat/{z}-{x}-{y}.webp'],tileSize:1024,minzoom:9,maxzoom:11,bounds:b}","sat:{type:'raster',tiles:['foto://{z}/{x}/{y}'],tileSize:256,maxzoom:19}")
 r("{id:'sat',type:'raster',source:'sat',minzoom:9.4},","{id:'sat',type:'raster',source:'sat'},")
+# la base de pistas, de toda España (web/pistas.js); la de la previa solo cubría el pasillo
+r("route:{type:'geojson',data:fc([])},kinds:","pis:{type:'geojson',data:fc([]),maxzoom:15},route:{type:'geojson',data:fc([])},kinds:")
+r("{id:'base',type:'line',source:'n11','source-layer':'r',minzoom:11,filter:['all',['==',['get','c'],8],['has','e']],","{id:'base',type:'line',source:'pis',minzoom:11,")
+r("{id:'tracks',type:'line',","{id:'base-t',type:'line',source:'pis',minzoom:11,paint:{'line-color':'#ff8a1f','line-width':['interpolate',['linear'],['zoom'],11,.8,16,4]}},{id:'tracks',type:'line',")
+r("r.properties.e===1?'En nuestra base, sin prohibición conocida':r.properties.e===2?'En nuestra base, por comprobar':''","")
+r("].filter(Boolean).join('. '):map.getZoom()<11?","].filter(Boolean).join('. '):!enB&&map.getZoom()<11?")
+r("'Acerca el mapa para ver pistas y senderos.':''}</p>","'Acerca el mapa para ver pistas y senderos.':''}</p>${enB?`<p class=\"mut\">${esc(enB)}</p>`:''}")
+r("onR=map.queryRenderedFeatures(box,{layers:['route']}).length;","onR=map.queryRenderedFeatures(box,{layers:['route']}).length,enB=!r||r.properties.c>4&&r.properties.c<9?PRN.pis.en(map,box):'';")
+r(":onR?'Tu ruta':'Punto del mapa'",":onR?'Tu ruta':enB?'Pista':'Punto del mapa'")
 r("{layers:['roads','tracks','paths']})[0]","{layers:['roads','tracks','paths']})[0]||PRN.via(map,box)")
-r("['n8,roads,roads-c'","['n8,roads,roads-c,ofm-r,ofm-c'");r("['tracks','Pistas'","['tracks,ofm-t','Pistas'");r("['paths','Senderos'","['paths,ofm-p','Senderos'")
+r("['n8,roads,roads-c'","['n8,roads,roads-c,ofm-r,ofm-c'");r("['tracks','Pistas'","['tracks,ofm-t,base-t','Pistas'");r("['paths','Senderos'","['paths,ofm-p','Senderos'")
 r("minZoom:4.5,maxZoom:17.5","minZoom:4.5,maxZoom:18.5")
 r("customAttribution:'Satélite: Copernicus Sentinel-2 2025-2026 · Caminos y pistas: © OpenStreetMap, Overture Maps","customAttribution:'Fotos aéreas: PNOA CC-BY 4.0 scne.es, Esri, Maxar, Copernicus Sentinel-2 · Caminos: © OpenStreetMap, OpenFreeMap, BRouter, Overture Maps")
 r("'Satélite: Copernicus Sentinel-2'","'Fotos aéreas: PNOA scne.es, Esri, Maxar'")
-rx(r"const tm=\[\];for\(const t of towns\.filter.*?map\.on\('zoomend',tz\);tz\(\);","PRN.labels(map,towns);")
+rx(r"const tm=\[\];for\(const t of towns\.filter.*?map\.on\('zoomend',tz\);tz\(\);","PRN.labels(map,towns);PRN.pis.mapa(map);")
 r("function satCover(){","function satCover(){const pc=PRN.cover(legs);if(pc)return pc;if(legs.some(l=>l.c.some(p=>p[0]<-4.4||p[0]>2.7||p[1]<41.25||p[1]>43.7)))return U('sat/over.webp');")
 # arranque: sin datos de muestra
 r("['pois.json','towns.json','prices.json','photos.json','recs.json','met.json','motos.json'].map(J)","['','towns.json','prices.json','','recs.json','','motos.json'].map(f=>f?J(f):[])")
@@ -141,7 +153,6 @@ for a,b in [
  ("En la aplicación, tu paso las dejará marcadas como confirmadas, aunque pasar no quiere decir que sea legal.","Que se pueda pasar no quiere decir que sea legal."),
  ("Previa: Cantabria a Barcelona por el Pirineo","Planificador de rutas en moto"),
  (" Abre la previa con tu cuenta de Claude para bajar el GPX.",""),
- ("Se sale de la zona de esta previa, así que aquí solo se puede ver.","Queda fuera de España y Portugal, así que aquí solo se puede ver."),
  ("Pregunta ${q+1} de ${F.length}. La ruta del mapa ya se puede tocar y mover.","Pregunta ${q+1} de ${F.length}. La ruta del mapa ya se puede tocar y mover.")]: r(a,b)
 rx(r"<p class=\"mut\">En la aplicación Android,.*?</p>",'<p class="mut">El plan se guarda solo. «Sacar GPX» abre la lista de aplicaciones del móvil para elegir con cuál navegar.</p>')
 r("pistas y senderos, un poco más cerca.</p>`","pistas y senderos, un poco más cerca.</p><div class=\"row\"><button data-prn=\"srv\">Tu servidor</button><button data-prn=\"zonas\">Zonas sin cobertura</button></div>`")
@@ -153,23 +164,24 @@ app=s;s=(out/'router.js').read_text();sys.path.insert(0,str(aqui/'motor'));impor
 r("  directa:[.55","".join("  %s:[%s,1e9],\n"%(n,','.join(map(str,perfiles.P[n][:9]))) for n in('divertida','facil','dificil'))+"  directa:[.55")
 r("let OPT={},BL=new Set();","let OPT={},BL=new Set(),NF=null;const NFS=%s;\nconst nivel=e=>{const c=G.cs[e]&15,s=G.cs[e]>>4,n=G.nv?G.nv[e]:0;if(c===0)return 0;if(c===9)return 5;if(n&&n<6)return n;if(c<8)return s>1?2:1;return s===1?1:s===2?2:s?3:6};"%json.dumps({k:list(v) for k,v in perfiles.N.items()}))
 r("const c=G.cs[e]&15,s=G.cs[e]>>4,f=G.fl[e];if(f&4)return 1e9;","const c=G.cs[e]&15,s=G.cs[e]>>4,f=G.fl[e];if(f&4||c===0&&OPT.sinauto)return 1e9;")
-r("if(p===PROF.mixta&&s===4)m*=1.35;if(c===8){","if(c===8){const n=nivel(e);m*=(NF||[1,1,1.6])[n===4?2:n<3?0:1];")
+r("if(p===PROF.mixta&&s===4)m*=1.35;if(c===8){","if(c===8){const n=nivel(e);m*=(NF||[1,1,1.6,1])[n===4?2:n===6?3:n<3?0:1];")
 r("if(f&8){if(OPT.legal)return 1e9;","if(f&8){if(OPT.legal||OPT.vet)return 1e9;")
 r("const p=PROF[style]||PROF.mixta,","NF=NFS[style];const p=PROF[style]||PROF.mixta,")
 r("const c=[],km=new Array(10).fill(0),runs=[];","const c=[],km=new Array(10).fill(0),runs=[],niv=[],nk=new Array(7).fill(0);")
 r("else runs.push([kind,s0,c.length-1]);","else runs.push([kind,s0,c.length-1]);const nn=nivel(e),V=niv[niv.length-1];nk[nn]+=l/1000;if(V&&V[0]===nn)V[2]=c.length-1;else niv.push([nn,s0,c.length-1]);")
 r("return{c,km,h:h1,d:D,runs,priv,bl,bd}}","return{c,km,h:h1,d:D,runs,priv,bl,bd,niv,nk}}")
-r("if(m.buf){parse(m.buf);","if(m.buf){parse(m.buf);if(m.nv&&m.nv.byteLength===G.E)G.nv=new Uint8Array(m.nv);")
+r("if(m.buf){parse(m.buf);","if(m.buf){parse(m.buf);if(m.nv&&m.nv.byteLength===G.E){const nv=new Uint8Array(m.nv);G.nv=nv.map(v=>v&7);for(let e=0;e<G.E;e++)G.fl[e]=G.fl[e]&~48|nv[e]&48|(nv[e]&64?4:0)}") # y lo que dice la base de cada una: 16 sin prohibición, 32 por comprobar, 64 prohibida
 (out/'router.js').write_text(s);s=app
-(out/'niveles.bin').write_bytes((aqui/'datos/niveles.bin.gz').read_bytes());(out/'lugares.bin').write_bytes((aqui/'datos/lugares.json.gz').read_bytes())
+(out/'niveles.bin').write_bytes((aqui/'datos/niveles.bin.gz').read_bytes());(out/'lugares.bin').write_bytes((aqui/'datos/lugares.json.gz').read_bytes());shutil.copytree(aqui/'datos/pistas',out/'pistas')
 h=(out/'index.html').read_text()
 h=re.sub(r'<link rel="stylesheet" href="https://fonts[^>]*>','<link rel="stylesheet" href="fuente/overpass.css">',h);h=re.sub(r'<meta name="claude:search"[^>]*>\n','',h)
-for a,b in [('<link rel="stylesheet" href="app.css">','<link rel="stylesheet" href="app.css"><link rel="stylesheet" href="movil.css">'),('<script src="plan.js">','<script src="movil.js"></script><script src="portada.js"></script><script src="grupo.js"></script><script src="tramos.js"></script><script src="plan.js">'),('width=device-width,initial-scale=1"','width=device-width,initial-scale=1,viewport-fit=cover"'),('Previa: Cantabria a Barcelona por el Pirineo','Planificador de rutas en moto')]:
+for a,b in [('<link rel="stylesheet" href="app.css">','<link rel="stylesheet" href="app.css"><link rel="stylesheet" href="movil.css">'),('<script src="plan.js">','<script src="movil.js"></script><script src="pistas.js"></script><script src="portada.js"></script><script src="grupo.js"></script><script src="tramos.js"></script><script src="cerca.js"></script><script src="sitios.js"></script><script src="plan.js">'),('width=device-width,initial-scale=1"','width=device-width,initial-scale=1,viewport-fit=cover"'),('Previa: Cantabria a Barcelona por el Pirineo','Planificador de rutas en moto')]:
     if a not in h: sys.exit('index.html ha cambiado: '+a)
     h=h.replace(a,b)
 (out/'index.html').write_text(h)
 # rutas de moteros: solo las trazadas por nosotros; las 219 de MotoRuta son de sus autores y no se incluyen
-d=json.load(open(rut/'indice.json'));L=d if isinstance(d,list) else d['rutas'];I=[];(out/'rutas').mkdir()
+d=json.load(open(rut/'indice.json'));L=d if isinstance(d,list) else d['rutas'];nu=aqui/'datos/rutas-nuestras';L=L+[{**x,'gpx':str(nu/x['gpx'])} for x in json.load(open(nu/'indice.json'))] # las nuestras van en el repositorio
+I=[];(out/'rutas').mkdir()
 REG={'cataluna':'Cataluña','aragon':'Aragón','andalucia':'Andalucía','castilla-y-leon':'Castilla y León','pais-vasco':'País Vasco','castilla-la-mancha':'Castilla-La Mancha','la-rioja':'La Rioja','murcia':'Murcia','comunidad-valenciana':'Comunidad Valenciana','navarra':'Navarra'}
 T={'carretera':'carretera','trail':'trail','mixta':'mixta'}
 def fino(c,e=.0004):
@@ -193,7 +205,10 @@ for x in L:
         if T1 and (T1[-1][0]==v or d<.2): T1[-1][2]=j
         elif j>i0: T1.append([v,i0,j])
     TR[x['id']]=[[v,fino(c[a:b+1])] for v,a,b in T1];assert TR[x['id']],x['id']
-    I.append(dict(id=x['id'],n=x['nombre'],t=T.get(x['tipo'],x['tipo']),km=round((x['version_legal'] or x)['km']),r=', '.join(REG.get(q,q.replace('-',' ').title()) for q in x['regiones']),u=x['fuente']))
+    # minutos de moto, punto más alto, tanto por ciento donde no consta que se pueda ir en moto y si tiene vista en relieve (datos/vistas, hechas con herramientas/vistas.js)
+    al=re.findall(rb'<ele>([-\d.]+)',g) or re.findall(rb'<ele>([-\d.]+)',(rut/x['gpx']).read_bytes());v=aqui/'datos/vistas'/(x['id']+'.webp')
+    if v.exists(): (out/'rutas/vistas').mkdir(exist_ok=True);shutil.copy(v,out/'rutas/vistas')
+    I.append(dict(m=x['minutos_en_marcha'],top=round(max(map(float,al)),-1) if al else 0,du=round(x['legalidad']['dudoso']+x['legalidad']['prohibido']),v=int(v.exists()),pr=int(x['propuesta_propia']),id=x['id'],n=x['nombre'],t=T.get(x['tipo'],x['tipo']),km=round((x['version_legal'] or x)['km']),r=', '.join(REG.get(q,q.replace('-',' ').title()) for q in x['regiones']),u=x['fuente']))
 (out/'rutas/trazos.json').write_text(json.dumps(TR,separators=(',',':')))
 (out/'rutas/indice.json').write_text(json.dumps(sorted(I,key=lambda i:i['n']),ensure_ascii=False));print(len(I),'rutas')
 if re.search(r'previa(?!m)',s): print('aviso: queda «previa» en',[s[m.start()-60:m.end()+40] for m in re.finditer(r'previa(?!m)',s)])

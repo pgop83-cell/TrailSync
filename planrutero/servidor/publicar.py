@@ -21,6 +21,8 @@ for x in sys.argv[2:]:
     if m[1] != paquete or set(certs) != {firma}:
         sys.exit(f"{apk}: no es {nombre} o no lleva su firma de siempre")
     n = f"TrailSync-Nativa-{m[2]}.apk" if id_ == "trailsync" else f"{nombre}-{m[3]}.apk"      # el servidor de mapas solo entrega ese nombre
+    if not Path(nov).read_text(encoding="utf-8").strip():
+        sys.exit(f"{nov}: faltan las novedades. Es lo que lee el grupo cuando la aplicación avisa")
     shutil.copy(apk, sal / n)
     d[id_] = dict(nombre=nombre, paquete=paquete, codigo=int(m[2]), version=m[3], archivo=n, sha256=hashlib.sha256((sal / n).read_bytes()).hexdigest(), novedades=Path(nov).read_text(encoding="utf-8").strip())
     print(n, m[2], d[id_]["sha256"])
