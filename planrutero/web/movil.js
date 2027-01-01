@@ -81,7 +81,12 @@ X.direccion=async q=>(await(await fetch('https://nominatim.openstreetmap.org/sea
 // lugares.bin: [tipo,lon,lat,nombre,altura,zoom,id de OpenStreetMap], de más a menos conocido. PRN.lug.carga() sirve también para retos y medallas.
 const LU=X.lug={L:[],sug:new Map(),tipo:{m:'pico',v:'mirador',p:'puerto o collado',l:'embalse',w:'cascada',x:'ermita'},i:p=>LU.L.indexOf(p)};let lup=null,lun=null;
 LU.carga=()=>lup??=(async()=>{LU.L=JSON.parse(new TextDecoder().decode(await gun(await(await fetch(U('lugares.bin'))).arrayBuffer()))).L;return LU.L})().catch(e=>{lup=null;console.error(e);return[]});
-LU.pinta=async v=>{await LU.carga();A.map.getSource('lug')?.setData({type:'FeatureCollection',features:LU.L.map((p,i)=>[p,i]).filter(([p])=>v[p[0]]).map(([p,i])=>({type:'Feature',properties:{k:p[0],i,z:p[5],o:i,t:p[3]==='Mirador'?'':p[3]+(p[4]&&'mp'.includes(p[0])?'|'+p[4].toLocaleString('es')+' m':'')},geometry:{type:'Point',coordinates:[p[1],p[2]]}}))})};
+// en el mapa solo entran los de la zona que se ve y los que tocan a ese zoom: los 88.000 a la vez gastaban unos 500 MB
+let luv=null,luz=null;LU.pinta=async v=>{luv=v;luz=null;await LU.carga();LU.zona()};
+LU.zona=()=>{const s=luv&&A.map.getSource('lug');if(!s||!LU.L.length)return;const b=A.map.getBounds(),z=A.map.getZoom(),w=b.getWest(),e=b.getEast(),u=b.getSouth(),n=b.getNorth();
+  if(luz&&w>=luz[0]&&e<=luz[1]&&u>=luz[2]&&n<=luz[3]&&z<=luz[4]&&z>luz[4]-3)return;const dx=(e-w)/2,dy=(n-u)/2,[a,c,d,f,m]=luz=[w-dx,e+dx,u-dy,n+dy,Math.floor(z)+1];
+  const F=[];LU.L.forEach((p,i)=>{if(p[5]<=m&&p[1]>=a&&p[1]<=c&&p[2]>=d&&p[2]<=f&&luv[p[0]])F.push({type:'Feature',properties:{k:p[0],i,z:p[5],o:i,t:p[3]==='Mirador'?'':p[3]+(p[4]&&'mp'.includes(p[0])?'|'+p[4].toLocaleString('es')+' m':'')},geometry:{type:'Point',coordinates:[p[1],p[2]]}})});
+  s.setData({type:'FeatureCollection',features:F})};
 /** El sitio que hay donde se ha tocado. */
 LU.en=(map,b)=>{const f=map.getLayer('lug')&&map.queryRenderedFeatures(b,{layers:['lug','lug-t']});return f?.length?LU.L[Math.min(...f.map(x=>x.properties.i))]:null};
 LU.busca=(q,o)=>{q=norm(q);if(q.length<3)return[];lun??=LU.L.length?LU.L.map(p=>norm(p[3])):null;if(!lun)return[];const R=[];for(let i=0;i<lun.length;i++){const n=lun[i];if(!n.includes(q))continue;const p=LU.L[i];R.push([(n===q?0:n.startsWith(q)||n.includes(' '+q)?40:400)+p[5]*12+Math.hypot((p[1]-o.lon)*.76,p[2]-o.lat)*55,p])}return R.sort((a,b)=>a[0]-b[0]).slice(0,12).map(r=>r[1])};
@@ -91,6 +96,7 @@ X.rotulos=map=>{const hechos=new Set();map.on('styleimagemissing',({id})=>{if(!i
     map.addImage(id,g.getImageData(0,0,W,Hh),{pixelRatio:2});hechos.add(id)});
   // con muchos nombres vistos se tiran los más antiguos; si hacen falta otra vez, se vuelven a dibujar
   map.on('moveend',()=>{if(hechos.size<900)return;for(const id of[...hechos].slice(0,hechos.size-500)){hechos.delete(id);if(map.hasImage(id))map.removeImage(id)}});
+  map.on('moveend',()=>LU.zona());
   const lejos=()=>document.body.classList.toggle('lejos',map.getZoom()<11);map.on('zoom',lejos);lejos()};
 // nombres de pueblos sobre el satélite: solo los que caben en pantalla
 X.labels=(map,towns)=>{let mk=[];const go=()=>{const b=map.getBounds(),z=map.getZoom(),min=z>11?0:z>9.5?8:z>8?40:z>6.4?250:900,W=map.getContainer(),box=[],keep=new Map(),old=new Map(mk.map(m=>[m.n,m]));
@@ -157,12 +163,16 @@ X.foto=b=>{const id=b?.id;if(!id)return'';if(FT.has(id))return FT.get(id);FT.set
     if(!srv.url)return;try{fl??=http('GET','/api/motos');const v=(await fl).fotos[id];if(!v||v===o?.v)return;const r=await http('GET','/api/motos/'+id),foto=await encoge(r.foto);await put('foto/'+id,{foto,v:r.v});FT.set(id,foto);pinta()}
     catch{fl=null;if(!o)setTimeout(()=>FT.get(id)===''&&FT.delete(id),30000)}})();return''};
 let last='';const state=t=>{last=t;const e=$('#srvst');if(e)e.textContent=t};
-const push=async r=>{await http('PUT',`/api/${r.k}`,JSON.stringify(r.v));await put(r.k,{...r,dirty:0})};
-async function pull(c){const L=await http('GET','/api/'+c);for(const v of L){const k=c+'/'+v._id,o=await get1(k);delete v._id;if(!o||!o.dirty)await put(k,{k,v,dirty:0})}
+// cada guardado lleva su número (n). Lo que vuelve del servidor solo toca el registro si sigue siendo el mismo: si mientras tanto se ha guardado otro, manda el nuevo
+const si=(k,ok,v)=>tx('readwrite',s=>{const q=s.get(k);q.onsuccess=()=>{if(ok(q.result))s.put(v(q.result),k)};return q});
+let nr=0;const numero=()=>Date.now().toString(36)+'-'+(++nr)+Math.random().toString(36).slice(2,6),enviando=new Map();
+/** Envía lo último que haya guardado en k. Los envíos de un mismo registro van de uno en uno, para que nunca llegue el viejo después del nuevo. */
+const push=k=>{const p=(enviando.get(k)||Promise.resolve()).catch(()=>{}).then(async()=>{const r=await get1(k);if(!r?.dirty)return;await http('PUT','/api/'+k,JSON.stringify(r.v));await si(k,o=>o?.dirty&&o.n===r.n,o=>({...o,dirty:0}))});enviando.set(k,p);p.catch(()=>{}).then(()=>{if(enviando.get(k)===p)enviando.delete(k)});return p};
+async function pull(c){const antes=new Map((await all(c)).map(r=>[r.k,r.n])),L=await http('GET','/api/'+c);for(const v of L){const k=c+'/'+v._id;delete v._id;await si(k,o=>!o||!o.dirty&&o.n===antes.get(k),o=>({k,v,dirty:0,...(o?.n?{n:o.n}:{})}))}
   if(c==='rides'){const S=new Set(L.map(v=>v.id));for(const r of await all(c))if(r.v.bot&&!r.dirty&&!S.has(r.v.id))await del(r.k)}state('Conectado, todo al día')}
-const sync=async c=>{if(!srv.url)return;for(const r of await all(c))if(r.dirty)await push(r);await pull(c)};
+const sync=async c=>{if(!srv.url)return;for(const r of await all(c))if(r.dirty)await push(r.k);await pull(c)};
 const tryNet=p=>Promise.race([p,new Promise((_,k)=>setTimeout(k,6000,Error('tarda')))]).catch(e=>state('Sin conexión con el servidor. Se enviará después'));
-const db={doc:k=>({set:async v=>{const r={k,v:JSON.parse(JSON.stringify(v)),dirty:1};await put(k,r);if(srv.url)push(r).then(()=>state('Conectado, todo al día')).catch(()=>state('Sin conexión con el servidor. Se enviará después'))}}),
+const db={doc:k=>({set:async v=>{const r={k,v:JSON.parse(JSON.stringify(v)),dirty:1,n:numero()};await put(k,r);if(srv.url)push(k).then(()=>state('Conectado, todo al día')).catch(()=>state('Sin conexión con el servidor. Se enviará después'))}}),
   collection:c=>{const Q=f=>({get:async()=>{await tryNet(sync(c));return{docs:(await all(c)).map(r=>r.v).filter(f).map(v=>({data:()=>v}))}},where:(a,_,b)=>Q(v=>v[a]===b),
     onSnapshot(cb){let on=true,was='';const go=async()=>{if(!on)return;if(!document.hidden){await tryNet(sync(c));const L=(await all(c)).map(r=>r.v).filter(f),s=JSON.stringify(L);if(on&&s!==was){was=s;cb({docs:L.map(v=>({data:()=>v}))})}}setTimeout(go,srv.url?15000:60000)};go();return()=>{on=false}}});return Q(()=>true)}};
 let ad=0;X.auto=()=>{if(!A)return;X.after();if(!A.P.done)return;clearTimeout(ad);ad=setTimeout(()=>{const P=A.P;if(!P.done||P.pend||A.calc||!P.name||!A.legs.length||A.legs.some(l=>l.d===0))return;X.doc().then(d=>db.doc('plans/'+d.id).set(d)).then(()=>X.portada?.cambia()).catch(()=>{})},4000)};
@@ -226,7 +236,7 @@ const fecha=t=>new Date(t*1000).toLocaleDateString('es',{weekday:'short',day:'nu
 /** El nombre es lo que une las tres aplicaciones: si ya hay alguien que se llama igual, pregunta si eres tú. */
 async function quien(nombre){const M=await http('GET','/api/moteros'),n=nombre.trim().slice(0,30),y=M.find(m=>norm(m.name)===norm(n));if(!n)return false;
   if(y&&y.id!==A.ME.id&&!await new Promise(ok=>{quien.ok=ok;A.tip(`<b>¿Eres tú?</b><p>En el grupo ya hay alguien que se llama ${esc(y.name)}. Si eres tú, uno tus salidas de las otras aplicaciones.</p><div class="row"><button class="go" data-prn="soy" data-v="1">Sí, soy yo</button><button data-prn="soy" data-v="">No, usaré otro nombre</button></div>`)}))return false;
-  if(y&&y.id!==A.ME.id){const v=A.ME.id;for(const r of await all('rides'))if(r.v.by===v)await put(r.k,{...r,v:{...r.v,by:y.id},dirty:1});A.ME.id=y.id;localStorage.setItem('planrutero-yo',y.id)}
+  if(y&&y.id!==A.ME.id){const v=A.ME.id;for(const r of await all('rides'))if(r.v.by===v)await put(r.k,{...r,v:{...r.v,by:y.id},dirty:1,n:numero()});A.ME.id=y.id;localStorage.setItem('planrutero-yo',y.id)}
   A.ME.name=n;localStorage.setItem('planrutero-nombre',n);await http('PUT','/api/moteros/'+encodeURIComponent(A.ME.id),JSON.stringify({name:n}));localStorage.setItem('planrutero-unido',A.ME.id+n);return true}
 const unido=()=>A.ME.name&&localStorage.getItem('planrutero-unido')===A.ME.id+A.ME.name;
 async function salCarga(){const e=$('#salt');clearTimeout(salT);if(!salOn)return;try{salL=await http('GET','/api/salidas');await sync('rides');e.textContent=''}catch(x){e.textContent=x.s===404?'El servidor todavía no recibe salidas.':'Sin conexión con el servidor. Te enseño las que ya tenías.'}
@@ -236,7 +246,7 @@ async function salPinta(){const R=(await all('rides')).map(r=>r.v),P=salL.filter
     :`<div class="place"><div><b>${esc(s.name)}</b><small>${esc(yo({s})?'Tú':s.who)}, recibida ${fecha(s.t)}. ${s.estado==='nueva'?'Analizando…':s.estado==='doble'?'Es la misma salida que ya mandaste con otra aplicación, así que solo cuenta una vez.':s.estado==='no'?NO[s.motivo]||'No se puede analizar.':'El análisis ha fallado.'}</small></div>${yo({s})&&s.estado!=='nueva'?`<button data-prn="sdel" data-v="${esc(s.id)}">Quitar</button>`:''}</div>`).join('')||'<p>Todavía no hay ninguna. Al terminar una ruta en TrailSync, guárdala con «Subirla al grupo y analizarla» marcado y aparecerá aquí.</p>';X.ideasSal()}
 /** Con poco movimiento, debajo de las salidas van rutas para animarse. */
 X.ideasSal=()=>{const e=$('#sali');if(!e||!salOn)return;const h=X.cerca?.pocas()?X.cerca.tira('data-prn="cver" data-v'):'';if(e.dataset.h!==h){e.dataset.h=h;e.innerHTML=h&&'<h3>¿Salimos?</h3>'+h}};
-async function sal(){A.untip();if(rmOn)rmVer(false);if(!$('#sal')){const s=document.createElement('section');s.id='sal';s.innerHTML='<div class="row"><h2 class="grow">Salidas del grupo</h2><button data-prn="sfin">Cerrar</button></div><div id="salq" hidden><label for="saln">Tu nombre, el mismo que en TrailSync</label><div class="row"><input type="text" id="saln" maxlength="30" class="grow"><button class="go" data-prn="snom">Guardar</button></div></div><p id="salt" role="status">Cargando…</p><div id="sall"></div><div id="sali"></div><p class="mut">De las salidas de los demás no se ven los primeros ni los últimos 300 metros.</p>';$('#sheet').append(s)}
+async function sal(){A.untip();if(rmOn)rmVer(false);if(!$('#sal')){const s=document.createElement('section');s.id='sal';s.innerHTML='<div class="row"><h2 class="grow">Salidas del grupo</h2><button data-prn="sfin">Cerrar</button></div><div id="salq" hidden><label for="saln">Tu nombre, el mismo que en TrailSync</label><div class="row"><input type="text" id="saln" maxlength="30" class="grow"><button class="go" data-prn="snom">Guardar</button></div></div><p id="salt" role="status">Cargando…</p><div id="sall"></div><div id="sali"></div><p class="mut">De las salidas de los demás no se ve, más o menos, 1 km alrededor de donde suelen empezar o acabar, tampoco si pasan por ahí a mitad.</p>';$('#sheet').append(s)}
   if(!srv.url)return A.say('Para ver las salidas del grupo hace falta poner el servidor.');$('#saln').value=A.ME.name||'';salVer(true);$('#sheet').dataset.h='high';$('#sal').scrollTop=0;if(A.ME.name&&!unido())quien(A.ME.name).then(salPinta).catch(()=>{});salCarga()}
 function salVer(v){salOn=v;document.body.classList.toggle('sal',v);if(!v)clearTimeout(salT)}
 async function sver(id){const s=salL.find(x=>x.id===id)||X.portada?.salida(id),r=(await all('rides')).map(x=>x.v).find(x=>x.id===s.ride);A.busy('Descargando la salida…');let g;try{g=(await http('GET',`/api/salidas/${encodeURIComponent(id)}/gpx?yo=${encodeURIComponent(A.ME.id)}`)).gpx}catch{A.busy('');return A.say('No he podido descargar la salida. Hace falta conexión con el servidor.')}

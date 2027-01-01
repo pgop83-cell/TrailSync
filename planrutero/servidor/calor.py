@@ -54,6 +54,16 @@ class Calor:
                 H.append(z)
         return sorted((z[2], z[3]) for z in H)
 
+    def casas(self, ride):
+        """Centros, ya corridos, de lo que hay que tapar a los demás en una salida: donde empieza o acaba cualquier salida de la misma persona. None si no se sabe."""
+        with self.g.lock:
+            self.zonas()
+            sql = self.g.base.sql
+            if not sql("SELECT 1 FROM puntas WHERE ride=? AND z!='[]'", (ride,)):
+                return None
+            P = [p for (j,) in sql("SELECT z FROM puntas WHERE ride=? OR ride IN (SELECT ride FROM rasgos WHERE by=(SELECT by FROM rasgos WHERE ride=?))", (ride, ride)) for p in json.loads(j)]
+            return [z[2:] for z in sql("SELECT lon, lat, cx, cy FROM zonas") if any(metros(z[:2], p) <= JUNTOS for p in P)]
+
     def de(self, i, zonas):
         """Cuadros de una salida: {cuadro: si está cerca de algo tapado}."""
         z, o = self.g.traza(i) or [], {}

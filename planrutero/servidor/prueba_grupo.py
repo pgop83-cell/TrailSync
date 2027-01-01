@@ -1,5 +1,5 @@
 """Prueba el grupo sin móvil ni mapas, con salidas inventadas y un reloj de mentira. Uso: TZ=Europe/Madrid python3 prueba_grupo.py <carpeta del servidor montado> [base donde dejar el ejemplo]"""
-import json, math, random, sys, time
+import json, math, random, re, sys, time
 from datetime import datetime
 from pathlib import Path
 sys.path.insert(0, sys.argv[1])
@@ -46,6 +46,13 @@ assert len(e["bot"]["sem"]["l"]) == 5 and len(e["bot"]["mes"]["l"]) == 10 and al
 # nadie ve dónde vive nadie
 s = json.dumps(e); m = G.mapa(); assert "ini" not in e["gente"][0] and str(CASTRO[0]) not in s and '"cuad": [' not in s; casa = C.tesela(CASTRO)
 z = G.traza(a); assert not any(C.metros(p, z[0]) > 300 and C.metros(p, z[-1]) > 300 for p in z if C.tesela(p) == casa) or casa in m["pablo111"]
+
+# el GPX para los demás: nada a menos de 300 m de casa, tampoco al pasar a mitad, y sin recta que cruce el hueco
+za = [p[:2] for p in z]; paso = za + za[::-1] + [[p[0] + .2, p[1]] for p in za]; H = G.calor.casas(a); assert H and G.calor.casas("no-existe") is None
+gpx = "<gpx><metadata><bounds minlat='1' minlon='1'/></metadata><wpt lat='1' lon='1'></wpt><trk><trkseg>" + "".join(f'<trkpt lat="{p[1]}" lon="{p[0]}"><time>x</time></trkpt>' for p in paso) + "</trkseg></trk></gpx>"
+fuera = srv.recorta(gpx.encode(), H).decode(); trozos = [[(float(x), float(y)) for y, x in re.findall(r'lat="([-\d.]+)" lon="([-\d.]+)"', t)] for t in fuera.split("<trkseg>")[1:]]
+assert len(trozos) >= 2 and sum(map(len, trozos)) > 30 and min(C.metros(p, za[0]) for t in trozos for p in t) > 300 and "bounds" not in fuera and "<wpt" not in fuera
+import xml.dom.minidom; xml.dom.minidom.parseString(fuera); assert srv.recorta(gpx.encode(), [za[0]], 9e6) is None
 
 # una salida nueva que cumple un reto del bot: llega sola al muro, con puntos, medallas y aviso para los demás
 u0 = G.avisos("ana22222", None)["u"]; q = next(q for q in e["bot"]["sem"]["l"] if q.get("lugar"))
