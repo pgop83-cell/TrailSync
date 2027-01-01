@@ -16,7 +16,7 @@ La aplicación es la web de la previa dentro de un WebView, con un motor de ruta
 - `datos/lugares.json.gz`: 88.000 picos, miradores, puertos, embalses, cascadas y ermitas de España, sacados con `lugares.py`. Cada fila de `L` es `[tipo, lon, lat, nombre, altura, zoom, id]`: tipo `m` pico, `v` mirador, `p` puerto, `l` embalse, `w` cascada y `x` ermita; `zoom` es desde cuándo se ve y `id` es el de OpenStreetMap, que no cambia al regenerar. En la aplicación, `await PRN.lug.carga()` devuelve la lista.
 - `datos/pistas/`: 308.034 tramos (276.658 km) en celdas de un grado, 10 MB. Se hacen con `python3 -I datos/pistas.py <carpeta pistas-v2>`, que explica el formato. Solo salen de OpenStreetMap. Una confirmación debe guardar `{id, lon, lat}`: `PRN.pis.tramo()` busca primero el id y, si ya no está, la pista que pasa por ese sitio. Todavía no hay confirmaciones guardadas. Al cambiar la base, repasa también el pasillo con `node datos/herramientas/base.js <router.js> <graph.bin>`, que lo apunta en `niveles.bin.gz`.
 - `datos/niveles.bin.gz` y `datos/rutas-niveles.json`: nivel de cada camino del grafo y de cada ruta de moteros. Se rehacen con `datos/herramientas/` (`pts.js` o `rutas.py`, después `Niveles.java` y `junta.py`).
-- `servidor/`: Python con SQLite, sin nada más. `planrutero_servidor.py` guarda y analiza; `grupo.py` lleva el grupo, con las cuentas en `cuentas.py` y los retos del bot en `retos.py`. `archivos.sha256` dice qué archivos van al PC: hay que rehacerlo si cambia alguno.
+- `servidor/`: Python con SQLite, sin nada más. `planrutero_servidor.py` guarda y analiza; `grupo.py` lleva el grupo, con las cuentas en `cuentas.py` y los retos del bot en `retos.py`. `sitios.py` es el bot de las paradas. `archivos.sha256` dice qué archivos van al PC: hay que rehacerlo si cambia alguno.
 - `android/`: proyecto Gradle.
 
 ## Compilar
@@ -42,8 +42,14 @@ Con permiso de acceso a todos los archivos, los caminos van a `MapasMoto/rd5` en
 `motor/btools` se compila en `bot/moto.jar` (`javac --release 11`). `servidor/prueba.py` prueba todo el recorrido. `servidor/archivos.sha256` lista lo que baja `servidor/instalar.ps1`: hay que rehacerlo si cambia algún archivo.
 La identidad es un id por persona sin contraseña: sirve para un grupo de confianza, no para protegerse de alguien del grupo.
 
+### Paradas
+`servidor/sitios.py` amplía cada noche a las 3 (o al encender el PC, si estaba apagado) una base propia, `datos/sitios.db`, con lugares que ver y bares y restaurantes moteros. Cada noche baja de Geofabrik el mapa de una comunidad (tres la primera), lo lee con `osm_pbf.py` y completa 14 trozos de un grado (30 la primera) con Wikidata, Wikipedia y Commons. Al mes vuelve a empezar. Con `"sitios": false` en `config.json` no lo hace.
+Parte de `sitios_semilla.json`, los elegidos a mano, cada uno con la página que lo recomienda. Para añadir uno basta con ponerlo ahí: `m` es 1 si lo recomiendan en un foro o una web de motos y 2 si es motero. No se pone ninguno sin fuente.
+`GET /api/sitios?desde=<rev>` da lo que ha cambiado y `/api/sitios/<id>/foto` la foto. `web/sitios.js` guarda la base entera en el móvil y busca allí lo que cae cerca: el servidor no recibe la posición ni la ruta.
+No uses Overpass para esto: no admite aplicaciones y bloquea la dirección. `servidor/prueba_sitios.py` lo prueba sin red.
+
 ## Datos y licencias
-Caminos: © colaboradores de OpenStreetMap (ODbL). Sitios: Overture Maps; los picos, miradores y demás lugares conocidos vienen de OpenStreetMap a través de Overture (ODbL). Las direcciones se buscan en Nominatim, solo al pulsar buscar. Ortofoto: PNOA CC-BY 4.0 scne.es y Esri World Imagery. Tiempo: MET Norway. Las rutas de MotoRuta no se incluyen: hace falta permiso de sus autores.
+Caminos: © colaboradores de OpenStreetMap (ODbL). Sitios: Overture Maps; los picos, miradores y demás lugares conocidos vienen de OpenStreetMap a través de Overture (ODbL). Las direcciones se buscan en Nominatim, solo al pulsar buscar. Ortofoto: PNOA CC-BY 4.0 scne.es y Esri World Imagery. Tiempo: MET Norway. Las rutas de MotoRuta no se incluyen: hace falta permiso de sus autores. Paradas: OpenStreetMap (ODbL, mapas de Geofabrik), Wikidata (CC0), descripciones de Wikipedia (CC BY-SA) y fotos de Wikimedia Commons, cada una con su autor y licencia.
 
 ### Fotos de las motos
 Se dejan en `fotos-motos`, junto al servidor, sueltas o en un zip, y no hay que reiniciar nada. Cada archivo se une a su modelo de `motos.json` por el nombre, solo si no hay duda; los demás salen en `sin_casar` y se apuntan en `fotos-motos/nombres.json` (`{"archivo.png": "id"}`). Con la clave del grupo: `GET /api/motos` (lista), `/api/motos/<id>` (JSON con la foto en base64, lo que usa la aplicación) y `/api/motos/<id>.png` (la foto tal cual).

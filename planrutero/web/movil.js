@@ -273,7 +273,7 @@ G.addEventListener('click',e=>{if(mv>=6){e.stopImmediatePropagation();mv=0}},tru
 X.boot=async a=>{A=a;await zones().catch(()=>{});A.ready=true;X.portada?.arranca(A);if(fija)probar()};
 // la posición se pide al ver el mapa por primera vez, no encima de la portada
 let listo=false,visto=!1;X.mapa=()=>{visto=true;if(listo){listo=false;gps()}};
-X.started=()=>{listo=true;LU.pinta(A.vis());incoming();if(visto||!X.portada)X.mapa();setTimeout(novedad,4000);document.addEventListener('visibilitychange',()=>{if(!document.hidden)setTimeout(novedad,1500)})};
+X.started=()=>{listo=true;LU.pinta(A.vis());X.sitios?.pinta();incoming();if(visto||!X.portada)X.mapa();setTimeout(novedad,4000);document.addEventListener('visibilitychange',()=>{if(!document.hidden)setTimeout(novedad,1500)})};
 
 // ---------- dónde estoy ----------
 let vez=0,yo=null,yoM=null,wid=null,tocado=false;

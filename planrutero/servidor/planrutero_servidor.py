@@ -12,6 +12,9 @@ mapas .rd5, que se indican en datos/config.json: {"node": "...", "java": "...", 
 
 El muro, los puntos, las medallas y los retos del grupo están en grupo.py, con las cuentas en cuentas.py y los retos del bot en retos.py.
 
+Las paradas (lugares que ver y bares moteros) las busca cada noche sitios.py, que tiene su propia base, datos/sitios.db. Con "sitios": false en
+config.json no lo hace.
+
 Las fotos de las motos se dejan en la carpeta «fotos-motos», sueltas o dentro de un zip. Cada una se une a su modelo de motos.json
 por el nombre del archivo. Las que no casen solas se apuntan en fotos-motos/nombres.json: {"archivo.png": "id de la moto"}.
 
@@ -352,7 +355,7 @@ def presenta(carpeta, a, enlace):
     return re.sub(r"\{\{([A-Z]+)\}\}", lambda m: d.get(m[1], ""), re.sub(r"<!--.*?-->", "", t, flags=re.S))
 
 
-def manejador(base, clave, bot, clave_ts="", fotos=None, apps=None, enlace=""):
+def manejador(base, clave, bot, clave_ts="", fotos=None, apps=None, enlace="", sitios=None):
     class M(BaseHTTPRequestHandler):
         protocol_version = "HTTP/1.1"
         server_version = "PlanRutero"
@@ -458,6 +461,15 @@ def manejador(base, clave, bot, clave_ts="", fotos=None, apps=None, enlace=""):
                 return None
             if fotos and p[:2] == ["api", "motos"] and self.command == "GET" and len(p) < 4:
                 self.motos(unquote(p[2]) if len(p) == 3 else None)
+                return None
+            if sitios and p[:2] == ["api", "sitios"] and self.command == "GET" and (len(p) == 2 or len(p) == 4 and p[3] == "foto"):
+                # la base de paradas: entera o lo que ha cambiado. No se pregunta dónde está nadie
+                if len(p) == 2:
+                    d = dict(parse_qsl(urlsplit(self.path).query)).get("desde", "0")
+                    self.json(sitios.lista(int(d) if d.isdigit() and len(d) < 16 else 0))
+                else:
+                    x = sitios.foto(unquote(p[2]))
+                    self.json({"foto": f"data:{x[0]};base64,{base64.b64encode(x[1]).decode()}"}) if x else self.resp(404, b'{"error":"no existe"}', True)
                 return None
             if apps and p[:2] == ["api", "apps"] and self.command == "GET" and len(p) < 4:
                 # solo con la clave del grupo: la de TrailSync no vale, porque la APK de PlanRutero lleva dentro la del grupo
@@ -652,13 +664,21 @@ def main():
     except Exception as e:      # sin el grupo, los planes y las salidas siguen funcionando
         print("grupo:", repr(e))
     bot.start()
+    paradas = None
+    if cfg.get("sitios", True):
+        try:
+            import sitios
+            paradas = sitios.Sitios(d)
+            paradas.start()
+        except Exception as e:      # sin las paradas, todo lo demás sigue funcionando
+            print("sitios:", repr(e))
     aqui = Path(__file__).resolve().parent
     try:
         motos = json.loads((aqui / "motos.json").read_text(encoding="utf-8"))
     except (OSError, ValueError):
         motos = []
     fotos = Fotos(cfg.get("fotos") or aqui / "fotos-motos", motos)
-    s = ThreadingHTTPServer(("127.0.0.1" if o.solo_local else "0.0.0.0", o.puerto), manejador(base, clave, bot, clave_ts, fotos, Apps(cfg.get("apps") or aqui / "apps"), enlace))
+    s = ThreadingHTTPServer(("127.0.0.1" if o.solo_local else "0.0.0.0", o.puerto), manejador(base, clave, bot, clave_ts, fotos, Apps(cfg.get("apps") or aqui / "apps"), enlace, paradas))
     s.daemon_threads = True
     print(f"PlanRutero en marcha en el puerto {o.puerto}\nClave del grupo: {clave}\nBase de datos: {d / 'planrutero.db'}\nPara pararlo: Ctrl+C")
     try:
