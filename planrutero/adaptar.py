@@ -105,6 +105,9 @@ r("A={id:id+'-'+ME.id.slice(0,6),","A={nube:PRN.nube,id:id+'-'+ME.id.slice(0,6),
 r("<h3>Tu flow</h3>","<h3>${A.nube&&A.nube.by!==ME.id?'El flow de '+esc(A.nube.who):'Tu flow'}</h3>")
 r("<h3>Tus medallas aquí</h3>","<h3>${A.nube&&A.nube.by!==ME.id?'Las medallas de '+esc(A.nube.who)+' aquí':'Tus medallas aquí'}</h3>")
 r("const myRun=x=>({...x.e,n:'Tú',","const myRun=x=>({...x.e,n:A.nube&&A.nube.by!==ME.id?A.nube.who:'Tú',")
+# sin salida elegida se pregunta cuál: la previa abría una de ejemplo, con datos inventados, y parecía propia
+r("if(!A)await demo();draw();","draw();")
+r("<h2>Analizar una salida</h2><p>Preparando…</p>",'<h2>Analizar una salida</h2><p>¿Cuál quieres ver?</p><div class="opts"><button class="go" data-prn="sal" style="grid-column:1/-1">Salidas del grupo<small style="color:#dce9fa">Las tuyas y las de los demás, desde TrailSync</small></button><button data-a="rup" style="grid-column:1/-1">Abrir un GPX del móvil<small>De una salida ya hecha. Tiene que llevar la hora</small></button><button data-a="rx" style="grid-column:1/-1">Volver al planificador</button></div>')
 r("${A.demo?'':'<button data-a=\"rsave\">","${A.nube?'<button data-prn=\"sal\">Salidas del grupo<small>Volver a la lista</small></button>':A.demo?'':'<button data-a=\"rsave\">")
 # foto de la moto: del servidor del grupo
 r("mimg=b=>U(`motos/${b.id}.webp`)","mimg=b=>PRN.foto(b)")
