@@ -8,8 +8,12 @@ import btools.mapaccess.*;
 public final class Moto {
   // mismas velocidades medias que router.js
   static final double[] KMH={100,80,64,52,43,33,20,15,20,8};
-  private static volatile RoutingEngine current;
-  public static void cancel(){stop=true;RoutingEngine e=current;if(e!=null)e.terminate();}
+  /** Rutas que se están calculando. Cada una recuerda el turno en que empezó: cancel() las corta todas sin tocar las que vengan después. */
+  private static final Set<RoutingEngine> EN=java.util.concurrent.ConcurrentHashMap.newKeySet();
+  private static final java.util.concurrent.atomic.AtomicInteger TURNO=new java.util.concurrent.atomic.AtomicInteger();
+  private static final ThreadLocal<Integer> MIO=new ThreadLocal<>();
+  private static boolean stop(){return MIO.get()!=TURNO.get();}
+  public static void cancel(){TURNO.incrementAndGet();for(RoutingEngine e:EN)e.terminate();}
   static OsmNodeNamed node(double lon,double lat,String n){OsmNodeNamed o=new OsmNodeNamed();o.name=n;o.ilon=(int)Math.round((lon+180)*1e6);o.ilat=(int)Math.round((lat+90)*1e6);return o;}
   static Map<String,String> tags(String s){Map<String,String> m=new HashMap<>();if(s!=null)for(String p:s.split(" ")){int i=p.indexOf('=');if(i>0)m.put(p.substring(0,i),p.substring(i+1));}return m;}
   static int cls(Map<String,String> t){String h=t.get("highway");if(h==null)return 5;h=h.replace("_link","");
@@ -29,16 +33,15 @@ public final class Moto {
   /** nogos: lon,lat,radio en metros, de tres en tres. */
   /** Perfiles en memoria: uno por ruta que se calcule a la vez. */
   public static void hilos(int n){ProfileCache.setSize(n+1);}
-  private static volatile boolean stop;
   /** Si un punto cae lejos de un camino, prueba alrededor (hasta 4 km) antes de rendirse. */
   public static String route(String segDir,String profile,boolean sen,boolean legal,double[] pts,double[] nogos,long maxMs){return route(segDir,profile,new boolean[]{sen,legal,false,false},pts,nogos,maxMs);}
   /** op: senderos, solo legal, vetado (nada restringido), sin autovías. */
   public static String route(String segDir,String profile,boolean[] op,double[] pts,double[] nogos,long maxMs){
-    stop=false;double[] p=pts.clone();String r="";
-    for(int side=0;side<=p.length/2;side++){r=one(segDir,profile,op,p,nogos,maxMs);int w=r.contains("from-position not")?0:r.contains("to-position not")?p.length-2:-1;if(w<0||stop)return r;
+    MIO.set(TURNO.get());double[] p=pts.clone();String r="";
+    for(int side=0;side<=p.length/2;side++){r=one(segDir,profile,op,p,nogos,maxMs);int w=r.contains("from-position not")?0:r.contains("to-position not")?p.length-2:-1;if(w<0||stop())return r;
       boolean ok=false;double[] z=cerca(segDir,profile,op,pts[w],pts[w+1]);if(z!=null){p[w]=z[0];p[w+1]=z[1];String q=one(segDir,profile,op,p,nogos,maxMs);if(q.startsWith("{\"c\"")){r=q;ok=true;}}
-      if(!ok&&!stop)for(double km:new double[]{.35,.7,1.2,2,3,4}){for(int a=0;a<8&&!stop;a++){double b=a*Math.PI/4;p[w]=pts[w]+Math.sin(b)*km/111.2/Math.cos(Math.toRadians(pts[w+1]));p[w+1]=pts[w+1]+Math.cos(b)*km/111.2;
-        String q=one(segDir,profile,op,p,nogos,maxMs);boolean same=w==0?q.contains("from-position not"):q.contains("to-position not");if(!same){r=q;ok=true;break;}}if(ok||stop)break;}
+      if(!ok&&!stop())for(double km:new double[]{.35,.7,1.2,2,3,4}){for(int a=0;a<8&&!stop();a++){double b=a*Math.PI/4;p[w]=pts[w]+Math.sin(b)*km/111.2/Math.cos(Math.toRadians(pts[w+1]));p[w+1]=pts[w+1]+Math.cos(b)*km/111.2;
+        String q=one(segDir,profile,op,p,nogos,maxMs);boolean same=w==0?q.contains("from-position not"):q.contains("to-position not");if(!same){r=q;ok=true;break;}}if(ok||stop())break;}
       if(!ok||r.startsWith("{\"c\""))return r;}
     return r;}
   static final Map<String,String> HECHOS=new HashMap<>();
@@ -62,8 +65,8 @@ public final class Moto {
     List<OsmNodeNamed> ng=new ArrayList<>();for(int i=0;i+2<nogos.length;i+=3){OsmNodeNamed n=node(nogos[i],nogos[i+1],"nogo"+Math.round(nogos[i+2]));n.isNogo=true;n.radius=nogos[i+2];n.nogoWeight=Double.NaN;ng.add(n);}
     if(!ng.isEmpty()){RoutingContext.prepareNogoPoints(ng);rc.nogopoints=ng;}
     List<OsmNodeNamed> wp=new ArrayList<>();for(int i=0;i+1<pts.length;i+=2)wp.add(node(pts[i],pts[i+1],i==0?"from":i+3>pts.length?"to":"via"+i));
-    RoutingEngine re=new RoutingEngine(null,null,segDir,wp,rc);re.quite=true;current=re;
-    try{re.doRun(maxMs);}finally{if(current==re)current=null;}
+    RoutingEngine re=new RoutingEngine(null,null,segDir,wp,rc);re.quite=true;EN.add(re);
+    try{if(stop())re.terminate();re.doRun(maxMs);}finally{EN.remove(re);}
     if(re.getErrorMessage()!=null)return "{\"err\":"+q(re.getErrorMessage())+"}";
     OsmTrack t=re.getFoundTrack();if(t==null)return "{\"err\":\"sin camino\"}";
     StringBuilder c=new StringBuilder(),r=new StringBuilder();double[] km=new double[10];double h=0,D=0,pr=0;double[] last=null;int n=0,kind=-1,start=0;Map<String,String> tg=new HashMap<>();String key="";StringBuilder v=new StringBuilder();double[] nk=new double[7];int nv=-1,vs=0;

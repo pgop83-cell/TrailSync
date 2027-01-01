@@ -102,7 +102,9 @@ async function situa(){if(pide)return;pide=true;mal='';pinta(1);try{await PRN.do
 Object.assign(X,{sitio:id=>ir('sitio',id),sitg(v){g=v;N=100;pinta(2)},sitmas(){const{R}=todas(),a=N;N+=100;raiz.querySelector('#sitl').insertAdjacentHTML('beforeend',filas(R,a,N));const m=raiz.querySelector('#sitmas'),h=masB(R);if(h)m.outerHTML=h;else m.remove();raiz.querySelectorAll('#sitl>.it')[a]?.focus({preventScroll:true})},sitgps:situa,sitlleva(id){ver(false);PRN.pon.lleva(oDe(una(id)))},
   sitsuma(id){if(!PRN.pon.hay())return A().say('Primero empieza una ruta en Planificar. Luego podrás añadirle paradas.');ver(false);suma(una(id))},
   sitgrupo(id){const s=una(id);PRN.grupo.propone(`¿Paramos en «${s.n}»? ${s.tx||''}`.slice(0,260))}});
-PRN.sitios={enYo,ruta,porRuta,cerca,pinta:pintaMapa,trae,
+PRN.sitios={enYo,ruta,porRuta,cerca,una,
+  /** Bares y restaurantes moteros a menos de r km de un punto, los mejores primero. */
+  comer:(p,r)=>L.filter(s=>s.g==='comer'&&ahora(s)).map(s=>({...s,d:km(p,s.p)})).filter(s=>s.d<=r).sort((a,b)=>a.d-peso(a)-(b.d-peso(b))).slice(0,12),pinta:pintaMapa,trae,
   /** El botón de la ficha de la ruta, en el planificador. */
   boton:()=>{if(!hayL())return'';const c=linea();if(c.length<2)return'';const a=porRuta(c,'ver').length,b=porRuta(c,'comer').length;return`<button data-sit="ruta" style="width:100%;margin:8px 0">Paradas por el camino<small>${a+b?`${a} ${a===1?'lugar':'lugares'} y ${b} para comer o tomar algo`:'Lugares que ver y bares moteros'}</small></button>`},
   tap(e){const m=A().map;if(!visible||!m.getLayer('sit'))return false;const p=e.point,f=m.queryRenderedFeatures([[p.x-12,p.y-12],[p.x+12,p.y+12]],{layers:['sit']})[0],s=f&&una(f.properties.id);if(!s)return false;ficha(s);return true},

@@ -21,8 +21,15 @@ const zonesOf=(a,b)=>{const s=new Set();for(let i=0;i<=20;i++)s.add(zone(a[0]+(b
 let miss=new Set(),mt=0;
 function need(L){L.forEach(z=>miss.add(z));clearTimeout(mt);mt=setTimeout(()=>zonasTip('Para trazar por aquí hacen falta los caminos de esta zona. Se descargan una vez y luego funcionan sin cobertura.'),350)}
 // BRouter no conoce la base: se mira después por qué pistas va y, si pisa una prohibida, se buscan otros caminos y vale el que menos pise
-X.leg=async(m,ask)=>{
-  if(inPas(m.a)&&inPas(m.b)){const r=await ask(m);if(!r.err)return r}
+// Cada petición lleva el turno (gen) en que se pidió. Al cambiar algo de la ruta empieza otro turno: lo que esperaba en la cola no llega a calcularse y lo que calcula el móvil se corta.
+X.gen=0;const CANC='cancelada',viva=m=>m.gen===undefined||m.gen===X.gen;
+X.para=()=>{X.gen++;for(const c of[CM,CS,CW])c.limpia();try{N.routeStop()}catch{}};
+const cola=max=>{let n=0,Q=[];const da=()=>{while(n<max&&Q.length){const t=Q.shift();if(!viva(t.m)){t.ko(Error(CANC));continue}n++;t.f().then(t.ok,t.ko).finally(()=>{n--;da()})}};
+  return{pon:(m,f)=>new Promise((ok,ko)=>{Q.push({m,f,ok,ko});da()}),limpia(){Q=Q.filter(t=>viva(t.m)||(t.ko(Error(CANC)),false))}}};
+const CM=cola(2),CS=cola(6),CW=cola(2);
+X.leg=(m,ask)=>legX(m,ask).catch(e=>{if(e.message===CANC)return{err:CANC,canc:1};throw e});
+const legX=async(m,ask)=>{
+  if(inPas(m.a)&&inPas(m.b)){const r=await CW.pon(m,()=>ask(m));if(!r.err)return r}
   let r=await legNat(m),o=r,av=m.o.av||[];const mira=q=>X.pis.leg(q).catch(e=>{console.error(e);return[]});if(r.err)return r;
   for(let i=0,mal=await mira(r);mal.length&&i<4;i++){av=[...av,...mal];o=await legNat({...m,o:{...m.o,av}});if(o.err)break;mal=await mira(o);if(o.priv<r.priv)r=o}
   return r};
@@ -32,12 +39,12 @@ let MO={s:[],m:[],t:0},srvNo=0,juntos=0;try{MO=JSON.parse(localStorage.getItem('
 const med=L=>{L=L.slice(2).sort((a,b)=>a-b);return L[L.length>>1]},pide=m=>({perfil:m.style,sen:!!m.o.sen,legal:!!m.o.legal,vet:!!m.o.vet,sinauto:!!m.o.sinauto,p:[...m.a,...m.b],av:(m.o.av||[]).flat()});
 const mide=(k,ms)=>{MO[k].push(Math.round(ms));if(MO.s.length>=10&&MO.m.length>=10)MO.t=Date.now();try{localStorage.setItem('planrutero-motor',JSON.stringify(MO))}catch{}};
 X.motor=()=>!srv.url?'':MO.t?`Las rutas las calcula ${med(MO.s)<med(MO.m)?'tu servidor':'este móvil'}, que es más rápido: ${(med(MO.s)/1e3).toFixed(1).replace('.',',')} s el servidor y ${(med(MO.m)/1e3).toFixed(1).replace('.',',')} s el móvil por tramo.`:'Las rutas las calcula tu servidor si contesta antes que este móvil. Se sabrá tras las primeras.';
-const legSrv=async m=>{const r=await http('POST','/api/ruta',JSON.stringify(pide(m)));if(!r||!r.c&&/\.rd5 not found|^motor$|memory|timeout|watchdog/i.test(r.err||'motor'))throw Error(r?.err||'motor');return r};
+const legSrv=async m=>{const r=await CS.pon(m,()=>http('POST','/api/ruta',JSON.stringify(pide(m))));if(!r||!r.c&&/\.rd5 not found|^motor$|memory|timeout|watchdog/i.test(r.err||'motor'))throw Error(r?.err||'motor');return r};
 const legMov=async m=>{const f=zonesOf(m.a,m.b).filter(z=>!have.has(z));if(f.length){need(f);return{err:'falta zona'}}
-  let r;try{r=JSON.parse(await nat('route',JSON.stringify(pide(m))))}catch(e){r={err:e.message}}
+  let r;for(;;){const g=X.gen;try{r=JSON.parse(await CM.pon(m,()=>nat('route',JSON.stringify(pide(m)))))}catch(e){if(e.message===CANC)throw e;r={err:e.message}}if(!r.err||g===X.gen)break;if(!viva(m))throw Error(CANC)} // se ha cortado para dejar paso a otra: si esta sigue haciendo falta, se repite
   const q=/datafile (\w+)\.rd5 not found/.exec(r.err||'');if(q)need([q[1]]);return r};
 const legNat=async m=>{if(!srv.url||Date.now()<srvNo)return legMov(m);if(MO.t&&Date.now()-MO.t>6048e5)MO={s:[],m:[],t:0};
-  const puede=!zonesOf(m.a,m.b).some(z=>!have.has(z)),cron=async(k,f)=>{const t=performance.now(),r=await f(m);if(r.c&&r.d>5&&!MO.t)mide(k,performance.now()-t);return r},no=e=>{srvNo=Date.now()+(e.s===404||e.s===401?36e5:3e5);console.warn('rutas del servidor',e.message)};
+  const puede=!zonesOf(m.a,m.b).some(z=>!have.has(z)),cron=async(k,f)=>{const t=performance.now(),r=await f(m);if(r.c&&r.d>5&&!MO.t)mide(k,performance.now()-t);return r},no=e=>{if(e.message===CANC)throw e;srvNo=Date.now()+(e.s===404||e.s===401?36e5:3e5);console.warn('rutas del servidor',e.message)};
   if(puede&&MO.t&&med(MO.s)>=med(MO.m))return legMov(m);
   const s=cron('s',legSrv);if(!puede)return s.catch(e=>{no(e);return legMov(m)});
   // ya se sabe que gana el servidor: el móvil solo empieza si tarda mucho o falla. Vale lo primero que llegue
@@ -116,7 +123,7 @@ X.cover=legs=>{const all=legs.flatMap(l=>l.c);if(all.length<2)return null;const 
   (async()=>{const r=await fetch(`https://www.ign.es/wms-inspire/pnoa-ma?service=WMS&version=1.3.0&request=GetMap&layers=OI.OrthoimageCoverage&styles=&crs=EPSG:3857&bbox=${x0},${y1-260*k},${x0+600*k},${y1}&width=600&height=260&format=image/jpeg`);const im=await createImageBitmap(await r.blob()),c=document.createElement('canvas');c.width=600;c.height=260;const g=c.getContext('2d');g.drawImage(im,0,0);g.lineJoin=g.lineCap='round';for(const w of[7,4])for(const l of legs)for(const[n,a,b]of l.niv||[[1,0,l.c.length-1]]){g.lineWidth=w;g.strokeStyle=w===7?'#04121f':A.NIV[n][1];g.beginPath();for(let i=a;i<=b;i++)g[i>a?'lineTo':'moveTo']((mx(l.c[i][0])-x0)/k,(y1-my(l.c[i][1]))/k);g.stroke()}
     cov.set(key,c.toDataURL('image/jpeg',.85));soft()})().catch(()=>cov.delete(key));return null};
 // volver a pintar el panel sin molestar a quien está escribiendo
-const soft=()=>{if(A.panel||/INPUT|SELECT|TEXTAREA/.test(document.activeElement?.tagName||''))return;const b=$('#body'),y=b.scrollTop;A.render();b.scrollTop=y};
+const soft=()=>{if(A.panel||/INPUT|SELECT|TEXTAREA/.test(document.activeElement?.tagName||''))return;A.refresca()};
 
 // ---------- fotos de Wikimedia y previsión del tiempo ----------
 const strip=h=>{const d=new DOMParser().parseFromString(String(h||''),'text/html');return(d.body.textContent||'').trim().replace(/\s+/g,' ').slice(0,60)};
@@ -158,7 +165,7 @@ const tryNet=p=>Promise.race([p,new Promise((_,k)=>setTimeout(k,6000,Error('tard
 const db={doc:k=>({set:async v=>{const r={k,v:JSON.parse(JSON.stringify(v)),dirty:1};await put(k,r);if(srv.url)push(r).then(()=>state('Conectado, todo al día')).catch(()=>state('Sin conexión con el servidor. Se enviará después'))}}),
   collection:c=>{const Q=f=>({get:async()=>{await tryNet(sync(c));return{docs:(await all(c)).map(r=>r.v).filter(f).map(v=>({data:()=>v}))}},where:(a,_,b)=>Q(v=>v[a]===b),
     onSnapshot(cb){let on=true,was='';const go=async()=>{if(!on)return;if(!document.hidden){await tryNet(sync(c));const L=(await all(c)).map(r=>r.v).filter(f),s=JSON.stringify(L);if(on&&s!==was){was=s;cb({docs:L.map(v=>({data:()=>v}))})}}setTimeout(go,srv.url?15000:60000)};go();return()=>{on=false}}});return Q(()=>true)}};
-let ad=0;X.auto=()=>{if(!A)return;X.after();if(!A.P.done)return;clearTimeout(ad);ad=setTimeout(()=>{const P=A.P;if(!P.done||!P.name||!A.legs.length||A.legs.some(l=>l.d===0))return;X.doc().then(d=>db.doc('plans/'+d.id).set(d)).then(()=>X.portada?.cambia()).catch(()=>{})},4000)};
+let ad=0;X.auto=()=>{if(!A)return;X.after();if(!A.P.done)return;clearTimeout(ad);ad=setTimeout(()=>{const P=A.P;if(!P.done||P.pend||A.calc||!P.name||!A.legs.length||A.legs.some(l=>l.d===0))return;X.doc().then(d=>db.doc('plans/'+d.id).set(d)).then(()=>X.portada?.cambia()).catch(()=>{})},4000)};
 /** Adelgaza un trazado (Douglas-Peucker sin recursión). e: tolerancia en grados; si pasa de max puntos, la sube. */
 X.fino=(c,e=.0001,max=300)=>{for(;;e*=1.7){const k=new Uint8Array(c.length);k[0]=k[c.length-1]=1;const p=[[0,c.length-1]];while(p.length){const[a,b]=p.pop(),[x0,y0]=c[a],dx=(c[b][0]-x0)*.76,dy=c[b][1]-y0,n=dx*dx+dy*dy;let m=e,j=0;for(let i=a+1;i<b;i++){const u=(c[i][0]-x0)*.76,v=c[i][1]-y0,t=n?Math.max(0,Math.min(1,(u*dx+v*dy)/n)):0,d=Math.hypot(u-t*dx,v-t*dy);if(d>m){m=d;j=i}}if(j){k[j]=1;p.push([a,j],[j,b])}}const o=c.filter((_,i)=>k[i]);if(o.length<=max)return o.map(q=>[+q[0].toFixed(5),+q[1].toFixed(5)])}};
 /** El plan como se guarda: con su dibujo y su dueño, que es quien lo guardó por primera vez. */

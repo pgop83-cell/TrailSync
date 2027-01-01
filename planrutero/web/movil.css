@@ -46,3 +46,7 @@ input[type=number]{width:100%;min-height:46px;font-size:16px;border:1px solid va
 /* otra ruta, siempre a mano encima del panel */
 #otra{display:flex;gap:8px;align-items:center;padding:0 16px 10px;flex:none}#otra[hidden]{display:none}#otra button{min-width:46px}#otra .go{flex:1}#otra span{font-weight:700;white-space:nowrap}#otra button:disabled{opacity:.45}
 body.rm #otra,body.sal #otra{display:none}@media(min-width:800px){#otra{padding-top:14px}}
+/* la ruta se calcula en segundo plano: se avisa sobre el mapa y se puede seguir */
+#calc{position:absolute;z-index:4;top:calc(70px + env(safe-area-inset-top));left:50%;transform:translateX(-50%);background:#04121fe6;color:#fff;border-radius:20px;padding:6px 16px 6px 38px;font-weight:700;font-size:15px;white-space:nowrap;pointer-events:none}#calc[hidden],#busy:not([hidden])+#calc,body.prt #calc,body.rm #calc,body.sal #calc{display:none}
+#calc::before{content:"";position:absolute;left:14px;top:50%;width:14px;height:14px;margin-top:-8px;border:2px solid #ffffff55;border-top-color:#fff;border-radius:50%;animation:gira .8s linear infinite}@keyframes gira{to{transform:rotate(1turn)}}@media(prefers-reduced-motion:reduce){#calc::before{animation-duration:3s}}
+body.calc #body .bar,body.calc #body .key,body.calc #body .fig,body.calc #tsub{opacity:.45}

@@ -37,8 +37,8 @@ r("while(as?i<3:i>0)","while(as?i<LAD.length-1:i>0)")
 r("const def=()=>({v:1,id:'p'+Date.now().toString(36),name:'',cover:'sat',start:{name:'Santander',lon:-3.8,lat:43.455},","const def=()=>({v:1,id:'p'+Date.now().toString(36),name:'',cover:'sat',start:PRN.salida(),forma:'circ',dest:null,meta:'horas',kms:100,sinauto:false,")
 r("const opt=()=>({sen:P.sen,legal:P.legal,","const opt=()=>({sen:P.sen,legal:P.legal,...(P.sinauto?{sinauto:true}:{}),")
 r("async function leg(a,b,style){const o=opt(),","async function leg(a,b,style){const o={...opt(),...(a.lug||b.lug?{vet:true}:{})},") # a un pico o mirador, nunca por un acceso restringido
-r("async function plan(){if(P.mode==='dia')return loop();","async function plan(){sinImp();if(P.mode==='dia')return loop();delete P.fija;")
-r("async function reroute(my=++seq){busy(","async function reroute(my=++seq){sinImp();busy(")
+r("async function plan(){if(P.mode==='dia')return loop();","async function plan0(){sinImp();if(P.mode==='dia')return loop();delete P.fija;")
+r("async function reroute(my=++seq){busy('Recalculando…');","async function traza0(my=++seq){sinImp();marca(calc===buscando&&calc?'Buscando otra ruta…':'Calculando la ruta…');")
 r("k:Array(5).fill(0),priv:0,bl:0,bd:0,i0:i}","k:Array(5).fill(0),n:Array(7).fill(0),priv:0,bl:0,bd:0,i0:i}")
 r("cur.d+=L.d;cur.h+=","cur.d+=L.d;suma(cur.n,L);cur.h+=")
 r("k:a.k.map((v,i)=>v+D.k[i]),priv:a.priv+D.priv,bl:a.bl+D.bl,bd:a.bd+D.bd}),{d:0,h:0,k:[0,0,0,0],","k:a.k.map((v,i)=>v+D.k[i]),n:a.n.map((v,i)=>v+D.n[i]),priv:a.priv+D.priv,bl:a.bl+D.bl,bd:a.bd+D.bd}),{d:0,h:0,k:[0,0,0,0],n:[0,0,0,0,0,0,0],")
@@ -95,7 +95,7 @@ r("memo.set(k,ask({a:[a.lon,a.lat],b:[b.lon,b.lat],style,o}))","memo.set(k,PRN.l
 r("await ask({match:I.map(i=>[S.q[i].lon,S.q[i].lat])})","await PRN.match(I.map(i=>[S.q[i].lon,S.q[i].lat]),ask)")
 r("P.stops=Plan.split(base.c,towns.map(","await PRN.cells(base.c);P.stops=Plan.split(base.c,PRN.nearTowns(towns,base.c).map(")
 r("const bad=R.some(r=>r.err);","const bad=R.some(r=>r.err);await PRN.cells(R.flatMap(r=>r.c));if(my!==seq)return;")
-r("P.stops=st;legs=R;gaps=g;","P.stops=st;legs=R;gaps=g;PRN.after();")
+r("P.stops=st;legs=R;gaps=g;","P.stops=st;legs=R;SL=seqStops();gaps=g;lista();PRN.after();")
 r("JSON.stringify(P))}catch{}};\nconst mark","JSON.stringify(P))}catch{}PRN.auto()};\nconst mark")
 # salidas que llegan solas: se ven desde quien la hizo, y lo mío se compara solo con lo anterior
 r("!est&&P.some(p=>p.lean!=null)&&!await askMount()","!est&&P.some(p=>p.lean!=null)&&!(PRN.nube?PRN.nube.montado:await askMount())")
@@ -135,11 +135,11 @@ r("function satCover(){","function satCover(){const pc=PRN.cover(legs);if(pc)ret
 r("['pois.json','towns.json','prices.json','photos.json','recs.json','met.json','motos.json'].map(J)","['','towns.json','prices.json','','recs.json','','motos.json'].map(f=>f?J(f):[])")
 r("mergeRecs();\n","mergeRecs();met=null;photos=P.fotos||[];await PRN.boot(APP);\n")
 r("else getDb();initAsk()})();","else getDb();initAsk();PRN.started()})();")
-r("(async()=>{render();const J=","""const APP={get P(){return P},get pois(){return pois},get towns(){return towns},get legs(){return legs},get map(){return map},get panel(){return panel},memo,get met(){return met},set met(v){met=v},get photos(){return photos},set photos(v){photos=v},flowLen:()=>flow().length,avaPf:()=>ava(pf,190),plan,reroute,render,draw,focus,tip,untip,say,busy,poiDraw,total,imp,verRuta(c,name,style){imported={c,name,style};useimp()},leyenda,NIV,vis:()=>vis,rideFile,ME,elev,bikeOf,get motos(){return motos},get ready(){return ready},
+r("(async()=>{render();const J=","""const APP={get P(){return P},get pois(){return pois},get towns(){return towns},get legs(){return legs},get map(){return map},get panel(){return panel},memo,get met(){return met},set met(v){met=v},get photos(){return photos},set photos(v){photos=v},flowLen:()=>flow().length,avaPf:()=>ava(pf,190),plan,reroute,render,draw,focus,tip,untip,say,busy,poiDraw,total,imp,verRuta(c,name,style){imported={c,name,style};useimp()},leyenda,NIV,vis:()=>vis,rideFile,ME,elev,bikeOf,get motos(){return motos},get ready(){return ready},get calc(){return calc},refresca:()=>refresca(),
  setPf(o){pf={...pub(),...o,id:ME.id,own:!o.moto};pfSave();if(panel==='perfil')panel=null;render();return fuelCheck()},
  async abrePlan(p){if(panel==='vuelo')flyEnd();mark();P={...def(),...JSON.parse(JSON.stringify(p))};photos=P.fotos||[];day=0;panel=null;untip();grpSync();await reroute();focus()},
  // traza un plan guardado sin tocar el que se está editando: P y legs solo cambian mientras no hay esperas
- async planDe(p){const q={...def(),...JSON.parse(JSON.stringify(p)),levels:null},con=f=>{const o=[P,legs];P=q;try{return f()}finally{[P,legs]=o}},R=await con(()=>trace(q.stops));if(R.some(r=>r.err))return null;await PRN.cells(R.flatMap(r=>r.c));
+ async planDe(p){const q={...def(),...JSON.parse(JSON.stringify(p)),levels:null},con=f=>{const o=[P,legs,SL,libre];P=q;SL=null;libre=true;try{return f()}finally{[P,legs,SL,libre]=o}},R=await con(()=>trace(q.stops));if(R.some(r=>r.err))return null;await PRN.cells(R.flatMap(r=>r.c));
   const g=con(()=>{legs=R;return[total(),gpx()]});return{km:g[0].d,h:g[0].h,c:R.flatMap(r=>r.c),gpx:await g[1]}}};
 (async()=>{render();const J=""")
 r("P={...def(),...JSON.parse(JSON.stringify(plans.L[i]))};day=0;","P={...def(),...JSON.parse(JSON.stringify(plans.L[i]))};photos=P.fotos||[];day=0;")
@@ -158,6 +158,27 @@ rx(r"<p class=\"mut\">En la aplicación Android,.*?</p>",'<p class="mut">El plan
 r("pistas y senderos, un poco más cerca.</p>`","pistas y senderos, un poco más cerca.</p><div class=\"row\"><button data-prn=\"srv\">Tu servidor</button><button data-prn=\"zonas\">Zonas sin cobertura</button></div>`")
 rx(r"<h3>Invitar al grupo</h3>.*?(?=`|\$\{)",'<h3>Invitar al grupo</h3><p>Cada uno instala PlanRutero. Después abre el plan en «Mis planes» y vota desde su móvil.</p><button data-prn="srv" style="width:100%">Tu servidor</button>')
 r('Flow, inclinación y sectores para picaros con el grupo</small></button></div>`','Flow, inclinación y tramos para picaros con el grupo</small></button><button data-prn="sal" style="grid-column:1/-1">Salidas del grupo<small>Llegan solas desde TrailSync, ya analizadas</small></button><button data-prn="rutas" style="grid-column:1/-1">Rutas de moteros<small>Sacadas de foros y webs, listas para editar</small></button><button data-prn="apps" style="grid-column:1/-1">Aplicaciones del grupo<small>Instalar TrailSync, actualizar e invitar</small></button><button data-prn="srv">Tu servidor</button><button data-prn="zonas">Zonas sin cobertura</button></div>`')
+# la ruta, en segundo plano (web/planificador.js): los cálculos no tapan la pantalla y lo que se ve es siempre una ruta entera
+r("busy('Trazando la ruta…');","marca('Calculando la ruta…');")
+r("if(base.err){legs=[base];busy('');draw();","if(base.err){legs=[base];SL=null;lista();draw();refresca();")
+r("for(const s of own)insert(s);await reroute(my)}\nconst uid","for(const s of own)insert2(s);await reroute(my)}\n/** Mete una parada de la persona; la comida y el alojamiento ocupan el sitio del que se había propuesto más cerca. */\nfunction insert2(s){if(s.type!=='lunch'&&s.type!=='night')return insert(s);const o=P.stops.filter(x=>x.type===s.type&&!x.mine).sort((a,b)=>Plan.hav([a.lon,a.lat],[s.lon,s.lat])-Plan.hav([b.lon,b.lat],[s.lon,s.lat]))[0];if(o)P.stops[P.stops.indexOf(o)]=s;else insert(s)}\nconst uid")
+r("if(day>=n+1)day=n;busy('');draft();draw();render();","if(day>=n+1)day=n;draft();draw();refresca();")
+r("function days(){const S=seqStops(),","function days(){const S=hecha(),")
+r("async function leg(a,b,style){","let libre=false; // los planes guardados se trazan aparte: no se cortan al cambiar el que se edita\nasync function leg(a,b,style){const gen=libre?undefined:PRN.gen;")
+r("style,o},ask))}const r=await memo.get(k);","style,o,gen},ask))}const pr=memo.get(k),r=await pr;if(r.canc){if(memo.get(k)===pr)memo.delete(k);if(gen===undefined||gen===PRN.gen)return leg(a,b,style)}")
+r("P.stops.splice(j,0,s)}\n// Trozo","const q=hecha()[j+1],k=q?.type==='end'?P.stops.length:q?sitioDe(q):-1;k<0?insert(s):P.stops.splice(k,0,s)}\n// Trozo")
+r("if(old)P.stops[old.i]=s;else insertOnRoute(s)","const oj=old?sitioDe(old.s):-1;if(oj>=0)P.stops[oj]=s;else insertOnRoute(s)")
+r("o=i===0?P.start:i===S.length-1?P.end:P.stops[i-1];delete","o=i===0?P.start:i===S.length-1?P.end:P.stops[sitioDe(s)];if(!o)return draw();delete")
+r('<button data-a="del" data-i="${x.i}"','<button data-a="del" data-i="${x.i}" data-s="${esc(x.s.id||\'\')}"')
+r('<button data-a="del" data-i="${i-1}">','<button data-a="del" data-i="${i-1}" data-s="${esc(s.id||\'\')}">')
+r("del(){untip();mark();if(P.stops[i].auto)P.skipGas=[...(P.skipGas||[]),gKey(P.stops[i])];P.stops.splice(i,1);","del(){untip();const j=b.dataset.s?P.stops.findIndex(x=>x.id===b.dataset.s):i;if(!P.stops[j])return;mark();if(P.stops[j].auto)P.skipGas=[...(P.skipGas||[]),gKey(P.stops[j])];P.stops.splice(j,1);")
+r("const focus=()=>{if(panel==='vuelo')return;","const focus=()=>{if(calc||panel==='vuelo')return;")
+r("  await X[a]?.()}\n","  if(calc&&['gpx','save','fly','bcalc','grp'].includes(a))await pend;\n  await X[a]?.()}\n")
+r("Recarga la página.')}\n","Recarga la página.')}busy('');\n")
+# dónde comer, con propuestas en la misma pregunta
+rx(r"(?<=\n) \(\)=>`<h2>¿Dónde vais a comer\?</h2>.*?\n"," null,\n")
+r("if(k==='style')P.dayStyle=null;","if(k==='style')P.dayStyle=null;if(k==='both'&&!P.both)P.stops=P.stops.filter(s=>s.type!=='lunch'||!s.mine);if(k==='lunch'){comN=5;P.dayLunch=null}")
+r("book(){mark();","comd(){comD=+v;comN=5;const y=body.scrollTop;render();body.scrollTop=y},comm(){comN+=10;const y=body.scrollTop;render();body.scrollTop=y},come(){const m=b.dataset.m&&PRN.sitios.una(b.dataset.m);return come(m?{lon:m.p[0],lat:m.p[1],k:'r',place:m.n,name:m.mu?`${m.n} (${m.mu})`:m.n}:placeOf(pois[i],'lunch'))},\n   book(){mark();")
 (out/'app.js').write_text(s)
 # motor de la previa: niveles de dificultad de cada pista (datos/niveles.bin, un byte por tramo del grafo) y las opciones nuevas
 app=s;s=(out/'router.js').read_text();sys.path.insert(0,str(aqui/'motor'));import perfiles

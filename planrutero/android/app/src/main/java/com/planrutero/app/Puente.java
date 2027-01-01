@@ -52,6 +52,8 @@ public class Puente {
             return Moto.route(mapas.dir().getPath(), new File(perfiles, p + ".brf").getPath(), new boolean[]{o.optBoolean("sen"), o.optBoolean("legal"), o.optBoolean("vet"), o.optBoolean("sinauto")}, nums(o.getJSONArray("p")), nums(o.getJSONArray("av")), 180000);
         });
     }
+    /** Ha cambiado algo de la ruta: lo que se estaba calculando ya no vale. */
+    @JavascriptInterface public void routeStop() { Moto.cancel(); }
     @JavascriptInterface public void match(String id, String j) { en(ruta, id, () -> Moto.match(mapas.dir().getPath(), new File(perfiles, "mixta.brf").getPath(), nums(new JSONArray(j)))); }
 
     // ---- zonas ----

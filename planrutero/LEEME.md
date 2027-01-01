@@ -49,6 +49,13 @@ Con permiso de acceso a todos los archivos, los caminos van a `MapasMoto/rd5` en
 - La posición va al servidor del grupo y a ningún otro. No uses brouter.de.
 - Si cambia un perfil o `Moto.java`, hay que poner al día el servidor a la vez que la aplicación (`bot/moto.jar` y `archivos.sha256`), o los dos darán rutas distintas.
 
+### La ruta en segundo plano
+
+- Nada espera a la ruta. `plan()` y `reroute()` (`corre`, en `web/planificador.js`) tiran el cálculo anterior, repintan lo elegido y trazan aparte. `SL` guarda las paradas de la ruta que se ve; `P.pend` avisa de que falta la propuesta entera, también al deshacer o al volver a abrir.
+- Cada tramo lleva su turno (`X.gen`). Al cambiar algo, los que esperaban en la cola de `web/movil.js` no se calculan y `routeStop` corta los del móvil.
+- El resultado se pinta con `refresca()`, que espera si alguien está escribiendo o pulsando. No llames a `render()` al acabar un cálculo.
+- La pregunta «¿Dónde vais a comer?» (`COMIDA`) propone sitios cerca de la parada de comer de cada día: los moteros del servidor y los del mapa.
+
 ### Otra ruta
 
 La barra `#otra` (`web/planificador.js`) pide otra propuesta con las mismas opciones y deja volver a las anteriores. `repite` mide cuánto pisa una ruta a las ya vistas, en celdas de 200 m: se admite hasta el 60 % en circulares y el 80 % en lo demás. Si no encuentra ninguna, lo dice. No sale en rutas importadas ni de moteros (`P.fija`).
