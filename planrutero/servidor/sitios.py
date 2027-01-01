@@ -32,6 +32,7 @@ REGIONES = {"cantabria": "S", "pais-vasco": "BI SS VI", "castilla-y-leon": "AV B
             "cataluna": "B GI L T", "castilla-la-mancha": "AB CR CU GU TO", "valencia": "A CS V", "extremadura": "BA CC", "murcia": "MU", "andalucia": "AL CA CO GR H J MA SE", "islas-baleares": "PM", "ceuta": "CE", "melilla": "ML",
             "canary-islands": "GC TF"}
 DE_PROV = {p: r for r, L in REGIONES.items() for p in L.split()}
+INE = dict(zip(range(1, 53), "VI AB A AL AV BA PM B BU CC CA CS CR CO C CU GI GR GU SS H HU J LE L LO LU M MA MU NA OU O P GC PO SA TF S SG SE SO T TE TO V VA BI ZA Z CE ML".split()))
 LIBRE = re.compile(r"(CC0|CC[ -]BY(-SA)?([ -]\d|$)|Public domain|PD\b)", re.I)
 MOTERO = re.compile(r"\b(moter[oa]s?|motoristas?|bikers?|motards?)\b", re.I)
 COMEDOR = ("bar", "pub", "cafe", "restaurant", "fast_food", "biergarten")
@@ -115,6 +116,50 @@ class Red:
         return d
 
 
+class Municipios:
+    """En qué municipio y provincia cae un punto, con los límites de municipios.json.gz."""
+    def __init__(self, archivo=AQUI / "municipios.json.gz"):
+        d = json.loads(gzip.decompress(Path(archivo).read_bytes()))
+        (ex, ey), (ox, oy) = d["transform"]["scale"], d["transform"]["translate"]
+        A = []
+        for a in d["arcs"]:
+            x = y = 0
+            L = []
+            for u, v in a:
+                x, y = x + u, y + v
+                L.append((x * ex + ox, y * ey + oy))
+            A.append(L)
+        self.q = {}      # cuadro de una décima de grado -> [(caja, anillo, municipio, provincia, código)]
+        for id_, n, P in d["m"]:
+            for anillos in P:
+                R = []
+                for i in anillos[0]:
+                    R += A[i] if i >= 0 else A[~i][::-1]
+                X, Y = zip(*R)
+                c = (min(X), min(Y), max(X), max(Y))
+                for i in range(math.floor(c[0] * 10), math.floor(c[2] * 10) + 1):
+                    for j in range(math.floor(c[1] * 10), math.floor(c[3] * 10) + 1):
+                        self.q.setdefault((i, j), []).append((c, R, n, INE.get(int(id_[:2]), ""), id_[:2]))
+
+    def en(self, p):
+        """(municipio, provincia). Vale pegado a la costa: un faro puede caer fuera del dibujo."""
+        cerca = [(0, 0)] + [(a * r, b * r) for r in (.005, .02) for a, b in ((1, 0), (-1, 0), (0, .75), (0, -.75))]
+        for a, b in cerca:
+            x, y = p[0] + a, p[1] + b
+            for c, R, n, k, id_ in self.q.get((math.floor(x * 10), math.floor(y * 10)), ()):
+                if c[0] <= x <= c[2] and c[1] <= y <= c[3]:
+                    s, (u, v) = False, R[-1]
+                    for q, w in R:
+                        if (w > y) != (v > y) and x < (u - q) * (y - w) / (v - w) + q:
+                            s = not s
+                        u, v = q, w
+                    if s and (k or id_ == "54"):
+                        return n, k
+                    if s and len(cerca) == 9:      # terreno de varios pueblos: vale el más cercano
+                        cerca += [(a * r, b * r) for r in (.04, .07, .1, .15) for a, b in ((1, 0), (-1, 0), (0, .75), (0, -.75))]
+        return "", ""
+
+
 def tipo(t):
     """El tipo de un elemento de OpenStreetMap por sus etiquetas, o None si no interesa."""
     a = t.get("amenity")
@@ -169,7 +214,7 @@ def sin_html(s, tope=80):
 
 
 class Sitios(threading.Thread):
-    def __init__(self, datos, provincias=None, ahora=time.time, red=None, semilla=AQUI / "sitios_semilla.json"):
+    def __init__(self, datos, municipios=None, ahora=time.time, red=None, semilla=AQUI / "sitios_semilla.json"):
         super().__init__(daemon=True)
         import sqlite3
         self.ahora, self.red, self.lock = ahora, red or Red(), threading.RLock()
@@ -186,14 +231,14 @@ class Sitios(threading.Thread):
         self.sql("CREATE INDEX IF NOT EXISTS por_trozo ON osm(trozo)")
         self.sql("CREATE TABLE IF NOT EXISTS trozos(z TEXT PRIMARY KEY, t REAL DEFAULT 0, intento REAL DEFAULT 0, h TEXT DEFAULT '')")      # t: cuándo se completó; 0 nunca, 1 ha cambiado desde entonces
         self.sql("CREATE TABLE IF NOT EXISTS meta(k TEXT PRIMARY KEY, v TEXT)")
-        if provincias is None:
-            import cuentas
-            provincias = cuentas.Provincias(json.loads(gzip.decompress((AQUI / "provincias.json.gz").read_bytes()))["prov"])
-        self.prov = provincias
+        if "pv" not in {c[1] for c in self.sql("PRAGMA table_info(trozos)")}:
+            self.sql("ALTER TABLE trozos ADD COLUMN pv TEXT")      # provincias que toca
+        self.mun = municipios or Municipios()
         for c in REGIONES:
             self.sql("INSERT OR IGNORE INTO mapas(r) VALUES(?)", (c,))
         self.base = self.meta("base") or self.meta("base", pon=secrets.token_hex(6))      # si se empieza de cero, el móvil lo nota
         self.siembra(semilla)
+        self.situa()
 
     def sql(self, q, a=()):
         with self.lock, self.con:
@@ -207,16 +252,31 @@ class Sitios(threading.Thread):
         return f[0][0] if f else d
 
     def region(self, p):
-        """La comunidad de un punto. Vale pegado a la costa: los faros y miradores del borde caen fuera del dibujo de las provincias."""
-        for a, b in ((0, 0), (.02, 0), (-.02, 0), (0, .015), (0, -.015)):
-            k = self.prov.en((p[0] + a, p[1] + b))
-            if k:
-                return DE_PROV.get(k, "")
-        return ""
+        return DE_PROV.get(self.mun.en(p)[1], "")
+
+    def situa(self):
+        """Pone municipio y provincia a lo que se guardó antes de que se apuntaran."""
+        for i, t in self.sql("SELECT id, json FROM sitios WHERE baja=0 AND json NOT LIKE '%\"pv\":%'"):
+            d = json.loads(t)
+            d["mu"], d["pv"] = self.mun.en(d["p"])
+            with self.lock:
+                self.sql("UPDATE sitios SET json=?, rev=(SELECT MAX(rev)+1 FROM sitios) WHERE id=?", (json.dumps(d, ensure_ascii=False, separators=(",", ":")), i))
+        for (z,) in self.sql("SELECT z FROM trozos WHERE t=0 AND pv IS NULL"):
+            self.sql("UPDATE trozos SET pv=? WHERE z=?", (" ".join(sorted({self.mun.en(p)[1] for p in self.sql("SELECT lon, lat FROM osm WHERE trozo=?", (z,))})), z))
+
+    def falta(self):
+        """Provincias en las que el bot aún no ha terminado su primera pasada."""
+        o = {k for (r,) in self.sql("SELECT r FROM mapas WHERE t=0") for k in REGIONES.get(r, "").split()}
+        for (v,) in self.sql("SELECT pv FROM trozos WHERE t=0"):
+            o.update((v or "").split())
+        return sorted(o)
 
     # ---------- la base ----------
     def pon(self, id_, d, trozo="", osm="", wd="", mano=0):
-        """Guarda un sitio. Solo cuenta como cambio si algo es distinto."""
+        """Guarda un sitio, con su municipio y su provincia. Solo cuenta como cambio si algo es distinto."""
+        if "pv" not in d:
+            d = dict(d)
+            d["mu"], d["pv"] = self.mun.en(d["p"])
         t = json.dumps(d, ensure_ascii=False, separators=(",", ":"))
         with self.lock:
             v = self.sql("SELECT json, baja FROM sitios WHERE id=?", (id_,))
@@ -236,7 +296,7 @@ class Sitios(threading.Thread):
         mas, f = len(f) > tope, f[:tope]
         sin = {z.split("|")[0] for (z,) in self.sql("SELECT z FROM trozos WHERE t=0")}
         h, t = sum(r not in sin for (r,) in self.sql("SELECT r FROM mapas WHERE t>0")), len(REGIONES)
-        return {"base": self.base, "rev": f[-1][1] if f else desde, "mas": mas, "hechas": h, "zonas": t, "fuera": [i for i, _, b, _ in f if b], "s": [{"id": i, **json.loads(j)} for i, _, b, j in f if not b]}
+        return {"base": self.base, "rev": f[-1][1] if f else desde, "mas": mas, "hechas": h, "zonas": t, "falta": self.falta(), "fuera": [i for i, _, b, _ in f if b], "s": [{"id": i, **json.loads(j)} for i, _, b, j in f if not b]}
 
     def foto(self, id_):
         f = self.sql("SELECT json FROM sitios WHERE id=? AND baja=0", (id_,))
@@ -289,7 +349,9 @@ class Sitios(threading.Thread):
                 j.update({a: b for a, b in (("tel", telefono(t)), ("web", enlace(t.get("website") or t.get("contact:website")))) if b})
                 self.pon(i, j, "", o, "", 1)
         Z = {z: [] for (z,) in self.sql("SELECT z FROM trozos WHERE z LIKE ?", (r + "|%",))}
+        PV = {}
         for e in sorted(L):
+            PV.setdefault(f"{r}|{math.floor(e[1])},{math.floor(e[2])}", set()).add(self.mun.en(e[1:3])[1])
             Z.setdefault(f"{r}|{math.floor(e[1])},{math.floor(e[2])}", []).append(e)
         with self.lock, self.con:
             self.con.execute("DELETE FROM osm WHERE trozo LIKE ?", (r + "|%",))
@@ -297,6 +359,7 @@ class Sitios(threading.Thread):
                 h = hashlib.sha256(json.dumps(E, ensure_ascii=False, sort_keys=True).encode()).hexdigest()
                 self.con.executemany("INSERT OR REPLACE INTO osm VALUES(?,?,?,?,?)", [(i, z, x, y, json.dumps(t, ensure_ascii=False)) for i, x, y, t in E])
                 self.con.execute("INSERT OR IGNORE INTO trozos(z) VALUES(?)", (z,))
+                self.con.execute("UPDATE trozos SET pv=? WHERE z=?", (" ".join(sorted(PV.get(z, ()))), z))
                 self.con.execute("UPDATE trozos SET t=MIN(t, 1), h=? WHERE z=? AND h!=?", (h, z, h))
         return len(L)
 

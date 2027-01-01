@@ -136,3 +136,4 @@ button.it.me{width:calc(100% + 20px)}
 .bt{display:block;text-align:center;font-weight:700;color:var(--on);border:1px solid var(--ln);border-radius:24px;padding:12px 18px 10px;margin-top:10px;text-decoration:none;min-height:48px}
 .pad a{color:var(--on)}
 .nov{margin:8px 0 14px;padding-left:20px;display:grid;gap:6px}
+#sitq{width:100%;min-height:50px;font-size:16px;border:1px solid light-dark(#aab2bc,#4a515b);border-radius:12px;background:var(--card);padding:8px 14px}#sitr{margin-top:12px}#sitn{margin:2px 0 6px}.avf{margin:0 0 8px}#sitl .it:first-child{border-top:0}#sitmas{margin-top:12px}#sitmas small{font-weight:400}

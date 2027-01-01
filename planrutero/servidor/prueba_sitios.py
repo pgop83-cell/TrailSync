@@ -9,6 +9,9 @@ h = lambda *a: datetime(*a).timestamp()
 # cada noche a las 3; si el PC estaba apagado, al encenderse; y una sola vez por noche
 assert S.toca(h(2027, 1, 2, 3, 1), h(2027, 1, 1, 3, 5)) and not S.toca(h(2027, 1, 2, 2, 59), h(2027, 1, 1, 3, 5))
 assert S.toca(h(2027, 1, 2, 19, 0), h(2027, 1, 1, 3, 5)) and not S.toca(h(2027, 1, 2, 23, 0), h(2027, 1, 2, 19, 0)) and S.toca(h(2027, 1, 3, 9, 0), h(2027, 1, 2, 19, 0)) and S.toca(h(2027, 1, 2), 0)
+M = S.Municipios(); en = lambda x, y: M.en((x, y))
+assert en(-3.2204, 43.3838) == ("Castro-Urdiales", "S") and en(-3.7013, 42.3409) == ("Burgos", "BU") and en(-3.2945, 42.7625) == ("Frías", "BU") and en(-16.2546, 28.4682) == ("Santa Cruz de Tenerife", "TF") and en(-3.2162, 43.3853)[1] == "S" and en(-8, 46) == en(-5.353, 36.14) == ("", "")
+assert all(M.en(R[len(R) // 2])[1] for q in M.q.values() for c, R, n, k, i in q if i == '53')      # los terrenos de varios pueblos, también
 # lo que se tarda en acabar no cuenta: se apunta la hora de empezar, aunque pase de las 3
 assert S.tipo({"amenity": "bar"}) == "bar" and S.tipo({"tourism": "viewpoint", "access": "private"}) is None and S.tipo({"disused:amenity": "bar", "name": "x"}) is None and S.tipo({"historic": "memorial", "name": "A los motoristas"}) == "monumento"
 assert S.es_motero({"name": "Bar El Motero"}) and not S.es_motero({"name": "Bar Motel"}) and not S.es_motero({"name": "Casa Motería"}) and S.es_motero({"name": "x", "motorcycle:friendly": "yes"}) and not S.es_motero({"name": "x", "motorcycle:friendly": "no"})
@@ -91,10 +94,10 @@ sem = [{"id": "s-casa", "g": "comer", "t": "restaurante", "n": "Casa Mano", "p":
 reloj, red = [h(2027, 1, 2, 4, 0)], Falsa()
 B = S.Sitios(d, ahora=lambda: reloj[0], red=red, semilla=d / "semilla.json")
 r = B.lista()
-assert {s["id"] for s in r["s"]} == {"s-casa", "l-cas"} and r["hechas"] == 0 and r["zonas"] == 19 and "osm" not in r["s"][0] and "wd" not in r["s"][0], r
+assert {s["id"] for s in r["s"]} == {"s-casa", "l-cas"} and r["hechas"] == 0 and r["zonas"] == 19 and len(r["falta"]) == 52 and "osm" not in r["s"][0] and "wd" not in r["s"][0], r
 B.region = lambda p: "cantabria"; B.sql("DELETE FROM mapas WHERE r!='cantabria'")
 assert B.noche() == 2 and not list(d.glob("sitios-mapa*")) and "cantabria-latest" in red.pedido[0]      # un mapa y su único trozo
-r = B.lista(r["rev"]); s = {x["id"]: x for x in r["s"]}; assert r["hechas"] == 1
+r = B.lista(r["rev"]); s = {x["id"]: x for x in r["s"]}; assert r["hechas"] == 1 and r["falta"] == [] and s["n1"]["pv"] == "S" and s["n1"]["mu"]
 assert set(s) == {"n1", "n2", "n3", "n5", "w50", "r60", "s-casa", "l-cas"}, set(s)      # ni el bar cualquiera, ni el mirador que nadie conoce, ni repetidos de la semilla
 assert s["n1"]["tx"].startswith("Puerto Uno es") and "CC BY-SA" in s["n1"]["f"]["n"] and s["n1"]["alt"] == 920 and s["n1"]["foto"]["a"] == "Ana" and "url" not in s["n1"]["foto"]
 assert s["n3"]["m"] == 2 and s["n3"]["tel"] and "moteros" in s["n3"]["tx"] and s["n2"]["m"] == 0 and "Puerto Uno" in s["n2"]["tx"] and "no nos consta" in s["n2"]["tx"]
@@ -102,6 +105,13 @@ assert "foto" not in s["w50"], "licencia no libre"
 assert s["l-cas"]["tx"] == "Descripción nuestra." and s["l-cas"]["foto"] and s["s-casa"]["tel"] == "+34 942 11 11 11" and s["s-casa"]["m"] == 1
 assert B.foto("n1") == ("image/jpeg", JPG) and B.foto("n2") is None and B.foto("../x") is None
 k = len(red.pedido); assert B.noche() == 1 and len(red.pedido) == k and B.lista(r["rev"])["s"] == [], "lo recién mirado no se repite"
+# una base de antes, sin provincias: se completa al abrirla y el móvil lo recibe; lo que quedaba a medias consta como pendiente
+import sqlite3
+v = Path(tempfile.mkdtemp()); k = sqlite3.connect(v / "sitios.db")
+k.executescript("CREATE TABLE sitios(id TEXT PRIMARY KEY, rev INTEGER NOT NULL, baja INTEGER DEFAULT 0, mano INTEGER DEFAULT 0, trozo TEXT, osm TEXT, wd TEXT, json TEXT NOT NULL); CREATE TABLE mapas(r TEXT PRIMARY KEY, t REAL DEFAULT 0, intento REAL DEFAULT 0); CREATE TABLE osm(id TEXT PRIMARY KEY, trozo TEXT, lon REAL, lat REAL, tags TEXT); CREATE TABLE trozos(z TEXT PRIMARY KEY, t REAL DEFAULT 0, intento REAL DEFAULT 0, h TEXT DEFAULT '')")
+k.executemany("INSERT INTO mapas VALUES(?,1,1)", [(c,) for c in S.REGIONES]); k.execute("INSERT INTO trozos(z) VALUES('castilla-y-leon|-4,42')"); k.execute("INSERT INTO osm VALUES('n1','castilla-y-leon|-4,42',-3.7013,42.3409,'{}')")
+k.execute("INSERT INTO sitios VALUES('w9',7,0,0,'z','w9','','{\"n\":\"Castillo de Frías\",\"p\":[-3.2945,42.7625]}')"); k.commit(); k.close()
+V = S.Sitios(v, red=red, semilla=v / "no"); q = V.lista(7); assert q["s"] == [{"id": "w9", "n": "Castillo de Frías", "p": [-3.2945, 42.7625], "mu": "Frías", "pv": "BU"}] and q["falta"] == ["BU"] and S.Sitios(v, red=red, semilla=v / "no").lista(q["rev"])["s"] == [], q
 # al mes: la red falla y no se pierde nada; luego cierra un bar de la semilla y desaparece otro del mapa
 reloj[0] += 32 * 86400; red.cae = True; assert B.noche() == 0 and B.lista(r["rev"]) | {} == {**B.lista(r["rev"]), "s": [], "fuera": []}
 red.cae = False; red.osm = [e for e in OSM if e[0] not in (3, 8)]; assert B.noche() == 2
