@@ -1,0 +1,336 @@
+[
+ {
+  "id": "pn-mena-y-losa",
+  "nombre": "Mena y Losa por pista",
+  "tipo": "trail",
+  "origen": "trazado_desde_itinerario",
+  "fuente": "https://www.ondavasca.com/una-de-las-cascadas-mas-bonitas-del-norte-esta-a-30-minutos-de-bilbao/",
+  "propuesta_propia": true,
+  "km": 187,
+  "legalidad": {
+   "legal": 100,
+   "dudoso": 0,
+   "prohibido": 0,
+   "legal_por_norma_general": 48.9
+  },
+  "viabilidad": {
+   "si": 82.8,
+   "dudosa": 17.2,
+   "no": 0
+  },
+  "minutos_en_marcha": 402,
+  "tipos_km": {
+   "urbana": 6.3,
+   "nacional": 19.4,
+   "local": 23.6,
+   "rural_asfaltada": 4.5,
+   "comarcal": 19.8,
+   "servicio": 0.2,
+   "pista_media": 17,
+   "pista_mala": 24.9,
+   "pista_buena": 28.7
+  },
+  "regiones": [
+   "cantabria",
+   "pais-vasco",
+   "castilla-y-leon"
+  ],
+  "avisos": [
+   {
+    "clase": "viabilidad_dudosa",
+    "motivo": "Pista en mal estado",
+    "norma": "",
+    "region": "castilla-y-leon",
+    "km": 24.88
+   }
+  ],
+  "gpx": "pn-mena-y-losa.gpx",
+  "version_legal": null,
+  "puntos": [
+   {
+    "nombre": "Castro Urdiales",
+    "lat": 43.38,
+    "lon": -3.217
+   },
+   {
+    "nombre": "Villasana de Mena",
+    "lat": 43.10017,
+    "lon": -3.28253
+   },
+   {
+    "nombre": "Cascada de Peñaladros",
+    "lat": 43.05918,
+    "lon": -3.14905
+   },
+   {
+    "nombre": "San Pantaleón de Losa",
+    "lat": 42.93459,
+    "lon": -3.2909
+   },
+   {
+    "nombre": "Villasana de Mena",
+    "lat": 43.10017,
+    "lon": -3.28253
+   },
+   {
+    "nombre": "Castro Urdiales",
+    "lat": 43.38,
+    "lon": -3.217
+   }
+  ]
+ },
+ {
+  "id": "pn-ermitas-norte-burgos",
+  "nombre": "Ermitas del norte de Burgos",
+  "tipo": "carretera",
+  "origen": "trazado_desde_itinerario",
+  "fuente": "https://www.ondavasca.com/de-ruta-inolvidable-en-moto-por-los-lugares-mas-especiales-de-burgos/",
+  "propuesta_propia": true,
+  "km": 258.6,
+  "legalidad": {
+   "legal": 100,
+   "dudoso": 0,
+   "prohibido": 0,
+   "legal_por_norma_general": 0.1
+  },
+  "viabilidad": {
+   "si": 99.9,
+   "dudosa": 0.1,
+   "no": 0
+  },
+  "minutos_en_marcha": 311,
+  "tipos_km": {
+   "urbana": 5.7,
+   "nacional": 70.7,
+   "local": 64.1,
+   "rural_asfaltada": 5.1,
+   "comarcal": 80,
+   "servicio": 0.2,
+   "pista_muy_mala": 0.1,
+   "pista_mala": 0.1,
+   "pista_buena": 0
+  },
+  "regiones": [
+   "cantabria",
+   "pais-vasco",
+   "castilla-y-leon"
+  ],
+  "avisos": [
+   {
+    "clase": "viabilidad_dudosa",
+    "motivo": "Pista muy rota",
+    "norma": "",
+    "region": "castilla-y-leon",
+    "km": 0.11
+   },
+   {
+    "clase": "viabilidad_dudosa",
+    "motivo": "Pista en mal estado",
+    "norma": "",
+    "region": "castilla-y-leon",
+    "km": 0.07
+   }
+  ],
+  "gpx": "pn-ermitas-norte-burgos.gpx",
+  "version_legal": null,
+  "puntos": [
+   {
+    "nombre": "Castro Urdiales",
+    "lat": 43.38,
+    "lon": -3.217
+   },
+   {
+    "nombre": "San Pantaleón de Losa",
+    "lat": 42.93459,
+    "lon": -3.2909
+   },
+   {
+    "nombre": "Tobera",
+    "lat": 42.74794,
+    "lon": -3.30668
+   },
+   {
+    "nombre": "Monasterio de Rioseco",
+    "lat": 42.89379,
+    "lon": -3.63221
+   },
+   {
+    "nombre": "Puentedey",
+    "lat": 42.9755,
+    "lon": -3.6854
+   },
+   {
+    "nombre": "San Bernabé, Ojo Guareña",
+    "lat": 43.03437,
+    "lon": -3.66291
+   },
+   {
+    "nombre": "Castro Urdiales",
+    "lat": 43.38,
+    "lon": -3.217
+   }
+  ]
+ },
+ {
+  "id": "pn-ebro-palombera",
+  "nombre": "Embalse del Ebro y Palombera, día 1",
+  "tipo": "carretera",
+  "origen": "trazado_desde_itinerario",
+  "fuente": "https://www.eldiario.es/viajes/miradores-espectaculares-cantabria_1_12438353.amp.html",
+  "propuesta_propia": true,
+  "km": 182.7,
+  "legalidad": {
+   "legal": 99.9,
+   "dudoso": 0.1,
+   "prohibido": 0,
+   "legal_por_norma_general": 0
+  },
+  "viabilidad": {
+   "si": 99.9,
+   "dudosa": 0,
+   "no": 0.1
+  },
+  "minutos_en_marcha": 213,
+  "tipos_km": {
+   "urbana": 2.1,
+   "nacional": 40.2,
+   "local": 36.9,
+   "rural_asfaltada": 0.7,
+   "comarcal": 99.8,
+   "servicio": 0.2,
+   "pista_media": 0.1,
+   "pista_buena": 0.2,
+   "desconocido": 0.1
+  },
+  "regiones": [
+   "cantabria",
+   "pais-vasco",
+   "castilla-y-leon"
+  ],
+  "avisos": [
+   {
+    "clase": "dudoso",
+    "motivo": "No aparece en el mapa actual",
+    "norma": "",
+    "region": "cantabria",
+    "km": 0.12
+   },
+   {
+    "clase": "viabilidad_no",
+    "motivo": "El camino no está en el mapa: puede haber desaparecido",
+    "norma": "",
+    "region": "cantabria",
+    "km": 0.12
+   }
+  ],
+  "gpx": "pn-ebro-palombera.gpx",
+  "version_legal": null,
+  "puntos": [
+   {
+    "nombre": "Castro Urdiales",
+    "lat": 43.38,
+    "lon": -3.217
+   },
+   {
+    "nombre": "Torre de Villanueva de las Rozas",
+    "lat": 42.97286,
+    "lon": -4.02423
+   },
+   {
+    "nombre": "Castillo de Argüeso",
+    "lat": 43.03349,
+    "lon": -4.20397
+   },
+   {
+    "nombre": "Balcón de La Cardosa",
+    "lat": 43.08958,
+    "lon": -4.24836
+   },
+   {
+    "nombre": "Fuentona de Ruente",
+    "lat": 43.25708,
+    "lon": -4.26688
+   }
+  ]
+ },
+ {
+  "id": "pn-lamason-y-costa",
+  "nombre": "Lamasón y la costa, día 2",
+  "tipo": "carretera",
+  "origen": "trazado_desde_itinerario",
+  "fuente": "https://www.eldiario.es/viajes/miradores-espectaculares-cantabria_1_12438353.amp.html",
+  "propuesta_propia": true,
+  "km": 203.4,
+  "legalidad": {
+   "legal": 100,
+   "dudoso": 0,
+   "prohibido": 0,
+   "legal_por_norma_general": 0.1
+  },
+  "viabilidad": {
+   "si": 100,
+   "dudosa": 0,
+   "no": 0
+  },
+  "minutos_en_marcha": 234,
+  "tipos_km": {
+   "urbana": 2.1,
+   "nacional": 128,
+   "comarcal": 27.6,
+   "rural_asfaltada": 2,
+   "local": 29.2,
+   "servicio": 1.8,
+   "pista_media": 0.1,
+   "pista_buena": 0.7,
+   "desconocido": 0.1
+  },
+  "regiones": [
+   "cantabria"
+  ],
+  "avisos": [
+   {
+    "clase": "dudoso",
+    "motivo": "No aparece en el mapa actual",
+    "norma": "",
+    "region": "cantabria",
+    "km": 0.09
+   },
+   {
+    "clase": "viabilidad_no",
+    "motivo": "El camino no está en el mapa: puede haber desaparecido",
+    "norma": "",
+    "region": "cantabria",
+    "km": 0.09
+   }
+  ],
+  "gpx": "pn-lamason-y-costa.gpx",
+  "version_legal": null,
+  "puntos": [
+   {
+    "nombre": "Fuentona de Ruente",
+    "lat": 43.25708,
+    "lon": -4.26688
+   },
+   {
+    "nombre": "Collado de Ozalba",
+    "lat": 43.25633,
+    "lon": -4.45051
+   },
+   {
+    "nombre": "Mirador de Santa Catalina",
+    "lat": 43.24075,
+    "lon": -4.57329
+   },
+   {
+    "nombre": "Ermita de Santa Justa",
+    "lat": 43.42595,
+    "lon": -4.09762
+   },
+   {
+    "nombre": "Castro Urdiales",
+    "lat": 43.38,
+    "lon": -3.217
+   }
+  ]
+ }
+]
