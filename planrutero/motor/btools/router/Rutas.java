@@ -1,0 +1,22 @@
+package btools.router;
+import java.io.*;
+import java.nio.charset.StandardCharsets;
+import java.util.concurrent.*;
+
+/**
+ * El mismo motor del móvil, encendido en el servidor. Uso: Rutas <carpeta .rd5> <carpeta con los .brf y lookups.dat> <rutas a la vez>
+ * Cada línea de entrada es «id perfil opciones puntos evitar», separado por tabuladores: opciones son cuatro 0 o 1 (sendero, legal, vetado, sinauto)
+ * y las listas van con comas. Contesta «id json», también con tabulador, según va acabando. Se apaga al cerrarse la entrada.
+ */
+public final class Rutas {
+  static double[] nums(String s){if(s.isEmpty())return new double[0];String[] q=s.split(",");double[] d=new double[q.length];for(int i=0;i<d.length;i++)d[i]=Double.parseDouble(q[i]);return d;}
+  public static void main(String[] a) throws Exception {
+    PrintStream sal=new PrintStream(new FileOutputStream(FileDescriptor.out),false,"UTF-8");System.setOut(System.err); // BRouter escribe avisos por la salida normal
+    int n=Integer.parseInt(a[2]);Moto.hilos(n);ExecutorService x=Executors.newFixedThreadPool(n);BufferedReader e=new BufferedReader(new InputStreamReader(System.in,StandardCharsets.UTF_8));
+    for(String l;(l=e.readLine())!=null;){String[] q=l.split("\t",-1);x.execute(()->{String r;
+      try{boolean[] o=new boolean[4];for(int i=0;i<4;i++)o[i]=q[2].charAt(i)=='1';r=Moto.route(a[0],new File(a[1],q[1]+".brf").getPath(),o,nums(q[3]),nums(q[4]),15000);}
+      catch(Throwable t){t.printStackTrace();r="{\"err\":\"motor\"}";}
+      synchronized(sal){sal.println(q[0]+"\t"+r);sal.flush();}});}
+    System.exit(0); // el servidor se ha cerrado: nadie espera ya ninguna respuesta
+  }
+}

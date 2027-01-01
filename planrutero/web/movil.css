@@ -43,3 +43,6 @@ input[type=number]{width:100%;min-height:46px;font-size:16px;border:1px solid va
 #sali .idt{position:absolute;left:12px;top:12px;display:flex;gap:6px}#sali .idt span{background:#04121fd9;border-radius:12px;padding:4px 10px 2px;font-size:13.5px;font-weight:700}
 #sali .idn{position:absolute;inset:auto 14px 12px;z-index:1;text-shadow:0 1px 4px #000;display:grid;gap:2px}#sali .idn b{font-size:20px;line-height:1.15;font-weight:800;text-wrap:balance;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden}#sali .idn small{font-size:14.5px}
 .sfo{display:block;height:170px;border-radius:14px;overflow:hidden;margin-bottom:12px;background:#22302e}.sfo img{width:100%;height:100%;object-fit:cover;display:block}.sfo img:not([src]){visibility:hidden}
+/* otra ruta, siempre a mano encima del panel */
+#otra{display:flex;gap:8px;align-items:center;padding:0 16px 10px;flex:none}#otra[hidden]{display:none}#otra button{min-width:46px}#otra .go{flex:1}#otra span{font-weight:700;white-space:nowrap}#otra button:disabled{opacity:.45}
+body.rm #otra,body.sal #otra{display:none}@media(min-width:800px){#otra{padding-top:14px}}

@@ -21,7 +21,7 @@ import btools.router.Moto;
 public class Puente {
     static final String SEG = "https://brouter.de/brouter/segments4/";
     private final MainActivity a;
-    private final ExecutorService ruta = Executors.newFixedThreadPool(2), io = Executors.newFixedThreadPool(4), baja = Executors.newSingleThreadExecutor();
+    private final ExecutorService ruta = Executors.newFixedThreadPool(2), io = Executors.newFixedThreadPool(8), baja = Executors.newSingleThreadExecutor();
     private final File perfiles; final Mapas mapas;
 
     interface Tarea { String hacer() throws Exception; }

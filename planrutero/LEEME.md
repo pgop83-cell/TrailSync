@@ -41,6 +41,19 @@ Con permiso de acceso a todos los archivos, los caminos van a `MapasMoto/rd5` en
 ### Salidas y bot
 `PUT /api/salidas/<id>?yo=&quien=&app=&montado=&nombre=` recibe el GPX (mejor con gzip) y `bot/bot.js` lo analiza con las mismas cuentas que la aplicación. El resultado va a la colección `rides`. Si alguien pasa por los mismos tramos, se repasan las medallas de los demás. `datos/config.json` indica dónde están Node, Java, los `.rd5` y la clave de los mapas de TrailSync, que solo vale para mandar salidas y ver los nombres del grupo.
 `motor/btools` se compila en `bot/moto.jar` (`javac --release 11`). `servidor/prueba.py` prueba todo el recorrido. `servidor/archivos.sha256` lista lo que baja `servidor/instalar.ps1`: hay que rehacerlo si cambia algún archivo.
+
+### Rutas calculadas en el servidor
+
+- `servidor/rutas.py` contesta `POST /api/ruta` con el motor, los perfiles y las opciones del móvil (`motor/btools/router/Rutas.java`): el mismo tramo sale idéntico. Usa el Java y los `.rd5` del bot, se enciende con la primera ruta y se apaga a los diez minutos sin ninguna. No guarda ni apunta los puntos. Con `"rutas": false` en `config.json` no lo hace.
+- `legNat` en `web/movil.js` decide. Cada semana, los primeros tramos los calculan los dos: se usa el que llega antes y se compara. Después, el servidor solo se usa si es más rápido que ese móvil, o si al móvil le falta la zona. Si falla o tarda, calcula el móvil y no se vuelve a probar en cinco minutos. El resultado de la comparación sale en «Tu servidor».
+- La posición va al servidor del grupo y a ningún otro. No uses brouter.de.
+- Si cambia un perfil o `Moto.java`, hay que poner al día el servidor a la vez que la aplicación (`bot/moto.jar` y `archivos.sha256`), o los dos darán rutas distintas.
+
+### Otra ruta
+
+La barra `#otra` (`web/planificador.js`) pide otra propuesta con las mismas opciones y deja volver a las anteriores. `repite` mide cuánto pisa una ruta a las ya vistas, en celdas de 200 m: se admite hasta el 60 % en circulares y el 80 % en lo demás. Si no encuentra ninguna, lo dice. No sale en rutas importadas ni de moteros (`P.fija`).
+
+El coste de cada estilo (`N` en `motor/perfiles.py`) lleva cuatro valores: off fácil, medio, difícil y sin saber. En `adaptar.py` va la misma tabla para el motor del corredor: hay que cambiar las dos.
 La identidad es un id por persona sin contraseña: sirve para un grupo de confianza, no para protegerse de alguien del grupo.
 
 ### Paradas

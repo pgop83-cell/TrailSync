@@ -86,6 +86,12 @@ try:
     y = h("PUT", "/api/grupo/muro?yo=ana12345", '{"tx": "¡Aúpa!"}'.encode()); assert y[0] == 200 and any(m.get("tx") == "¡Aúpa!" for m in y[1]["muro"]) and h("PUT", "/api/grupo/muro?yo=ana12345", b"[1]")[0] == 400
     # quien acaba de darse de alta ya puede escribir, aunque el servidor lo tuviera todo calculado
     assert h("PUT", "/api/moteros/nuevo123", '{"name": "Eva"}'.encode())[0] == 200; y = h("PUT", "/api/grupo/muro?yo=nuevo123", '{"tx": "Hola, soy nueva"}'.encode()); assert y[0] == 200 and "Eva" in {x["n"] for x in y[1]["gente"]}, y
+    # rutas del planificador: con la clave del grupo, mismo perfil y opciones que el móvil, y comprimidas si las aceptan
+    Q = dict(perfil="facil", legal=True, sen=False, vet=False, sinauto=True, p=[-3.315, 43.345, -3.46, 43.255], av=[]); J = lambda **k: json.dumps({**Q, **k}).encode()
+    e, r = h("POST", "/api/ruta", J()); assert e == 200 and 10 < r["d"] < 60 and len(r["c"]) > 100 and r["niv"], r
+    z = urllib.request.urlopen(urllib.request.Request("http://127.0.0.1:8799/api/ruta", J(), {"X-PlanRutero-Key": K, "Accept-Encoding": "gzip"}, method="POST")); assert z.headers["Content-Encoding"] == "gzip" and json.loads(gzip.decompress(z.read())) == r
+    for k in (dict(perfil="../mixta"), dict(p=[1, 2]), dict(p=[0, 0, 0, 0]), dict(av=["x"]), dict(p=[float("nan")] * 4)): assert h("POST", "/api/ruta", J(**k))[0] == 400, k
+    assert h("POST", "/api/ruta", J(), T)[0] == 401 and h("POST", "/api/ruta", b"[]")[0] == 400 and h("GET", "/api/ruta")[0] == 404 and h("POST", "/api/plans", b"{}")[0] == 404
     # la 0.2.0 vuelve a guardar una salida sin perder lo del bot
     v = {k: x for k, x in R[0].items() if k not in ("bot", "_id")}; h("PUT", "/api/rides/" + R[0]["id"], json.dumps(v).encode()); assert any("bot" in r for r in h("GET", "/api/rides/" + R[0]["id"])[1])
     n = lambda y: len(re.findall("<trkpt", h("GET", "/api/salidas/a1/gpx?yo=" + y)[1]["gpx"]))
