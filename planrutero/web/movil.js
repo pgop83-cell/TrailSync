@@ -20,13 +20,18 @@ const inPas=([lon,lat])=>{const x=lon*.736;for(let i=1;i<PAS.length;i++){const[a
 const zonesOf=(a,b)=>{const s=new Set();for(let i=0;i<=20;i++)s.add(zone(a[0]+(b[0]-a[0])*i/20,a[1]+(b[1]-a[1])*i/20));return[...s]};
 let miss=new Set(),mt=0;
 function need(L){L.forEach(z=>miss.add(z));clearTimeout(mt);mt=setTimeout(()=>zonasTip('Para trazar por aquí hacen falta los caminos de esta zona. Se descargan una vez y luego funcionan sin cobertura.'),350)}
+// BRouter no conoce la base: se mira después por qué pistas va y, si pisa una prohibida, se buscan otros caminos y vale el que menos pise
 X.leg=async(m,ask)=>{
   if(inPas(m.a)&&inPas(m.b)){const r=await ask(m);if(!r.err)return r}
+  let r=await legNat(m),o=r,av=m.o.av||[];const mira=q=>X.pis.leg(q).catch(e=>{console.error(e);return[]});if(r.err)return r;
+  for(let i=0,mal=await mira(r);mal.length&&i<4;i++){av=[...av,...mal];o=await legNat({...m,o:{...m.o,av}});if(o.err)break;mal=await mira(o);if(o.priv<r.priv)r=o}
+  return r};
+const legNat=async m=>{
   const f=zonesOf(m.a,m.b).filter(z=>!have.has(z));if(f.length){need(f);return{err:'falta zona'}}
   let r;try{r=JSON.parse(await nat('route',JSON.stringify({perfil:m.style,sen:!!m.o.sen,legal:!!m.o.legal,vet:!!m.o.vet,sinauto:!!m.o.sinauto,p:[...m.a,...m.b],av:(m.o.av||[]).flat()})))}catch(e){r={err:e.message}}
   const q=/datafile (\w+)\.rd5 not found/.exec(r.err||'');if(q)need([q[1]]);return r};
 X.match=async(c,ask)=>{if(c.every((p,i)=>i%20||inPas(p)))return ask({match:c});const z=[...new Set(c.filter((_,i)=>i%10===0).map(p=>zone(...p)))].filter(z=>!have.has(z));if(z.length){need(z);return{road:0,base:0,dud:0,nueva:0,send:0,fuera:0}}
-  try{return JSON.parse(await nat('match',JSON.stringify(c.flat())))}catch{return{road:0,base:0,dud:0,nueva:0,send:0,fuera:0}}};
+  try{const m=JSON.parse(await nat('match',JSON.stringify(c.flat())));return await X.pis.match(c,m).catch(()=>m)}catch{return{road:0,base:0,dud:0,nueva:0,send:0,fuera:0}}};
 const redo=async()=>{A.memo.clear();await(A.P.stops.length||A.P.done?A.reroute():A.plan());A.focus()};
 let dl={},auto=false;
 window.__przona=(z,done,tot,st)=>{dl[z]={done,tot,st};const e=$('#z-'+z);if(e)e.textContent=st==='ok'?'Descargada':st==='err'?'Ha fallado, vuelve a intentarlo':`${Math.round(done/1e6)} de ${Math.round(tot/1e6)} MB`;

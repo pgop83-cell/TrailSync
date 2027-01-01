@@ -1,0 +1,8 @@
+// node base.js <router.js> <graph.bin>: apunta en datos/niveles.bin.gz lo que dice la base (datos/pistas) de cada tramo del grafo del pasillo: 16 sin prohibición, 32 por comprobar, 64 prohibida
+const fs=require('fs'),path=require('path'),z=require('zlib'),D=path.join(__dirname,'..'),R=require(path.resolve(process.argv[2])),{abre,cerca}=require('../../web/pistas.js');
+let b=fs.readFileSync(process.argv[3]);if(b[0]===31)b=z.gunzipSync(b);const G=R.parse(b.buffer.slice(b.byteOffset,b.byteOffset+b.length)),F=D+'/niveles.bin.gz',nv=z.gunzipSync(fs.readFileSync(F)).map(v=>v&7);
+const I=JSON.parse(fs.readFileSync(D+'/pistas/indice.json')).celdas,C={},cnt={},ant={};const en=(x,y)=>{let r=null;for(const k in I){const q=I[k];if(x<q[0]||x>q[2]||y<q[1]||y>q[3])continue;const c=C[k]??=abre(z.gunzipSync(fs.readFileSync(`${D}/pistas/${k}.bin`))),h=cerca(c,x,y,r?r.d:18);if(h)r={d:h.d,e:c.at[h.i]>>3&3}}return r?r.e:0};
+for(let e=0;e<G.E;e++){const k=G.cs[e]&15;ant[G.fl[e]&48]=(ant[G.fl[e]&48]||0)+G.len[e]/1000;if(k<5||k===6||k>8)continue;const o=G.off[e],n=G.off[e+1],E=[];
+  for(const f of[.2,.5,.8]){let l=G.len[e]*f,q=o+1;for(;q<n-1;q++){const d=Math.hypot((G.xy[2*q]-G.xy[2*q-2])*.737,G.xy[2*q+1]-G.xy[2*q-1])*1.11195;if(d>=l)break;l-=d}const d=Math.hypot((G.xy[2*q]-G.xy[2*q-2])*.737,G.xy[2*q+1]-G.xy[2*q-1])*1.11195||1,t=Math.min(1,l/d);E.push(en((G.xy[2*q-2]+t*(G.xy[2*q]-G.xy[2*q-2]))/1e5,(G.xy[2*q-1]+t*(G.xy[2*q+1]-G.xy[2*q-1]))/1e5))}
+  if(E.filter(Boolean).length>1){const m=Math.max(...E);nv[e]|=[0,16,32,64][m];cnt[m]=(cnt[m]||0)+G.len[e]/1000}}
+fs.writeFileSync(F,z.gzipSync(nv,{level:9}));console.log('km antes',ant,'ahora',cnt);

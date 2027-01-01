@@ -14,7 +14,7 @@ for p in G: shutil.copy(p,out/'pois'/(p.stem+'.bin'))
 shutil.copy(sit/'towns.json',out);shutil.copy(aqui/'datos/es.json',out)
 # motos añadidas después de la previa
 M=json.load(open(out/'motos.json'));M['motos']+=[m for m in json.load(open(aqui/'datos/motos-nuevas.json')) if m['id'] not in {x['id'] for x in M['motos']}];(out/'motos.json').write_text(json.dumps(M,ensure_ascii=False))
-for f in('movil.js','movil.css','portada.js','portada.css','grupo.js','tramos.js','cerca.js','medallas.json','mantenimiento.json'): shutil.copy(aqui/'web'/f,out/f)
+for f in('movil.js','movil.css','pistas.js','portada.js','portada.css','grupo.js','tramos.js','cerca.js','medallas.json','mantenimiento.json'): shutil.copy(aqui/'web'/f,out/f)
 shutil.copytree(aqui/'web/fuente',out/'fuente');shutil.copy(aqui/'web/trailsync-icono.webp',out)
 s=(prev/'app.js').read_text()
 def r(a,b,n=1):
@@ -114,12 +114,21 @@ r("maplibregl.addProtocol('pr',async q=>({data:await bytes(q.url.slice(5))}));",
 r("await bytes(`dem/10-${k}.png`)","await PRN.dem(`dem/10-${k}.png`)")
 r("sat:{type:'raster',tiles:['pr://sat/{z}-{x}-{y}.webp'],tileSize:1024,minzoom:9,maxzoom:11,bounds:b}","sat:{type:'raster',tiles:['foto://{z}/{x}/{y}'],tileSize:256,maxzoom:19}")
 r("{id:'sat',type:'raster',source:'sat',minzoom:9.4},","{id:'sat',type:'raster',source:'sat'},")
+# la base de pistas, de toda España (web/pistas.js); la de la previa solo cubría el pasillo
+r("route:{type:'geojson',data:fc([])},kinds:","pis:{type:'geojson',data:fc([]),maxzoom:15},route:{type:'geojson',data:fc([])},kinds:")
+r("{id:'base',type:'line',source:'n11','source-layer':'r',minzoom:11,filter:['all',['==',['get','c'],8],['has','e']],","{id:'base',type:'line',source:'pis',minzoom:11,")
+r("{id:'tracks',type:'line',","{id:'base-t',type:'line',source:'pis',minzoom:11,paint:{'line-color':'#ff8a1f','line-width':['interpolate',['linear'],['zoom'],11,.8,16,4]}},{id:'tracks',type:'line',")
+r("r.properties.e===1?'En nuestra base, sin prohibición conocida':r.properties.e===2?'En nuestra base, por comprobar':''","")
+r("].filter(Boolean).join('. '):map.getZoom()<11?","].filter(Boolean).join('. '):!enB&&map.getZoom()<11?")
+r("'Acerca el mapa para ver pistas y senderos.':''}</p>","'Acerca el mapa para ver pistas y senderos.':''}</p>${enB?`<p class=\"mut\">${esc(enB)}</p>`:''}")
+r("onR=map.queryRenderedFeatures(box,{layers:['route']}).length;","onR=map.queryRenderedFeatures(box,{layers:['route']}).length,enB=!r||r.properties.c>4&&r.properties.c<9?PRN.pis.en(map,box):'';")
+r(":onR?'Tu ruta':'Punto del mapa'",":onR?'Tu ruta':enB?'Pista':'Punto del mapa'")
 r("{layers:['roads','tracks','paths']})[0]","{layers:['roads','tracks','paths']})[0]||PRN.via(map,box)")
-r("['n8,roads,roads-c'","['n8,roads,roads-c,ofm-r,ofm-c'");r("['tracks','Pistas'","['tracks,ofm-t','Pistas'");r("['paths','Senderos'","['paths,ofm-p','Senderos'")
+r("['n8,roads,roads-c'","['n8,roads,roads-c,ofm-r,ofm-c'");r("['tracks','Pistas'","['tracks,ofm-t,base-t','Pistas'");r("['paths','Senderos'","['paths,ofm-p','Senderos'")
 r("minZoom:4.5,maxZoom:17.5","minZoom:4.5,maxZoom:18.5")
 r("customAttribution:'Satélite: Copernicus Sentinel-2 2025-2026 · Caminos y pistas: © OpenStreetMap, Overture Maps","customAttribution:'Fotos aéreas: PNOA CC-BY 4.0 scne.es, Esri, Maxar, Copernicus Sentinel-2 · Caminos: © OpenStreetMap, OpenFreeMap, BRouter, Overture Maps")
 r("'Satélite: Copernicus Sentinel-2'","'Fotos aéreas: PNOA scne.es, Esri, Maxar'")
-rx(r"const tm=\[\];for\(const t of towns\.filter.*?map\.on\('zoomend',tz\);tz\(\);","PRN.labels(map,towns);")
+rx(r"const tm=\[\];for\(const t of towns\.filter.*?map\.on\('zoomend',tz\);tz\(\);","PRN.labels(map,towns);PRN.pis.mapa(map);")
 r("function satCover(){","function satCover(){const pc=PRN.cover(legs);if(pc)return pc;if(legs.some(l=>l.c.some(p=>p[0]<-4.4||p[0]>2.7||p[1]<41.25||p[1]>43.7)))return U('sat/over.webp');")
 # arranque: sin datos de muestra
 r("['pois.json','towns.json','prices.json','photos.json','recs.json','met.json','motos.json'].map(J)","['','towns.json','prices.json','','recs.json','','motos.json'].map(f=>f?J(f):[])")
@@ -160,12 +169,12 @@ r("const p=PROF[style]||PROF.mixta,","NF=NFS[style];const p=PROF[style]||PROF.mi
 r("const c=[],km=new Array(10).fill(0),runs=[];","const c=[],km=new Array(10).fill(0),runs=[],niv=[],nk=new Array(7).fill(0);")
 r("else runs.push([kind,s0,c.length-1]);","else runs.push([kind,s0,c.length-1]);const nn=nivel(e),V=niv[niv.length-1];nk[nn]+=l/1000;if(V&&V[0]===nn)V[2]=c.length-1;else niv.push([nn,s0,c.length-1]);")
 r("return{c,km,h:h1,d:D,runs,priv,bl,bd}}","return{c,km,h:h1,d:D,runs,priv,bl,bd,niv,nk}}")
-r("if(m.buf){parse(m.buf);","if(m.buf){parse(m.buf);if(m.nv&&m.nv.byteLength===G.E)G.nv=new Uint8Array(m.nv);")
+r("if(m.buf){parse(m.buf);","if(m.buf){parse(m.buf);if(m.nv&&m.nv.byteLength===G.E){const nv=new Uint8Array(m.nv);G.nv=nv.map(v=>v&7);for(let e=0;e<G.E;e++)G.fl[e]=G.fl[e]&~48|nv[e]&48|(nv[e]&64?4:0)}") # y lo que dice la base de cada una: 16 sin prohibición, 32 por comprobar, 64 prohibida
 (out/'router.js').write_text(s);s=app
-(out/'niveles.bin').write_bytes((aqui/'datos/niveles.bin.gz').read_bytes());(out/'lugares.bin').write_bytes((aqui/'datos/lugares.json.gz').read_bytes())
+(out/'niveles.bin').write_bytes((aqui/'datos/niveles.bin.gz').read_bytes());(out/'lugares.bin').write_bytes((aqui/'datos/lugares.json.gz').read_bytes());shutil.copytree(aqui/'datos/pistas',out/'pistas')
 h=(out/'index.html').read_text()
 h=re.sub(r'<link rel="stylesheet" href="https://fonts[^>]*>','<link rel="stylesheet" href="fuente/overpass.css">',h);h=re.sub(r'<meta name="claude:search"[^>]*>\n','',h)
-for a,b in [('<link rel="stylesheet" href="app.css">','<link rel="stylesheet" href="app.css"><link rel="stylesheet" href="movil.css">'),('<script src="plan.js">','<script src="movil.js"></script><script src="portada.js"></script><script src="grupo.js"></script><script src="tramos.js"></script><script src="cerca.js"></script><script src="plan.js">'),('width=device-width,initial-scale=1"','width=device-width,initial-scale=1,viewport-fit=cover"'),('Previa: Cantabria a Barcelona por el Pirineo','Planificador de rutas en moto')]:
+for a,b in [('<link rel="stylesheet" href="app.css">','<link rel="stylesheet" href="app.css"><link rel="stylesheet" href="movil.css">'),('<script src="plan.js">','<script src="movil.js"></script><script src="pistas.js"></script><script src="portada.js"></script><script src="grupo.js"></script><script src="tramos.js"></script><script src="cerca.js"></script><script src="plan.js">'),('width=device-width,initial-scale=1"','width=device-width,initial-scale=1,viewport-fit=cover"'),('Previa: Cantabria a Barcelona por el Pirineo','Planificador de rutas en moto')]:
     if a not in h: sys.exit('index.html ha cambiado: '+a)
     h=h.replace(a,b)
 (out/'index.html').write_text(h)
