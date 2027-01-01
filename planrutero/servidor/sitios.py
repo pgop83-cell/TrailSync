@@ -155,7 +155,7 @@ def telefono(t):
 
 def corta(s, tope=420):
     """El principio de un texto, acabado en frase entera."""
-    s = re.sub(r"\s*\[\d+\]", "", re.sub(r"\s+", " ", s)).strip()
+    s = re.sub(r"\s*\[\d+\]", "", re.sub(r"\s+", " ", re.sub("[\u200b-\u200f\ufeff]", "", s))).strip()
     s = re.sub(r"\s*\(\s*[,;]?\s*\)", "", s)
     if len(s) <= tope:
         return s
@@ -417,8 +417,8 @@ class Sitios(threading.Thread):
             for p in d.get("query", {}).get("pages", []):
                 f = (p.get("imageinfo") or [{}])[0]
                 m = f.get("extmetadata") or {}
-                lic, u = sin_html((m.get("LicenseShortName") or {}).get("value"), 40), f.get("thumburl") or ""
-                if f.get("mime") in ("image/jpeg", "image/png") and LIBRE.match(lic) and not re.search(r"\b(NC|ND)\b", lic) and u.startswith("https://upload.wikimedia.org/"):
+                lic, u = sin_html((m.get("LicenseShortName") or {}).get("value"), 40), (f.get("thumburl") or "").split("?")[0]
+                if f.get("mime") in ("image/jpeg", "image/png") and LIBRE.match(lic) and not re.search(r"\b(NC|ND)\b", lic) and re.match(r"https://(upload|thumb)\.wikimedia\.org/", u):
                     o[p["title"].split(":", 1)[1]] = {"url": u, "a": sin_html((m.get("Artist") or {}).get("value")) or "Autor en Wikimedia Commons", "l": lic, "u": f.get("descriptionurl") or ""}
         return {n: dict(o[n.replace("_", " ")]) for n in N if n.replace("_", " ") in o}
 

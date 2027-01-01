@@ -13,6 +13,7 @@ assert S.toca(h(2027, 1, 2, 19, 0), h(2027, 1, 1, 3, 5)) and not S.toca(h(2027, 
 assert S.tipo({"amenity": "bar"}) == "bar" and S.tipo({"tourism": "viewpoint", "access": "private"}) is None and S.tipo({"disused:amenity": "bar", "name": "x"}) is None and S.tipo({"historic": "memorial", "name": "A los motoristas"}) == "monumento"
 assert S.es_motero({"name": "Bar El Motero"}) and not S.es_motero({"name": "Bar Motel"}) and not S.es_motero({"name": "Casa Motería"}) and S.es_motero({"name": "x", "motorcycle:friendly": "yes"}) and not S.es_motero({"name": "x", "motorcycle:friendly": "no"})
 assert S.enlace("javascript:alert(1)") == "" and S.enlace('https://a.es/"onx') == "" and S.telefono({"phone": "+34 942 00 00 00;+34 1"}) == "+34 942 00 00 00" and S.sin_html('<a href="x">Ana &amp; Co</a>') == "Ana & Co"
+assert S.corta('Un puerto.\u200b') == 'Un puerto.'
 x = S.corta("El castillo es del siglo XV. Lo mandó hacer J. Pérez en 1450. " + "Tiene torres y muros. " * 40, 90)
 assert x == "El castillo es del siglo XV. Lo mandó hacer J. Pérez en 1450. Tiene torres y muros.", x
 
@@ -80,7 +81,7 @@ class Falsa:
             return {"entities": {i: {"claims": {"P18": [{"mainsnak": {"datavalue": {"value": ENT[i][0]}}}]} if ENT[i][0] else {}, "labels": {}, "sitelinks": {**{f"x{j}wiki": {"title": "x"} for j in range(ENT[i][2])}, **({"eswiki": {"title": ENT[i][1]}} if ENT[i][1] else {})}} for i in q["ids"].split("|")}}
         if "extracts" in q["prop"]:
             return {"query": {"pages": [{"title": t, "extract": t + " es un sitio de mentira que sirve para la prueba."} for t in q["titles"].split("|")]}}
-        return {"query": {"pages": [{"title": t, "imageinfo": [{"mime": "image/jpeg", "thumburl": "https://upload.wikimedia.org/" + t, "descriptionurl": "https://commons.wikimedia.org/" + t,
+        return {"query": {"pages": [{"title": t, "imageinfo": [{"mime": "image/jpeg", "thumburl": "https://thumb.wikimedia.org/" + t + "?utm_source=x", "descriptionurl": "https://commons.wikimedia.org/" + t,
                 "extmetadata": {"Artist": {"value": "<b>Ana</b>"}, "LicenseShortName": {"value": "CC BY-NC 4.0" if "Nc" in t else "CC BY-SA 4.0"}}}]} for t in q["titles"].split("|")]}}
 
 
