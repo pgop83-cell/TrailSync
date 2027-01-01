@@ -123,3 +123,4 @@ button.it.me{width:calc(100% + 20px)}
 .cph{display:grid;grid-template-columns:repeat(4,1fr);text-align:center;margin-top:12px;gap:6px}.cph div{display:grid;justify-items:center}.cph b{font-size:21px;font-weight:800;line-height:1.2}.cph span{font-size:14px;color:var(--mut)}.cph .cero .cp{opacity:.35;filter:grayscale(1)}
 .cpx{display:grid;gap:10px;margin:14px 0}.cpx div{display:flex;gap:12px;align-items:center}
 .cap{padding:12px}.cap .seg{margin:0}.cap .chs{margin-top:10px}.gs .seg button{font-size:14.5px;padding-inline:2px}
+.lin.sub{margin-top:18px;padding-bottom:8px}.lin.sub h3{font-size:16px}.lin.sub .mut{font-size:14.5px}
