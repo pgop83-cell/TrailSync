@@ -1,7 +1,7 @@
 // Prueba en un emulador la actualización de PlanRutero, desde la descarga hasta la versión nueva instalada.
-// Uso: node actualiza.mjs <apk 400 debug> <apk 401 debug> <planrutero_servidor.py> <carpeta de capturas> [apk debug con el grupo puesto, para probar los avisos]. Hace falta adb con un emulador encendido.
+// Uso: node actualiza.mjs <apk 400 debug> <apk 401 debug> <planrutero_servidor.py> <carpeta de capturas> [apk debug con el grupo puesto, para probar los avisos] [Rodybook de mentira que no abre rutas] [otra que sí]. Hace falta adb con un emulador encendido.
 import {execFileSync as ex,spawn} from 'node:child_process';import fs from 'node:fs';import http from 'node:http';import crypto from 'node:crypto';
-const[v1,v2,srv,out,v3]=process.argv.slice(2),P='com.planrutero.app',K='clave-de-prueba',D=fs.mkdtempSync('/tmp/act-');
+const[v1,v2,srv,out,v3,r1,r2]=process.argv.slice(2),P='com.planrutero.app',K='clave-de-prueba',D=fs.mkdtempSync('/tmp/act-');
 const adb=(...a)=>ex('adb',a,{encoding:'utf8',maxBuffer:1e8}),sh=(...a)=>adb('shell',...a),espera=ms=>new Promise(r=>setTimeout(r,ms)),ok=(c,m)=>{if(!c)throw Error('FALLO: '+m);console.log('bien:',m)};
 fs.mkdirSync(out,{recursive:true});const foto=n=>fs.writeFileSync(`${out}/${n}.png`,ex('adb',['exec-out','screencap','-p'],{maxBuffer:1e8}));
 fs.mkdirSync(D+'/apps');fs.writeFileSync(D+'/clave.txt',K);fs.writeFileSync(D+'/config.json',JSON.stringify({apps:D+'/apps'}));fs.copyFileSync(v2,D+'/apps/PlanRutero-0.4.1.apk');
@@ -45,6 +45,12 @@ let mal=0;try{
   for(let v=0;v<3&&!del;v++){const g=gms();ok(!(await js(`nat('openIn','com.android.settings','','Ana','ana1')`))[0],'abre otra aplicación');for(let i=0;i<10&&!del;i++){await espera(2000);del=/settings/i.test((sh('dumpsys','window').match(/mCurrentFocus=.*/)||[''])[0])}
     if(!del){if(g&&gms()===g)break;console.log('los servicios de Google se han reiniciado: se repite');sh('am','start','-n',P+'/.MainActivity');await espera(6000);await conecta()}}
   ok(del,'y queda delante');
+  if(r2){ // Rodybook: la primera no declara que abre rutas, así que solo se ve si está en <queries>
+    const RB='app.rodybook',delante=async()=>{for(let i=0;i<10;i++){await espera(2000);if((sh('dumpsys','window').match(/mCurrentFocus=.*/)||[''])[0].includes(RB))return true}return false},vuelve=async()=>{sh('am','start','-n',P+'/.MainActivity');await espera(5000);await conecta()};
+    const abre=f=>js(`nat('openIn','${RB}','${f}','Ana','ana1')`),hay=async()=>JSON.parse((await js(`nat('installed','["${RB}"]')`))[1])[RB]>=0;
+    await vuelve();ok(!await hay(),'sabe que Rodybook no está');adb('install',r1);ok(await hay(),'ve Rodybook al instalarla');
+    ok(/no abre rutas/.test((await abre('ruta.gpx'))[0]),'sabe que esa versión no abre rutas');ok(!(await abre(''))[0]&&await delante(),'abre Rodybook');
+    adb('install','-r',r2);await vuelve();ok(!(await abre('ruta.gpx'))[0]&&await delante(),'le manda la ruta a Rodybook');foto('4b-rodybook');adb('uninstall',RB);await vuelve()}
   if(v3){ // avisos del grupo: permiso, tarea en segundo plano, notificación y pantalla a la que lleva
     const pon=async(p,b)=>{const r=await fetch('http://127.0.0.1:8765'+p,{method:'PUT',headers:{'X-PlanRutero-Key':K},body:JSON.stringify(b)});ok(r.ok,'servidor '+p.split('?')[0])},tarea=async()=>{sh('cmd','jobscheduler','run','-f',P,'7');await espera(6000)};
     const h=new Date().getUTCHours(),z=((12-h+36)%24)-12;sh('cmd','alarm','set-timezone',z?`Etc/GMT${z>0?'-':'+'}${Math.abs(z)}`:'Etc/UTC'); // de noche no avisa

@@ -65,7 +65,7 @@ Las APK publicadas están en `apps`, junto al servidor, con `apps.json`. `servid
 - Retos: colección `retos`. Un documento por reto y otro por persona con su mejor nota, `res-<reto>-<persona>`, que calcula cada móvil con sus salidas. Borrar un reto es marcarlo con `borrado`.
 - Consumibles (`CONS` en `portada.js`): se ven siempre, aunque no haya plan ni km. El plazo sale, por este orden, de lo que ponga la persona, del fabricante si manda cambiarlo, o de la estimación general de `est` en `mantenimiento.json`. En `log`, `c:1` es una pieza nueva y `m` su marca; sin `c` son apuntes de la 0.5.0.
 - Garaje: se queda en el móvil (`planrutero-portada`). Los km suben con las salidas hechas después de apuntarlos.
-- Para abrir TrailSync o Rodybook se usa `openIn` en `Puente.java`, que manda también el nick y el id de la persona. El paquete de Rodybook sale de `apps.json`.
+- Para abrir TrailSync o Rodybook se usa `openIn` en `Puente.java`, que manda también el nick y el id de la persona. Los paquetes están en `PAQ` (`movil.js`) y en `<queries>` del manifiesto; si falta en `<queries>`, Android dice que la aplicación no está aunque esté.
 
 ## El grupo
 - `GET /api/grupo?yo=<id>` devuelve todo calculado; `/api/grupo/mapa`, los cuadros pisados; `/api/grupo/avisos?yo=&desde=`, lo nuevo. Con `PUT` y `DELETE` se escribe en `muro`, `reac`, `coment` y `pique`. Solo con la clave del grupo.

@@ -176,16 +176,16 @@ async function instala(i){if(apB)return;apB=i;const a=ap[i],b=$('#apgo'),d=t=>{c
 /** Aviso de versión nueva de PlanRutero: se mira cada 6 horas, y «Más tarde» lo calla un día. Nunca tapa otra ventana. */
 async function novedad(){if(!srv.url||apB||Date.now()-apT<216e5)return;try{await miraApps()}catch{return}const e=Object.entries(ap).find(([,a])=>a.paquete===YO);if(!e||!vieja(e[1]))return;
   const[c,t]=(localStorage.getItem('planrutero-luego')||'').split(' ');if(+c===e[1].codigo&&Date.now()-t<864e5)return;if(!$('#tip').hidden||A.panel||X.portada?.ocupada()||/INPUT|SELECT|TEXTAREA/.test(document.activeElement?.tagName||'')){apT=0;return}pregunta(e[0],true)}
-/** Las dos aplicaciones de navegar. El paquete de Rodybook se sabe cuando el servidor la reparte. */
-const paq=i=>ap[i]?.paquete||(i==='trailsync'?'com.trailsync.nativo':localStorage.getItem('planrutero-paquete-'+i)||'');
-/** true o false si se sabe; null si todavía no se conoce esa aplicación. */
-async function tiene(i){const p=paq(i);return p?JSON.parse(await nat('installed',JSON.stringify([p])))[p]>=0:null}
+/** Las dos aplicaciones de navegar. Van también en <queries> del manifiesto: sin eso Android dice que no están. */
+const PAQ={trailsync:'com.trailsync.nativo',rodybook:'app.rodybook'},paq=i=>ap[i]?.paquete||PAQ[i];
+/** Si la aplicación está en el móvil. */
+async function tiene(i){const p=paq(i);return JSON.parse(await nat('installed',JSON.stringify([p])))[p]>=0}
 /** Abre una aplicación de navegar, con una ruta si se da. Si no está, pregunta si se instala. Devuelve si se ha abierto. */
-async function navega(i,f){let t=await tiene(i);if(!t){try{await miraApps();if(ap[i])localStorage.setItem('planrutero-paquete-'+i,ap[i].paquete)}catch{}t=await tiene(i)}
+async function navega(i,f){let t=await tiene(i);if(!t){try{await miraApps()}catch{}t=await tiene(i)}
   if(f){const mime='application/gpx+xml';await nat('saveFile',f.n,mime,await b64(f.data));file={n:f.n,mime}}
-  if(t){await nat('openIn',paq(i),f?f.n:'',A.ME.name||'',A.ME.id);return true}
+  if(t)try{await nat('openIn',paq(i),f?f.n:'',A.ME.name||'',A.ME.id);return true}catch(e){if(!f||!/no abre/.test(e.message)||i==='trailsync')throw e;A.tip(`<b>Esta versión de Rodybook no abre rutas de otras aplicaciones</b><p>Guarda la ruta en Descargas y cárgala desde Rodybook, o ábrela con otra aplicación.</p><div class="opts"><button class="go" data-prn="fdown">Guardar en Descargas</button><button data-prn="fopen">Abrir con otra aplicación</button></div><button data-a="tipx">Cerrar</button>`);return false}
   if(ap[i])pregunta(i);else if(f&&i!=='trailsync')await nat('openWith',f.n,'application/gpx+xml').catch(()=>A.say('No hay ninguna aplicación en el móvil que abra archivos GPX.'));
-  else A.say(i==='trailsync'?(srv.url?'No tienes TrailSync, y ahora mismo no puedo descargarla del servidor. Prueba más tarde.':'No tienes TrailSync. Para descargarla hace falta poner el servidor.'):'Rodybook todavía no se puede abrir ni instalar desde aquí. Mientras, entra en una ruta, pulsa «Hacer esta ruta» y elige Rodybook: la verás en la lista de aplicaciones del móvil, si la tienes.');return false}
+  else A.say(i==='trailsync'?(srv.url?'No tienes TrailSync, y ahora mismo no puedo descargarla del servidor. Prueba más tarde.':'No tienes TrailSync. Para descargarla hace falta poner el servidor.'):'No encuentro Rodybook en este móvil, y todavía no se puede descargar desde aquí. Instálala y vuelve a pulsar el botón.');return false}
 
 // ---------- salidas del grupo ----------
 // Llegan solas desde TrailSync y Rodybook; el bot del servidor las analiza y aquí se ven.

@@ -285,7 +285,7 @@ async function gpxDe(id,r){if(r){const q=retos().find(x=>x.id===id),p=PL.find(x=
    const c=puntos((await K.http('GET',`/api/salidas/${encodeURIComponent(q.salida)}/gpx?yo=${encodeURIComponent(yo().id)}`)).gpx).map(p=>[p.lon,p.lat]);if(c.length<2)throw Error('ruta');return{n:q.ruta.n,data:xml(q.ruta.n,PRN.fino(c,.00004,6000))}}
   const o=ruta(id),s=o.v[Math.min(cual[o.id]||0,o.v.length-1)];if(s&&(T[s.id]||deSalida(s)||!o.p))try{return{n:o.n,data:xml(o.n,(await trazaDe(s)).fina)}}catch(e){if(!o.p)throw e}return{n:o.n,data:await delPlan(o.p)}}
 let hay={};const mira=async()=>{for(const g in GPS)hay[g]=await K.tiene(g).catch(()=>null)};
-const pie=g=>hay[g]?'Abrir la ruta':g==='rodybook'&&hay[g]==null?'Elígela en la lista del móvil':'Sin instalar';
+const pie=g=>hay[g]?'Abrir la ruta':'Sin instalar';
 async function elige(id,r){await mira();const n=r?retos().find(x=>x.id===id).ruta.n:ruta(id).n;ov(`<h2 id="ovt">¿Con qué GPS la abres?</h2><p class="mut">${esc(n)}</p><div class="gps">${Object.entries(GPS).map(([g,x])=>`<button data-a="abre" data-g="${g}" data-v="${esc(id)}"${r?' data-r="1"':''}>${logo(g)}<span>${x}</span><small>${pie(g)}</small></button>`).join('')}</div><button class="w" data-a="cierra">Cancelar</button>`)}
 let abriendo=0;
 async function abre(g,id,r){const t=++abriendo;if(id)ov(`<h2 id="ovt">Preparando la ruta</h2><div class="girar"></div><p class="mut" style="text-align:center">Se abre en ${GPS[g]} en cuanto esté.</p><button class="w" style="margin-top:12px" data-a="cierra">Cancelar</button>`);
