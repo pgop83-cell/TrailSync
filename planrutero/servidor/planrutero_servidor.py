@@ -56,7 +56,7 @@ class Base:
 
     def lista(self, col):
         with self.lock:
-            return self.con.execute("SELECT id, json FROM docs WHERE col=? ORDER BY t DESC LIMIT 2000", (col,)).fetchall()
+            return self.con.execute("SELECT id, json FROM docs WHERE col=? ORDER BY t DESC LIMIT 20000", (col,)).fetchall()
 
     def guarda(self, col, id_, texto):
         with self.lock, self.con:
@@ -80,7 +80,7 @@ def abre_gpx(b):
         b = d.decompress(b, MAX_GPX_ABIERTO)
         if d.unconsumed_tail or not d.eof:
             raise ValueError("gzip")
-    if len(b) > MAX_GPX_ABIERTO or b"<trkpt" not in b:
+    if len(b) > MAX_GPX_ABIERTO or not re.search(rb"<(?:[\w-]+:)?trkpt\b", b):
         raise ValueError("gpx")
     return b
 
@@ -91,21 +91,21 @@ def recorta(gpx, casas, metros=1000):
     s = gpx.decode("utf-8", "replace")
     cerca = lambda la, lo: any(math.hypot((lo - c[0]) * math.cos(math.radians(la)), la - c[1]) * 111195 <= metros for c in casas)
     o, k, quedan, corte = [], 0, 0, False
-    for m in re.finditer(r"<trkpt\b([^>]*?)(?:/>|>.*?</trkpt>)\s*", s, re.S):
-        la, lo = re.search(r"\blat=[\"']([-\d.]+)", m[1]), re.search(r"\blon=[\"']([-\d.]+)", m[1])
+    for m in re.finditer(r"<((?:[\w-]+:)?)trkpt\b([^>]*?)(?:/>|>.*?</\1trkpt>)\s*", s, re.S):
+        la, lo = re.search(r"\blat\s*=\s*[\"']\s*([-+\d.eE]+)", m[2]), re.search(r"\blon\s*=\s*[\"']\s*([-+\d.eE]+)", m[2])
         o.append(s[k:m.start()])
         k = m.end()
         if not la or not lo or cerca(float(la[1]), float(lo[1])):
             corte = quedan > 0
             continue
         if corte:      # el hueco se queda como hueco, no como una recta que pase por la casa
-            o.append("</trkseg><trkseg>")
+            o.append(f"</{m[1]}trkseg><{m[1]}trkseg>")
             corte = False
         o.append(m[0])
         quedan += 1
     if not quedan:
         return None
-    return re.sub(r"<(wpt|rte)\b.*?</\1>\s*|<bounds\b[^>]*>\s*", "", "".join(o) + s[k:], flags=re.S).encode()
+    return re.sub(r"<((?:[\w-]+:)?(?:wpt|rte))\b(?:[^>]*/>|.*?</\1>)\s*|<(?:[\w-]+:)?bounds\b[^>]*>\s*", "", "".join(o) + s[k:], flags=re.S).encode()
 
 
 class Bot(threading.Thread):
@@ -510,7 +510,7 @@ def manejador(base, clave, bot, clave_ts="", fotos=None, apps=None, enlace="", s
             return p[1], unquote(p[2]) if len(p) == 3 else None
 
         def json(self, d, estado=200):
-            self.resp(estado, json.dumps(d, ensure_ascii=False).encode())
+            self.resp(estado, json.dumps(d, ensure_ascii=False).encode(), gz=True)
 
         def motos(self, id_):
             """/api/motos: qué motos tienen foto. /api/motos/<id>: la foto en JSON, para la aplicación. /api/motos/<id>.png: la foto tal cual."""
@@ -567,7 +567,7 @@ def manejador(base, clave, bot, clave_ts="", fotos=None, apps=None, enlace="", s
                 return self.resp(404, b'{"error":"no existe"}', True)
             if m == "GET" and not id_:
                 c = "id by who name app t estado motivo ride".split()
-                return self.json([{**dict(zip(c, f)), "estado": "lista" if f[6] == "repaso" else f[6]} for f in base.sql(f"SELECT {','.join(c)} FROM salidas WHERE estado!='borrada' ORDER BY t DESC LIMIT 500")])
+                return self.json([{**dict(zip(c, f)), "estado": "lista" if f[6] == "repaso" else f[6]} for f in base.sql(f"SELECT {','.join(c)} FROM salidas WHERE estado!='borrada' ORDER BY t DESC LIMIT 20000")])
             f = base.sql("SELECT by, estado, motivo, ride FROM salidas WHERE id=?", (id_,)) if id_ else []
             if m == "PUT" and id_:
                 b = self.cuerpo(MAX_GPX)
@@ -633,7 +633,7 @@ def manejador(base, clave, bot, clave_ts="", fotos=None, apps=None, enlace="", s
                 return
             col, id_ = r
             filas = [f for f in base.lista(col) if id_ in (None, f[0])]
-            self.resp(200, json.dumps([{**json.loads(j), "_id": i} for i, j in filas], ensure_ascii=False).encode())
+            self.resp(200, json.dumps([{**json.loads(j), "_id": i} for i, j in filas], ensure_ascii=False).encode(), gz=True)
 
         def do_PUT(self):
             r = self.ruta()

@@ -53,6 +53,7 @@ gpx = "<gpx><metadata><bounds minlat='1' minlon='1'/></metadata><wpt lat='1' lon
 fuera = srv.recorta(gpx.encode(), H).decode(); trozos = [[(float(x), float(y)) for y, x in re.findall(r'lat="([-\d.]+)" lon="([-\d.]+)"', t)] for t in fuera.split("<trkseg>")[1:]]
 assert len(trozos) >= 2 and sum(map(len, trozos)) > 30 and min(C.metros(p, za[0]) for t in trozos for p in t) > 300 and "bounds" not in fuera and "<wpt" not in fuera
 import xml.dom.minidom; xml.dom.minidom.parseString(fuera); assert srv.recorta(gpx.encode(), [za[0]], 9e6) is None
+pre = re.sub(r"<(/?)(?=\w)", r"<\1g:", gpx).replace("<g:gpx>", "<g:gpx xmlns:g='u'>"); otro = srv.recorta(srv.abre_gpx(pre.encode()), H).decode(); xml.dom.minidom.parseString(otro); assert otro.count("<g:trkpt") == fuera.count("<trkpt") and "<g:wpt" not in otro
 
 # una salida nueva que cumple un reto del bot: llega sola al muro, con puntos, medallas y aviso para los demás
 u0 = G.avisos("ana22222", None)["u"]; q = next(q for q in e["bot"]["sem"]["l"] if q.get("lugar"))
@@ -92,6 +93,9 @@ v = lambda q: {"id": "rA-ana", "by": "ana22222", "sec": [{"name": "X", "m": [-3,
 base.guarda("rides", "rB", json.dumps({"id": "rB", "by": "beto3333", "sec": [{"m": [-3, 43], "e": {"flow": 88, "traz": 88}}]})); G.oro(v(1), v(2)); assert G.avisos("ana22222", 0)["l"][-1]["tit"] == "Beto te ha quitado un oro"; base.sql("DELETE FROM docs WHERE id='rB'")
 assert C.racha({datetime(2027, 1, 4).date(), datetime(2027, 1, 18).date(), datetime(2027, 1, 25).date()}) == 3 and C.racha({datetime(2027, 1, 4).date(), datetime(2027, 1, 25).date()}) == 1
 r2 = [T(2026, 12, 31, 18)]; G2 = grupo.Grupo(srv.Base(":memory:"), lambda: r2[0]); e = G2.para("x")["bot"]; assert e["mes"]["ini"] == T(2027, 1, 1) and e["sem"]["ini"] == T(2026, 12, 28), e
+# al empezar la semana o el mes, antes del siguiente repaso, los retos nuevos ya están
+for t in (T(2027, 1, 3, 23, 55), T(2027, 1, 31, 23, 55)):
+    r4 = [t]; G4 = grupo.Grupo(srv.Base(":memory:"), lambda: r4[0]); G4.repasa(); r4[0] += 600; e = G4.para("x")["bot"]; assert e["sem"]["ini"] <= r4[0] < e["sem"]["fin"] and e["mes"]["ini"] <= r4[0] < e["mes"]["fin"], e
 r2[0] = T(2027, 1, 30, 9); G2.repasa(); assert G2.para("x")["bot"]["mes"]["ini"] == T(2027, 1, 1); r2[0] = T(2027, 2, 1, 9); G2.repasa(); assert G2.para("x")["bot"]["mes"]["ini"] == T(2027, 2, 1)
 # los retos son sobre todo de trail, y ninguno manda a una pista cerrada
 from datetime import date, timedelta

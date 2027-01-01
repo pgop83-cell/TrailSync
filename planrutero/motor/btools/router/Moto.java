@@ -12,7 +12,10 @@ public final class Moto {
   private static final Set<RoutingEngine> EN=java.util.concurrent.ConcurrentHashMap.newKeySet();
   private static final java.util.concurrent.atomic.AtomicInteger TURNO=new java.util.concurrent.atomic.AtomicInteger();
   private static final ThreadLocal<Integer> MIO=new ThreadLocal<>();
-  private static boolean stop(){return MIO.get()!=TURNO.get();}
+  /** Cuándo se acaba el tiempo de toda la ruta, también con los intentos de alrededor: antes cada intento tenía el suyo entero. */
+  private static final ThreadLocal<Long> FIN=new ThreadLocal<>();
+  private static long queda(){return FIN.get()-System.nanoTime()/1000000;}
+  private static boolean stop(){return !MIO.get().equals(TURNO.get())||queda()<=0;}
   public static void cancel(){TURNO.incrementAndGet();for(RoutingEngine e:EN)e.terminate();}
   static OsmNodeNamed node(double lon,double lat,String n){OsmNodeNamed o=new OsmNodeNamed();o.name=n;o.ilon=(int)Math.round((lon+180)*1e6);o.ilat=(int)Math.round((lat+90)*1e6);return o;}
   static Map<String,String> tags(String s){Map<String,String> m=new HashMap<>();if(s!=null)for(String p:s.split(" ")){int i=p.indexOf('=');if(i>0)m.put(p.substring(0,i),p.substring(i+1));}return m;}
@@ -37,7 +40,7 @@ public final class Moto {
   public static String route(String segDir,String profile,boolean sen,boolean legal,double[] pts,double[] nogos,long maxMs){return route(segDir,profile,new boolean[]{sen,legal,false,false},pts,nogos,maxMs);}
   /** op: senderos, solo legal, vetado (nada restringido), sin autovías. */
   public static String route(String segDir,String profile,boolean[] op,double[] pts,double[] nogos,long maxMs){
-    MIO.set(TURNO.get());double[] p=pts.clone();String r="";
+    MIO.set(TURNO.get());FIN.set(System.nanoTime()/1000000+maxMs);double[] p=pts.clone();String r="";
     for(int side=0;side<=p.length/2;side++){r=one(segDir,profile,op,p,nogos,maxMs);int w=r.contains("from-position not")?0:r.contains("to-position not")?p.length-2:-1;if(w<0||stop())return r;
       boolean ok=false;double[] z=cerca(segDir,profile,op,pts[w],pts[w+1]);if(z!=null){p[w]=z[0];p[w+1]=z[1];String q=one(segDir,profile,op,p,nogos,maxMs);if(q.startsWith("{\"c\"")){r=q;ok=true;}}
       if(!ok&&!stop())for(double km:new double[]{.35,.7,1.2,2,3,4}){for(int a=0;a<8&&!stop();a++){double b=a*Math.PI/4;p[w]=pts[w]+Math.sin(b)*km/111.2/Math.cos(Math.toRadians(pts[w+1]));p[w+1]=pts[w+1]+Math.cos(b)*km/111.2;
@@ -45,14 +48,16 @@ public final class Moto {
       if(!ok||r.startsWith("{\"c\""))return r;}
     return r;}
   static final Map<String,String> HECHOS=new HashMap<>();
+  /** Solo escribe si cambia: otra ruta puede estar leyendo el archivo, y Windows no deja reemplazar uno abierto. */
+  private static void pon(File o,byte[] b) throws IOException{if(o.isFile()&&Arrays.equals(Files.readAllBytes(o.toPath()),b))return;File t=File.createTempFile("perfil",".tmp",o.getParentFile());try{Files.write(t.toPath(),b);Files.move(t.toPath(),o.toPath(),StandardCopyOption.REPLACE_EXISTING);}finally{t.delete();}}
   /** BRouter 1.6.1 no pasa opciones al perfil (keyValues solo le sirve a otro modelo): se escribe una copia del perfil con ellas puestas. */
   static synchronized String perfil(String base,boolean[] op){
     StringBuilder k=new StringBuilder();for(int i=0;i<4;i++)k.append(op[i]?'1':'0');if(k.indexOf("1")<0)return base;
     String h=HECHOS.get(base+k);if(h!=null&&new File(h).exists())return h;
-    try{File f=new File(base),d=new File(f.getParentFile(),"op");d.mkdirs();File l=new File(d,"lookups.dat");Files.copy(new File(f.getParentFile(),"lookups.dat").toPath(),l.toPath(),StandardCopyOption.REPLACE_EXISTING);
+    try{File f=new File(base),d=new File(f.getParentFile(),"op");d.mkdirs();pon(new File(d,"lookups.dat"),Files.readAllBytes(new File(f.getParentFile(),"lookups.dat").toPath()));
       String t=new String(Files.readAllBytes(f.toPath()),"UTF-8");String[] n={"sendero","legal","vetado","sinauto"};
       for(int i=0;i<4;i++){String v="assign "+n[i]+" = false";if(!t.contains(v))throw new IOException("al perfil le falta "+n[i]);if(op[i])t=t.replace(v,"assign "+n[i]+" = true");}
-      File o=new File(d,f.getName().replace(".brf","-"+k+".brf"));Files.write(o.toPath(),t.getBytes("UTF-8"));HECHOS.put(base+k,o.getPath());return o.getPath();
+      File o=new File(d,f.getName().replace(".brf","-"+k+".brf"));pon(o,t.getBytes("UTF-8"));HECHOS.put(base+k,o.getPath());return o.getPath();
     }catch(IOException e){throw new RuntimeException(e);}}
   /** El punto más cercano, hasta 1,4 km, por el que este perfil deja pasar. Null si no hay. */
   static double[] cerca(String segDir,String profile,boolean[] op,double lon,double lat){
@@ -66,7 +71,7 @@ public final class Moto {
     if(!ng.isEmpty()){RoutingContext.prepareNogoPoints(ng);rc.nogopoints=ng;}
     List<OsmNodeNamed> wp=new ArrayList<>();for(int i=0;i+1<pts.length;i+=2)wp.add(node(pts[i],pts[i+1],i==0?"from":i+3>pts.length?"to":"via"+i));
     RoutingEngine re=new RoutingEngine(null,null,segDir,wp,rc);re.quite=true;EN.add(re);
-    try{if(stop())re.terminate();re.doRun(maxMs);}finally{EN.remove(re);}
+    try{if(stop())re.terminate();re.doRun(Math.max(1,Math.min(maxMs,queda())));}finally{EN.remove(re);}
     if(re.getErrorMessage()!=null)return "{\"err\":"+q(re.getErrorMessage())+"}";
     OsmTrack t=re.getFoundTrack();if(t==null)return "{\"err\":\"sin camino\"}";
     StringBuilder c=new StringBuilder(),r=new StringBuilder();double[] km=new double[10];double h=0,D=0,pr=0;double[] last=null;int n=0,kind=-1,start=0;Map<String,String> tg=new HashMap<>();String key="";StringBuilder v=new StringBuilder();double[] nk=new double[7];int nv=-1,vs=0;

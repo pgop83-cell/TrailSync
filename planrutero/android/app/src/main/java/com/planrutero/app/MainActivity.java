@@ -23,6 +23,7 @@ public class MainActivity extends Activity {
     static volatile boolean delante; // con la aplicación abierta no hacen falta avisos
     final AtomicReference<String> pantalla = new AtomicReference<>();
     final AtomicReference<Uri> pendiente = new AtomicReference<>();
+    Uri leido; long leidoT; // el último GPX que ha leído la web, por si se cierra antes de usarlo
     private static int caidas; private static long ultima; // cierres seguidos del navegador interno
     private WebView w; private Puente p; private String voz; private GeolocationPermissions.Callback sitio; private ValueCallback<Uri[]> elige;
 
@@ -39,7 +40,7 @@ public class MainActivity extends Activity {
         w.setWebViewClient(new WebViewClient() {
             @Override public WebResourceResponse shouldInterceptRequest(WebView v, WebResourceRequest r) { return HOST.equals(r.getUrl().getHost()) ? local(r.getUrl().getPath()) : null; }
             @Override public boolean shouldOverrideUrlLoading(WebView v, WebResourceRequest r) { Uri u = r.getUrl(); if (HOST.equals(u.getHost())) return false; fuera(u); return true; }
-            @Override public boolean onRenderProcessGone(WebView v, RenderProcessGoneDetail d) { long t = SystemClock.elapsedRealtime(); if (t - ultima > 120000) caidas = 0; ultima = t; if (++caidas < 3) recreate(); else avisaWebView(); return true; }
+            @Override public boolean onRenderProcessGone(WebView v, RenderProcessGoneDetail d) { long t = SystemClock.elapsedRealtime(); if (t - ultima > 120000) caidas = 0; ultima = t; if (leido != null && t - leidoT < 60000) pendiente.compareAndSet(null, leido); if (++caidas < 3) recreate(); else avisaWebView(); return true; }
         });
         w.setWebChromeClient(new WebChromeClient() {
             @Override public boolean onShowFileChooser(WebView v, ValueCallback<Uri[]> cb, FileChooserParams q) {
@@ -55,7 +56,7 @@ public class MainActivity extends Activity {
             }
             @Override public boolean onConsoleMessage(ConsoleMessage m) { if (m.messageLevel() == ConsoleMessage.MessageLevel.ERROR) android.util.Log.w("PlanRutero", m.message() + " " + m.sourceId() + ":" + m.lineNumber()); return true; }
         });
-        if (b == null) recibe(getIntent());
+        if (b == null) recibe(getIntent()); else { Uri u = b.getParcelable("pendiente"); if (u != null) pendiente.set(u); pantalla.set(b.getString("pantalla")); }
         if (Build.VERSION.SDK_INT >= 33) getOnBackInvokedDispatcher().registerOnBackInvokedCallback(0, this::atras);
         w.loadUrl(INICIO);
     }
@@ -85,6 +86,8 @@ public class MainActivity extends Activity {
         if (Intent.ACTION_VIEW.equals(i.getAction())) u = i.getData(); else if (Intent.ACTION_SEND.equals(i.getAction())) u = i.getParcelableExtra(Intent.EXTRA_STREAM);
         if (u != null) { pendiente.set(u); eval("window.__printent&&__printent()"); }
     }
+    /** Lo que aún no ha recogido la web no se pierde si Android rehace la pantalla. */
+    @Override protected void onSaveInstanceState(Bundle b) { super.onSaveInstanceState(b); b.putParcelable("pendiente", pendiente.get()); b.putString("pantalla", pantalla.get()); }
     @Override protected void onNewIntent(Intent i) { super.onNewIntent(i); recibe(i); }
 
     void elegir(List<ResolveInfo> r, List<Intent> l, Uri u) {

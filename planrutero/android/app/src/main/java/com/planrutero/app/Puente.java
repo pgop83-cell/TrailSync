@@ -23,12 +23,14 @@ public class Puente {
     private final MainActivity a;
     private final ExecutorService ruta = Executors.newFixedThreadPool(2), io = Executors.newFixedThreadPool(8), baja = Executors.newSingleThreadExecutor();
     private final File perfiles; final Mapas mapas;
+    private static final Object UNA = new Object(); // una descarga de mapa a la vez, también con la pantalla recién rehecha
+    private volatile boolean cerrado;
 
     interface Tarea { String hacer() throws Exception; }
 
     Puente(MainActivity a) { this.a = a; mapas = new Mapas(a); perfiles = new File(a.getFilesDir(), "perfiles"); Moto.hilos(2); copiaPerfiles(); prepara(); }
 
-    void cerrar() { Moto.cancel(); ruta.shutdownNow(); io.shutdownNow(); baja.shutdownNow(); }
+    void cerrar() { cerrado = true; Moto.cancel(); ruta.shutdownNow(); io.shutdownNow(); baja.shutdownNow(); }
 
     private void copiaPerfiles() {
         try {
@@ -70,7 +72,7 @@ public class Puente {
     }
     @JavascriptInterface public void zoneGet(String id, String z) {
         zona(z); a.js(id, null, "");
-        baja.execute(() -> { for (int i = 0; ; i++) try { baja(z); a.eval("__przona('" + z + "',0,0,'ok')"); return; } catch (Exception e) { android.util.Log.w("PlanRutero", "zona " + z, e); if (i >= 3) { a.eval("__przona('" + z + "',0,0,'err')"); return; } try { Thread.sleep(2000L << i); } catch (InterruptedException x) { return; } } });
+        baja.execute(() -> { for (int i = 0; ; i++) try { synchronized (UNA) { baja(z); } a.eval("__przona('" + z + "',0,0,'ok')"); return; } catch (Exception e) { if (cerrado) return; android.util.Log.w("PlanRutero", "zona " + z, e); if (i >= 3) { a.eval("__przona('" + z + "',0,0,'err')"); return; } try { Thread.sleep(2000L << i); } catch (InterruptedException x) { return; } } });
     }
     /** Descarga reanudable: si el fichero del servidor ha cambiado entre medias, empieza de cero. */
     private void baja(String z) throws IOException {
@@ -87,7 +89,7 @@ public class Puente {
             long hecho = ya, aviso = 0;
             try (InputStream i = c.getInputStream(); OutputStream o = new FileOutputStream(tmp, ya > 0)) {
                 byte[] b = new byte[131072]; int n;
-                while ((n = i.read(b)) > 0) { o.write(b, 0, n); hecho += n; if (SystemClock.elapsedRealtime() - aviso > 500) { aviso = SystemClock.elapsedRealtime(); a.eval("__przona('" + z + "'," + hecho + "," + tot + ",'')"); } }
+                while ((n = i.read(b)) > 0) { if (cerrado) throw new InterruptedIOException(); o.write(b, 0, n); hecho += n; if (SystemClock.elapsedRealtime() - aviso > 500) { aviso = SystemClock.elapsedRealtime(); a.eval("__przona('" + z + "'," + hecho + "," + tot + ",'')"); } }
             }
             if (hecho != tot) throw new IOException("incompleta"); if (!tmp.renameTo(fin)) throw new IOException("no se pudo guardar"); et.delete();
         } finally { c.disconnect(); }
@@ -217,7 +219,7 @@ public class Puente {
     /** GPX recibido con «Abrir con» o «Compartir», una sola vez. */
     @JavascriptInterface public void pending(String id) {
         en(io, id, () -> {
-            Uri u = a.pendiente.getAndSet(null); if (u == null) return "null"; if (!"content".equals(u.getScheme())) return "null"; String n = "ruta.gpx";
+            Uri u = a.pendiente.getAndSet(null); if (u == null) return "null"; if (!"content".equals(u.getScheme())) return "null"; String n = "ruta.gpx"; a.leidoT = SystemClock.elapsedRealtime(); a.leido = u;
             try (Cursor c = a.getContentResolver().query(u, new String[]{OpenableColumns.DISPLAY_NAME}, null, null, null)) { if (c != null && c.moveToFirst() && c.getString(0) != null) n = c.getString(0); } catch (Exception e) { /* sin nombre */ }
             try { return new JSONObject().put("n", n).put("t", leer(a.getContentResolver().openInputStream(u), 60 << 20)).toString(); } catch (Exception e) { return new JSONObject().put("err", "No he podido abrir ese archivo.").toString(); }
         });

@@ -105,6 +105,13 @@ r("A={id:id+'-'+ME.id.slice(0,6),","A={nube:PRN.nube,id:id+'-'+ME.id.slice(0,6),
 r("<h3>Tu flow</h3>","<h3>${A.nube&&A.nube.by!==ME.id?'El flow de '+esc(A.nube.who):'Tu flow'}</h3>")
 r("<h3>Tus medallas aquí</h3>","<h3>${A.nube&&A.nube.by!==ME.id?'Las medallas de '+esc(A.nube.who)+' aquí':'Tus medallas aquí'}</h3>")
 r("const myRun=x=>({...x.e,n:'Tú',","const myRun=x=>({...x.e,n:A.nube&&A.nube.by!==ME.id?A.nube.who:'Tú',")
+# el perfil de altitud: un relieve que no baja no se queda apuntado como malo ni se pinta a cero, y se vuelve a pedir
+r("return g.getImageData(0,0,512,512).data}catch{return null}})());","return g.getImageData(0,0,512,512).data}catch{setTimeout(()=>demC.delete(k),10000);return null}})());")
+r("async function profile(d){const cum=","async function profile(d){clearTimeout(profile.t);const my=profile.n=(profile.n||0)+1,cum=")
+r("else el.push(el.at(-1)??0)}","else el.push(null)}\n  if(my!==profile.n||!$('#prof'))return;if(el.filter(e=>e==null).length>N*.05){$('#prof').innerHTML='';$('#ptx').textContent='No he podido bajar el relieve de esta etapa. El perfil saldrá solo al volver la cobertura.';profile.t=setTimeout(()=>{if($('#prof'))profile(d)},15000);return}\n  for(let i=0;i<=N;i++)el[i]??=el[i-1]??el.find(e=>e!=null);")
+# sol y tiempo con la hora del sitio de donde se sale ese día: en Canarias y Portugal, una menos
+r("sun=Avisos.sun(...S.at(-1).p,w.d),up=Avisos.sun(...S[0].p,w.d).up;","hz=PRN.huso(S[0].p),z0=Avisos.sun(...S.at(-1).p,w.d),sun={up:z0.up+hz,down:z0.down+hz},up=Avisos.sun(...S[0].p,w.d).up+hz;")
+r("Avisos.at(met,s.p,w.d,s.t,await elev(s.p))","Avisos.at(met,s.p,w.d,s.t-hz,await elev(s.p))")
 # sin salida elegida se pregunta cuál: la previa abría una de ejemplo, con datos inventados, y parecía propia
 r("if(!A)await demo();draw();","draw();")
 r("<h2>Analizar una salida</h2><p>Preparando…</p>",'<h2>Analizar una salida</h2><p>¿Cuál quieres ver?</p><div class="opts"><button class="go" data-prn="sal" style="grid-column:1/-1">Salidas del grupo<small style="color:#dce9fa">Las tuyas y las de los demás, desde TrailSync</small></button><button data-a="rup" style="grid-column:1/-1">Abrir un GPX del móvil<small>De una salida ya hecha. Tiene que llevar la hora</small></button><button data-a="rx" style="grid-column:1/-1">Volver al planificador</button></div>')
@@ -138,7 +145,7 @@ r("function satCover(){","function satCover(){const pc=PRN.cover(legs);if(pc)ret
 r("['pois.json','towns.json','prices.json','photos.json','recs.json','met.json','motos.json'].map(J)","['','towns.json','prices.json','','recs.json','','motos.json'].map(f=>f?J(f):[])")
 r("mergeRecs();\n","mergeRecs();met=null;photos=P.fotos||[];await PRN.boot(APP);\n")
 r("else getDb();initAsk()})();","else getDb();initAsk();PRN.started()})();")
-r("(async()=>{render();const J=","""const APP={get P(){return P},get pois(){return pois},get towns(){return towns},get legs(){return legs},get map(){return map},get panel(){return panel},memo,get met(){return met},set met(v){met=v},get photos(){return photos},set photos(v){photos=v},flowLen:()=>flow().length,avaPf:()=>ava(pf,190),plan,reroute,render,draw,focus,tip,untip,say,busy,poiDraw,total,imp,verRuta(c,name,style){imported={c,name,style};useimp()},leyenda,NIV,vis:()=>vis,rideFile,ME,elev,bikeOf,get motos(){return motos},get ready(){return ready},get calc(){return calc},refresca:()=>refresca(),
+r("(async()=>{render();const J=","""const APP={def,get P(){return P},get pois(){return pois},get towns(){return towns},get legs(){return legs},get map(){return map},get panel(){return panel},memo,get met(){return met},set met(v){met=v},get photos(){return photos},set photos(v){photos=v},flowLen:()=>flow().length,avaPf:()=>ava(pf,190),plan,reroute,render,draw,focus,tip,untip,say,busy,poiDraw,total,imp,verRuta(c,name,style){imported={c,name,style};useimp()},leyenda,NIV,vis:()=>vis,rideFile,ME,elev,bikeOf,get motos(){return motos},get ready(){return ready},get calc(){return calc},refresca:()=>refresca(),
  setPf(o){pf={...pub(),...o,id:ME.id,own:!o.moto};pfSave();if(panel==='perfil')panel=null;render();return fuelCheck()},
  async abrePlan(p){if(panel==='vuelo')flyEnd();mark();P={...def(),...JSON.parse(JSON.stringify(p))};photos=P.fotos||[];day=0;panel=null;untip();grpSync();await reroute();focus()},
  // traza un plan guardado sin tocar el que se está editando: P y legs solo cambian mientras no hay esperas

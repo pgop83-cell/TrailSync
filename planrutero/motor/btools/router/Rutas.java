@@ -9,12 +9,16 @@ import java.util.concurrent.*;
  * y las listas van con comas. Contesta «id json», también con tabulador, según va acabando. Se apaga al cerrarse la entrada.
  */
 public final class Rutas {
+  /** Milisegundos desde que llega la petición. El servidor espera 19 s y el móvil 20. */
+  static final long TOPE=17000;
   static double[] nums(String s){if(s.isEmpty())return new double[0];String[] q=s.split(",");double[] d=new double[q.length];for(int i=0;i<d.length;i++)d[i]=Double.parseDouble(q[i]);return d;}
   public static void main(String[] a) throws Exception {
     PrintStream sal=new PrintStream(new FileOutputStream(FileDescriptor.out),false,"UTF-8");System.setOut(System.err); // BRouter escribe avisos por la salida normal
     int n=Integer.parseInt(a[2]);Moto.hilos(n);ExecutorService x=Executors.newFixedThreadPool(n);BufferedReader e=new BufferedReader(new InputStreamReader(System.in,StandardCharsets.UTF_8));
-    for(String l;(l=e.readLine())!=null;){String[] q=l.split("\t",-1);x.execute(()->{String r;
-      try{boolean[] o=new boolean[4];for(int i=0;i<4;i++)o[i]=q[2].charAt(i)=='1';r=Moto.route(a[0],new File(a[1],q[1]+".brf").getPath(),o,nums(q[3]),nums(q[4]),15000);}
+    for(String l;(l=e.readLine())!=null;){String[] q=l.split("\t",-1);long t0=System.nanoTime();x.execute(()->{String r;
+      try{boolean[] o=new boolean[4];for(int i=0;i<4;i++)o[i]=q[2].charAt(i)=='1';
+        // lo que lleva demasiado en la cola ya no lo espera nadie: no se calcula
+        long queda=TOPE-(System.nanoTime()-t0)/1000000;r=queda<1000?"{\"err\":\"timeout\"}":Moto.route(a[0],new File(a[1],q[1]+".brf").getPath(),o,nums(q[3]),nums(q[4]),Math.min(15000,queda));}
       catch(Throwable t){t.printStackTrace();r="{\"err\":\"motor\"}";}
       synchronized(sal){sal.println(q[0]+"\t"+r);sal.flush();}});}
     System.exit(0); // el servidor se ha cerrado: nadie espera ya ninguna respuesta

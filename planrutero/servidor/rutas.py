@@ -6,7 +6,7 @@ import itertools, math, os, subprocess, threading, time
 from pathlib import Path
 
 PERFILES = {"directa", "divertida", "carretera", "mixta", "facil", "trail", "dificil"}
-COLA, ESPERA, OCIO = 24, 25, 600
+COLA, ESPERA, OCIO = 24, 19, 600      # el móvil deja de esperar a los 20 s, y el motor abandona a los 17 (Rutas.java)
 
 
 class Rutas:

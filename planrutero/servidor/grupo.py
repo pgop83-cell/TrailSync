@@ -562,6 +562,8 @@ class Grupo:
         with self.lock:
             e = self.estado if self.estado and self.ahora() - self.estado["t"] < 900 else self.repasa()
             ahora, hoy = self.ahora(), date.fromtimestamp(self.ahora())
+            if not {p for p, _, _ in self.periodos(hoy)} <= {q["per"] for q in e["res"].values()}:      # ha empezado la semana o el mes y aún no están sus retos
+                e = self.repasa()
             T = {q: {c[4:] for (c, _) in t if c.startswith("bot:")} for q, t in e["tengo"].items()}
             bot = {}
             for per, _, _ in self.periodos(hoy):

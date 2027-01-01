@@ -44,7 +44,7 @@ Con permiso de acceso a todos los archivos, los caminos van a `MapasMoto/rd5` en
 
 ### Rutas calculadas en el servidor
 
-- `servidor/rutas.py` contesta `POST /api/ruta` con el motor, los perfiles y las opciones del móvil (`motor/btools/router/Rutas.java`): el mismo tramo sale idéntico. Usa el Java y los `.rd5` del bot, se enciende con la primera ruta y se apaga a los diez minutos sin ninguna. No guarda ni apunta los puntos. Con `"rutas": false` en `config.json` no lo hace.
+- `servidor/rutas.py` contesta `POST /api/ruta` con el motor, los perfiles y las opciones del móvil (`motor/btools/router/Rutas.java`): el mismo tramo sale idéntico. Usa el Java y los `.rd5` del bot, se enciende con la primera ruta y se apaga a los diez minutos sin ninguna. Abandona a los 17 segundos de llegar la petición, contando la espera en la cola, porque el móvil deja de esperar a los 20. No guarda ni apunta los puntos. Con `"rutas": false` en `config.json` no lo hace.
 - `legNat` en `web/movil.js` decide. Cada semana, los primeros tramos los calculan los dos: se usa el que llega antes y se compara. Después, el servidor solo se usa si es más rápido que ese móvil, o si al móvil le falta la zona. Si falla, calcula el móvil y no se vuelve a probar en cinco minutos; si tarda, el móvil empieza también y vale el primero. El resultado de la comparación sale en «Tu servidor».
 - La posición va al servidor del grupo y a ningún otro. No uses brouter.de.
 - Si cambia un perfil o `Moto.java`, hay que poner al día el servidor a la vez que la aplicación (`bot/moto.jar` y `archivos.sha256`), o los dos darán rutas distintas.
