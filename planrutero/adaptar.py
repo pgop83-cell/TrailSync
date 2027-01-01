@@ -179,7 +179,8 @@ for a,b in [('<link rel="stylesheet" href="app.css">','<link rel="stylesheet" hr
     h=h.replace(a,b)
 (out/'index.html').write_text(h)
 # rutas de moteros: solo las trazadas por nosotros; las 219 de MotoRuta son de sus autores y no se incluyen
-d=json.load(open(rut/'indice.json'));L=d if isinstance(d,list) else d['rutas'];I=[];(out/'rutas').mkdir()
+d=json.load(open(rut/'indice.json'));L=d if isinstance(d,list) else d['rutas'];nu=aqui/'datos/rutas-nuestras';L=L+[{**x,'gpx':str(nu/x['gpx'])} for x in json.load(open(nu/'indice.json'))] # las nuestras van en el repositorio
+I=[];(out/'rutas').mkdir()
 REG={'cataluna':'Cataluña','aragon':'Aragón','andalucia':'Andalucía','castilla-y-leon':'Castilla y León','pais-vasco':'País Vasco','castilla-la-mancha':'Castilla-La Mancha','la-rioja':'La Rioja','murcia':'Murcia','comunidad-valenciana':'Comunidad Valenciana','navarra':'Navarra'}
 T={'carretera':'carretera','trail':'trail','mixta':'mixta'}
 def fino(c,e=.0004):
