@@ -121,6 +121,12 @@ class Bot(threading.Thread):
                     self.hecho = 0
                     time.sleep(.2)      # que el PC respire
                     continue
+                p = self.grupo.tramos.pendiente(self.archivo) if self.grupo and self.cfg.get("node") and self.js.exists() else None
+                if p:
+                    self.mide(p)
+                    self.hecho = 0
+                    time.sleep(.2)
+                    continue
                 if self.grupo and time.time() - self.hecho > 600:
                     self.grupo.tic()
                     self.hecho = time.time()
@@ -129,6 +135,29 @@ class Bot(threading.Thread):
             self.aviso.wait(60)
             self.aviso.clear()
 
+    def node(self, n, trabajo):
+        """Pasa un trabajo a bot.js y devuelve lo que contesta."""
+        t = self.dir / (n + ".trabajo.json")
+        try:
+            t.write_text(json.dumps({"java": self.cfg.get("java"), "mapas": self.cfg.get("mapas"), **trabajo}), encoding="utf-8")
+            r = subprocess.run([self.cfg["node"], str(self.js), str(t)], capture_output=True, timeout=300, creationflags=0x08004000 if os.name == "nt" else 0)  # sin ventana y con prioridad baja
+            if r.returncode:
+                raise RuntimeError(r.stderr.decode("utf-8", "replace")[-300:])
+            return json.loads(r.stdout.decode("utf-8"))
+        finally:
+            t.unlink(missing_ok=True)
+
+    def mide(self, p):
+        """Una salida en los tramos por los que pasa: ver tramos.py."""
+        try:
+            r = self.node("tramos", {"gpx": p["gpx"], "tramos": p["tramos"], "o": {"montado": p["montado"]}})
+            if "error" in r:
+                raise RuntimeError(r["error"])
+        except Exception as e:
+            print("tramos:", str(e)[:300])
+            r = None
+        self.grupo.tramos.apunta(p, r)
+
     def una(self, id_, by, who, name, app, montado, intentos):
         def fin(estado, motivo="", ride=None):
             # si la han borrado mientras se analizaba, se queda borrada
@@ -136,22 +165,16 @@ class Bot(threading.Thread):
 
         antes, vieja, visto = self.base.sql("SELECT estado, ride, t FROM salidas WHERE id=?", (id_,))[0]
         rides = [json.loads(j) for _, j in self.base.lista("rides")]
-        t = self.dir / (id_ + ".trabajo.json")
         try:
-            t.write_text(json.dumps({"gpx": str(self.archivo(id_)), "java": self.cfg.get("java"), "mapas": self.cfg.get("mapas"), "past": rides,
-                                     "o": {"by": by, "who": who, "name": name, "app": app, "montado": bool(montado)}}), encoding="utf-8")
-            r = subprocess.run([self.cfg["node"], str(self.js), str(t)], capture_output=True, timeout=300, creationflags=0x08004000 if os.name == "nt" else 0)  # sin ventana y con prioridad baja
-            d = json.loads(r.stdout.decode("utf-8")) if r.returncode == 0 else None
-            if d is None:
-                raise RuntimeError(r.stderr.decode("utf-8", "replace")[-300:])
+            if self.grupo:
+                self.grupo.tramos.cierres(rides)
+            d = self.node(id_, {"gpx": str(self.archivo(id_)), "past": rides, "o": {"by": by, "who": who, "name": name, "app": app, "montado": bool(montado)}})
         except Exception as e:
             if antes == "repaso":       # el análisis que ya tenía sigue valiendo
                 return fin("lista", ride=vieja)
             fin("nueva" if intentos < 2 else "fallo", str(e))
             time.sleep(1)
             return
-        finally:
-            t.unlink(missing_ok=True)
         if "error" in d:
             return fin("no", d["error"]) if antes == "nueva" else fin("lista", ride=vieja)
         z = d.pop("traza", None)        # lleva la salida y la llegada: no puede ir en el documento que ve el grupo
@@ -312,6 +335,23 @@ BOTON = """<a href="%s">Descargar PlanRutero</a><small>Versión %s, %d MB</small
 <h2>Es solo para el grupo</h2><p>No publiques este enlace ni el archivo: dan acceso a los planes y las salidas de todos.</p>"""
 
 
+TIPOS = {".webp": "image/webp", ".woff2": "font/woff2"}
+
+
+def presenta(carpeta, a, enlace):
+    """La página de descarga: pagina/index.html con los datos de la versión publicada. Se lee en cada visita, así que se cambia sin
+    reiniciar. Lo que va entre <!--desde X.Y.Z--> y <!--/desde--> solo sale si la publicada es esa o una posterior. Si falta, None."""
+    try:
+        t = (carpeta / "index.html").read_text(encoding="utf-8")
+    except (OSError, ValueError):
+        return None
+    num = lambda v: [int(x) for x in re.findall(r"\d+", v)[:3]]
+    t = re.sub(r"<!--desde ([\d.]+)-->(.*?)<!--/desde-->", lambda m: m[2] if num(a["version"]) >= num(m[1]) else "", t, flags=re.S)
+    d = {"E": f"/d/{enlace}", "APK": f"/d/{enlace}/planrutero.apk", "VERSION": html.escape(a["version"]), "MB": str(round(a["bytes"] / 1e6)),
+         "NOVEDADES": "".join(f"<li>{html.escape(x.strip())}</li>" for x in a["novedades"].splitlines() if x.strip())}
+    return re.sub(r"\{\{([A-Z]+)\}\}", lambda m: d.get(m[1], ""), re.sub(r"<!--.*?-->", "", t, flags=re.S))
+
+
 def manejador(base, clave, bot, clave_ts="", fotos=None, apps=None, enlace=""):
     class M(BaseHTTPRequestHandler):
         protocol_version = "HTTP/1.1"
@@ -357,17 +397,28 @@ def manejador(base, clave, bot, clave_ts="", fotos=None, apps=None, enlace=""):
                     queda -= len(b)
 
         def pagina(self, p):
-            """/d/<enlace>: página para el grupo. /d/<enlace>/planrutero.apk: la aplicación. No lleva clave: lo secreto es el enlace."""
-            if self.command != "GET" or len(enlace) < 20 or len(p) not in (2, 3) or not hmac.compare_digest(p[1].encode(), enlace.encode()) or p[2:] not in ([], ["planrutero.apk"]):
+            """/d/<enlace>: página para el grupo. /d/<enlace>/planrutero.apk: la aplicación. /d/<enlace>/<foto>: lo de pagina/. No lleva clave: lo secreto es el enlace."""
+            if self.command != "GET" or len(enlace) < 20 or len(p) not in (2, 3) or not hmac.compare_digest(p[1].encode(), enlace.encode()) or not re.fullmatch(r"|planrutero\.apk|[a-z0-9-]{1,40}\.(webp|woff2)", "/".join(p[2:])):
                 time.sleep(0.5)
                 return self.resp(404, b"No existe", True, "text/plain; charset=utf-8")
+            pag = Path(__file__).resolve().parent / "pagina"
+            if len(p) == 3 and p[2] != "planrutero.apk":
+                try:
+                    b = (pag / p[2]).read_bytes()
+                except OSError:
+                    return self.resp(404, b"No existe", True, "text/plain; charset=utf-8")
+                self.send_response(200)
+                for k, v in (("Content-Type", TIPOS[Path(p[2]).suffix]), ("Content-Length", str(len(b))), ("Cache-Control", "private, max-age=3600"), ("X-Robots-Tag", "noindex")):
+                    self.send_header(k, v)
+                self.end_headers()
+                return self.wfile.write(b)
             a = apps.mira().get("planrutero")
             if len(p) == 3:
                 return self.baja(a) if a else self.resp(404, b"No existe", True, "text/plain; charset=utf-8")
             nov = f'<h2>Novedades</h2><p class="n">{html.escape(a["novedades"])}</p>' if a and a["novedades"] else ""
-            b = (PAGINA % (BOTON % (f"/d/{enlace}/planrutero.apk", html.escape(a["version"]), round(a["bytes"] / 1e6), nov) if a else "<p>Ahora mismo no hay ninguna versión para descargar. Prueba más tarde.</p>")).encode()
+            b = (a and presenta(pag, a, enlace) or PAGINA % (BOTON % (f"/d/{enlace}/planrutero.apk", html.escape(a["version"]), round(a["bytes"] / 1e6), nov) if a else "<p>Ahora mismo no hay ninguna versión para descargar. Prueba más tarde.</p>")).encode()
             self.send_response(200)
-            for k, v in (("Content-Type", "text/html; charset=utf-8"), ("Content-Length", str(len(b))), ("Cache-Control", "no-store"), ("X-Robots-Tag", "noindex"), ("Referrer-Policy", "no-referrer"), ("Content-Security-Policy", "default-src 'none'; style-src 'unsafe-inline'")):
+            for k, v in (("Content-Type", "text/html; charset=utf-8"), ("Content-Length", str(len(b))), ("Cache-Control", "no-store"), ("X-Robots-Tag", "noindex"), ("Referrer-Policy", "no-referrer"), ("Content-Security-Policy", "default-src 'none'; style-src 'unsafe-inline'; img-src 'self'; font-src 'self'")):
                 self.send_header(k, v)
             self.end_headers()
             self.wfile.write(b)

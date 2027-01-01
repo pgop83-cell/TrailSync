@@ -11,6 +11,8 @@ from pathlib import Path
 
 import cuentas as C
 import retos as BOT
+from calor import Calor
+from tramos import Tramos
 
 AQUI = Path(__file__).resolve().parent
 CARAS = ["👏", "🔥", "💪", "😂", "🤘", "🏔️"]
@@ -48,6 +50,8 @@ class Grupo:
         P = [(f"m:{i}", x["regla"]["si"]["punto"]["lon"], x["regla"]["si"]["punto"]["lat"]) for i, x in self.med.items() if "punto" in x["regla"]["si"]] + [("l:" + p["id"], *p["p"]) for p in self.lugares]
         self.mundo = {"prov": C.Provincias(json.loads(gzip.decompress((AQUI / "provincias.json.gz").read_bytes()))["prov"]), "lug": C.Sitios(P, 350), "mir": C.Sitios([(f"{p[1]:.4f},{p[2]:.4f}", p[1], p[2]) for p in s["sitios"] if p[0] == "v"], 100),
                       "pueblos": C.Sitios([(f"{x:.3f},{y:.3f}", x, y) for _, x, y in s["towns"]], 400)}
+        self.nombres = {}      # hasta el primer repaso
+        self.calor, self.tramos = Calor(self), Tramos(self)
         self.abierto = float(self.meta("abierto", 0))
         if not self.abierto:
             self.abierto = self.ahora()
@@ -112,6 +116,7 @@ class Grupo:
                 self.base.sql("DELETE FROM " + q, (i,))
             for (n,) in self.base.sql("SELECT n FROM muro WHERE clave=?", ("r:" + i,)):
                 self.borra_muro(n)
+            self.tramos.quita(i)
             self.estado = None
 
     def planes_de(self, z, t):
@@ -132,10 +137,10 @@ class Grupo:
         return o
 
     def oro(self, viejo, nuevo):
-        """Alguien ha pasado por sus tramos y le ha quitado un oro. El tiempo no se cuenta: no está para picarse con eso."""
+        """Alguien ha pasado por sus tramos y le ha quitado un oro. El del flow lo da tramos.py. El tiempo no se cuenta: no está para picarse con eso."""
         if (viejo.get("bot") or {}).get("v", 1) < 2:
             return
-        K = {"flow": "flow", "traz": "trazada", "suave": "suavidad", "reg": "frenada"}
+        K = {"traz": "trazada", "suave": "suavidad", "reg": "frenada"}
         v = {t["n"]: {m[1] for m in t["med"] if m[0] == 1 and m[2] == "grupo"} for t in viejo["bot"]["tramos"]}
         for s, t in zip(nuevo["sec"], nuevo["bot"]["tramos"]):
             for k in v.get(t["n"], set()) & set(K) - {m[1] for m in t["med"] if m[0] == 1}:
@@ -249,6 +254,7 @@ class Grupo:
             for (i,) in self.base.sql("SELECT r.ride FROM rasgos r LEFT JOIN docs d ON d.col='rides' AND d.id=r.ride WHERE d.id IS NULL"):
                 self.quita(i)
             S, planes, tramos = self.lee()
+            self.tramos.calcula(S)
             activos = max(1, sum(1 for rs in S.values() if any(r["ts"] > ahora - 60 * 86400 for r in rs)))
             self.crea(hoy, activos)
             tengo = {}
@@ -348,6 +354,7 @@ class Grupo:
                 det[q] = [{"r": i, "t": round(t), "p": p} for t, i, p in sorted(L, reverse=True)[:25]]
             gente.sort(key=lambda g: (-g["tot"]["n"], g["n"]))
             self.publica(S, tengo, nuevos, gente, res, ahora)
+            self.sedas(ahora)
             self.agenda(S, gente, pts, suma, ahora, hoy)
             self.estado = {"gente": gente, "det": det, "res": res, "S": S, "tengo": tengo, "pts": {i: p for L in pts.values() for _, i, p in L if i[0] == "r"}, "A": A, "t": ahora}
             return self.estado
@@ -498,6 +505,14 @@ class Grupo:
                         self.avisa("*", f"{g['n']} sube de nivel", f"Ahora es {g['niv']['n']}.", "grupo", f"{k}:{g['niv']['i']}", g["id"])
                         self.avisa(g["id"], f"Has subido a {g['niv']['n']}", "Mira en Grupo de dónde salen tus puntos.", "grupo", f"{k}:{g['niv']['i']}:yo")
 
+    def sedas(self, ahora):
+        """Quién le ha quitado a quién el mejor flow de un tramo. Solo lo de estos días: al medir salidas viejas no se avisa a nadie."""
+        for r, q, t, v in self.tramos.robos:
+            if r["ts"] > ahora - 4 * 86400 and r["visto"] >= self.abierto:
+                c = f"oro:{r['id']}:{t['id']}:{q}"
+                if self.cuelga("oro", r["by"], c, {"a": q, "tramo": t["n"], "k": "flow", "v": v, "tid": t["id"]}):
+                    self.avisa(q, f"{self.nombre(r['by'])} te ha quitado un tramo", f"Ahora tiene el mejor flow en {t['n']}, con un {v}. Tocará volver.", "tramos", c)
+
     def agenda(self, S, gente, pts, suma, ahora, hoy):
         """Lo que toca por calendario: resumen del domingo, plan del finde y campeón del mes."""
         t = datetime.fromtimestamp(ahora)
@@ -599,7 +614,7 @@ class Grupo:
                 if not r:
                     continue
                 g = gan.get(r["id"], {"m": {}, "b": []})
-                d.update({"n": r["n"], "km": round(r["km"]), "off": round(r["off"]), "flow": r["flow"], "h": r["h"], "top": r["top"], "ts": r["ts"], "p": e["pts"].get(r["id"]), "dentro": r["dentro"], "vale": r["vale"], "con": list(r["con"]), "med": sorted(g["m"].items(), key=lambda x: -x[1]), "bot": [b for b in g["b"] if b]})
+                d.update({"n": r["n"], "km": round(r["km"]), "off": round(r["off"]), "flow": r["flow"], "h": r["h"], "top": r["top"], "ts": r["ts"], "p": e["pts"].get(r["id"]), "dentro": r["dentro"], "vale": r["vale"], "con": list(r["con"]), "med": sorted(g["m"].items(), key=lambda x: -x[1]), "bot": [b for b in g["b"] if b], "tra": [[i, k, q, p, self.tramos.T[i]["n"]] for i, k, q, p in r["tra"]]})
             o.append({"id": n, "t": round(t), "tipo": tipo, "by": by, **{k: v for k, v in d.items() if k not in ("id", "t", "tipo", "by")}, "reac": reac.get(n, {}), "com": com.get(n, [])})
         return o
 
@@ -634,10 +649,28 @@ class Grupo:
                 return 200, self.avisos(yo, int(q["desde"]) if q.get("desde", "").isdigit() else None)
             if p == ["mapa"]:
                 return 200, self.mapa()
+            if p == ["calor"]:
+                return 200, {**self.calor.pide(yo if q.get("de") == "yo" else ""), "tramos": [{"id": i, "n": t["n"], "l": t["linea"]} for i, t in self.tramos.T.items()]}
+            if p[0] == "tramos" and len(p) < 3:
+                with self.lock:
+                    e = self.estado or self.repasa()
+                    if len(p) == 1:
+                        return 200, self.tramos.lista(yo, e["S"])
+                    if p[1].isdigit() and int(p[1]) in self.tramos.T:
+                        return 200, self.tramos.uno(int(p[1]), yo)
             return 404, {"error": "no existe"}
         with self.lock:
             if not self.estado:
                 self.repasa()
+            if p[:1] == ["tramos"] and len(p) == 2 and p[1].isdigit() and m == "PUT":
+                i = int(p[1])
+                if i not in self.tramos.T or not isinstance((d or {}).get("cerrado"), bool):
+                    return 404, {"error": "no existe"}
+                if yo not in self.nombres:
+                    return 403, {"error": "quien"}
+                self.tramos.cierra(i, yo, d["cerrado"])
+                self.repasa()
+                return 200, self.tramos.uno(i, yo)
             err = self.cambia(m, p, yo, d or {})
             if err:
                 return err

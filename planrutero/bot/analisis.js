@@ -89,4 +89,4 @@ async function analiza(o,past,m,lug){
       med:M,tramos:ok.map(x=>({n:x.name,flow:x.r.flow,prev:x.prev??null,med:x.med})),puertos:puertos.map(p=>p[3]),
       asf:kms('a'),off:kms('o'),offno:kms('nx'),top:km?.top??null,up:sube(T),dentro:S.lim.length?Math.round(Flow.inside(S)):null,x:extra(S,z)},
     traza:z}}
-module.exports={analiza,leer,permiso};
+module.exports={analiza,leer,casar,limites,permiso};

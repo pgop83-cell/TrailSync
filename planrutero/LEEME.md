@@ -5,6 +5,7 @@ La aplicación es la web de la previa dentro de un WebView, con un motor de ruta
 - `web/movil.js`: une la web con el móvil (rutas, zonas, sitios, mapa en directo, tiempo, fotos, guardado, GPX).
 - `web/portada.js` y `portada.css`: lo primero que se ve. Perfil, rutas hechas y sin hacer, retos, medallas, garaje y los botones de abajo. Va encima del planificador, en su propio shadow, y usa `PRN.k` de `movil.js`. `mantenimiento.json` son los intervalos y manuales de cada moto.
 - `web/grupo.js`: la pestaña Grupo (muro, retos, ranking, medallas y mapa conquistado) y Navegar. Dibuja con las piezas de `portada.js` (`PRN.casa`) lo que calcula el servidor. `medallas.json` es el catálogo, el mismo para la aplicación y el servidor.
+- `web/tramos.js`: la pestaña Tramos, la ficha de cada tramo, las chapas (Seda, mejor flow; Rayo, mejor tiempo; Pleno, los dos) y el mapa de calor, en Grupo y como capa del planificador.
 - `web/planificador.js`: no es un archivo suelto de la web. `adaptar.py` lo mete dentro de `app.js`, en el sitio de la antigua `loop()`. Lleva los colores de la línea, el nuevo inicio, los sitios conocidos y la ruta de un día.
 - `adaptar.py`: monta la web final a partir de la previa. Si la previa cambia y un enganche no encaja, falla y dice cuál.
 - `motor/`: BRouter 1.6.1 (licencia MIT, https://brouter.de), `Moto.java` y los perfiles de moto (`perfiles.py`). Los caminos (`.rd5`) se descargan en la aplicación por zonas.
@@ -43,10 +44,18 @@ Caminos: © colaboradores de OpenStreetMap (ODbL). Sitios: Overture Maps; los pi
 ### Fotos de las motos
 Se dejan en `fotos-motos`, junto al servidor, sueltas o en un zip, y no hay que reiniciar nada. Cada archivo se une a su modelo de `motos.json` por el nombre, solo si no hay duda; los demás salen en `sin_casar` y se apuntan en `fotos-motos/nombres.json` (`{"archivo.png": "id"}`). Con la clave del grupo: `GET /api/motos` (lista), `/api/motos/<id>` (JSON con la foto en base64, lo que usa la aplicación) y `/api/motos/<id>.png` (la foto tal cual).
 
+### Tramos y mapa de calor
+- `servidor/tramos.py`: un tramo nace de las curvas de una salida analizada y ya no se mueve. `bot/tramos.js` mide en él todas las salidas que pasan, también las de antes, y saca la ficha (distancia, inclinación con las alturas de los `.rd5`, terreno y curvas). Las clasificaciones se calculan cada vez con las marcas.
+- El tiempo no mejora por pasar del límite y no cuenta si más del 20 % de la pasada va por encima. No da puntos ni avisos. Solo en un tramo marcado como cerrado al tráfico cuenta entero.
+- `servidor/calor.py`: cuadros de unos 55 m con cuántas salidas han pasado, sin decir quién ni cuándo. Se tapa 1 km alrededor de donde empieza o acaba cualquier salida, con el centro corrido al azar una sola vez; hasta 2,5 km todo vale una pasada.
+- `GET /api/grupo/tramos`, `GET /api/grupo/tramos/<id>`, `PUT /api/grupo/tramos/<id>` (`{"cerrado": true}`) y `GET /api/grupo/calor` (`&de=yo`, solo lo propio).
+- `servidor/prueba_tramos.py` prueba las normas y que no se pueda sacar dónde vive nadie.
+
 ### Actualizaciones y página de descarga
 Las APK publicadas están en `apps`, junto al servidor, con `apps.json`. `servidor/publicar.py` prepara la carpeta y comprueba las firmas. Se copian primero las APK y al final `apps.json`; no hay que reiniciar nada, y una APK a medio copiar no se ofrece.
 - `GET /api/apps` y `/api/apps/<id>.apk`, solo con la clave del grupo. PlanRutero lo mira cada 6 horas, baja la APK, comprueba SHA-256, paquete y versión, y abre el instalador de Android. La clave de los mapas de TrailSync no vale aquí: la APK de TrailSync está en las releases públicas, y la de PlanRutero lleva dentro la clave del grupo.
 - `/d/<datos/enlace.txt>` es la página para repartir PlanRutero al grupo. Si se filtra, se borra `enlace.txt` y se reinicia el servidor: sale otro enlace.
+- Esa página es `servidor/pagina/index.html`, con sus imágenes al lado. Se lee en cada visita: se cambia sin reiniciar. Lo que va entre `<!--desde 0.8.0-->` y `<!--/desde-->` solo sale cuando la versión publicada es esa o posterior. Las capturas llevan personas y salidas inventadas. Nunca claves ni el enlace.
 - TrailSync se actualiza por su cuenta con `actualizaciones/estado.json` del servidor de mapas (`Updates.kt`). Al publicar una versión, la APK va a los dos sitios.
 - `pruebas/actualiza.mjs` prueba una actualización completa en un emulador (`planrutero-actualiza.yml`).
 
