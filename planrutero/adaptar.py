@@ -14,7 +14,7 @@ for p in G: shutil.copy(p,out/'pois'/(p.stem+'.bin'))
 shutil.copy(sit/'towns.json',out);shutil.copy(aqui/'datos/es.json',out)
 # motos añadidas después de la previa
 M=json.load(open(out/'motos.json'));M['motos']+=[m for m in json.load(open(aqui/'datos/motos-nuevas.json')) if m['id'] not in {x['id'] for x in M['motos']}];(out/'motos.json').write_text(json.dumps(M,ensure_ascii=False))
-for f in('movil.js','movil.css','portada.js','portada.css','grupo.js','tramos.js','medallas.json','mantenimiento.json'): shutil.copy(aqui/'web'/f,out/f)
+for f in('movil.js','movil.css','portada.js','portada.css','grupo.js','tramos.js','cerca.js','medallas.json','mantenimiento.json'): shutil.copy(aqui/'web'/f,out/f)
 shutil.copytree(aqui/'web/fuente',out/'fuente');shutil.copy(aqui/'web/trailsync-icono.webp',out)
 s=(prev/'app.js').read_text()
 def r(a,b,n=1):
@@ -164,7 +164,7 @@ r("if(m.buf){parse(m.buf);","if(m.buf){parse(m.buf);if(m.nv&&m.nv.byteLength===G
 (out/'niveles.bin').write_bytes((aqui/'datos/niveles.bin.gz').read_bytes());(out/'lugares.bin').write_bytes((aqui/'datos/lugares.json.gz').read_bytes())
 h=(out/'index.html').read_text()
 h=re.sub(r'<link rel="stylesheet" href="https://fonts[^>]*>','<link rel="stylesheet" href="fuente/overpass.css">',h);h=re.sub(r'<meta name="claude:search"[^>]*>\n','',h)
-for a,b in [('<link rel="stylesheet" href="app.css">','<link rel="stylesheet" href="app.css"><link rel="stylesheet" href="movil.css">'),('<script src="plan.js">','<script src="movil.js"></script><script src="portada.js"></script><script src="grupo.js"></script><script src="tramos.js"></script><script src="plan.js">'),('width=device-width,initial-scale=1"','width=device-width,initial-scale=1,viewport-fit=cover"'),('Previa: Cantabria a Barcelona por el Pirineo','Planificador de rutas en moto')]:
+for a,b in [('<link rel="stylesheet" href="app.css">','<link rel="stylesheet" href="app.css"><link rel="stylesheet" href="movil.css">'),('<script src="plan.js">','<script src="movil.js"></script><script src="portada.js"></script><script src="grupo.js"></script><script src="tramos.js"></script><script src="cerca.js"></script><script src="plan.js">'),('width=device-width,initial-scale=1"','width=device-width,initial-scale=1,viewport-fit=cover"'),('Previa: Cantabria a Barcelona por el Pirineo','Planificador de rutas en moto')]:
     if a not in h: sys.exit('index.html ha cambiado: '+a)
     h=h.replace(a,b)
 (out/'index.html').write_text(h)
@@ -193,7 +193,10 @@ for x in L:
         if T1 and (T1[-1][0]==v or d<.2): T1[-1][2]=j
         elif j>i0: T1.append([v,i0,j])
     TR[x['id']]=[[v,fino(c[a:b+1])] for v,a,b in T1];assert TR[x['id']],x['id']
-    I.append(dict(id=x['id'],n=x['nombre'],t=T.get(x['tipo'],x['tipo']),km=round((x['version_legal'] or x)['km']),r=', '.join(REG.get(q,q.replace('-',' ').title()) for q in x['regiones']),u=x['fuente']))
+    # minutos de moto, punto más alto, tanto por ciento donde no consta que se pueda ir en moto y si tiene vista en relieve (datos/vistas, hechas con herramientas/vistas.js)
+    al=re.findall(rb'<ele>([-\d.]+)',g) or re.findall(rb'<ele>([-\d.]+)',(rut/x['gpx']).read_bytes());v=aqui/'datos/vistas'/(x['id']+'.webp')
+    if v.exists(): (out/'rutas/vistas').mkdir(exist_ok=True);shutil.copy(v,out/'rutas/vistas')
+    I.append(dict(m=x['minutos_en_marcha'],top=round(max(map(float,al)),-1) if al else 0,du=round(x['legalidad']['dudoso']+x['legalidad']['prohibido']),v=int(v.exists()),pr=int(x['propuesta_propia']),id=x['id'],n=x['nombre'],t=T.get(x['tipo'],x['tipo']),km=round((x['version_legal'] or x)['km']),r=', '.join(REG.get(q,q.replace('-',' ').title()) for q in x['regiones']),u=x['fuente']))
 (out/'rutas/trazos.json').write_text(json.dumps(TR,separators=(',',':')))
 (out/'rutas/indice.json').write_text(json.dumps(sorted(I,key=lambda i:i['n']),ensure_ascii=False));print(len(I),'rutas')
 if re.search(r'previa(?!m)',s): print('aviso: queda «previa» en',[s[m.start()-60:m.end()+40] for m in re.finditer(r'previa(?!m)',s)])
