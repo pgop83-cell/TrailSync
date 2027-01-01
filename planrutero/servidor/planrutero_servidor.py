@@ -85,24 +85,27 @@ def abre_gpx(b):
     return b
 
 
-def recorta(gpx, metros=300):
-    """Quita el principio y el final del recorrido, para no enseñar al grupo dónde vive nadie."""
+def recorta(gpx, casas, metros=1000):
+    """Quita del recorrido todo lo que pasa cerca de donde la persona empieza o acaba sus salidas, también a mitad, para no enseñar al grupo dónde vive nadie.
+    casas: centros [lon, lat] ya corridos hacia un lado (calor.py). Con el centro de verdad bastarían los cortes de varias pasadas para dar con la casa."""
     s = gpx.decode("utf-8", "replace")
-    pts = []
+    cerca = lambda la, lo: any(math.hypot((lo - c[0]) * math.cos(math.radians(la)), la - c[1]) * 111195 <= metros for c in casas)
+    o, k, quedan, corte = [], 0, 0, False
     for m in re.finditer(r"<trkpt\b([^>]*?)(?:/>|>.*?</trkpt>)\s*", s, re.S):
         la, lo = re.search(r"\blat=[\"']([-\d.]+)", m[1]), re.search(r"\blon=[\"']([-\d.]+)", m[1])
-        if la and lo:
-            pts.append((m.start(), m.end(), float(la[1]), float(lo[1])))
-    lejos = lambda p, q: math.hypot((p[3] - q[3]) * math.cos(math.radians(p[2])), p[2] - q[2]) * 111195 > metros
-    a = next((i for i, p in enumerate(pts) if lejos(p, pts[0])), len(pts))
-    z = next((i for i in range(len(pts) - 1, -1, -1) if lejos(pts[i], pts[-1])), -1)
-    if a > z:
+        o.append(s[k:m.start()])
+        k = m.end()
+        if not la or not lo or cerca(float(la[1]), float(lo[1])):
+            corte = quedan > 0
+            continue
+        if corte:      # el hueco se queda como hueco, no como una recta que pase por la casa
+            o.append("</trkseg><trkseg>")
+            corte = False
+        o.append(m[0])
+        quedan += 1
+    if not quedan:
         return None
-    fuera, o, k = pts[:a] + pts[z + 1:], [], 0
-    for p in fuera:
-        o.append(s[k:p[0]])
-        k = p[1]
-    return re.sub(r"<wpt\b.*?</wpt>\s*", "", "".join(o) + s[k:], flags=re.S).encode()
+    return re.sub(r"<(wpt|rte)\b.*?</\1>\s*|<bounds\b[^>]*>\s*", "", "".join(o) + s[k:], flags=re.S).encode()
 
 
 class Bot(threading.Thread):
@@ -599,7 +602,9 @@ def manejador(base, clave, bot, clave_ts="", fotos=None, apps=None, enlace="", s
                     g = abre_gpx(bot.archivo(id_).read_bytes())
                 except (OSError, ValueError, zlib.error):
                     return self.resp(404, b'{"error":"no existe"}', True)
-                g = g if by == f[0][0] else recorta(g)
+                if by != f[0][0]:
+                    casas = bot.grupo.calor.casas(f[0][3]) if bot.grupo and f[0][3] else None      # si no se sabe qué tapar, no se enseña
+                    g = recorta(g, casas) if casas else None
                 return self.json({"gpx": g.decode("utf-8", "replace")}) if g else self.json({"error": "corta"}, 404)
             if m == "DELETE" and len(p) == 2:
                 if by != f[0][0]:
