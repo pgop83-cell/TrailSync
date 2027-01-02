@@ -99,10 +99,10 @@ for _ in $(seq 1 20); do grep -q '"nick": "Leo"' "$D/recibido" 2>/dev/null && br
 grep -q '"nick": "Leo"' "$D/recibido" || { echo "El grupo no se ha conectado"; shot grupo-99-fallo 0; exit 1; }
 sleep 12 # el saludo de «Nora ha entrado al grupo»
 touch "$D/marca"; sleep 5; adb exec-out screencap -p > "$OUT/grupo-01-llega.png"
-[ -n "$(mira | tee /dev/stderr)" ] || { echo "El aviso no llega"; exit 1; }
+A=$(mira); echo "Aviso: $A"; [ -n "$A" ] || { echo "El aviso no llega"; exit 1; }
 # Hasta unos 350 m: el primero ya se ha quitado solo y vuelve a salir al acercarse
 ride 46; sleep 1; adb exec-out screencap -p > "$OUT/grupo-02-cerca.png"
-[ -n "$(mira | tee /dev/stderr)" ] || { echo "No avisa al acercarse"; exit 1; }
+A=$(mira); echo "Aviso: $A"; [ -n "$A" ] || { echo "No avisa al acercarse"; exit 1; }
 adb shell settings put system accelerometer_rotation 0; adb shell settings put system user_rotation 1; sleep 5; adb exec-out screencap -p > "$OUT/grupo-03-horizontal.png"
 adb shell settings put system user_rotation 0; sleep 4
 ride 36; sleep 1

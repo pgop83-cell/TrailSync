@@ -66,6 +66,7 @@ import androidx.compose.foundation.layout.safeDrawing
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.statusBarsPadding
 import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.layout.wrapContentWidth
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
@@ -2442,7 +2443,8 @@ class MainActivity : ComponentActivity() {
                         Box(Modifier.fillMaxSize().border(4.dp, Color(0xFFF59E0B), RoundedCornerShape(26.dp)))
                         Surface(
                             onClick = { GroupManager.dismissIncident() },
-                            modifier = Modifier.align(Alignment.TopCenter).padding(top = if (gs.stopAlert != null) 64.dp else 12.dp, start = 12.dp, end = 12.dp),
+                            modifier = Modifier.align(Alignment.TopCenter).offset(x = if (landscape) 90.dp else 0.dp).padding(top = if (gs.stopAlert != null) 64.dp else 12.dp, start = 12.dp, end = 12.dp)
+                                .widthIn(max = if (landscape) 380.dp else 600.dp),
                             shape = RoundedCornerShape(50), color = Color(0xFFFFCC00), contentColor = Color(0xFF14181D),
                             border = BorderStroke(2.dp, Color(0xFF14181D)), shadowElevation = 10.dp,
                         ) {
@@ -2583,7 +2585,8 @@ class MainActivity : ComponentActivity() {
                 else (minOf(W, H) * 0.125f).coerceIn(44.dp, 60.dp).let { if (gloveMode.value && navigating) it + 8.dp else it }
             val gap = if (land) (H * 0.022f).coerceIn(5.dp, 14.dp) else 12.dp
             val edge = if (land) 10.dp else 12.dp
-            val topPad = 56.dp * listOfNotNull(gs.stopAlert, gs.incidentAlert).size
+            // En horizontal no cabe todo más abajo: el aviso de incidencia va entre las dos columnas de botones
+            val topPad = 56.dp * listOfNotNull(gs.stopAlert, gs.incidentAlert?.takeIf { !land }).size
             val speedKmh = (s.location?.takeIf { it.hasSpeed() }?.speed ?: 0f) * 3.6f
             val obd = ObdManager.config.collectAsStateWithLifecycle().value.enabled
 
