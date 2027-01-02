@@ -98,6 +98,18 @@ try:
     print("puntos: dueño", n("ana12345"), "y grupo", n("beto1234")); assert n("ana12345") > n("beto1234") > 100
     corta = re.sub(rb"(<trkpt.*?</trkpt>\s*){20}.*</trkseg>", lambda m: m[0][:2000].rsplit(b"</trkpt>", 1)[0] + b"</trkpt></trkseg>", g, count=1, flags=re.S)
     h("PUT", "/api/salidas/c1" + q("ana12345", "Ana"), corta, T); assert espera("c1") | {} and espera("c1")["estado"] == "no", espera("c1")
+    # analizada en el móvil: vale si las cuentas son las mismas, y se repasa aquí si el móvil no conocía alguna salida que pasa por el mismo sitio
+    import hashlib as hh; bb = srv / "bot"; hu = hh.sha256(b"".join((bb / n).read_bytes() for n in ("analisis.js", "flow.js", "datos/lugares.json.gz", "datos/legal.json.gz"))).hexdigest(); (d / "m.gpx").write_bytes(g)
+    def movil(i, by, conoce, **k):
+        past = h("GET", "/api/rides")[1] if conoce else []; (d / "t.json").write_text(json.dumps(dict(java=str(java), mapas=str(seg), gpx=str(d / "m.gpx"), past=past, o=dict(by=by, who="X", name="N", app="a", montado=True))))
+        D = json.loads(subprocess.run([shutil.which("node"), str(bb / "bot.js"), str(d / "t.json")], capture_output=True).stdout); assert "flow" in D, D; D["flow"] = 33
+        return h("PUT", f"/api/salidas/{i}/analisis", gzip.compress(json.dumps(dict(huella=hu, vistos={r["id"]: r.get("saved") for r in past}, d=D) | k).encode()))
+    doc = lambda by: [r for r in h("GET", "/api/rides")[1] if r["by"] == by][0]
+    z = gzip.compress(g); y = movil("e1", "eva12345", True); assert y[0] == 200, y; assert True and h("GET", "/api/salidas/e1")[0] == 404; h("PUT", "/api/salidas/e1" + q("eva12345", "Eva"), z, T); assert espera("e1")["flow"] == 33
+    e = doc("eva12345"); assert e["bot"]["movil"] and e["who"] == "Eva" and e["name"] == "Vuelta de prueba" and "traza" not in e and not list((d / "salidas").glob("*.movil.gz")), e
+    assert movil("f1", "fran1234", True, huella="otra")[0] == 200; h("PUT", "/api/salidas/f1" + q("fran1234", "Fran"), z, T); assert espera("f1")["flow"] != 33 and "movil" not in doc("fran1234")["bot"]
+    assert movil("g1", "gema1234", False)[0] == 200; h("PUT", "/api/salidas/g1" + q("gema1234", "Gema"), z, T); espera("g1"); time.sleep(6); assert doc("gema1234")["flow"] != 33 and "movil" not in doc("gema1234")["bot"]
+    for x in (b"[]", b'{"huella": "", "vistos": {}, "d": {}}', b"\x1f\x8bmal"): assert h("PUT", "/api/salidas/h1/analisis", x)[0] == 400, x
     assert h("DELETE", "/api/salidas/a1?yo=beto1234")[0] == 403 and h("DELETE", "/api/salidas/a1?yo=ana12345")[0] == 200
     assert all(r["by"] != "ana12345" for r in h("GET", "/api/rides")[1]) and not (d / "salidas/a1.gpx.gz").exists()
     assert h("PUT", "/api/plans/p1", b'{"id":"p1"}')[0] == 200 and h("GET", "/api/plans")[1][0]["id"] == "p1"

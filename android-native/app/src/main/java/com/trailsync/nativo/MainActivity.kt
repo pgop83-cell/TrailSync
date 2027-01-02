@@ -539,12 +539,14 @@ class MainActivity : ComponentActivity() {
 
     private fun onLocationPermission() {
         TrackingService.start(this)
-        if (!showLobby.value && !TrackRepository.state.value.recording && TrackRepository.state.value.points.isEmpty()) startRideIfNeeded()
+        // Se graba desde que se abre la app, también en la pantalla de inicio
+        if (!TrackRepository.state.value.recording && TrackRepository.state.value.points.isEmpty()) startRideIfNeeded()
         style?.let { enableLocationComponent(it) }
     }
 
     override fun onStart() {
         super.onStart()
+        TrackRepository.visible = true
         mapView.onStart()
         ObdManager.resume()
         if (hasLocationPermission()) onLocationPermission() else requestPermissions()
@@ -555,6 +557,7 @@ class MainActivity : ComponentActivity() {
 
     override fun onStop() {
         mapView.onStop()
+        TrackRepository.visible = false
         // Si no se está grabando, el GPS se apaga al salir de la app para no gastar batería
         if (!TrackRepository.state.value.recording) { TrackingService.stop(this); if (!isChangingConfigurations) ObdManager.pause() }
         super.onStop()
@@ -2052,13 +2055,20 @@ class MainActivity : ComponentActivity() {
         val pts = lastRecorded
         val file = File(routesDir, safeFileName(name) + ".gpx")
         lifecycleScope.launch(Dispatchers.IO) {
-            val gpx = Gpx.write(name, pts, desc = desc)
+            val id = Rides.newRideId()
+            val gpx = Gpx.write(name, pts, desc = desc, ride = Gpx.RideTag(id, mounted, upload))
             file.writeText(gpx)
-            val queued = upload && runCatching { Rides.enqueue(name, gpx, mounted) }.onFailure { AppLog.log("salidas", "No se pudo poner en cola: ${it.javaClass.simpleName}") }.isSuccess
+            Rides.toCommonFolder(file.name, gpx)
+            val sent = if (!upload) null else runCatching { Rides.enqueue(id, name, gpx, mounted) }.onFailure { AppLog.log("salidas", "No se pudo poner en cola: ${it.javaClass.simpleName}") }
             withContext(Dispatchers.Main) {
                 refreshRoutes()
                 TrackRepository.clearTrack()
-                toast(getString(R.string.saved_as, file.name) + if (queued) ". Se sube sola en cuanto haya conexión" else if (upload) ". No se ha podido preparar la subida" else "")
+                toast(getString(R.string.saved_as, file.name) + when {
+                    sent == null -> ""
+                    sent.getOrNull() == true -> ". PlanRutero la está analizando"
+                    sent.isSuccess -> ". Se sube sola en cuanto haya conexión"
+                    else -> ". No se ha podido preparar la subida"
+                })
             }
         }
     }
@@ -2085,12 +2095,12 @@ class MainActivity : ComponentActivity() {
     data class NavPoint(val lat: Double, val lon: Double, val name: String)
     data class PlaceHit(val name: String, val lat: Double, val lon: Double)
 
-    /** Al entrar al mapa se graba sola, como en la PWA ("Grabación activa"). */
+    /** Al abrir la app se graba sola. Al entrar al mapa, además, se centra. */
     private fun startRideIfNeeded() {
-        if (TrackRepository.state.value.recording) return
+        if (TrackRepository.state.value.recording) { recenter(); return }
         if (!hasLocationPermission()) { requestPermissions(); return }
         fuelNotified = 0
-        TrackRepository.startRecording()
+        TrackRepository.startRecording(auto = true)
         TrackingService.start(this)
         recenter()
     }
@@ -4035,12 +4045,15 @@ class MainActivity : ComponentActivity() {
         var desc by remember { mutableStateOf("") }
         fun done() { pendingSaveName.value = null; if (afterSaveGoLobby) showLobby.value = true }
         // Subida al servidor del grupo. Quién eres se pregunta solo la primera vez
-        val canUpload = Rides.configured
-        var upload by remember(initial) { mutableStateOf(canUpload) }
+        val owner by produceState<Rides.Rider?>(null) { value = withContext(Dispatchers.IO) { Rides.planruteroOwner() } }
+        val canUpload = Rides.configured || owner != null
+        var upload by remember(initial, canUpload) { mutableStateOf(canUpload) }
         var mounted by remember { mutableStateOf(Rides.mounted) }
         val known by produceState(emptyList<Rides.Rider>()) { if (canUpload) value = withContext(Dispatchers.IO) { Rides.riders() } }
         var who by remember { mutableStateOf(Rides.me?.name ?: GroupManager.savedNick()) }
         var askWho by remember { mutableStateOf(Rides.me == null) }
+        // PlanRutero ya sabe de quién es el móvil: no se pregunta otra vez
+        LaunchedEffect(owner) { owner?.let { if (Rides.me == null) { Rides.setMe(it.name, listOf(it)); who = it.name; askWho = false } } }
         val sensors = remember(initial) { lastRecorded.any { it.moto?.motion?.leanDeg != null } }
         fun save(): String {
             val n = finalNameOf(name)
@@ -4516,6 +4529,8 @@ class MainActivity : ComponentActivity() {
                     Spacer(Modifier.height(6.dp))
                     Text("🛰️ GPS: " + (if (gps) "✅ Activo" else "⚠️ Pendiente") + " · 🎙️ Micrófono: " + (if (mic) "✅ Activo" else "⚠️ Pendiente"), color = Ts.text2, fontSize = 15.sp)
                 }
+                val rec by TrackRepository.state.collectAsState()
+                if (rec.recording) Text("🔴 Grabando la salida: ${Geo.formatDistance(rec.distanceM)}. Para guardarla, entra al mapa y pulsa «Atrás».", color = Ts.text2, fontSize = 14.sp)
                 SolidButton("🗺️ Ir al mapa sin grupo", Ts.card2, textColor = Ts.text) {
                     if (nick.isNotBlank()) GroupManager.setNick(nick.trim())
                     showLobby.value = false

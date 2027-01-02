@@ -35,4 +35,24 @@ class RidesTest {
         assertEquals("Medallas: 2 de oro, 1 de bronce. Está en PlanRutero.", Rides.medals(JSONArray("[2,0,1]")))
         assertEquals("Ábrela en PlanRutero para ver los tramos.", Rides.medals(null))
     }
+
+    @Test
+    fun recordedGpxSaysWhichRideItIs() {
+        val pts = listOf(TrackPoint(43.0, -3.0, 10.0, 1_000L, 5f), TrackPoint(43.001, -3.0, 11.0, 2_000L, 5f))
+        val x = Gpx.write("Vuelta", pts, ride = Gpx.RideTag("ab-1", mounted = true, share = false))
+        assert("""<moto:recording version="1" calibration="auto" id="ab-1" app="trailsync" mounted="1" share="0"/>""" in x)
+        assertEquals(2, Gpx.parse(x).segments.sumOf { it.size })
+        assert(""" id=""" !in Gpx.write("Vuelta", pts))
+    }
+
+    @Test
+    fun onlyAnUnattendedRecordingThatNeverMovedStops() {
+        val t = TrackState(recording = true, startedAt = 0L)
+        val h = 61 * 60_000L
+        assert(TrackRepository.isIdle(auto = true, visible = false, t, 40.0, h))
+        assert(!TrackRepository.isIdle(auto = true, visible = true, t, 40.0, h))
+        assert(!TrackRepository.isIdle(auto = true, visible = false, t, 400.0, h))
+        assert(!TrackRepository.isIdle(auto = false, visible = false, t, 40.0, h))
+        assert(!TrackRepository.isIdle(auto = true, visible = false, t, 40.0, 59 * 60_000L))
+    }
 }

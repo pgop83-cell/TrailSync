@@ -33,6 +33,8 @@ COLECCIONES = {"plans", "votes", "rides", "retos"}
 MAX = 5 * 1024 * 1024          # un plan normal ocupa menos de 100 KB
 MAX_GPX = 25 * 1024 * 1024     # comprimido; una salida de 5 horas ronda 0,6 MB
 MAX_GPX_ABIERTO = 200 * 1024 * 1024
+MAX_ANALISIS = 20 * 1024 * 1024
+VIAS = ("a", "o", "n", "x", "?", "-")
 MAX_FOTO = 15 * 1024 * 1024
 ID = re.compile(r"[A-Za-z0-9_.-]{1,120}")
 
@@ -85,6 +87,31 @@ def abre_gpx(b):
     return b
 
 
+def numero(x):
+    return isinstance(x, (int, float)) and not isinstance(x, bool) and math.isfinite(x)
+
+
+def analisis(b):
+    """Lo que ha sacado el móvil de una salida, {huella, vistos, d}, si tiene la forma que debe. d es lo mismo que devuelve bot.js."""
+    if b[:2] == b"\x1f\x8b":
+        x = zlib.decompressobj(31)
+        b = x.decompress(b, MAX_ANALISIS)
+        if x.unconsumed_tail or not x.eof:
+            raise ValueError("gzip")
+    r = json.loads(b)
+    d = r["d"]
+    punto = lambda p: isinstance(p, list) and len(p) == 2 and all(map(numero, p)) and abs(p[0]) <= 180 and abs(p[1]) <= 90
+    bien = (isinstance(r["huella"], str) and isinstance(r["vistos"], dict) and isinstance(d["by"], str)
+            and all(numero(d[k]) for k in ("ts", "km", "flow")) and 0 < d["km"] < 5000 and 0 <= d["flow"] <= 100
+            and isinstance(d["bot"], dict) and numero(d["bot"]["fin"]) and 0 < d["bot"]["fin"] - d["ts"] < 7 * 86400 and isinstance(d["bot"]["mapa"], bool) and isinstance(d["bot"]["x"], dict)
+            and isinstance(d["med"], list) and len(d["med"]) == 3 and all(isinstance(n, int) for n in d["med"])
+            and isinstance(d["sec"], list) and len(d["sec"]) <= 200 and all(isinstance(q["name"], str) and all(punto(q[k]) for k in "amb") and numero(q["len"]) and numero(q["flow"]) and isinstance(q["e"], dict) for q in d["sec"])
+            and isinstance(d["traza"], list) and 0 < len(d["traza"]) < 200000 and all(isinstance(p, list) and len(p) in (4, 5) and punto(p[:2]) and numero(p[2]) and p[3] in VIAS and (len(p) == 4 or numero(p[4])) for p in d["traza"]))
+    if not bien:
+        raise ValueError("forma")
+    return r
+
+
 def recorta(gpx, casas, metros=1000):
     """Quita del recorrido todo lo que pasa cerca de donde la persona empieza o acaba sus salidas, también a mitad, para no enseñar al grupo dónde vive nadie.
     casas: centros [lon, lat] ya corridos hacia un lado (calor.py). Con el centro de verdad bastarían los cortes de varias pasadas para dar con la casa."""
@@ -116,10 +143,42 @@ class Bot(threading.Thread):
         self.base, self.dir, self.cfg, self.aviso = base, datos / "salidas", cfg, threading.Event()
         self.dir.mkdir(exist_ok=True)
         self.js = Path(__file__).resolve().parent / "bot" / "bot.js"
+        try:        # las cuentas que hace este servidor: si las del móvil son otras, su análisis no vale
+            self.huella = hashlib.sha256(b"".join((self.js.parent / n).read_bytes() for n in ("analisis.js", "flow.js", "datos/lugares.json.gz", "datos/legal.json.gz"))).hexdigest()
+        except OSError:
+            self.huella = ""
+        for f in self.dir.glob("*.movil.gz"):       # análisis cuya salida no llegó nunca
+            if time.time() - f.stat().st_mtime > 7 * 86400:
+                f.unlink(missing_ok=True)
         self.grupo, self.hecho = None, 0      # el muro, los puntos y los retos: ver grupo.py
 
     def archivo(self, id_):
         return self.dir / (id_ + ".gpx.gz")
+
+    def del_movil(self, id_):
+        return self.dir / (id_ + ".movil.gz")
+
+    def movil(self, id_, by, who, name, app, montado, rides, otras=()):
+        """El análisis que ha hecho el móvil, si vale, y si hay que repasarlo porque él no conocía alguna salida que pasa por el mismo sitio. None si hay que analizarla aquí."""
+        f = self.del_movil(id_)
+        try:
+            r = analisis(f.read_bytes())
+        except FileNotFoundError:
+            return None
+        except (OSError, ValueError, KeyError, TypeError, zlib.error) as e:
+            print("análisis del móvil:", repr(e)[:200])
+            return None
+        finally:
+            f.unlink(missing_ok=True)
+        d = r["d"]
+        if not self.huella or r["huella"] != self.huella or d["by"] != by or not d["bot"]["mapa"]:
+            return None
+        d.update(id=f"r{math.floor(d['ts'] + .5)}-{by[:6]}", who=who, name=name, saved=int(time.time() * 1000))
+        d["bot"].update(app=app, montado=bool(montado), movil=True)
+        nuevas = [o for o in rides if r["vistos"].get(o.get("id")) != o.get("saved") or o.get("id") in otras]
+        celdas = {(round(p[0], 2), round(p[1], 2)) for p in d["traza"]}
+        pasa = lambda m: any((round(m[0] + i * .01, 2), round(m[1] + j * .01, 2)) in celdas for i in (-1, 0, 1) for j in (-1, 0, 1))
+        return d, any(pasa(x["m"]) for o in nuevas for x in o.get("sec") or [])
 
     def run(self):
         while True:
@@ -174,10 +233,17 @@ class Bot(threading.Thread):
 
         antes, vieja, visto = self.base.sql("SELECT estado, ride, t FROM salidas WHERE id=?", (id_,))[0]
         rides = [json.loads(j) for _, j in self.base.lista("rides")]
+        repasa, cerrados = False, lambda o: [bool(x.get("closed")) for x in o.get("sec") or []]
         try:
+            sabe = [cerrados(o) for o in rides]
             if self.grupo:
                 self.grupo.tramos.cierres(rides)
-            d = self.node(id_, {"gpx": str(self.archivo(id_)), "past": rides, "o": {"by": by, "who": who, "name": name, "app": app, "montado": bool(montado)}})
+            otras = {o.get("id") for o, c in zip(rides, sabe) if cerrados(o) != c}     # el móvil no sabe que ha cambiado el cierre de un tramo
+            m = self.movil(id_, by, who, name, app, montado, rides, otras) if antes == "nueva" else None
+            if m:
+                d, repasa = m
+            else:
+                d = self.node(id_, {"gpx": str(self.archivo(id_)), "past": rides, "o": {"by": by, "who": who, "name": name, "app": app, "montado": bool(montado)}})
         except Exception as e:
             if antes == "repaso":       # el análisis que ya tenía sigue valiendo
                 return fin("lista", ride=vieja)
@@ -209,6 +275,8 @@ class Bot(threading.Thread):
                 except Exception as e:      # el grupo no puede dejar a nadie sin su análisis
                     print("grupo:", repr(e))
             fin("lista", ride=d["id"])
+            if repasa:
+                self.base.sql("UPDATE salidas SET estado='repaso' WHERE id=? AND estado='lista'", (id_,))
             if antes == "nueva":
                 junto = lambda p, q: math.hypot((p[0] - q[0]) * math.cos(math.radians(p[1])), p[1] - q[1]) * 111195 < 150
                 for o in rides:
@@ -537,7 +605,7 @@ def manejador(base, clave, bot, clave_ts="", fotos=None, apps=None, enlace="", s
 
         def salidas(self, p, q):
             m, id_, by = self.command, p[1] if len(p) > 1 else None, q.get("yo", "")
-            if id_ is not None and not ID.fullmatch(id_) or id_ in (".", "..") or len(p) > 3 or len(p) == 3 and p[2] != "gpx":
+            if id_ is not None and not ID.fullmatch(id_) or id_ in (".", "..") or len(p) > 3 or len(p) == 3 and p[2] != "gpx" and (m, p[2]) != ("PUT", "analisis"):
                 return self.resp(404, b'{"error":"no existe"}', True)
             if p[0] == "moteros":
                 if m == "GET" and not id_:
@@ -569,7 +637,22 @@ def manejador(base, clave, bot, clave_ts="", fotos=None, apps=None, enlace="", s
                 c = "id by who name app t estado motivo ride".split()
                 return self.json([{**dict(zip(c, f)), "estado": "lista" if f[6] == "repaso" else f[6]} for f in base.sql(f"SELECT {','.join(c)} FROM salidas WHERE estado!='borrada' ORDER BY t DESC LIMIT 20000")])
             f = base.sql("SELECT by, estado, motivo, ride FROM salidas WHERE id=?", (id_,)) if id_ else []
-            if m == "PUT" and id_:
+            if len(p) == 3 and p[2] == "analisis":      # lo que ha sacado el móvil; llega justo antes que su GPX
+                b = self.cuerpo(MAX_GPX)
+                if b is None:
+                    return
+                if f:
+                    return self.json({"ok": True})
+                try:
+                    analisis(b)
+                except (ValueError, KeyError, TypeError, zlib.error):
+                    return self.json({"error": "analisis"}, 400)
+                a = bot.del_movil(id_)
+                x = a.with_name(f"{id_}.{secrets.token_hex(4)}.parte")
+                x.write_bytes(b if b[:2] == b"\x1f\x8b" else gzip.compress(b))
+                x.replace(a)
+                return self.json({"ok": True})
+            if m == "PUT" and len(p) == 2:
                 b = self.cuerpo(MAX_GPX)
                 if b is None:
                     return

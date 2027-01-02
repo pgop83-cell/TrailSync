@@ -41,6 +41,14 @@ Con permiso de acceso a todos los archivos, los caminos van a `MapasMoto/rd5` en
 
 ### Salidas y bot
 `PUT /api/salidas/<id>?yo=&quien=&app=&montado=&nombre=` recibe el GPX (mejor con gzip) y `bot/bot.js` lo analiza con las mismas cuentas que la aplicación. El resultado va a la colección `rides`. Si alguien pasa por los mismos tramos, se repasan las medallas de los demás. `datos/config.json` indica dónde están Node, Java, los `.rd5` y la clave de los mapas de TrailSync, que solo vale para mandar salidas y ver los nombres del grupo.
+
+### Salidas analizadas en el móvil
+
+- TrailSync (y Rodybook, cuando lo haga) deja una copia de la salida en `Documentos/RutasMoto` y se la entrega a PlanRutero por `content://com.planrutero.app.salidas` (`Entrada.java`, que solo atiende a esos dos paquetes). Si PlanRutero no está o no contesta `ok`, la sube al servidor como siempre.
+- `Salidas.java` guarda la cola, analiza en segundo plano con un navegador sin pantalla que abre `www/analisis` (lo monta `analisis.py` con `bot/flow.js`, `bot/analisis.js` y sus datos, sin cambiar nada) y usa los mapas del móvil. Se ve en la aplicación al momento, también sin conexión.
+- Con conexión manda `PUT /api/salidas/<id>/analisis` y después el GPX. El servidor da por bueno el análisis si su huella es la misma que la de sus archivos del bot y el móvil tenía los mapas de la zona; si no, analiza él. Si el móvil no conocía alguna salida que pasa por el mismo sitio, la repasa. Los puntos, los retos, los tramos, el calor y las salidas repetidas los sigue llevando el servidor.
+- Al cambiar `bot/analisis.js`, `bot/flow.js` o sus datos hay que publicar a la vez la aplicación y el servidor; mientras no coincidan, analiza el servidor.
+- `servidor/prueba.py` prueba la parte del servidor y `pruebas/actualiza.mjs` el camino entero en un emulador.
 `motor/btools` se compila en `bot/moto.jar` (`javac --release 11`). `servidor/prueba.py` prueba todo el recorrido. `servidor/archivos.sha256` lista lo que baja `servidor/instalar.ps1`: hay que rehacerlo si cambia algún archivo.
 
 ### Rutas calculadas en el servidor
@@ -108,6 +116,8 @@ Las APK publicadas están en `apps`, junto al servidor, con `apps.json`. `servid
 - El recorrido de cada salida (`trazos`) no sale del servidor. Los cuadros del mapa quitan los 300 m de la salida y la llegada. El GPX de una salida ajena va sin 1 km alrededor de cada sitio donde esa persona empieza o acaba alguna salida, también a mitad del recorrido, con los centros corridos de `calor.py`; si no se sabe qué tapar, no se entrega.
 - `servidor/lugares.json`: sitios de los retos, comprobados con el motor de rutas desde Castro Urdiales y Barakaldo por vía abierta. `meses` es cuándo se proponen los altos que se cierran con nieve. `pista` son los km de pista permitida del final; `cierre`, que son pistas de Cantabria y no se proponen mientras están cerradas (`abierto` en `retos.py`); `antes`, que sale el primero; `d`, la descripción de un sitio que merece la visita. En esos, `p` es donde para la moto, a menos de 500 m del sitio, salvo en el Nervión.
 - Retos del bot: cada semana, dos sitios por pista, km de off, uno de carretera y uno variado. Cada mes, cuatro sitios por pista, un puerto de carretera o un sitio con descripción, km de off, altura y uno de equipo.
+- Los retos del bot caben casi todos en una sola salida: `retos.py` busca una vuelta que pase por los sitios y los km los pone según ella (`junto`, y `vuelta` en el primero). La aplicación la dibuja con «Planificar esa salida».
+- `servidor/tiempo.py` mira la previsión de MET Norway en cuadros de unos 20 km alrededor de los sitios de los retos, nunca la posición de nadie. Si la semana pinta mal, pide menos km, y si el sábado y el domingo salieron malos, los retos siguen la semana siguiente (tres semanas como mucho). Se quita con `"tiempo": false` en `config.json`.
 - Provincias: es-atlas (MIT, Martín González), con datos del INE y el IGN.
 - Medallas: las que piden datos que aún no hay no se enseñan (`puede` en `cuentas.py`).
 - Avisos: el móvil pregunta cada 15 minutos (`Avisos.java`), de 8:00 a 22:00, sin servicios de Google.

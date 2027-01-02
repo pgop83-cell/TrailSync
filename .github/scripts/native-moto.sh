@@ -91,7 +91,8 @@ sensor acceleration 0:9.81:0; sensor gyroscope 0:0:0
 adb shell am start -n $PKG/.MainActivity
 sleep 12
 adb shell input swipe 540 1800 540 300 300; sleep 2
-need "Ir al mapa sin grupo"; tap "Ir al mapa sin grupo"; sleep 4
+need "Ir al mapa sin grupo"; down "Grabando la salida"; shot moto-00-inicio 1
+tap "Ir al mapa sin grupo"; sleep 4
 ride 25
 gps recta; sensor gyroscope 0:0.4:0; ride 6; gps curva; sensor gyroscope 0:0:0; ride 5
 sensor acceleration 0:0:0; sleep 0.5; sensor acceleration 0:28:0; sensor acceleration 0:9.81:0; ride 5; gps salto
@@ -106,6 +107,8 @@ need "Subirla al grupo"; need "Quién eres"; shot moto-03-guardar 1
 tap "El mismo nombre que en"; adb shell input text Prueba; adb shell input keyevent KEYCODE_ESCAPE; sleep 1; shot moto-04-nombre 1
 tap "Subirla al grupo"; sleep 1; shot moto-05-sin-subir 1; tap "💾 Guardar ruta"; sleep 4
 adb root; sleep 5; adb wait-for-device
+# Copia en la carpeta común, sin permiso de archivos, y marcada como no compartida
+adb shell 'cat /sdcard/Documents/RutasMoto/*.gpx' > /tmp/comun.gpx; grep -q 'app="trailsync" mounted="[01]" share="0"' /tmp/comun.gpx && echo "CARPETA COMÚN CORRECTA" || { adb shell ls -laR /sdcard/Documents; adb logcat -d | grep -i salidas | tail; exit 1; }
 F=$(adb shell "ls -t /data/data/$PKG/files/rutas/*.gpx | head -1" | tr -d '\r')
 adb shell "cat '$F'" > "$OUT/moto-ruta.gpx"
 wc -c "$OUT/moto-ruta.gpx"

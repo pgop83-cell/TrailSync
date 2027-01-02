@@ -4,7 +4,7 @@ import {execFileSync as ex,spawn} from 'node:child_process';import fs from 'node
 const[v1,v2,srv,out,v3,r1,r2]=process.argv.slice(2),P='com.planrutero.app',K='clave-de-prueba',D=fs.mkdtempSync('/tmp/act-');
 const adb=(...a)=>ex('adb',a,{encoding:'utf8',maxBuffer:1e8}),sh=(...a)=>adb('shell',...a),espera=ms=>new Promise(r=>setTimeout(r,ms)),ok=(c,m)=>{if(!c)throw Error('FALLO: '+m);console.log('bien:',m)};
 fs.mkdirSync(out,{recursive:true});const foto=n=>fs.writeFileSync(`${out}/${n}.png`,ex('adb',['exec-out','screencap','-p'],{maxBuffer:1e8}));
-fs.mkdirSync(D+'/apps');fs.writeFileSync(D+'/clave.txt',K);fs.writeFileSync(D+'/config.json',JSON.stringify({apps:D+'/apps'}));fs.copyFileSync(v2,D+'/apps/PlanRutero-0.4.1.apk');
+fs.mkdirSync(D+'/apps');fs.writeFileSync(D+'/clave.txt',K);fs.writeFileSync(D+'/config.json',JSON.stringify({apps:D+'/apps',node:process.execPath,tiempo:false,sitios:false}));fs.copyFileSync(v2,D+'/apps/PlanRutero-0.4.1.apk');
 const buf=fs.readFileSync(v2),sha=crypto.createHash('sha256').update(buf).digest('hex'),app={nombre:'PlanRutero',paquete:P,codigo:401,version:'0.4.1',archivo:'PlanRutero-0.4.1.apk',sha256:sha,novedades:''};
 fs.writeFileSync(D+'/apps/apps.json',JSON.stringify({planrutero:app}));
 const s=spawn('python3',[srv,'--datos',D,'--puerto','8765','--solo-local'],{stdio:'inherit'});
@@ -74,6 +74,22 @@ let mal=0;try{
   const km=async(p,x)=>{await js(`window.ru=null;nat('route',${JSON.stringify(JSON.stringify({perfil:p,p:[-3.8,43.46,-2.93,43.26],av:[],...x}))}).then(r=>ru=r);1`);for(let i=0;i<60;i++){const r=await js('ru');if(r){if(r[0])throw Error(r[0]);const o=JSON.parse(r[1]);if(o.err)throw Error(o.err);return Math.round((o.d>1000?o.d/1000:o.d)*10)/10}await espera(2000)}throw Error('la ruta tarda demasiado')};
   const a1=await km('directa',{}),a2=await km('directa',{sinauto:true});console.log('Santander-Bilbao:',a1,'km; sin autovías:',a2,'km');ok(a1>80&&a1<140&&a2>a1+2,'evitar autovías cambia la ruta');
   for(const p of['facil','divertida','dificil','trail'])ok(await km(p,{sen:true})>80,'perfil '+p);
+  if(v3&&r2){ // una salida grabada: la entrega la otra aplicación, se analiza aquí sin conexión y va al servidor cuando la hay
+    const RB='app.rodybook';await js(`window.ru=null;nat('route',${JSON.stringify(JSON.stringify({perfil:'divertida',p:[-3.22,43.38,-3.46,43.25],av:[]}))}).then(r=>ru=r);1`);let q=null;for(let i=0;i<90&&!(q=await js('ru'));i++)await espera(1000);if(!q||q[0])throw Error('sin ruta para la salida de prueba');const r=JSON.parse(q[1]);
+    let s='',t=Date.UTC(2026,11,20,9),ll=null;const pon=(x,y)=>{s+=`<trkpt lat="${y.toFixed(6)}" lon="${x.toFixed(6)}"><ele>100</ele><time>${new Date(t).toISOString()}</time></trkpt>`;t+=1000};
+    for(const c of r.c){if(ll){const n=Math.max(1,Math.round(Math.hypot((c[0]-ll[0])*.727,c[1]-ll[1])*111195/15));for(let i=1;i<=n;i++)pon(ll[0]+(c[0]-ll[0])*i/n,ll[1]+(c[1]-ll[1])*i/n)}ll=c}
+    fs.writeFileSync(D+'/s.gpx',`<gpx xmlns:moto="u"><trk><trkseg>${s}</trkseg></trk></gpx>`);console.log('salida de prueba:',r.d,'km');
+    await js(`PRNative.me('ana1','Ana')`);ok(!/ok=true|Ana/.test(sh('content','call','--uri','content://com.planrutero.app.salidas','--method','yo')),'a otra aplicación no le dice nada');
+    try{adb('uninstall',RB)}catch{}adb('install',r2);adb('push',D+'/s.gpx','/data/local/tmp/salida.gpx');sh('chmod','644','/data/local/tmp/salida.gpx');sh('run-as',RB,'sh','-c',"'mkdir -p files && cp /data/local/tmp/salida.gpx files/'");
+    sh('cmd','connectivity','airplane-mode','enable');sh('input','keyevent','KEYCODE_HOME');await espera(3000);const ID='prueba-0001',t0=Date.now();sh('am','start','-n',RB+'/com.planrutero.app.Envia','--es','id',ID);await espera(3000);
+    const re=sh('run-as',RB,'cat','files/respuesta.txt');ok(re==='Ana|true|null','PlanRutero se queda la salida: '+re);
+    let n='';for(let i=0;i<60&&!/Salida analizada: flow \d+/.test(n);i++){await espera(2000);n=sh('dumpsys','notification','--noredact')}
+    ok(/Salida analizada: flow \d+/.test(n),`analizada en el móvil sin conexión en ${Math.round((Date.now()-t0)/1000)} s: ${(n.match(/Salida analizada: flow \d+/)||[''])[0]}`);
+    sh('am','start','-n',P+'/.MainActivity');await espera(4000);await conecta();const l=JSON.parse(await js('PRNative.rides()'));ok(l.length===1&&l[0].estado==='lista'&&!l[0].enviada&&l[0].doc.bot.mapa&&l[0].doc.bot.off!=null&&l[0].doc.sec.length>0,'la web la ve con los caminos del mapa: '+JSON.stringify(l[0].doc?.bot).slice(0,300));
+    ok((await js(`nat('rideGpx','${ID}')`))[1].length>1000,'y su recorrido');const sirve=async p=>(await fetch('http://127.0.0.1:8765/api/'+p,{headers:{'X-PlanRutero-Key':K}})).json();ok(!(await sirve('salidas')).length,'el servidor aún no la tiene');
+    sh('cmd','connectivity','airplane-mode','disable');await espera(8000);let d=[];for(let i=0;i<30&&!d.length;i++){if(i%5===4)try{sh('cmd','jobscheduler','run','-f',P,'9')}catch{}await espera(2000);d=await sirve('rides')}
+    ok(d.length===1&&d[0].bot.movil&&d[0].bot.mapa&&d[0].by==='ana1'&&d[0].flow===l[0].doc.flow,'llega al servidor, que da por bueno el análisis del móvil');
+    await espera(2000);ok(JSON.parse(await js('PRNative.rides()'))[0].enviada,'queda como entregada');await js(`PRNative.rideSeen('${ID}')`);ok(await js('PRNative.rides()')==='[]','y se olvida cuando la web ya la tiene del servidor')}
   ok(!/com\.planrutero/.test(caidas()),'no se ha cerrado sola en ningún momento');
 }catch(e){console.error(e);try{donde('al fallar');console.log('CAIDAS\n'+caidas());console.log('CIERRES\n'+adb('logcat','-b','events','-d').split('\n').filter(l=>/am_(kill|proc_died|proc_start|crash|anr|low_memory)|wm_(finish|destroy|task_to_front|set_resumed|create)/.test(l)&&/planrutero|rodybook|gms|settings|launcher/.test(l)).slice(-60).join('\n'));console.log(sh('logcat','-d','-t','20000').split('\n').filter(l=>/planrutero|Background activity|BAL|ActivityManager: (Killing|Start proc|Force)/i.test(l)).slice(-40).join('\n'))}catch{}try{foto('error')}catch{}mal=1}
 s.kill();process.exit(mal);

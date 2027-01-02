@@ -38,7 +38,7 @@ public class MainActivity extends Activity {
         WebSettings s = w.getSettings(); s.setJavaScriptEnabled(true); s.setDomStorageEnabled(true); s.setAllowFileAccess(false); s.setAllowContentAccess(false); s.setTextZoom(100); s.setSupportMultipleWindows(false); s.setUserAgentString(s.getUserAgentString() + " PlanRutero/0.1");
         p = new Puente(this); w.addJavascriptInterface(p, "PRNative");
         w.setWebViewClient(new WebViewClient() {
-            @Override public WebResourceResponse shouldInterceptRequest(WebView v, WebResourceRequest r) { return HOST.equals(r.getUrl().getHost()) ? local(r.getUrl().getPath()) : null; }
+            @Override public WebResourceResponse shouldInterceptRequest(WebView v, WebResourceRequest r) { return HOST.equals(r.getUrl().getHost()) ? local(MainActivity.this, r.getUrl().getPath()) : null; }
             @Override public boolean shouldOverrideUrlLoading(WebView v, WebResourceRequest r) { Uri u = r.getUrl(); if (HOST.equals(u.getHost())) return false; fuera(u); return true; }
             @Override public boolean onRenderProcessGone(WebView v, RenderProcessGoneDetail d) { long t = SystemClock.elapsedRealtime(); if (t - ultima > 120000) caidas = 0; ultima = t; if (leido != null && t - leidoT < 60000) pendiente.compareAndSet(null, leido); if (++caidas < 3) recreate(); else avisaWebView(); return true; }
         });
@@ -71,9 +71,9 @@ public class MainActivity extends Activity {
     }
 
     private static final Map<String, String> TIPO = Map.of("html", "text/html", "js", "text/javascript", "css", "text/css", "json", "application/json", "webp", "image/webp", "woff2", "font/woff2");
-    private WebResourceResponse local(String r) {
+    static WebResourceResponse local(Context c, String r) {
         String n = r == null || r.equals("/") ? "index.html" : r.substring(1), x = n.substring(n.lastIndexOf('.') + 1); Map<String, String> h = new HashMap<>(); h.put("Cache-Control", "no-cache");
-        try { if (n.contains("..")) throw new IOException(); return new WebResourceResponse(TIPO.getOrDefault(x, "application/octet-stream"), x.matches("html|js|css|json") ? "utf-8" : null, 200, "OK", h, getAssets().open("www/" + n)); }
+        try { if (n.contains("..")) throw new IOException(); return new WebResourceResponse(TIPO.getOrDefault(x, "application/octet-stream"), x.matches("html|js|css|json") ? "utf-8" : null, 200, "OK", h, c.getAssets().open("www/" + n)); }
         catch (IOException e) { return new WebResourceResponse("text/plain", "utf-8", 404, "No existe", h, new ByteArrayInputStream(new byte[0])); }
     }
 
@@ -121,7 +121,7 @@ public class MainActivity extends Activity {
     private void atras() { if (w.getParent() == null) { moveTaskToBack(true); return; } w.evaluateJavascript("!!(window.__prback&&__prback())", v -> { if (!"true".equals(v)) moveTaskToBack(true); }); }
     @Override public void onBackPressed() { atras(); }
     @Override protected void onPause() { super.onPause(); delante = false; w.onPause(); }
-    @Override protected void onResume() { super.onResume(); delante = true; w.onResume(); if (!p.mapas.esComun()) p.prepara(); }
+    @Override protected void onResume() { super.onResume(); delante = true; w.onResume(); Salidas.sigue(this); if (!p.mapas.esComun()) p.prepara(); }
     void pideAvisos() {
         Avisos.preguntado(this);
         if (Build.VERSION.SDK_INT >= 33 && checkSelfPermission(android.Manifest.permission.POST_NOTIFICATIONS) != PackageManager.PERMISSION_GRANTED) requestPermissions(new String[]{android.Manifest.permission.POST_NOTIFICATIONS}, AVISOS);

@@ -32,6 +32,19 @@ object TrackRepository {
 
     private var file: File? = null
 
+    /** Con la app a la vista no se para nunca sola. */
+    @Volatile var visible = false
+    private var auto = false
+    private var farM = 0.0
+    private const val IDLE_MS = 60 * 60_000L
+    private const val IDLE_M = 300.0
+
+    /** La grabación empezó sola al abrir la app y en una hora la moto no se ha movido del sitio: no es una salida. */
+    fun idle(now: Long = System.currentTimeMillis()): Boolean = isIdle(auto, visible, _state.value, farM, now)
+
+    internal fun isIdle(auto: Boolean, visible: Boolean, s: TrackState, farM: Double, now: Long) =
+        auto && !visible && s.recording && farM < IDLE_M && now - (s.startedAt ?: now) > IDLE_MS
+
     /** Al cerrar la app (no al minimizarla) se olvida la grabación en curso: la próxima vez arranca de cero. */
     fun discard() {
         MotionRecorder.stop()
@@ -48,7 +61,9 @@ object TrackRepository {
         if (f.exists()) f.delete()
     }
 
-    fun startRecording() {
+    fun startRecording(auto: Boolean = false) {
+        this.auto = auto
+        farM = 0.0
         val now = System.currentTimeMillis()
         file?.writeText("#$now\n")
         MotionRecorder.start()
@@ -89,6 +104,7 @@ object TrackRepository {
             val step = if (last == null) 0.0 else Geo.distanceM(last, p)
             if (last != null && step < MIN_STEP_M) return@update s.copy(location = loc)
             file?.appendText(toLine(p))
+            s.points.firstOrNull()?.let { farM = maxOf(farM, Geo.distanceM(it, p)) }
             val pts = s.points + p.copy(moto = MotionRecorder.take())
             s.copy(
                 location = loc,

@@ -79,6 +79,14 @@ class TrackingService : Service(), LocationListener {
             return
         }
         TrackRepository.onLocation(location)
+        // Abrir la app un momento en casa también graba: si al final no se sale, se suelta el GPS
+        if (TrackRepository.idle() && GroupManager.state.value.code == null && NavState.state.value.points.isEmpty()) {
+            AppLog.log("gps", "Una hora sin moverse: se deja de grabar")
+            TrackRepository.discard()
+            lm.removeUpdates(this)
+            ServiceCompat.stopForeground(this, ServiceCompat.STOP_FOREGROUND_REMOVE)
+            stopSelf()
+        }
     }
 
     @Deprecated("Requerido en API < 29")

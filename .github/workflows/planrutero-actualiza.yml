@@ -4,7 +4,7 @@ name: PlanRutero, prueba de actualización
 on:
   push:
     branches: ['claude/**']
-    paths: ['planrutero/android/**', 'planrutero/pruebas/**', 'planrutero/servidor/**', '.github/workflows/planrutero-actualiza.yml']
+    paths: ['planrutero/android/**', 'planrutero/pruebas/**', 'planrutero/servidor/**', 'planrutero/bot/**', 'planrutero/web/analisis/**', '.github/workflows/planrutero-actualiza.yml']
   workflow_dispatch:
 
 permissions:
@@ -31,7 +31,7 @@ jobs:
         run: |
           yes | "$ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager" --licenses > /dev/null || true
           A=android/app/src/main/assets; mkdir -p $A/perfiles $A/www; cp motor/perfiles/* $A/perfiles/
-          echo '<!DOCTYPE html><meta charset="utf-8"><title>Prueba</title><p>Prueba' > $A/www/index.html; echo > $A/www/app.js
+          echo '<!DOCTYPE html><meta charset="utf-8"><title>Prueba</title><p>Prueba' > $A/www/index.html; echo > $A/www/app.js; python3 -I analisis.py $A/www
           cd android
           sed -i 's/versionCode = [0-9]*/versionCode = 400/; s/versionName = "[^"]*"/versionName = "0.4.0"/' app/build.gradle.kts
           gradle --no-daemon -q assembleDebug; cp app/build/outputs/apk/debug/app-debug.apk "$RUNNER_TEMP/v400.apk"
@@ -39,7 +39,7 @@ jobs:
           gradle --no-daemon -q assembleDebug; cp app/build/outputs/apk/debug/app-debug.apk "$RUNNER_TEMP/v401.apk"
           # dos Rodybook de mentira: la propia aplicación con el otro paquete, sin abrir rutas y abriéndolas
           M=app/src/main/AndroidManifest.xml; cp $M "$RUNNER_TEMP/M.xml"; cp app/build.gradle.kts "$RUNNER_TEMP/b.kts"
-          sed -i 's/applicationId = "[^"]*"/applicationId = "app.rodybook"/' app/build.gradle.kts; sed -i 's/com.planrutero.app.archivos/app.rodybook.archivos/' $M
+          sed -i 's/applicationId = "[^"]*"/applicationId = "app.rodybook"/' app/build.gradle.kts; sed -i 's/com.planrutero.app.archivos/app.rodybook.archivos/; s/com.planrutero.app.salidas/app.rodybook.salidas/' $M
           gradle --no-daemon -q assembleDebug; cp app/build/outputs/apk/debug/app-debug.apk "$RUNNER_TEMP/rody2.apk"
           python3 -c 'import re,sys; p=sys.argv[1]; s=open(p).read(); s=re.sub(r"<intent-filter android:label.*?</intent-filter>","",s,flags=re.S); open(p,"w").write(s)' $M
           gradle --no-daemon -q assembleDebug; cp app/build/outputs/apk/debug/app-debug.apk "$RUNNER_TEMP/rody1.apk"

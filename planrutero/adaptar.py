@@ -2,7 +2,7 @@
 """Monta la web de la aplicación: previa + web/movil.js + datos.
 Uso: python3 -I adaptar.py <site de la previa> <datos-site> <salida de datos/sitios.py> <rutas-gpx> <destino www>
 Cada cambio comprueba que el texto sigue ahí: si la previa cambia y algo no encaja, avisa en vez de callar."""
-import math,sys,shutil,json,gzip,re
+import math,sys,shutil,json,gzip,re,runpy
 from pathlib import Path
 aqui=Path(__file__).parent;prev,dat,sit,rut,out=map(Path,sys.argv[1:6])
 shutil.rmtree(out,ignore_errors=True);out.mkdir(parents=True)
@@ -15,7 +15,9 @@ shutil.copy(sit/'towns.json',out);shutil.copy(aqui/'datos/es.json',out)
 # motos añadidas después de la previa
 M=json.load(open(out/'motos.json'));M['motos']+=[m for m in json.load(open(aqui/'datos/motos-nuevas.json')) if m['id'] not in {x['id'] for x in M['motos']}];(out/'motos.json').write_text(json.dumps(M,ensure_ascii=False))
 for f in('movil.js','movil.css','pistas.js','portada.js','portada.css','grupo.js','tramos.js','cerca.js','sitios.js','medallas.json','mantenimiento.json'): shutil.copy(aqui/'web'/f,out/f)
-shutil.copytree(aqui/'web/fuente',out/'fuente');shutil.copy(aqui/'web/trailsync-icono.webp',out)
+shutil.copytree(aqui/'web/fuente',out/'fuente');
+runpy.run_path(str(aqui/'analisis.py')) # analizar las salidas en el móvil
+shutil.copy(aqui/'web/trailsync-icono.webp',out)
 s=(prev/'app.js').read_text()
 def r(a,b,n=1):
     global s

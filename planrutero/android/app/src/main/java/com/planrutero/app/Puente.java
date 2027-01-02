@@ -28,15 +28,19 @@ public class Puente {
 
     interface Tarea { String hacer() throws Exception; }
 
-    Puente(MainActivity a) { this.a = a; mapas = new Mapas(a); perfiles = new File(a.getFilesDir(), "perfiles"); Moto.hilos(2); copiaPerfiles(); prepara(); }
+    Puente(MainActivity a) { this.a = a; mapas = new Mapas(a); Moto.hilos(2); perfiles = perfiles(a); prepara(); }
 
     void cerrar() { cerrado = true; Moto.cancel(); ruta.shutdownNow(); io.shutdownNow(); baja.shutdownNow(); }
 
-    private void copiaPerfiles() {
+    private static File puestos;
+    /** La carpeta con los perfiles del motor de rutas, copiados de la APK una vez por arranque. */
+    static synchronized File perfiles(Context a) {
+        if (puestos != null) return puestos; File perfiles = new File(a.getFilesDir(), "perfiles");
         try {
             perfiles.mkdirs();
             for (String n : a.getAssets().list("perfiles")) try (InputStream i = a.getAssets().open("perfiles/" + n); OutputStream o = new FileOutputStream(new File(perfiles, n))) { copia(i, o); }
         } catch (IOException e) { android.util.Log.e("PlanRutero", "perfiles", e); }
+        return puestos = perfiles;
     }
 
     private void en(ExecutorService x, String id, Tarea t) {
@@ -116,6 +120,13 @@ public class Puente {
     // ---- avisos ----
     /** Quién usa la aplicación, para pedir sus avisos. Vacío: nadie todavía. */
     @JavascriptInterface public void who(String yo) { Avisos.quien(a, yo); }
+    /** Quién es, para que TrailSync y Rodybook no tengan que preguntarlo. */
+    @JavascriptInterface public void me(String yo, String nombre) { Salidas.soy(a, yo, nombre); }
+    /** Salidas grabadas en este móvil que el servidor aún no ha dado por buenas, con su análisis si ya está. */
+    @JavascriptInterface public String rides() { return Salidas.lista(a); }
+    @JavascriptInterface public void rideGpx(String id, String s) { en(io, id, () -> Salidas.gpx(a, s)); }
+    /** El servidor ya la tiene analizada: aquí sobra. */
+    @JavascriptInterface public void rideSeen(String s) { Salidas.olvida(a, s); }
     /** «si», «no» (los ha quitado en Android) o «pide» (aún no se le ha preguntado). */
     @JavascriptInterface public String notices() { return Avisos.estado(a); }
     @JavascriptInterface public void askNotices() { a.runOnUiThread(a::pideAvisos); }

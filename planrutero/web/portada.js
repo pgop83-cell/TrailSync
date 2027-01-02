@@ -31,7 +31,13 @@ let R=[],PL=[],RE=[],SAL=[],MO=[],T={},H=[],PEND=[],retosNo=false,firma='';
 const yo=()=>A.ME,motoN=()=>{const b=A.bikeOf(yo());return b?b.marca+' '+b.modelo:[yo().marca,yo().modelo].filter(Boolean).join(' ')},listo=()=>!!(A&&yo().name&&motoN());
 const B=r=>r.bot||{},med=(L,q)=>{const v=L.map(q).filter(x=>x!=null&&isFinite(x));return v.length?Math.round(v.reduce((a,x)=>a+x,0)/v.length):null};
 const parte=(L,q)=>L.reduce((a,x)=>a+(q(x)||0),0);
-const deSalida=r=>SAL.find(s=>s.ride===r.id&&s.by===r.by&&s.estado==='lista');
+/** Salidas grabadas en este móvil que aún no están en el servidor: se ven en cuanto PlanRutero las analiza aquí, sin esperar a tener conexión. */
+let LOC=[];function locales(){const N=window.PRNative;try{LOC=JSON.parse(N?.rides?.()||'[]')}catch{LOC=[]}
+  LOC=LOC.filter(l=>{const s=SAL.find(s=>s.id===l.id);if(s&&s.estado!=='nueva'&&(s.estado!=='lista'||R.some(r=>r.id===s.ride))){try{N.rideSeen(l.id)}catch{}return false}return true});
+  for(const l of LOC)if(l.doc){l.doc.by=l.yo;if(R.some(r=>r.id===l.doc.id))continue;R.push({...l.doc,local:l.id})}
+  SAL=SAL.filter(s=>!(s.estado==='nueva'&&LOC.some(l=>l.id===s.id&&l.doc))).concat(LOC.filter(l=>!l.doc&&!SAL.some(s=>s.id===l.id)).map(l=>({id:l.id,by:l.yo,who:l.quien,name:l.nombre,app:l.app,t:l.t/1000,estado:'nueva',local:1})))}
+const gpxLocal=async id=>LOC.some(l=>l.id===id)?K.nat('rideGpx',id):null;
+const deSalida=r=>r.local?{id:r.local,ride:r.id,by:r.by,who:r.who,name:r.name,estado:'lista'}:SAL.find(s=>s.ride===r.id&&s.by===r.by&&s.estado==='lista');
 // parecido de dos recorridos: qué parte de uno pasa a menos de unos 400 m del otro
 const Q=.0025,celdas=new WeakMap();
 const denso=l=>{const o=[];for(let i=1;i<l.length;i++){const[a,b]=[l[i-1],l[i]],n=Math.max(1,Math.ceil(Math.hypot((b[0]-a[0])*.75,b[1]-a[1])/Q));for(let j=0;j<n;j++)o.push([a[0]+(b[0]-a[0])*j/n,a[1]+(b[1]-a[1])*j/n])}o.push(l.at(-1));return o};
@@ -47,7 +53,7 @@ function agrupa(){const M=R.filter(r=>r.by===yo().id).sort((a,b)=>b.ts-a.ts),usa
   for(const g of G)H.push({id:'r:'+g.v.at(-1).id,n:g.v[0].name,l:T[g.v[0].id]?.line,v:g.v});
   H.sort((a,b)=>ult(b)-ult(a))}
 const ult=o=>(o.v[0]||o.et[0]).ts,mias=()=>R.filter(r=>r.by===yo().id).sort((a,b)=>b.ts-a.ts),ruta=id=>H.find(o=>o.id===id)||PEND.find(o=>o.id===id)||H.find(o=>o.v.some(r=>'r:'+r.id===id))||PRN.cerca?.ruta(id);
-async function lee(){const f=async c=>(await K.all(c).catch(()=>[])).map(r=>r.v);[R,PL,RE]=await Promise.all(['rides','plans','retos'].map(f));SAL=await K.get1('cfg/salidas').catch(()=>null)||SAL;MO=await K.get1('cfg/moteros').catch(()=>null)||MO;
+async function lee(){const f=async c=>(await K.all(c).catch(()=>[])).map(r=>r.v);[R,PL,RE]=await Promise.all(['rides','plans','retos'].map(f));SAL=await K.get1('cfg/salidas').catch(()=>null)||SAL;MO=await K.get1('cfg/moteros').catch(()=>null)||MO;locales();
   for(const t of await K.all('traza').catch(()=>[]))T[t.id]??=t;agrupa()}
 /** Trae lo nuevo del servidor. Sin conexión se queda con lo que ya había en el móvil. */
 let trayendo=null;const trae=()=>trayendo??=(async()=>{try{if(K.hay()){const q=await Promise.allSettled([K.sync('rides'),K.sync('plans'),K.sync('retos'),K.http('GET','/api/salidas').then(v=>K.put('cfg/salidas',SAL=v)),K.http('GET','/api/moteros').then(v=>K.put('cfg/moteros',MO=v)),PRN.grupo?.trae()]);retosNo=q[2].reason?.s===404}else await PRN.grupo?.trae().catch(()=>{}) // sin cobertura, lo último que llegó
@@ -64,10 +70,10 @@ function traza(r,gpx){const P=puntos(gpx,B(r).montado);if(P.length<30)return nul
   return{id:r.id,line:PRN.fino(c,.0004,300),fina:PRN.fino(c,.00004,6000),ser,mov:mov/3600,vmax:Math.round(vmax*3.6)}}
 const bajando=new Map();
 /** El recorrido de una salida mía. Se baja una vez y luego vale sin cobertura. */
-const trazaDe=r=>{if(T[r.id])return Promise.resolve(T[r.id]);if(!bajando.has(r.id))bajando.set(r.id,(async()=>{const s=deSalida(r);if(!s)throw Error('no está');const g=(await K.http('GET',`/api/salidas/${encodeURIComponent(s.id)}/gpx?yo=${encodeURIComponent(yo().id)}`)).gpx,t=traza(r,g);if(!t)throw Error('corta');await K.put('traza/'+r.id,t);T[r.id]=t;agrupa();return t})().finally(()=>bajando.delete(r.id)));return bajando.get(r.id)};
+const trazaDe=r=>{if(T[r.id])return Promise.resolve(T[r.id]);if(!bajando.has(r.id))bajando.set(r.id,(async()=>{const s=deSalida(r);if(!s)throw Error('no está');const g=await gpxLocal(s.id)??(await K.http('GET',`/api/salidas/${encodeURIComponent(s.id)}/gpx?yo=${encodeURIComponent(yo().id)}`)).gpx,t=traza(r,g);if(!t)throw Error('corta');await K.put('traza/'+r.id,t);T[r.id]=t;agrupa();return t})().finally(()=>bajando.delete(r.id)));return bajando.get(r.id)};
 /** Con wifi se bajan solos los que falten, de uno en uno. Con datos del móvil, solo los que hacen falta para un reto en marcha. */
-let bajas=false;async function trazas(){if(bajas||!K.hay())return;bajas=true;try{const movil=navigator.connection?.type==='cellular'||navigator.connection?.saveData,L=retos().filter(r=>!fin(r));let n=0;
-    for(const r of mias()){if(T[r.id]||S.cortas?.[r.id]||!deSalida(r)||document.hidden||movil&&!L.some(q=>enPlazo(q,r)))continue;try{await trazaDe(r);n++}catch(e){if(/corta/.test(e.message)){(S.cortas??={})[r.id]=1;save()}else if(!e.s)break}}
+let bajas=false;async function trazas(){if(bajas||!K.hay()&&!LOC.length)return;bajas=true;try{const movil=navigator.connection?.type==='cellular'||navigator.connection?.saveData,L=retos().filter(r=>!fin(r));let n=0;
+    for(const r of mias()){if(T[r.id]||S.cortas?.[r.id]||!deSalida(r)||document.hidden||movil&&!r.local&&!L.some(q=>enPlazo(q,r)))continue;try{await trazaDe(r);n++}catch(e){if(/corta/.test(e.message)){(S.cortas??={})[r.id]=1;save()}else if(!e.s)break}}
     if(n){await resultados();pinta(1)}}finally{bajas=false}}
 /** Altitud por el relieve del mapa, en 160 puntos. */
 async function altura(t){if(t.top!=null)return true;const e=[];for(const p of t.ser)e.push(await A.elev([p[4],p[5]]).catch(()=>null));if(e.filter(v=>v!=null).length<e.length*.95)return false;let up=0,ref=null;t.ser.forEach((p,i)=>{const v=e[i]??e[i-1]??e[i+1];p[2]=Math.round(v);ref??=v;if(v>ref+12){up+=v-ref;ref=v}else if(v<ref-12)ref=v});t.up=Math.round(up/10)*10;t.top=Math.max(...t.ser.map(p=>p[2]));return true}
@@ -335,7 +341,7 @@ let lat=0;const late=()=>{clearTimeout(lat);lat=setTimeout(async()=>{if(on&&list
 document.addEventListener('visibilitychange',()=>{if(A&&!document.hidden&&on&&listo())trae().catch(()=>{}).then(late)});
 // lo que usa grupo.js
 PRN.casa={V,X,K,mapa,ver,hm,rides:()=>R,hecha:l=>H.some(o=>o.l&&cubre(l,[o.l])>=.85),sale:()=>PL.filter(q=>q.by===yo().id&&q.start?.lon).sort((x,y)=>(y.saved||0)-(x.saved||0))[0]?.start||{name:'Castro Urdiales',lon:-3.2204,lat:43.3838},A:()=>A,ir,pinta,ov,cierra,bar,fig,i,I,icono,dia,n0,n1,yo,raiz,logo,fila,PEN:()=>PEND,hay:()=>hay,es,act,mira:async()=>{const a=JSON.stringify(hay);await mira();return a!==JSON.stringify(hay)},a:k=>{cierra();tab(k)},met:(la,lo)=>K.met(la,lo),plan:p=>{ver(false);A.abrePlan({start:PRN.casa.sale(),days:1,legal:true,...p})}};
-PRN.portada={get on(){return on},version(){if(A){pinta(1);navega()}},ver,salida:id=>SAL.find(s=>s.id===id),
+PRN.portada={get on(){return on},gpxLocal,locales:()=>R.filter(r=>r.local),version(){if(A){pinta(1);navega()}},ver,salida:id=>SAL.find(s=>s.id===id),
  ocupada:()=>on&&(!listo()||!!$('#ov').innerHTML||!!raiz.activeElement?.matches('input,select')),
  /** Botón de atrás del móvil. false: ya no queda nada que cerrar y la aplicación pasa a segundo plano. */
  atras(){if($('#ov').innerHTML){cierra();return true}if(!listo()||pila.length<2)return false;pila.pop();pinta();return true},

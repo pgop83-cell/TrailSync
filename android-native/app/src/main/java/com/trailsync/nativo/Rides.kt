@@ -8,7 +8,13 @@ import android.app.job.JobParameters
 import android.app.job.JobScheduler
 import android.app.job.JobService
 import android.content.ComponentName
+import android.content.ContentValues
 import android.content.Context
+import android.os.Build
+import android.os.Bundle
+import android.os.Environment
+import android.os.ParcelFileDescriptor
+import android.provider.MediaStore
 import java.io.ByteArrayOutputStream
 import java.io.File
 import java.net.HttpURLConnection
@@ -40,6 +46,51 @@ object Rides {
 
     val configured: Boolean get() = MapServer.ridesUrl.isNotEmpty() && MapServer.hasKey
 
+    // ---------- PlanRutero, si está en el móvil: analiza la salida aquí mismo y la manda él ----------
+    private const val PLANRUTERO = "com.planrutero.app.salidas"
+
+    private fun planrutero(method: String, arg: String?, extras: Bundle): Bundle? = runCatching {
+        // «unstable»: si PlanRutero se cierra a mitad, TrailSync no se cae con él
+        app.contentResolver.acquireUnstableContentProviderClient(PLANRUTERO)?.use { it.call(method, arg, extras) }
+    }.onFailure { AppLog.log("salidas", "PlanRutero no contesta: ${it.javaClass.simpleName}") }.getOrNull()
+
+    /** Quién es el dueño de este móvil según PlanRutero, o null si no está, es antiguo o aún no lo sabe. Bloquea. */
+    fun planruteroOwner(): Rider? = planrutero("yo", null, Bundle())?.takeIf { it.getBoolean("ok") }?.let { Rider(it.getString("id") ?: "", it.getString("nombre") ?: "") }?.takeIf { it.name.isNotBlank() }
+
+    /** Le entrega la salida. True si ya la tiene guardada y se encarga de analizarla y mandarla. */
+    private fun handOver(id: String, name: String, file: File, mounted: Boolean): Boolean {
+        val who = me ?: return false
+        val r = ParcelFileDescriptor.open(file, ParcelFileDescriptor.MODE_READ_ONLY).use { fd ->
+            planrutero("nueva", id, Bundle().apply {
+                putParcelable("gpx", fd); putString("nombre", name); putString("quien", who.name); putString("yo", who.id); putBoolean("montado", mounted)
+            })
+        }
+        AppLog.log("salidas", "PlanRutero: " + if (r == null) "no está o es antiguo" else if (r.getBoolean("ok")) "la analiza él" else "no la quiere (${r.getString("error")})")
+        return r?.getBoolean("ok") == true
+    }
+
+    // ---------- carpeta común del móvil ----------
+    const val FOLDER = "RutasMoto"
+
+    /** Copia de la salida en Documentos/RutasMoto, la misma carpeta que usa Rodybook. Sin permisos: cada aplicación puede escribir ahí lo suyo desde Android 10. */
+    fun toCommonFolder(fileName: String, gpx: String): Boolean {
+        if (Build.VERSION.SDK_INT < 29) return false
+        return runCatching {
+            val cr = app.contentResolver
+            val v = ContentValues().apply {
+                put(MediaStore.MediaColumns.DISPLAY_NAME, fileName)
+                put(MediaStore.MediaColumns.MIME_TYPE, "application/octet-stream") // con otro tipo, Android le cambia la extensión
+                put(MediaStore.MediaColumns.RELATIVE_PATH, Environment.DIRECTORY_DOCUMENTS + "/" + FOLDER)
+                put(MediaStore.MediaColumns.IS_PENDING, 1)
+            }
+            val uri = cr.insert(MediaStore.Files.getContentUri(MediaStore.VOLUME_EXTERNAL_PRIMARY), v) ?: error("sin carpeta")
+            try {
+                (cr.openOutputStream(uri) ?: error("no se abre")).use { it.write(gpx.toByteArray()) }
+                cr.update(uri, ContentValues().apply { put(MediaStore.MediaColumns.IS_PENDING, 0) }, null, null)
+            } catch (e: Exception) { cr.delete(uri, null, null); throw e }
+        }.onFailure { AppLog.log("salidas", "Carpeta común: ${it.javaClass.simpleName} ${it.message}") }.isSuccess
+    }
+
     /** Quién soy para el grupo. El id es el mismo en todas las apps: sale de elegir tu nombre de la lista. */
     val me: Rider? get() = prefs.getString("nombre", null)?.let { Rider(prefs.getString("id", "") ?: "", it) }
     var mounted: Boolean
@@ -57,16 +108,19 @@ object Rides {
 
     private fun newId() = UUID.randomUUID().toString().replace("-", "").take(8)
 
-    /** Deja la salida en la cola y pide al sistema que la mande. Bloquea: fuera del hilo principal. */
-    fun enqueue(name: String, gpx: String, mounted: Boolean) {
-        val id = UUID.randomUUID().toString()
+    fun newRideId() = UUID.randomUUID().toString()
+
+    /** Entrega la salida a PlanRutero o, si no puede, la deja en la cola para mandarla al servidor. Devuelve si la tiene PlanRutero. Bloquea: fuera del hilo principal. */
+    fun enqueue(id: String, name: String, gpx: String, mounted: Boolean): Boolean {
         val out = File(dir, "$id.gpx.gz")
         val tmp = File(dir, "$id.parte")
         tmp.writeBytes(gzip(gpx))
         check(tmp.renameTo(out)) { "no se pudo guardar" }
+        if (handOver(id, name, out, mounted)) { out.delete(); return true }
         File(dir, "$id.json").writeText(JSONObject().put("nombre", name).put("montado", mounted).toString())
         AppLog.log("salidas", "En cola: ${out.length() / 1024} KB")
         schedule()
+        return false
     }
 
     fun gzip(s: String): ByteArray = ByteArrayOutputStream().also { o -> GZIPOutputStream(o).use { it.write(s.toByteArray()) } }.toByteArray()

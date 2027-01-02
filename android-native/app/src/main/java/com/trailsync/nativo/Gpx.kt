@@ -81,7 +81,10 @@ object Gpx {
         return GpxData(name, segments, waypoints)
     }
 
-    fun write(name: String, points: List<TrackPoint>, creator: String = "TrailSync", desc: String = ""): String {
+    /** Con qué se reconoce una salida grabada fuera de TrailSync. [share] es si se puede enseñar al grupo. */
+    data class RideTag(val id: String, val mounted: Boolean, val share: Boolean)
+
+    fun write(name: String, points: List<TrackPoint>, creator: String = "TrailSync", desc: String = "", ride: RideTag? = null): String {
         val sb = StringBuilder()
         sb.append("<?xml version=\"1.0\" encoding=\"UTF-8\"?>\n")
         sb.append("<gpx version=\"1.1\" creator=\"").append(esc(creator))
@@ -96,7 +99,8 @@ object Gpx {
         sb.append("</metadata>\n")
         sb.append("  <trk><name>").append(esc(name)).append("</name>")
         // La inclinación se calibra sola en marcha; dónde va el móvil no se sabe y no se pone
-        if (recorded) sb.append("<extensions><moto:recording version=\"1\" calibration=\"auto\"/></extensions>")
+        if (recorded) sb.append("<extensions><moto:recording version=\"1\" calibration=\"auto\"")
+            .append(ride?.let { " id=\"${esc(it.id)}\" app=\"trailsync\" mounted=\"${if (it.mounted) 1 else 0}\" share=\"${if (it.share) 1 else 0}\"" } ?: "").append("/></extensions>")
         sb.append("<trkseg>\n")
         val iso = isoFormat("")
         val isoMs = isoFormat(".SSS")
