@@ -11,6 +11,7 @@ from pathlib import Path
 
 import cuentas as C
 import retos as BOT
+import tiempo as TI
 from calor import Calor
 from tramos import Tramos
 
@@ -33,7 +34,8 @@ def corto(v):
 
 
 class Grupo:
-    def __init__(self, base, ahora=time.time):
+    def __init__(self, base, ahora=time.time, cielo=None):
+        """cielo: con qué se pide la previsión (tiempo.pide). Sin él, los retos no miran el tiempo."""
         self.base, self.ahora, self.lock, self.estado, self.mem = base, ahora, threading.RLock(), None, {}
         for q in ("trazos(ride TEXT PRIMARY KEY, z BLOB)", "rasgos(ride TEXT PRIMARY KEY, by TEXT, ts REAL, visto REAL, json TEXT)", "celdas(by TEXT, c INTEGER, ts REAL, ride TEXT, PRIMARY KEY(by, c))",
                   "juntos(a TEXT, b TEXT, km REAL, off REAL, PRIMARY KEY(a, b))", "logros(quien TEXT, clave TEXT, niv INTEGER, t REAL, ride TEXT, PRIMARY KEY(quien, clave, niv))",
@@ -50,6 +52,7 @@ class Grupo:
         P = [(f"m:{i}", x["regla"]["si"]["punto"]["lon"], x["regla"]["si"]["punto"]["lat"]) for i, x in self.med.items() if "punto" in x["regla"]["si"]] + [("l:" + p["id"], *p["p"]) for p in self.lugares]
         self.mundo = {"prov": C.Provincias(json.loads(gzip.decompress((AQUI / "provincias.json.gz").read_bytes()))["prov"]), "lug": C.Sitios(P, 350), "mir": C.Sitios([(f"{p[1]:.4f},{p[2]:.4f}", p[1], p[2]) for p in s["sitios"] if p[0] == "v"], 100),
                       "pueblos": C.Sitios([(f"{x:.3f},{y:.3f}", x, y) for _, x, y in s["towns"]], 400)}
+        self.cielo = TI.Tiempo(self.meta, self.lugares, ahora, cielo) if cielo else None
         self.nombres = {}      # hasta el primer repaso
         self.calor, self.tramos = Calor(self), Tramos(self)
         self.abierto = float(self.meta("abierto", 0))
@@ -208,22 +211,36 @@ class Grupo:
     def periodos(self, hoy):
         s, m = C.lunes(hoy), hoy.replace(day=1)
         hay = lambda p: self.base.sql("SELECT 1 FROM botretos WHERE per=?", (p,))
+        # con mal tiempo la semana se alarga: sigue siendo la misma hasta que acaba
+        larga = self.base.sql("SELECT per, ini, fin FROM botretos WHERE per LIKE 's%' AND ini<? AND fin>? LIMIT 1", (ts(s), ts(s)))
         # el primer día, si a la semana o al mes ya no les queda casi nada, se empieza por los siguientes
-        if hoy.weekday() > 5 and not hay(f"s{s}"):
+        if hoy.weekday() > 5 and not larga and not hay(f"s{s}"):
             s += timedelta(7)
         if ((m + timedelta(32)).replace(day=1) - hoy).days < 4 and not hay(f"m{m:%Y-%m}"):
             m = (m + timedelta(32)).replace(day=1)
-        return (f"s{s}", s, s + timedelta(7)), (f"m{m:%Y-%m}", m, (m + timedelta(32)).replace(day=1))
+        sem = (larga[0][0], date.fromtimestamp(larga[0][1]), date.fromtimestamp(larga[0][2])) if larga else (f"s{s}", s, s + timedelta(7))
+        return sem, (f"m{m:%Y-%m}", m, (m + timedelta(32)).replace(day=1))
+
+    def alarga(self, hoy):
+        """Si el fin de semana ha hecho malo, los retos de la semana que acaba siguen una más, hasta tres en total."""
+        s = C.lunes(hoy)
+        L = self.cielo and not self.base.sql("SELECT 1 FROM botretos WHERE per=?", (f"s{s}",)) and self.base.sql("SELECT per, ini FROM botretos WHERE per LIKE 's%' AND fin=? LIMIT 1", (ts(s),))
+        if not L or date.fromtimestamp(L[0][1]) < s - timedelta(14) or not self.cielo.finde_malo(s - timedelta(2)):
+            return
+        self.base.sql("UPDATE botretos SET fin=? WHERE per=?", (ts(s + timedelta(7)), L[0][0]))
+        self.avisa("*", "Los retos siguen otra semana", "El fin de semana ha hecho malo, así que tenéis una semana más para los mismos retos.", "retos", f"sigue:{s}")
 
     def crea(self, hoy, activos):
         """Los retos de esta semana y de este mes, si aún no están."""
-        if int(self.meta("retos", 1)) < 2:      # cambio a retos de trail: los que están en marcha se cambian si nadie ha cumplido aún ninguno
+        if self.cielo:
+            self.alarga(hoy)
+        if int(self.meta("retos", 1)) < 3:      # 2, retos de trail; 3, para una sola salida. Los que están en marcha se cambian si nadie ha cumplido aún ninguno
             for p, ini, fin in self.periodos(hoy):
                 if not self.base.sql("SELECT 1 FROM logros WHERE clave LIKE ? LIMIT 1", (f"bot:{p}-%",)):
                     self.base.sql("DELETE FROM botretos WHERE per=?", (p,))
                     for t in ("avisos", "muro"):
                         self.base.sql(f"DELETE FROM {t} WHERE clave=?" + (" AND n NOT IN (SELECT n FROM reac UNION SELECT n FROM coment)" if t == "muro" else ""), ("bot:" + p,))
-            self.meta("retos", 1, 2)
+            self.meta("retos", 1, 3)
         for p, ini, fin in self.periodos(hoy):
             if self.base.sql("SELECT 1 FROM botretos WHERE per=?", (p,)):
                 continue
@@ -232,7 +249,9 @@ class Grupo:
                 q = json.loads(j)
                 if q.get("lugar"):
                     usados[q["lugar"]] = t
-            L = BOT.semana(ini, self.lugares, usados, activos) if p[0] == "s" else BOT.mes(ini, fin - timedelta(1), self.lugares, usados, activos)
+            if p[0] == "s" and self.cielo:
+                self.cielo.mira(12 * 3600)
+            L = BOT.semana(ini, self.lugares, usados, activos, self.cielo and self.cielo.mejor, hoy) if p[0] == "s" else BOT.mes(ini, fin - timedelta(1), self.lugares, usados, activos)
             for i, q in enumerate(L):
                 self.base.sql("INSERT INTO botretos VALUES(?,?,?,?,?)", (f"{p}-{i}", p, ts(ini), ts(fin), json.dumps(q, ensure_ascii=False)))
             tit = "Retos nuevos de la semana" if p[0] == "s" else "Los diez retos del mes"
@@ -553,6 +572,11 @@ class Grupo:
     def tic(self):
         """Cada diez minutos, y nada más arrancar."""
         try:
+            if self.cielo:
+                self.cielo.mira()
+        except Exception:
+            traceback.print_exc()
+        try:
             self.repasa()
         except Exception:
             traceback.print_exc()
@@ -568,8 +592,9 @@ class Grupo:
             bot = {}
             for per, _, _ in self.periodos(hoy):
                 L = [q for q in e["res"].values() if q["per"] == per]
-                bot["sem" if per[0] == "s" else "mes"] = {"ini": L[0]["ini"], "fin": L[0]["fin"], "l": [{**{k: q[k] for k in ("id", "n", "tx", "dif", "dato", "meta", "pts", "equipo", "lugar") if k in q}, "v": round(q["total"] if "total" in q else q["v"].get(yo, 0), 1), "yo": round(q["v"].get(yo, 0), 1),
+                bot["sem" if per[0] == "s" else "mes"] = {"ini": L[0]["ini"], "fin": L[0]["fin"], "l": [{**{k: q[k] for k in ("id", "n", "tx", "dif", "dato", "meta", "pts", "equipo", "lugar", "junto") if k in q}, "v": round(q["total"] if "total" in q else q["v"].get(yo, 0), 1), "yo": round(q["v"].get(yo, 0), 1),
                                                                                       "p": self.sitio(q), "hecho": [u for u in T if q["id"] in T[u]]} for q in L]}
+                bot["sem" if per[0] == "s" else "mes"].update(self.salida(L, hoy))
             finde = None
             if hoy.weekday() >= 3:
                 sab = hoy if hoy.weekday() == 6 else hoy + timedelta(5 - hoy.weekday())
@@ -580,6 +605,21 @@ class Grupo:
                 finde = {"dias": [str(sab)] if hoy.weekday() == 6 else [str(sab), str(sab + timedelta(1))], "l": [{k: p[k] for k in ("id", "n", "p", "km", "alt", "por") if k in p} for p in C2]}
             return {"yo": yo, "t": round(ahora), "gente": e["gente"], "det": e["det"], "bot": bot, "finde": finde, "piques": self.mis_piques(yo, e), "muro": self.mira_muro(e), "cerca": self.cerca.get(yo, []), "act": [i for i, m in self.med.items() if m["cat"] != "raras"],
                     "camp": [{"mes": k[8:], "l": json.loads(v)} for k, v in self.base.sql("SELECT k, v FROM meta WHERE k LIKE 'campeon:%' ORDER BY k DESC LIMIT 12")], "lugares": [{"id": p["id"], "n": p["n"], "km": p["km"], **({} if BOT.abierto(p, hoy) else {"no": 1})} for p in self.lugares], "caras": CARAS}
+
+    def salida(self, L, hoy):
+        """La vuelta con la que salen casi todos los retos de una tanda, y el mejor día para hacerla de los que quedan con previsión."""
+        v = next((q["vuelta"] for q in L if q.get("vuelta")), None)
+        P = [p for i in (v or {}).get("l", []) for p in self.lugares if p["id"] == i]
+        if not P:
+            return {}
+        ini, fin = date.fromtimestamp(L[0]["ini"]), date.fromtimestamp(L[0]["fin"]) - timedelta(1)
+        o = {"vuelta": {"km": v["km"], "n": sum(bool(q.get("junto")) for q in L), "l": [{"id": p["id"], "n": p["n"], "p": p["p"]} for p in P]}}
+        m = self.cielo and self.cielo.mejor(P, max(ini, hoy), min(fin, hoy + timedelta(10)))
+        if m:
+            o["cielo"] = {"d": str(m[0]), **dict(zip(("agua", "viento", "min", "max", "nieve"), m[1])), "malo": TI.malo(m[1])}
+        if (fin - ini).days > 7 and L[0]["per"][0] == "s":
+            o["sigue"] = 1
+        return o
 
     def sitio(self, q):
         return next((p["p"] for p in self.lugares if p["id"] == q.get("lugar")), None)

@@ -102,11 +102,45 @@ from datetime import date, timedelta
 D, us = {p["id"]: p for p in G.lugares}, {}
 for k in range(60):
     d = date(2026, 12, 28) + timedelta(7 * k); R = retos.semana(d, G.lugares, us, 2); P = [D[q["lugar"]] for q in R if "lugar" in q]; us.update({p["id"]: k + 1 for p in P})
-    assert len({q["n"] for q in R}) == 5 and sum("pista" in p for p in P) == 2 and len(P) == 3 and R[2]["dato"] == "off_km" and not any(p.get("cierre") and (retos.cierra(d) or retos.cierra(d + timedelta(6))) for p in P), (d, R)
+    assert len({q["n"] for q in R}) == 5 and sum("pista" in p for p in P) == 2 and len(P) == 3 and set(R[0]["vuelta"]["l"]) == {p["id"] for p in P} and R[0]["vuelta"]["km"] <= 205 and all(q["junto"] for q in R) and R[2]["dato"] == "off_km" and not any(p.get("cierre") and (retos.cierra(d) or retos.cierra(d + timedelta(6))) for p in P), (d, R)
 for k in range(12):
     d, f = date(2027, k + 1, 1), (date(2027, k + 1, 1) + timedelta(32)).replace(day=1) - timedelta(1); R = retos.mes(d, f, G.lugares, us, 2); P = [D[q["lugar"]] for q in R if "lugar" in q]
-    assert len({q["n"] for q in R}) == 10 and sum("pista" in p for p in P) == 4 and len(P) == 5 and not any(p.get("cierre") and (retos.cierra(d) or retos.cierra(f)) for p in P), (d, R)
+    assert len({q["n"] for q in R}) == 10 and sum("pista" in p for p in P) == 4 and len(P) == 5 and R[0]["vuelta"]["km"] <= 295 and sum(bool(q.get("junto")) for q in R) == 9 and not any(p.get("cierre") and (retos.cierra(d) or retos.cierra(f)) for p in P), (d, R)
 # al cambiar a los de trail, los que ya estaban puestos se cambian una vez si nadie ha cumplido ninguno
 G3 = grupo.Grupo(srv.Base(":memory:"), lambda: T(2027, 1, 1, 12)); G3.repasa(); G3.meta("retos", 1, 1); G3.base.sql("UPDATE botretos SET json=replace(json, '\"n\": \"', '\"n\": \"viejo ')"); G3.base.sql("INSERT INTO logros VALUES('a', 'bot:m2027-01-3', 1, 0, NULL)")
-G3.repasa(); e = G3.para("x")["bot"]; assert not any("viejo" in q["n"] for q in e["sem"]["l"]) and all("viejo" in q["n"] for q in e["mes"]["l"]) and len(e["sem"]["l"]) == 5 and "Juncal" in json.dumps(e["sem"], ensure_ascii=False), e
+G3.repasa(); e = G3.para("x")["bot"]; assert not any("viejo" in q["n"] for q in e["sem"]["l"]) and all("viejo" in q["n"] for q in e["mes"]["l"]) and len(e["sem"]["l"]) == 5  and e["sem"]["vuelta"]["n"] == 5 and "cielo" not in e["sem"], e
+# casi todo sale de una vez: una salida por los sitios de la semana, y otra por los del mes, los cumplen todos menos el que es de ir sumando
+def de_una(k, lunes):
+    global G, base
+    viejo, base2 = (G, base), srv.Base(":memory:"); r5 = [lunes + 30 * 3600]; G = grupo.Grupo(base2, lambda: r5[0]); base = base2; base.sql("INSERT INTO moteros VALUES('solo1111', 'Solo', 1)"); e = G.para("solo1111")["bot"][k]
+    P = [tuple(p["p"]) for p in e["vuelta"]["l"]]; r5[0] += 12 * 3600
+    salida("solo1111", "De una", lunes + 32 * 3600, [CASTRO, *P, CASTRO], off=range(1, len(P) + (k == "mes")), flow=84, v=11, alto=1750); G.repasa(); e = G.para("solo1111")["bot"][k]; G, base = viejo
+    return [q["n"] for q in e["l"] if not q["hecho"]]
+for t in (T(2027, 1, 4), T(2027, 2, 1), T(2027, 5, 31), T(2027, 11, 1)):
+    assert not de_una("sem", t), (t, de_una("sem", t)); assert set(de_una("mes", t)) <= {"Mes de barro", "Todos al monte", "A pintar el mapa"}, (t, de_una("mes", t))
+# el tiempo: con una previsión de mentira, la semana va donde hace bueno, y si el fin de semana sale malo sigue otra más
+import tiempo
+def met(agua, viento=10, c=12, t0=None):
+    def pide(lon, lat):
+        L, a = [], t0()
+        for h in range(-3, 228):
+            x = a - a % 3600 + h * 3600; d = datetime.fromtimestamp(x); mm = agua(lon, lat, d)
+            if h > 55 and d.astimezone().astimezone(__import__("datetime").timezone.utc).hour % 6: continue
+            L.append({"time": time.strftime("%Y-%m-%dT%H:%M:%SZ", time.gmtime(x)), "data": {"instant": {"details": {"air_temperature": c, "wind_speed": viento / 3.6}}, ("next_1_hours" if h <= 55 else "next_6_hours"): {"summary": {"symbol_code": "rain" if mm else "clearsky_day"}, "details": {"precipitation_amount": mm * (1 if h <= 55 else 6)}}}})
+        return {"geometry": {"coordinates": [lon, lat, 300]}, "properties": {"timeseries": L}}
+    return pide
+def con(agua, t, **k):
+    r6 = [t]; return r6, grupo.Grupo(srv.Base(":memory:"), lambda: r6[0], met(agua, t0=lambda: r6[0], **k))
+r6, G6 = con(lambda x, y, d: 2 if y > 43.3 else 0, T(2027, 5, 3, 0, 10)); e = G6.para("x")["bot"]["sem"]; assert all(p["p"][1] < 43.31 for p in e["vuelta"]["l"]) and e["cielo"]["agua"] == 0, e
+r6, G6 = con(lambda x, y, d: 0 if d.day == 6 else 1, T(2027, 5, 3, 0, 10)); e = G6.para("x")["bot"]["sem"]; assert e["cielo"]["d"] == "2027-05-06" and e["cielo"]["agua"] == 0, e["cielo"]
+r6, G6 = con(lambda x, y, d: 1, T(2027, 5, 3, 0, 10)); a = G6.para("x")["bot"]["sem"]; assert a["cielo"]["malo"] and a["cielo"]["agua"] == 10 and a["vuelta"]["km"] < 145, a
+for k in range(1, 21):      # malo cada día: la misma semana sigue dos más, y a la tercera se cambia
+    r6[0] = T(2027, 5, 3 + k, 0, 10); G6.cielo.probado = 0; G6.tic(); e = G6.para("x")["bot"]["sem"]; assert [q["id"] for q in e["l"]] == [q["id"] for q in a["l"]] and e["ini"] == a["ini"] and e["ini"] <= r6[0] < e["fin"] and bool(e.get("sigue")) == (k > 6), (k, e)
+r6[0] = T(2027, 5, 24, 0, 10); G6.cielo.probado = 0; G6.tic(); e = G6.para("x")["bot"]["sem"]; assert e["ini"] == T(2027, 5, 24) and not e.get("sigue"); assert sum("otra semana" in x["tit"] for x in [dict(zip(("tit",), z)) for z in G6.base.sql("SELECT tit FROM avisos")]) == 2
+r6, G6 = con(lambda x, y, d: 1 if d.weekday() != 6 else 0, T(2027, 5, 3, 0, 10))      # con un domingo bueno no se alarga
+for k in range(9): r6[0] = T(2027, 5, 3 + k, 9); G6.cielo.probado = 0; G6.tic()
+assert G6.para("x")["bot"]["sem"]["ini"] == T(2027, 5, 10)
+def sinred(*a): raise OSError("sin red")
+G6 = grupo.Grupo(srv.Base(":memory:"), lambda: T(2027, 5, 3, 9), sinred); G6.tic(); e = G6.para("x")["bot"]["sem"]; assert len(e["l"]) == 5 and "cielo" not in e, e
+assert tiempo.malo([0, 10, -2, 1, 0]) and tiempo.malo([0, 55, 9, 12, 0]) and tiempo.malo([1, 9, 0, 4, 1]) and not tiempo.malo([2, 30, 5, 9, 0])
 t = time.time(); G.repasa(); print("repaso", round(time.time() - t, 2), "s; respuesta", len(json.dumps(G.para("pablo111"))) // 1024, "KB\ntodo bien")
