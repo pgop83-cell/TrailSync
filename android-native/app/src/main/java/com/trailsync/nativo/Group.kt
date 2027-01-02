@@ -35,7 +35,7 @@ data class Peer(
     val sos: Boolean,
 )
 
-data class GroupWaypoint(val id: String, val label: String, val author: String, val lat: Double, val lon: Double, val ts: Long)
+data class GroupWaypoint(val id: String, val label: String, val author: String, val lat: Double, val lon: Double, val ts: Long, val incident: Boolean = false)
 
 data class SharedRoute(val id: String, val title: String, val author: String, val color: String, val distanceKm: Double, val points: List<TrackPoint>, val ts: Long)
 
@@ -51,6 +51,7 @@ data class GroupState(
     val stopAlert: String? = null,
     val stopIsMine: Boolean = false,
     val sosFrom: String? = null,
+    val incidentAlert: IncidentAlert? = null,
     val pendingQueue: Int = 0,
 )
 
@@ -84,6 +85,8 @@ object GroupManager {
     private val queue = ArrayDeque<Pair<String, String>>() // topic, payload cifrado
     private var lastPosSent = 0L
     private var lastLocation: Location? = null
+    private val watch = IncidentWatch()
+    private val sent = ConcurrentHashMap.newKeySet<String>()
     var peerId: String = "peer_local"
         private set
 
@@ -153,6 +156,7 @@ object GroupManager {
             }
         }
         queue.clear()
+        synchronized(watch) { watch.reset() }
         if (sendNotice) prefs.edit().remove("code").remove("name").apply()
         _state.update { GroupState(nick = it.nick) }
     }
@@ -221,6 +225,9 @@ object GroupManager {
             .put("ts", System.currentTimeMillis())
     }
 
+    private fun toJson(wp: GroupWaypoint) = JSONObject().put("id", wp.id).put("label", wp.label).put("author", wp.author).put("lat", wp.lat).put("lon", wp.lon).put("ts", wp.ts)
+        .also { if (wp.incident) it.put("incident", true) }
+
     private fun publish(topic: String, payload: String, qos: Int, retain: Boolean, queueIfOffline: Boolean) {
         val connected = clients.filter { it.isConnected }
         if (connected.isEmpty()) {
@@ -245,6 +252,11 @@ object GroupManager {
         if (!_state.value.ready) return
         if (lastLocation == null && kind !in setOf("STOP", "STOP_CLEAR", "LEAVE_GROUP", "VOICE_SIG")) return
         val msg = baseMessage(kind).also(extra)
+        // Mis incidencias de la última hora van también con la posición: así le llegan a quien estaba sin cobertura al marcarlas
+        if (kind == "POS" || kind == "HELLO") {
+            val mine = _state.value.waypoints.filter { it.incident && it.id in sent && System.currentTimeMillis() - it.ts < 3600_000L }.takeLast(5)
+            if (mine.isNotEmpty()) msg.put("incidents", JSONArray().also { a -> mine.forEach { a.put(toJson(it)) } })
+        }
         scope.launch {
             val enc = c.encrypt(msg)
             val important = kind == "STOP" || kind == "STOP_CLEAR" || kind == "SOS"
@@ -260,6 +272,7 @@ object GroupManager {
     fun onLocation(loc: Location) {
         lastLocation = loc
         val now = System.currentTimeMillis()
+        watchIncidents(loc, now)
         if (crypto != null && now - lastPosSent >= POS_INTERVAL_MS) {
             lastPosSent = now
             publishState("POS")
@@ -298,9 +311,45 @@ object GroupManager {
         val loc = lastLocation ?: return
         val wp = GroupWaypoint("wp_${System.currentTimeMillis()}_${(1000..9999).random()}", label, _state.value.nick, loc.latitude, loc.longitude, System.currentTimeMillis())
         addWaypoint(wp)
-        publishState("WAYPOINT") {
-            it.put("waypoint", JSONObject().put("id", wp.id).put("label", wp.label).put("author", wp.author).put("lat", wp.lat).put("lon", wp.lon).put("ts", wp.ts))
-        }
+        publishState("WAYPOINT") { it.put("waypoint", toJson(wp)) }
+    }
+
+    /** Avisa al grupo de una incidencia recién marcada. Para la web y las versiones de antes es un punto marcado más. */
+    fun sendIncident(mark: Mark) {
+        if (crypto == null) return
+        val label = if (mark.kind == "cortado") "⚠️ Tramo cortado" else "⚠️ Incidencia"
+        val wp = GroupWaypoint("inc_${peerId}_${mark.time}", label, _state.value.nick.ifBlank { "Un compañero" }, mark.lat, mark.lon, mark.time, incident = true)
+        sent += wp.id
+        rememberSeen("wp:${wp.id}")
+        addWaypoint(wp)
+        publishState("WAYPOINT") { it.put("waypoint", toJson(wp)) }
+    }
+
+    fun dismissIncident() = _state.update { it.copy(incidentAlert = null) }
+
+    private fun watchIncidents(loc: Location, now: Long) {
+        val s = _state.value
+        val others = s.waypoints.filter { it.incident && it.id !in sent }
+        if (others.isEmpty()) return
+        val (alert, speak) = synchronized(watch) { watch.step(others, s.incidentAlert, loc.latitude, loc.longitude, now) }
+        if (alert != s.incidentAlert) _state.update { it.copy(incidentAlert = alert) }
+        if (speak && alert != null) emit(IncidentWatch.spoken(alert))
+    }
+
+    private fun receiveWaypoint(w: JSONObject, ts: Long, mine: Boolean, now: Long) {
+        val lat = w.optDouble("lat"); val lon = w.optDouble("lon")
+        if (!validCoord(lat, lon)) return
+        val label = w.optString("label").take(60)
+        val wp = GroupWaypoint(w.optString("id").take(64), label, w.optString("author").take(40), lat, lon, w.optLong("ts", ts), w.optBoolean("incident") || label.startsWith("⚠️"))
+        if (wp.incident && now - wp.ts > IncidentWatch.MAX_AGE_MS) return
+        if (!rememberSeen("wp:${wp.id}")) return
+        addWaypoint(wp)
+        if (mine) return
+        if (!wp.incident) { emit("${wp.author} marcó ${wp.label}"); return }
+        val d = lastLocation?.let { Geo.distanceM(it.latitude, it.longitude, lat, lon) }
+        val alert = synchronized(watch) { watch.arrives(wp, d, now) } ?: return
+        _state.update { it.copy(incidentAlert = alert) }
+        emit(IncidentWatch.spoken(alert))
     }
 
     fun shareRoute(points: List<TrackPoint>, title: String, color: String) {
@@ -358,18 +407,13 @@ object GroupManager {
                 return
             }
             "WAYPOINT" -> {
-                val w = msg.optJSONObject("waypoint") ?: return
-                val lat = w.optDouble("lat"); val lon = w.optDouble("lon")
-                if (!validCoord(lat, lon)) return
-                val wp = GroupWaypoint(w.optString("id").take(64), w.optString("label").take(60), w.optString("author").take(40), lat, lon, w.optLong("ts", ts))
-                if (!rememberSeen("wp:${wp.id}")) return
-                addWaypoint(wp)
-                if (!mine) emit("${wp.author} marcó ${wp.label}")
+                receiveWaypoint(msg.optJSONObject("waypoint") ?: return, ts, mine, now)
                 return
             }
             "VOICE_SIG" -> { VoiceChat.onSignal(msg); return }
         }
         if (mine || msg.optBoolean("spectatorOnly")) return
+        msg.optJSONArray("incidents")?.let { a -> for (i in 0 until minOf(a.length(), 5)) a.optJSONObject(i)?.let { receiveWaypoint(it, ts, false, now) } }
 
         if (kind == "LEAVE_GROUP") {
             if (now - ts > 60_000) return

@@ -34,6 +34,8 @@ import androidx.lifecycle.LifecycleOwner
 import androidx.lifecycle.lifecycleScope
 import java.util.TimeZone
 import kotlinx.coroutines.flow.combine
+import kotlinx.coroutines.flow.distinctUntilChanged
+import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.launch
 import org.maplibre.android.MapLibre
 import org.maplibre.android.camera.CameraPosition
@@ -86,6 +88,12 @@ class TrailSyncCarScreen(ctx: CarContext) : Screen(ctx) {
                     override fun onAutoDriveEnabled() {}
                 })
                 lifecycleScope.launch {
+                    // Lo que avisan los demás del grupo, al llegar y al acercarse
+                    GroupManager.state.map { g -> g.incidentAlert?.let { it.wp.id to it.near } }.distinctUntilChanged().collect {
+                        GroupManager.state.value.incidentAlert?.let { a -> CarToast.makeText(carContext, IncidentWatch.banner(a), CarToast.LENGTH_LONG).show() }
+                    }
+                }
+                lifecycleScope.launch {
                     combine(TrackRepository.state, NavState.state, GroupManager.state) { t, n, g -> Triple(t, n, g) }.collect { (t, n, g) ->
                         renderer.update(t, n, g)
                         val now = n.points.isNotEmpty()
@@ -108,7 +116,7 @@ class TrailSyncCarScreen(ctx: CarContext) : Screen(ctx) {
     /** El mismo botón de incidencia que en el móvil. */
     private fun markIncident() {
         val text = when (TrackRepository.mark()) {
-            TrackRepository.Marked.YES, TrackRepository.Marked.REPEATED -> "Incidencia marcada"
+            TrackRepository.Marked.YES, TrackRepository.Marked.REPEATED -> if (GroupManager.state.value.code != null) "Incidencia marcada y avisada al grupo" else "Incidencia marcada"
             TrackRepository.Marked.NO_GPS -> "Sin buena señal de GPS"
             TrackRepository.Marked.NOT_RECORDING -> "No se está grabando"
         }
@@ -259,6 +267,7 @@ class CarMapRenderer(private val ctx: CarContext) : SurfaceCallback {
                 style = st
                 st.addImage("ts-self", moto3dBitmap(ctx, "self", 72))
                 RIDER_COLORS.forEach { st.addImage("rider-$it", moto3dBitmap(ctx, it, 58)) }
+                st.addImage("incident", incidentBitmap((34 * ctx.resources.displayMetrics.density).toInt()))
                 st.addSource(GeoJsonSource("route"))
                 st.addLayer(LineLayer("route-case", "route").withProperties(
                     PropertyFactory.lineColor(AColor.WHITE), PropertyFactory.lineWidth(11f),
@@ -324,6 +333,9 @@ class CarMapRenderer(private val ctx: CarContext) : SurfaceCallback {
                 addStringProperty("icon", "rider-" + RIDER_COLORS[Math.abs(p.peerId.hashCode() % RIDER_COLORS.size)])
                 addNumberProperty("heading", p.heading); addStringProperty("label", p.nick)
             }
+        }
+        lastGroup?.waypoints?.filter { it.incident }?.forEach { w ->
+            feats += Feature.fromGeometry(Point.fromLngLat(w.lon, w.lat)).apply { addStringProperty("icon", "incident"); addNumberProperty("heading", 0); addStringProperty("label", IncidentWatch.what(w)) }
         }
         val loc = t?.location
         if (loc != null) {
@@ -444,7 +456,7 @@ val RIDER_COLORS = listOf("#f59e0b", "#2563eb", "#16a34a", "#9333ea", "#e11d48",
 /** La flecha de moto de la PWA (buildGoogleMapsMotoSvg, viewBox 64) en el color pedido. */
 fun riderArrowBitmap(ctx: android.content.Context, hex: String, dp: Int = 42): android.graphics.Bitmap {
     val size = (dp * ctx.resources.displayMetrics.density).toInt()
-    val bmp = android.graphics.Bitmap.createBitmap(size, size, android.graphics.Bitmap.Config.ARGB_8888)
+    val bmp = android.graphics.Bitmap.createBitmap(size.coerceAtLeast(16), size.coerceAtLeast(16), android.graphics.Bitmap.Config.ARGB_8888)
     val c = android.graphics.Canvas(bmp)
     c.scale(size / 64f, size / 64f)
     val body = android.graphics.Path().apply { moveTo(32f, 6f); lineTo(53f, 54f); lineTo(32f, 42f); lineTo(11f, 54f); close() }
@@ -469,4 +481,17 @@ fun moto3dBitmap(ctx: android.content.Context, key: String, dp: Int = 64): andro
     val src = android.graphics.BitmapFactory.decodeResource(ctx.resources, res, android.graphics.BitmapFactory.Options().apply { inScaled = false })
     val px = (dp * ctx.resources.displayMetrics.density).toInt().coerceAtLeast(16)
     return android.graphics.Bitmap.createScaledBitmap(src, px, px, true).apply { density = ctx.resources.displayMetrics.densityDpi }
+}
+
+/** Rombo amarillo con una admiración, como las señales de obra. */
+internal fun incidentBitmap(size: Int): android.graphics.Bitmap {
+    val b = android.graphics.Bitmap.createBitmap(size.coerceAtLeast(16), size.coerceAtLeast(16), android.graphics.Bitmap.Config.ARGB_8888)
+    val c = android.graphics.Canvas(b); val s = size.toFloat(); val m = s * 0.06f
+    val path = android.graphics.Path().apply { moveTo(s / 2, m); lineTo(s - m, s / 2); lineTo(s / 2, s - m); lineTo(m, s / 2); close() }
+    val p = android.graphics.Paint(android.graphics.Paint.ANTI_ALIAS_FLAG).apply { color = AColor.parseColor("#FFCC00") }
+    c.drawPath(path, p)
+    p.color = AColor.parseColor("#14181D"); p.style = android.graphics.Paint.Style.STROKE; p.strokeWidth = s * 0.07f; p.strokeJoin = android.graphics.Paint.Join.ROUND; p.strokeCap = android.graphics.Paint.Cap.ROUND
+    c.drawPath(path, p)
+    p.strokeWidth = s * 0.1f; c.drawLine(s / 2, s * 0.3f, s / 2, s * 0.52f, p); c.drawPoint(s / 2, s * 0.68f, p)
+    return b
 }

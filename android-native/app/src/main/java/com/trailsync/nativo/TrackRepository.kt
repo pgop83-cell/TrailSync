@@ -98,7 +98,11 @@ object TrackRepository {
         val loc = s.location
         val p = at ?: loc?.let { TrackPoint(it.latitude, it.longitude, accuracy = if (it.hasAccuracy()) it.accuracy else null, time = it.time) }
         val r = canMark(s, p, now)
-        if (r == Marked.YES && p != null) _state.update { it.copy(marks = it.marks + Mark(p.lat, p.lon, now, kind)) }
+        if (r == Marked.YES && p != null) {
+            val m = Mark(p.lat, p.lon, now, kind)
+            _state.update { it.copy(marks = it.marks + m) }
+            GroupManager.sendIncident(m)
+        }
         return r
     }
 

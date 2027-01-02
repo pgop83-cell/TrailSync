@@ -695,6 +695,7 @@ class MainActivity : ComponentActivity() {
             RIDER_PALETTE.forEach { hex -> st.addImage("rider-$hex", moto3dBitmap(this, hex, 58)) }
             st.addImage("rider-stale", moto3dBitmap(this, "stale", 58))
             st.addImage("rider-sos", moto3dBitmap(this, "sos", 64))
+            st.addImage("incident", incidentBitmap((34 * resources.displayMetrics.density).toInt()))
             st.addSource(GeoJsonSource(SRC_GROUP))
             st.addLayer(
                 CircleLayer(LAYER_GROUP, SRC_GROUP).withProperties(
@@ -1669,8 +1670,10 @@ class MainActivity : ComponentActivity() {
             }
         } + g.waypoints.map { w ->
             Feature.fromGeometry(Point.fromLngLat(w.lon, w.lat)).apply {
-                addStringProperty("kind", "wp")
-                addStringProperty("label", "${w.label} (${w.author})")
+                // Las incidencias, con el rombo de las obras; los demás puntos, con un círculo
+                addStringProperty("kind", if (w.incident) "rider" else "wp")
+                if (w.incident) { addStringProperty("icon", "incident"); addNumberProperty("heading", 0) }
+                addStringProperty("label", "${if (w.incident) IncidentWatch.what(w) else w.label} (${w.author})")
                 addStringProperty("color", "#F59E0B")
             }
         }
@@ -2057,7 +2060,14 @@ class MainActivity : ComponentActivity() {
     /** Un toque en marcha: se guarda el sitio y la hora, sin preguntar nada. Lo que ha pasado lo pregunta PlanRutero al analizar la salida. */
     private fun markIncident() {
         when (TrackRepository.mark()) {
-            TrackRepository.Marked.YES -> { speakAlert("Incidencia marcada"); toast("⚠️ Incidencia marcada. Al acabar, PlanRutero te pregunta qué ha pasado") }
+            TrackRepository.Marked.YES -> {
+                val g = GroupManager.state.value
+                when {
+                    g.code == null -> { speakAlert("Incidencia marcada"); toast("⚠️ Incidencia marcada. Al acabar, PlanRutero te pregunta qué ha pasado") }
+                    g.brokersOnline == 0 -> { speakAlert("Incidencia marcada. Aviso al grupo cuando haya cobertura"); toast("⚠️ Marcada. Se avisa al grupo cuando haya cobertura") }
+                    else -> { speakAlert("Incidencia marcada. Aviso enviado al grupo"); toast("⚠️ Marcada y avisada al grupo") }
+                }
+            }
             TrackRepository.Marked.REPEATED -> {}
             TrackRepository.Marked.NO_GPS -> { speakAlert("Sin señal de GPS"); toast("No hay buena señal de GPS. Prueba otra vez en unos segundos") }
             TrackRepository.Marked.NOT_RECORDING -> toast("Solo se pueden marcar mientras se graba la salida")
@@ -2427,6 +2437,19 @@ class MainActivity : ComponentActivity() {
                         }
                     }
 
+                    // Incidencia que ha marcado otro del grupo: al llegar y otra vez al acercarse. Se quita tocándola
+                    gs.incidentAlert?.let { a ->
+                        Box(Modifier.fillMaxSize().border(4.dp, Color(0xFFF59E0B), RoundedCornerShape(26.dp)))
+                        Surface(
+                            onClick = { GroupManager.dismissIncident() },
+                            modifier = Modifier.align(Alignment.TopCenter).padding(top = if (gs.stopAlert != null) 64.dp else 12.dp, start = 12.dp, end = 12.dp),
+                            shape = RoundedCornerShape(50), color = Color(0xFFFFCC00), contentColor = Color(0xFF14181D),
+                            border = BorderStroke(2.dp, Color(0xFF14181D)), shadowElevation = 10.dp,
+                        ) {
+                            Text(IncidentWatch.banner(a), Modifier.padding(horizontal = 18.dp, vertical = 9.dp), fontWeight = FontWeight.Black, fontSize = 16.sp, maxLines = 1, overflow = androidx.compose.ui.text.style.TextOverflow.Ellipsis)
+                        }
+                    }
+
                     SosAlert(gs, Modifier.align(Alignment.Center).padding(24.dp))
                     // Los botones y datos sobre el mapa ya van en proporción a la pantalla: la «letra grande» del
                     // sistema no los agranda, porque cortaba sus textos (DÍA, BLOQ, STOP, km/h…)
@@ -2560,7 +2583,7 @@ class MainActivity : ComponentActivity() {
                 else (minOf(W, H) * 0.125f).coerceIn(44.dp, 60.dp).let { if (gloveMode.value && navigating) it + 8.dp else it }
             val gap = if (land) (H * 0.022f).coerceIn(5.dp, 14.dp) else 12.dp
             val edge = if (land) 10.dp else 12.dp
-            val topPad = if (gs.stopAlert != null) 56.dp else 0.dp
+            val topPad = 56.dp * listOfNotNull(gs.stopAlert, gs.incidentAlert).size
             val speedKmh = (s.location?.takeIf { it.hasSpeed() }?.speed ?: 0f) * 3.6f
             val obd = ObdManager.config.collectAsStateWithLifecycle().value.enabled
 
