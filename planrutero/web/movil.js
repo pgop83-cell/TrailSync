@@ -152,13 +152,14 @@ let fk='';async function fotos(){const P=A.P,c=A.legs.flatMap(l=>l.c);if(!P.done
       const s=t=>(/puerto|collado|mirador|embalse|valle|sierra|monte|pico|lago|r[ií]o|desfiladero|garganta|cañón|panor|vista|pueblo|castillo|puente/i.test(t)?1:0);const g=G.sort((a,b)=>s(b.p.title)-s(a.p.title))[0];
       if(g)out.push({f:g.i.thumburl,c:strip(g.p.title.replace(/^File:|\.\w+$/g,'').replace(/_/g,' ')),lon:g.q.lon,lat:g.q.lat,u:g.i.descriptionurl,a:strip(g.i.extmetadata.Artist?.value)||'Wikimedia Commons',l:strip(g.i.extmetadata.LicenseShortName.value)})}catch{}}
   if(A.P.id!==P.id||!out.length)return;A.P.fotos=out;A.P.fotosK=k;A.photos=out;soft()}
-const wx=new Map();let wk='';
-async function tiempo(){const P=A.P,c=A.legs.flatMap(l=>l.c);if(!P.date||c.length<2)return;const d=(new Date(P.date+'T12:00')-Date.now())/864e5;if(d>10||d<-P.days-1)return;
-  const G=[...new Set(c.filter((_,i)=>i%25===0).map(p=>(Math.round(p[0]/.35)*.35).toFixed(2)+','+(Math.round(p[1]/.28)*.28).toFixed(2)))].slice(0,45),k=G.join()+new Date().toISOString().slice(0,13);if(k===wk)return;wk=k;
+const wx=new Map();let wk='',wmal=false;X.sinTiempo=()=>wmal;X.masTiempo=()=>{wk='';wmal=false;tiempo()};
+async function tiempo(){const P=A.P,c=A.legs.flatMap(l=>l.c);const F=A.fecha();if(!F||c.length<2)return;const d=(new Date(F+'T12:00')-Date.now())/864e5;if(d>10||d<-P.days-1)return;
+  // la malla es más fina en las rutas cortas: en montaña el tiempo cambia en pocos kilómetros
+  const malla=s=>[...new Set(c.filter((_,i)=>i%12===0).map(p=>(Math.round(p[0]/s)*s).toFixed(2)+','+(Math.round(p[1]/s/.8)*s*.8).toFixed(2)))];let G=[];for(const s of[.12,.2,.35]){G=malla(s);if(G.length<=30)break}G=G.slice(0,45);const k=G.join()+new Date().toISOString().slice(0,13);if(k===wk)return;wk=k;
   const Q=[...G],one=async()=>{for(;;){const q=Q.shift();if(!q)return;const o=wx.get(q);if(o&&Date.now()-o.at<36e5)continue;try{const[lon,lat]=q.split(','),j=await(await fetch(`https://api.met.no/weatherapi/locationforecast/2.0/compact?lat=${lat}&lon=${lon}`)).json(),H=[];
       for(const t of j.properties.timeseries){const x=t.data,n=x.next_1_hours||x.next_6_hours;if(!n)continue;const i=x.instant.details;H.push([new Date(t.time).toLocaleString('sv',{timeZone:'Europe/Madrid'}).replace(' ','T').slice(0,13),x.next_1_hours?1:6,(n.details?.precipitation_amount||0)/(x.next_1_hours?1:6),i.air_temperature,Math.round(i.wind_speed*3.6),n.summary.symbol_code])}
       wx.set(q,{at:Date.now(),p:[+lon,+lat],a:j.geometry.coordinates[2],h:H})}catch{}}};await Promise.all([one(),one(),one()]);
-  const L=G.map(q=>wx.get(q)).filter(Boolean);if(!L.length){wk='';return}A.met={t:new Date().toISOString(),g:L.map(({p,a,h})=>({p,a,h}))};soft()}
+  const L=G.map(q=>wx.get(q)).filter(Boolean);if(k!==wk)return;wmal=!L.length;if(wmal){wk='';return A.cielo()}A.met={t:new Date().toISOString(),g:L.map(({p,a,h})=>({p,a,h}))};soft()}
 let at=0;X.after=()=>{clearTimeout(at);at=setTimeout(()=>{fotos();tiempo()},900)};
 
 // ---------- guardar: en el móvil siempre, y en el servidor de Pablo cuando está puesto ----------

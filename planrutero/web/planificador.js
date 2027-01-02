@@ -133,9 +133,9 @@ const COMIDA=()=>{const D=days(),n=Math.min(comD,D.length-1),d=D[n],boc=P.lunch=
 /** Pone un sitio para comer el día que se está mirando. */
 function come(o){mark();const d=days()[Math.min(comD,days().length-1)],old=d?.items.find(x=>x.s.type==='lunch')?.s,j=old?sitioDe(old):-1,s={id:uid(),type:'lunch',mine:true,...(old?.style?{style:old.style}:{}),...o};if(j>=0)P.stops[j]=s;else if(d?.b.type==='night'){const k=sitioDe(d.b);P.stops.splice(k<0?P.stops.length:k,0,s)}else insertOnRoute(s);P.done||(P.touched=true);return reroute().then(focus)}
 
-const LOOP=()=>`<h2>¿Os convence esta ruta?</h2><div class="fig"><div><b>${km(total().d)}</b><span>km</span></div><div><b>${hm(dayTime())}</b><span>con paradas</span></div></div>${mix(total())}${fits()}`;
-const flow=()=>P.mode==='dia'?[MODE,FROM,HOURS,TIPO,PASAR,LOOP,...(P.both?[COMIDA]:[]),Q[6]]:[MODE,Q[0],Q[1],WHEN,TIPO,Q[3],COMIDA,Q[5],Q[6]];
-const flowN=()=>P.mode==='dia'?['Plan','Recorrido','Cuánto','Tipo','Paradas','Otra ruta',...(P.both?['Comida']:[]),'Nombre']:['Plan','Trayecto','Días','Fecha','Tipo','Horario','Comida','Dormir','Nombre'];
+const LOOP=()=>`<h2>¿Os convence esta ruta?</h2><div class="fig"><div><b>${km(total().d)}</b><span>km</span></div><div><b>${hm(dayTime())}</b><span>con paradas</span></div></div>${mix(total())}${fits()}<div id="pron"></div>`;
+const flow=()=>P.mode==='dia'?[MODE,FROM,HOURS,CUANDO,TIPO,PASAR,LOOP,...(P.both?[COMIDA]:[]),Q[6]]:[MODE,Q[0],Q[1],WHEN,TIPO,Q[3],COMIDA,Q[5],Q[6]];
+const flowN=()=>P.mode==='dia'?['Plan','Recorrido','Cuánto','Día','Tipo','Paradas','Otra ruta',...(P.both?['Comida']:[]),'Nombre']:['Plan','Trayecto','Días','Fecha','Tipo','Horario','Comida','Dormir','Nombre'];
 const autoDia=()=>P.forma==='ida'?`${P.start.name} a ${P.dest?.name||P.end.name}`:P.forma==='iv'?`${P.start.name}, ${P.dest?.name||''} y vuelta`:`Vuelta desde ${P.start.name}`+(P.meta==='kms'?` de ${P.kms} km`:P.meta==='horas'?` de ${P.hours} h`:'');
 const rizo=c=>{const s=new Set();let r=0;for(const p of c){const q=p.join();if(s.has(q))r++;else s.add(q)}return r/(c.length||1)};
 

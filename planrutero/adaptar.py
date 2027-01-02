@@ -176,6 +176,18 @@ rx(r"<p class=\"mut\">En la aplicación Android,.*?</p>",'<p class="mut">El plan
 r("pistas y senderos, un poco más cerca.</p>`","pistas y senderos, un poco más cerca.</p><div class=\"row\"><button data-prn=\"srv\">Tu servidor</button><button data-prn=\"zonas\">Zonas sin cobertura</button></div>`")
 rx(r"<h3>Invitar al grupo</h3>.*?(?=`|\$\{)",'<h3>Invitar al grupo</h3><p>Cada uno instala PlanRutero. Después abre el plan en «Mis planes» y vota desde su móvil.</p><button data-prn="srv" style="width:100%">Tu servidor</button>')
 r('Flow, inclinación y sectores para picaros con el grupo</small></button></div>`','Flow, inclinación y tramos para picaros con el grupo</small></button><button data-prn="sal" style="grid-column:1/-1">Salidas del grupo<small>Llegan solas desde TrailSync, ya analizadas</small></button><button data-prn="rutas" style="grid-column:1/-1">Rutas de moteros<small>Sacadas de foros y webs, listas para editar</small></button><button data-prn="apps" style="grid-column:1/-1">Aplicaciones del grupo<small>Instalar TrailSync, actualizar e invitar</small></button><button data-prn="srv">Tu servidor</button><button data-prn="zonas">Zonas sin cobertura</button></div>`')
+# el tiempo del día de la ruta (web/cielo.js): qué día se hace, avisos por zona y su dibujo en el mapa
+rx(r"async function avis\(n\)\{",(aqui/'web/cielo.js').read_text()+"async function avis(n){")
+rx(r"  let W=\[\];if\(w\.wx\)\{for.*?\n  return\{out,S,W,w,sun,up,fs\}\}","  let W=[];if(w.wx){W=await ratos(d,w.d);out.push(...avisosTiempo(W,d))}\n  return{out,S,W,w,sun,up,fs}}")
+r("vet:{type:'geojson',data:fc([])},","vet:{type:'geojson',data:fc([])},cielo:{type:'geojson',data:fc([])},")
+r("{id:'rc',type:'line',source:'route',","{id:'cielo',type:'line',source:'cielo',layout:{'line-join':'round','line-cap':'round'},paint:{'line-color':['get','col'],'line-width':22,'line-opacity':.55}},{id:'rc',type:'line',source:'route',")
+r("leyenda();map.getSource('vet').setData(fc([]));map.getSource('lev')","leyenda();cielo();map.getSource('vet').setData(fc([]));map.getSource('lev')")
+r("function render(){pintaOtra();","function render(){pintaOtra();queueMicrotask(cieYa);")
+r("set met(v){met=v},","set met(v){met=v;cielo()},cielo:()=>cielo(),fecha:()=>P.date||(sePide()?today():''),")
+r("book(){mark();","fecha(){mark();P.date=v;draft();draw();const y=body.scrollTop;render();body.scrollTop=y},ponfecha(){P.done=false;P.q=flow().indexOf(P.mode==='dia'?CUANDO:WHEN);day=0;draft();draw();render();body.scrollTop=0},ciever(){size('low');fit(cieC)},ciemas(){PRN.masTiempo();cielo()},\n   book(){mark();")
+r("antes de salir.</p>`;","antes de salir, y para el tiempo que hará.</p><div id=\"pron\"></div>`;")
+r("${mix(t)}${editaIni()}","${mix(t)}<div id=\"pron\"></div>${editaIni()}")
+r("'Para esa fecha todavía no hay previsión: sale unos nueve días antes.'","(w.d<today()?'Ese día ya ha pasado.':'Para esa fecha todavía no hay previsión: sale unos nueve días antes.')")
 # la ruta, en segundo plano (web/planificador.js): los cálculos no tapan la pantalla y lo que se ve es siempre una ruta entera
 r("busy('Trazando la ruta…');","marca('Calculando la ruta…');")
 r("if(base.err){legs=[base];busy('');draw();","if(base.err){legs=[base];SL=null;lista();draw();refresca();")

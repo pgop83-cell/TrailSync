@@ -52,3 +52,6 @@ body.rm #otra,body.sal #otra{display:none}@media(min-width:800px){#otra{padding-
 body.calc #body .bar,body.calc #body .key,body.calc #body .fig,body.calc #tsub{opacity:.45}
 /* ficha de un sitio: teléfono y web en su línea, y los enlaces de «Visitar» como los demás botones */
 #tip>small{display:block;margin:4px 0}#tip>small a{display:inline-block;padding:6px 0}.opts .btn{color:inherit;font-weight:inherit;line-height:1.25;padding:10px 12px;background:none}
+/* el tiempo de la ruta: los días para elegir y los avisos en el mapa */
+.seg.dias{display:grid;grid-template-columns:repeat(3,minmax(0,1fr))}.seg.dias small{display:block;font-weight:400;color:var(--mut);font-size:14px;min-height:1.3em}
+.cie{width:34px;height:34px;min-height:0;padding:0;border-radius:50%;border:2.5px solid #04121f;display:grid;place-items:center;box-shadow:0 2px 6px #0009;cursor:pointer}.cie svg{width:20px;height:20px;fill:#04121f}body.rm .cie,body.sal .cie{display:none}
