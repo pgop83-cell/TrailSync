@@ -8,7 +8,6 @@ import math
 import threading
 import time
 import urllib.request
-from concurrent.futures import ThreadPoolExecutor, wait
 from datetime import date, datetime, timedelta
 
 AGENTE = "PlanRuteroBot/1.0 (bot de un grupo de motos; Python-urllib)"
@@ -61,8 +60,11 @@ def nota(o):
 
 
 class Tiempo:
+    pausa = .6      # segundos entre zona y zona: MET rechaza (429) a quien pide muchas de golpe
+
     def __init__(self, meta, lugares, ahora=time.time, pide=pide):
         self.meta, self.ahora, self.pide, self.lock, self.probado = meta, ahora, pide, threading.Lock(), 0
+        self.medio = {}     # lo que ya se ha bajado de una previsión que se quedó a medias: {zona: (cuándo, previsión)}
         self.celdas = sorted({celda(p["p"]) for p in lugares if p["km"][0] <= CERCA})
         self.cerca = {celda(p["p"]) for p in lugares if p["km"][0] <= 50}
         try:
@@ -70,26 +72,33 @@ class Tiempo:
         except ValueError:
             self.c = {}
 
-    def mira(self, edad=3 * 3600, espera=12):
+    def mira(self, edad=3 * 3600, espera=60):
         """Pide la previsión si la que hay tiene más de «edad» segundos. No lo intenta más de una vez cada diez minutos."""
         with self.lock:
             a = self.ahora()
             if a - self.c.get("t", 0) < edad or a - self.probado < 590:
                 return
-            self.probado, R = a, {}
-
-            def una(k):
-                j = self.pide(*map(float, k.split(",")))
-                R[k] = {"alt": (j["geometry"]["coordinates"] + [None] * 3)[2], "d": dias(j)}
-
-            ex = ThreadPoolExecutor(6)
-            F = [ex.submit(una, k) for k in self.celdas]
-            wait(F, espera)
-            ex.shutdown(wait=False, cancel_futures=True)
-            R = dict(R)
+            self.probado, tope, fallo = a, time.monotonic() + espera, None
+            R = {k: v for k, v in self.medio.items() if a - v[0] < 3600}
+            for k in self.celdas:
+                if k in R:
+                    continue
+                if time.monotonic() > tope:
+                    fallo = fallo or "tarda"
+                    break
+                try:
+                    j = self.pide(*map(float, k.split(",")))
+                    R[k] = a, {"alt": (j["geometry"]["coordinates"] + [None] * 3)[2], "d": dias(j)}
+                except Exception as e:
+                    fallo = repr(e)[:150]
+                    if getattr(e, "code", 0) in (403, 429) or not R:      # nos frenan, o no hay conexión: se sigue dentro de diez minutos por donde iba
+                        break
+                time.sleep(self.pausa)
+            self.medio = R
             if len(R) < len(self.celdas) * .7:
-                print("tiempo: sin previsión,", next((repr(f.exception())[:150] for f in F if f.done() and not f.cancelled() and f.exception()), "tarda"))
+                print(f"tiempo: sin previsión, {len(R)} de {len(self.celdas)} zonas,", fallo)
                 return
+            self.medio, R = {}, {k: v[1] for k, v in R.items()}
             hoy, pas = date.fromtimestamp(a), dict(self.c.get("pas", {}))
             h = [malo(R[k]["d"][str(hoy)]) for k in self.cerca if k in R and str(hoy) in R[k]["d"]]
             if h:       # lo que se dice hoy de hoy es lo que queda apuntado

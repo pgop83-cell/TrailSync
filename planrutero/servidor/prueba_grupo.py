@@ -3,7 +3,8 @@ import json, math, random, re, sys, time
 from datetime import datetime
 from pathlib import Path
 sys.path.insert(0, sys.argv[1])
-import planrutero_servidor as srv, grupo, retos, cuentas as C
+import planrutero_servidor as srv, grupo, retos, tiempo, cuentas as C
+tiempo.Tiempo.pausa = 0      # aquí la previsión es de mentira: no hay que esperar a nadie
 f = Path(sys.argv[2] if len(sys.argv) > 2 else ":memory:")
 if f.exists(): f.unlink()
 base, reloj = srv.Base(f), [datetime(2027, 1, 13, 9).timestamp()]
@@ -142,5 +143,14 @@ for k in range(9): r6[0] = T(2027, 5, 3 + k, 9); G6.cielo.probado = 0; G6.tic()
 assert G6.para("x")["bot"]["sem"]["ini"] == T(2027, 5, 10)
 def sinred(*a): raise OSError("sin red")
 G6 = grupo.Grupo(srv.Base(":memory:"), lambda: T(2027, 5, 3, 9), sinred); G6.tic(); e = G6.para("x")["bot"]["sem"]; assert len(e["l"]) == 5 and "cielo" not in e, e
+# si MET frena a mitad (429), se sigue luego por donde iba, sin volver a pedir lo que ya se tiene
+pedidas, cupo, bien = [], [9], met(lambda x, y, d: 0, t0=lambda: T(2027, 5, 3, 9))
+def frena(lon, lat):
+    if not cupo[0]: raise type("E", (OSError,), {"code": 429})()
+    cupo[0] -= 1; pedidas.append((lon, lat)); return bien(lon, lat)
+r6, d6 = [T(2027, 5, 3, 9)], {}
+c6 = tiempo.Tiempo(lambda k, de=None, v=None: d6.update({k: v}) if v is not None else d6.get(k, de), G.lugares, lambda: r6[0], frena)
+c6.mira(); assert len(pedidas) == 9 and "t" not in c6.c
+cupo[0] = 99; r6[0] += 600; c6.mira(); assert len(pedidas) == len(set(pedidas)) == len(c6.celdas) == len(c6.c["c"]) and "cielo" in d6, len(pedidas)
 assert tiempo.malo([0, 10, -2, 1, 0]) and tiempo.malo([0, 55, 9, 12, 0]) and tiempo.malo([1, 9, 0, 4, 1]) and not tiempo.malo([2, 30, 5, 9, 0])
 t = time.time(); G.repasa(); print("repaso", round(time.time() - t, 2), "s; respuesta", len(json.dumps(G.para("pablo111"))) // 1024, "KB\ntodo bien")

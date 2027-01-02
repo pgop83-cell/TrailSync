@@ -250,7 +250,7 @@ class Grupo:
                 if q.get("lugar"):
                     usados[q["lugar"]] = t
             if p[0] == "s" and self.cielo:
-                self.cielo.mira(12 * 3600)
+                self.cielo.mira(12 * 3600, 12)
             L = BOT.semana(ini, self.lugares, usados, activos, self.cielo and self.cielo.mejor, hoy) if p[0] == "s" else BOT.mes(ini, fin - timedelta(1), self.lugares, usados, activos)
             for i, q in enumerate(L):
                 self.base.sql("INSERT INTO botretos VALUES(?,?,?,?,?)", (f"{p}-{i}", p, ts(ini), ts(fin), json.dumps(q, ensure_ascii=False)))
