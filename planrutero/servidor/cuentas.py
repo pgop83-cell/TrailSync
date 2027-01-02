@@ -138,7 +138,8 @@ def rasgos(d, z, mundo, antes=None):
         if min(m + dt / 60, 990) - max(m, 810) >= 60:
             r["comida"] = 1
     lejos = [metros(p, z[0]) > 300 and metros(p, z[-1]) > 300 for p in z]
-    r["cuad"] = sorted({tesela(p) for p, c in zip(z, lejos) if c})
+    vale = [p[3] not in "xn" for p in z]      # lo que se haga por un camino prohibido, cerrado o sin permiso confirmado no cuenta para los retos
+    r["cuad"] = sorted({tesela(p) for p, c, v in zip(z, lejos, vale) if c and v})
     r["offcuad"] = sorted({tesela(p) for p, c, o in zip(z, lejos, off) if c and o})
     for i in range(0, n, 10):
         k = mundo["prov"].en(z[i][:2])
@@ -146,7 +147,7 @@ def rasgos(d, z, mundo, antes=None):
             r["prov"][k] = round(r["prov"].get(k, 0) + .5, 1)
             if off[i]:
                 r["offprov"][k] = round(r["offprov"].get(k, 0) + .5, 1)
-    r["lug"] = sorted({q for p in z if p[3] != "x" for q in mundo["lug"].en(p)})      # por un camino prohibido no vale
+    r["lug"] = sorted({q for p in z if p[3] not in "xn" for q in mundo["lug"].en(p)})      # por un camino prohibido, cerrado o sin permiso confirmado no vale
     r["mir"] = sorted({q for p in z if p[3] in "ao" for q in mundo["mir"].en(p)})
     r["offmir"] = sorted({q for p in z if p[3] == "o" for q in mundo["mir"].en(p)})
     r["pueblos"] = sorted({q for p in z for q in mundo["pueblos"].en(p)})
@@ -166,7 +167,7 @@ def rasgos(d, z, mundo, antes=None):
         if ya is not None and i - ya > 20:
             rep += 1
         elif not any(antes.get(celda(p, u, v), 9e99) < ts for u in (-1, 0, 1) for v in (-1, 0, 1)):
-            nuevos += 1
+            nuevos += vale[i]
             offn += off[i]
         vistas.setdefault(c, i)
     r["nuevo"], r["offnuevo"] = round(nuevos * .05, 1), round(offn * .05, 1)
@@ -186,6 +187,7 @@ def rasgos(d, z, mundo, antes=None):
     if all(len(p) > 4 for p in z):
         E = [p[4] for p in z]
         r["rango"], r["bajo"], r["seguida"] = max(E) - min(E), min(E), subidas(E)[2]
+        r["topok"] = max((e for e, v in zip(E, vale) if v), default=0)
         if any(off):
             r["offup"], r["offdown"], r["offseguida"] = subidas(E, off)
             r["offalt"] = max(e for e, o in zip(E, off) if o)
@@ -306,7 +308,7 @@ SUMA = {
 }
 MEJOR = {
     "flow": lambda r: r["flow"], "suave": lambda r: r["suave"], "traz": lambda r: r["traz"], "reg": lambda r: r["reg"], "nota_min": lambda r: min(r["suave"] or 0, r["traz"] or 0, r["reg"] or 0), "road_flow": lambda r: r["x"].get("fa"),
-    "off_flow": lambda r: r["x"].get("fo"), "off_seguido": lambda r: r.get("offseg"), "off_pct": lambda r: pct(r["off"], r["km"]), "off_alt": lambda r: r.get("offalt"), "alt_max": lambda r: r["top"], "alt_rango": lambda r: r.get("rango"),
+    "off_flow": lambda r: r["x"].get("fo"), "off_seguido": lambda r: r.get("offseg"), "off_pct": lambda r: pct(r["off"], r["km"]), "off_alt": lambda r: r.get("offalt"), "alt_max": lambda r: r.get("topok", r["top"]), "alt_rango": lambda r: r.get("rango"),
     "subida_seguida": lambda r: r.get("seguida"), "off_subida_seguida": lambda r: r.get("offseguida"), "cotas": lambda r: r.get("cotas"), "sin_frenazo": lambda r: r["x"].get("sf"), "off_sin_frenazo": lambda r: r["x"].get("sfo"),
     "curvas_seguidas": lambda r: r["x"].get("seg"), "curvas_limpias": lambda r: r["x"].get("lim"), "off_limpias": lambda r: r["x"].get("limo"), "curvas_km": lambda r: r["x"].get("ca", 0) / r["asf"] if (r["asf"] or 0) >= 30 else 0,
     "radio": lambda r: r.get("radio"), "pct_nuevo": lambda r: pct(r.get("nuevo", 0), r["km"]) if r["km"] >= 50 else 0, "tramo_flow": lambda r: max([t["flow"] for t in r["tramos"]] or [0]), "grupo_gente": lambda r: len(r["con"]) + 1 if r["con"] else 0,

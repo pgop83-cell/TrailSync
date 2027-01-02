@@ -143,6 +143,17 @@ for k in range(9): r6[0] = T(2027, 5, 3 + k, 9); G6.cielo.probado = 0; G6.tic()
 assert G6.para("x")["bot"]["sem"]["ini"] == T(2027, 5, 10)
 def sinred(*a): raise OSError("sin red")
 G6 = grupo.Grupo(srv.Base(":memory:"), lambda: T(2027, 5, 3, 9), sinred); G6.tic(); e = G6.para("x")["bot"]["sem"]; assert len(e["l"]) == 5 and "cielo" not in e, e
+# lo legal: un sitio se mira todos los días, una semana alargada no se mete en un cierre y a un sitio cerrado no se reta
+cer, oes = next(p for p in G.lugares if p.get("cierre") == 1 and not p.get("meses")), {"cierre": 2}
+assert retos.abierto(cer, date(2027, 1, 4), date(2027, 1, 14)) and not retos.abierto(cer, date(2027, 1, 4), date(2027, 1, 15)) and not retos.abierto(cer, date(2027, 1, 10), date(2027, 5, 10)) and not retos.abierto(oes, date(2027, 7, 20), date(2027, 11, 1)) and retos.abierto(cer, date(2027, 5, 1), date(2027, 12, 31))
+r6, G6 = con(lambda x, y, d: 1, T(2027, 1, 4, 0, 10)); G6.para("x")
+for k in range(1, 9):
+    r6[0] = T(2027, 1, 4 + k, 0, 10); G6.cielo.probado = 0; G6.tic()
+e = G6.para("x")["bot"]["sem"]; assert e["ini"] == T(2027, 1, 11) and not e.get("sigue") and not any(D[q["lugar"]].get("cierre") for q in e["l"] if q.get("lugar")), e
+def reta(t, dias):
+    G7 = grupo.Grupo(srv.Base(":memory:"), lambda: t); G7.base.sql("INSERT INTO moteros VALUES('uno11111', 'Uno', 1)"); G7.base.sql("INSERT INTO moteros VALUES('dos22222', 'Dos', 1)"); G7.repasa()
+    x = G7.reta("uno11111", {"id": "pique-7", "para": ["dos22222"], "tipo": "lugar", "lugar": cer["id"], "dias": dias}); return x, G7.base.sql("SELECT fin FROM piques")
+assert reta(T(2027, 2, 10, 12), 10)[0] == (400, {"error": "lugar"}) and reta(T(2027, 1, 10, 12), 14) == (None, [(T(2027, 1, 15),)]) and reta(T(2027, 6, 1, 12), 14) == (None, [(T(2027, 6, 15),)])
 # si MET frena a mitad (429), se sigue luego por donde iba, sin volver a pedir lo que ya se tiene
 pedidas, cupo, bien = [], [9], met(lambda x, y, d: 0, t0=lambda: T(2027, 5, 3, 9))
 def frena(lon, lat):
