@@ -119,6 +119,7 @@ Si ya se sabe qué es, se añade dentro `<extensions><moto:incident kind="cortad
 - Cada tipo caduca a los días que dice `DIAS`, que son los mismos que en `TIPOS` de `web/incidencias.js`. A quien pasa después se le pregunta si sigue: «sí» vuelve a contar el plazo y «ya no está» la quita.
 - `GET /api/grupo/incidencias`, `PUT /api/grupo/incidencias/<salida>-<n>` con `{tipo, nota, p, t}` de quien la marcó, y `PUT /api/grupo/incidencias/<número>` con `{e: si|no|nose}` de quien ha pasado.
 - Rodearla añade un corte de 60 m a los del plan (`P.inc`), que ya usan los dos motores. Deja de contar al caducar.
+- También se apuntan después, sin haberlas marcado: en la ficha de la salida se toca en el mapa dónde fue. Llevan un número del 31 al 60, para no chocar con las del botón.
 - Sin conexión se contesta igual: las marcas se leen de la salida guardada en el móvil y las respuestas esperan allí.
 - En un grupo en vivo de TrailSync, la marca llega al momento a los demás por el canal cifrado del grupo: un `WAYPOINT` con `"incident": true`. Las propias de la última hora van también en cada `POS`, en `incidents`, para quien estaba sin cobertura. Cada móvil avisa al recibirla y otra vez a 500 m (`Incidents.kt`).
 - `servidor/prueba_incidencias.py` prueba las normas y la privacidad.
