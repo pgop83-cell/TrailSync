@@ -9,7 +9,7 @@ const buf=fs.readFileSync(v2),sha=crypto.createHash('sha256').update(buf).digest
 fs.writeFileSync(D+'/apps/apps.json',JSON.stringify({planrutero:app}));
 const s=spawn('python3',['-u',srv,'--datos',D,'--puerto','8765','--solo-local'],{stdio:'inherit'});
 // un intermediario que corta la primera descarga por la mitad
-const rangos=[];let corta=true;http.createServer((q,r)=>{const apk=q.url.endsWith('.apk');if(apk)rangos.push(q.headers.range||'');const p=http.request({port:8765,path:q.url,method:q.method,headers:q.headers},x=>{if(apk&&corta){corta=false;r.writeHead(x.statusCode,x.headers);let n=0;x.on('data',b=>{if(n<0)return;n+=b.length;if(n>buf.length/2){n=-1;r.write(b,()=>r.destroy());x.destroy()}else r.write(b)});return}r.writeHead(x.statusCode,x.headers);x.pipe(r)});p.on('error',()=>r.destroy());p.end()}).listen(8766);
+const rangos=[];let corta=true;http.createServer((q,r)=>{const apk=q.url.endsWith('.apk');if(apk)rangos.push(q.headers.range||'');const p=http.request({port:8765,path:q.url,method:q.method,headers:q.headers},x=>{if(apk&&corta){corta=false;r.writeHead(x.statusCode,x.headers);let n=0;x.on('data',b=>{if(n<0)return;n+=b.length;if(n>buf.length/2){n=-1;r.write(b,()=>r.destroy());x.destroy()}else r.write(b)});return}r.writeHead(x.statusCode,x.headers);x.pipe(r)});p.on('error',()=>r.destroy());q.pipe(p)}).listen(8766);
 const nodos=()=>{for(let i=0;i<4;i++)try{sh('uiautomator','dump','/sdcard/u.xml');return[...sh('cat','/sdcard/u.xml').matchAll(/<node [^>]*>/g)].map(m=>{const g=k=>(m[0].match(new RegExp(`\\b${k}="([^"]*)"`))||[])[1]||'',b=g('bounds').match(/\d+/g).map(Number);return{t:g('text')||g('content-desc'),c:g('class'),x:(b[0]+b[2])>>1,y:(b[1]+b[3])>>1}})}catch{}return[]};
 const toca=async(re,seg=30)=>{for(let i=0;i<seg;i+=2){const n=nodos().find(n=>re.test(n.t)||re.test(n.c));if(n){sh('input','tap',String(n.x),String(n.y));console.log('toco',n.t||n.c);return true}await espera(1500)}foto('no-encuentro');console.log(nodos().map(n=>n.t).filter(Boolean));return false};
 const version=()=>+(sh('dumpsys','package',P).match(/versionCode=(\d+)/)||[])[1];
@@ -39,7 +39,7 @@ let mal=0;try{
   if(!await toca(/^(update|install|actualizar|instalar)$/i,12)){console.log('el instalador no sigue solo: se vuelve a pulsar en la aplicación');sh('am','start','-n',P+'/.MainActivity');await espera(5000);await conecta();const n=rangos.length;r=await pide({});ok(!r[0]&&rangos.length===n,'al pulsar otra vez no descarga de nuevo');ok(await toca(/^(update|install|actualizar|instalar)$/i),'botón de instalar')}
   for(let i=0;i<30&&version()!==401;i++)await espera(2000);foto('4-final');ok(version()===401,'actualizada a la 401');
   await espera(4000); // Android aún está cerrando la versión vieja; si se abre ya, la cierra también
-  sh('am','start','-n',P+'/.MainActivity');await espera(5000);await conecta();ok(JSON.parse((await js(`nat('installed','["${P}"]')`))[1])[P]===401,'la nueva arranca');
+  await alFrente();await espera(3000);await conecta();ok(JSON.parse((await js(`nat('installed','["${P}"]')`))[1])[P]===401,'la nueva arranca');
   ok(await js(`localStorage.getItem('prueba')`)==='sigue','conserva lo guardado en el móvil');
   // abrir otra aplicación desde los botones de abajo
   ok(/no está/.test((await js(`nat('openIn','com.trailsync.nativo','','Ana','ana1')`))[0]),'avisa si la otra aplicación no está');
