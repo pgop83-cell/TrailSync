@@ -57,6 +57,12 @@ r("let vis={r:1,h:1,c:1,g:1,t:1,v:1,p:0};","let vis={r:1,h:1,c:1,g:1,t:1,v:1,p:1
 r("else if(K[k]){vis[k]=+t.checked;poiDraw()}","else if(K[k]){vis[k]=+t.checked;try{localStorage.setItem('planrutero-sitios',JSON.stringify(vis))}catch{}LK[k]?PRN.lug.pinta(vis):poiDraw()}")
 r("v:['Miradores','#0a7285'],p:['Puertos y collados','#7a4a1d']}","m:['Picos','#5b3a86'],v:['Miradores','#0a7285'],p:['Puertos y collados','#7a4a1d'],l:['Embalses','#1767c2'],w:['Cascadas','#0d8f8a'],x:['Ermitas','#8a5a00']}")
 r("const I={r:'","const I={m:'M12 4 2 20h20L12 4zm0 5 2.4 3.9-1.4 1-1-1.1-1 1.1-1.4-1L12 9z',l:'M2 7c2.5 0 2.5 1.6 5 1.6S9.500 7 12 7s2.500 1.600 5 1.600S19.500 7 22 7v2.500c-2.500 0-2.500 1.600-5 1.600s-2.500-1.600-5-1.600-2.500 1.600-5 1.600S4.500 9.500 2 9.500V7zm0 6.500c2.500 0 2.500 1.600 5 1.600s2.500-1.600 5-1.600 2.500 1.600 5 1.600 2.500-1.600 5-1.600V16c-2.500 0-2.500 1.600-5 1.600S14.500 16 12 16s-2.500 1.600-5 1.600S4.500 16 2 16v-2.500z',w:'M5 3h14v3H5V3zm1 5h2.500v8H6V8zm4.700 0h2.600v10h-2.600V8zM15.500 8H18v8h-2.500V8zM4 19c2 0 2 1.500 4 1.500S10 19 12 19s2 1.500 4 1.500 2-1.500 4-1.500v2.500H4V19z',x:'M11 2h2v2h2v2h-2v2.300l6 4.200V22h-5v-5h-4v5H5v-9.500l6-4.200V6H9V4h2V2z',r:'")
+# «Visitar» en la ficha de cada sitio del mapa y en las listas; el teléfono y la web, en su línea
+r("""' · ')}</small>`;""","""' · ')}</small>`;
+const visita=p=>PRN.visitar({n:p[3],t:p[5]||near({lon:p[1],lat:p[2]}),lon:p[1],lat:p[2],web:p[7],cama:p[0]==='h',pers:P.people});""")
+r("""target="_blank" rel="noopener">Web</a>`:''].filter""","""target="_blank" rel="noopener">Web</a>`:'',ficha?'':`<a href="${esc(PRN.google(p[3],p[5]||near({lon:p[1],lat:p[2]}),p[1],p[2]))}" target="_blank" rel="noopener">Visitar</a>`].filter""")
+r("const contact=p=>","const contact=(p,ficha)=>")
+r("${recTxt(p)}${contact(p)}${pr(p)}<div class=\"opts\">","${recTxt(p)}${contact(p,1)}${pr(p)}<div class=\"opts\">${visita(p)}")
 r("T0={lon:+lng.toFixed(5),lat:+lat.toFixed(5)};","T0={lon:+lng.toFixed(5),lat:+lat.toFixed(5)};const lu=PRN.lug.en(map,box);if(lu)return lugTip(lu);")
 r("if(pick){const f=pick;pick=null;busy('');return f({lon:+lng.toFixed(5),lat:+lat.toFixed(5)})}","if(pick){const f=pick,l=PRN.lug.en(map,[[e.point.x-14,e.point.y-14],[e.point.x+14,e.point.y+14]]);pick=null;busy('');return f(l?lugDe(l):{lon:+lng.toFixed(5),lat:+lat.toFixed(5)})}")
 r("""'Acerca el mapa para ver pistas y senderos.':''}</p>

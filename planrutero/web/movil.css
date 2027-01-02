@@ -50,3 +50,5 @@ body.rm #otra,body.sal #otra{display:none}@media(min-width:800px){#otra{padding-
 #calc{position:absolute;z-index:4;top:calc(70px + env(safe-area-inset-top));left:50%;transform:translateX(-50%);background:#04121fe6;color:#fff;border-radius:20px;padding:6px 16px 6px 38px;font-weight:700;font-size:15px;white-space:nowrap;pointer-events:none}#calc[hidden],#busy:not([hidden])+#calc,body.prt #calc,body.rm #calc,body.sal #calc{display:none}
 #calc::before{content:"";position:absolute;left:14px;top:50%;width:14px;height:14px;margin-top:-8px;border:2px solid #ffffff55;border-top-color:#fff;border-radius:50%;animation:gira .8s linear infinite}@keyframes gira{to{transform:rotate(1turn)}}@media(prefers-reduced-motion:reduce){#calc::before{animation-duration:3s}}
 body.calc #body .bar,body.calc #body .key,body.calc #body .fig,body.calc #tsub{opacity:.45}
+/* ficha de un sitio: teléfono y web en su línea, y los enlaces de «Visitar» como los demás botones */
+#tip>small{display:block;margin:4px 0}#tip>small a{display:inline-block;padding:6px 0}.opts .btn{color:inherit;font-weight:inherit;line-height:1.25;padding:10px 12px;background:none}

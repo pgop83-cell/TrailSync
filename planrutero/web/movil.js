@@ -79,6 +79,13 @@ X.direccion=async q=>(await(await fetch('https://nominatim.openstreetmap.org/sea
 
 // ---------- picos, miradores, puertos, embalses, cascadas y ermitas ----------
 // lugares.bin: [tipo,lon,lat,nombre,altura,zoom,id de OpenStreetMap], de más a menos conocido. PRN.lug.carga() sirve también para retos y medallas.
+/** «Visitar»: la ficha del sitio en Google Maps. Con el pueblo, porque hay muchos sitios que se llaman igual; sin un nombre que lo distinga, el punto exacto. */
+X.google=(n,t,lon,lat)=>'https://www.google.com/maps/search/?api=1&query='+encodeURIComponent(!n||/^(mirador|miradoiro|collado|puerto|fuente|ermita|cascada|embalse|camping|hotel|bar|restaurante)$/i.test(n.trim())?lat+','+lon:t?n+', '+t:n);
+const enlace=(u,t,s='')=>`<a class="btn vis" href="${esc(u)}" target="_blank" rel="noopener"><span>${t}${s?`<small>${s}</small>`:''}</span></a>`;
+/** Los enlaces de la ficha de un sitio. Si sabemos la página de Booking de un alojamiento, «Visitar» va a ella; si no, se busca allí por su nombre, que puede no estar. */
+X.visitar=({n,t,lon,lat,web,cama,pers})=>{const g=X.google(n,t,lon,lat);if(!cama)return enlace(g,'Visitar','En Google Maps');
+  let u=null;try{u=new URL(web)}catch{}if(u&&/(^|\.)booking\.com$/.test(u.hostname)&&u.pathname.length>1){u.protocol='https:';return enlace(u.href,'Visitar','En Booking')+enlace(g,'Ver en Google','Fotos y opiniones')}
+  return enlace(g,'Visitar','En Google Maps')+enlace('https://www.booking.com/searchresults.es.html?'+new URLSearchParams({ss:t?n+', '+t:n,group_adults:pers||2}),'Buscar en Booking','Puede que no esté')};
 const LU=X.lug={L:[],sug:new Map(),tipo:{m:'pico',v:'mirador',p:'puerto o collado',l:'embalse',w:'cascada',x:'ermita'},i:p=>LU.L.indexOf(p)};let lup=null,lun=null;
 LU.carga=()=>lup??=(async()=>{LU.L=JSON.parse(new TextDecoder().decode(await gun(await(await fetch(U('lugares.bin'))).arrayBuffer()))).L;return LU.L})().catch(e=>{lup=null;console.error(e);return[]});
 // en el mapa solo entran los de la zona que se ve y los que tocan a ese zoom: los 88.000 a la vez gastaban unos 500 MB
