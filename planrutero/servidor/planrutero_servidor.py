@@ -689,7 +689,8 @@ def main():
     bot = Bot(base, d, cfg)
     try:
         import grupo
-        bot.grupo = grupo.Grupo(base)
+        import tiempo
+        bot.grupo = grupo.Grupo(base, cielo=tiempo.pide if cfg.get("tiempo", True) else None)
     except Exception as e:      # sin el grupo, los planes y las salidas siguen funcionando
         print("grupo:", repr(e))
     bot.start()
