@@ -5,7 +5,7 @@
 {"id": "mirador-de-las-marismas-de-santona", "n": "Mirador de las Marismas de Santoña", "p": [-3.4623, 43.442], "km": [50, 81], "alt": 3},
 {"id": "mirador-del-gromo", "n": "Mirador del Gromo", "p": [-3.4756, 43.4442], "km": [48, 79], "alt": 10},
 {"id": "mirador-de-gaztelugatxe", "n": "Mirador de Gaztelugatxe", "p": [-2.7789, 43.4407], "km": [42, 70], "alt": 196},
-{"id": "mirador-la-vista-de-ojebar", "n": "Mirador La Vista de Ojebar", "p": [-3.3938, 43.2841], "km": [41, 72], "alt": 421},
+{"id": "mirador-la-vista-de-ojebar", "n": "Mirador La Vista de Ojebar", "p": [-3.3938, 43.2841], "km": [41, 72], "alt": 421, "pista": 1.2, "cierre": 1},
 {"id": "mirador-de-covalanas", "n": "Mirador de Covalanas", "p": [-3.454, 43.2447], "km": [48, 61], "alt": 216},
 {"id": "puerto-de-ozeka", "n": "Puerto de Ozeka", "p": [-3.09083, 43.07606], "km": [37, 53], "alt": 516},
 {"id": "mirador-del-campillo", "n": "Mirador del Campillo", "p": [-3.1271, 43.1207], "km": [28, 45], "alt": 208},
