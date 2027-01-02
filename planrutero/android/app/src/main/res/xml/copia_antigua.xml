@@ -1,2 +1,2 @@
 <?xml version="1.0" encoding="utf-8"?>
-<full-backup-content><exclude domain="file" path="zonas/"/></full-backup-content>
+<full-backup-content><exclude domain="file" path="zonas/"/><exclude domain="file" path="salidas/"/></full-backup-content>
