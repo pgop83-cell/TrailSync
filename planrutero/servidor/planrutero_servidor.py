@@ -672,6 +672,11 @@ def manejador(base, clave, bot, clave_ts="", fotos=None, apps=None, enlace="", s
                 base.sql("INSERT OR IGNORE INTO salidas(id, by, who, name, app, montado, t, estado) VALUES(?,?,?,?,?,?,?,'nueva')",
                          (id_, by, who, q.get("nombre", "").strip()[:80] or "Salida", q.get("app", "")[:20], q.get("montado") == "1", time.time()))
                 base.sql("INSERT OR REPLACE INTO moteros VALUES(?,?,?)", (by, who, time.time()))
+                if bot.grupo:
+                    try:
+                        bot.grupo.incid.nueva(id_, by, g)
+                    except Exception as e:      # las incidencias no pueden dejar a nadie sin su salida
+                        print("incidencias:", repr(e))
                 bot.aviso.set()
                 return self.json({"ok": True, "estado": "nueva"})
             if not f or f[0][1] == "borrada":
@@ -698,6 +703,8 @@ def manejador(base, clave, bot, clave_ts="", fotos=None, apps=None, enlace="", s
                     base.sql("DELETE FROM historial WHERE col='rides' AND id=?", (f[0][3],))
                     if bot.grupo:
                         bot.grupo.quita(f[0][3])
+                if bot.grupo:
+                    bot.grupo.incid.quita(id_)
                 bot.archivo(id_).unlink(missing_ok=True)
                 return self.json({"ok": True})
             self.resp(404, b'{"error":"no existe"}', True)

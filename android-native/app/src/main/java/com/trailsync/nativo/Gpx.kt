@@ -84,19 +84,27 @@ object Gpx {
     /** Con qué se reconoce una salida grabada fuera de TrailSync. [share] es si se puede enseñar al grupo. */
     data class RideTag(val id: String, val mounted: Boolean, val share: Boolean)
 
-    fun write(name: String, points: List<TrackPoint>, creator: String = "TrailSync", desc: String = "", ride: RideTag? = null): String {
+    fun write(name: String, points: List<TrackPoint>, creator: String = "TrailSync", desc: String = "", ride: RideTag? = null, marks: List<Mark> = emptyList()): String {
         val sb = StringBuilder()
         sb.append("<?xml version=\"1.0\" encoding=\"UTF-8\"?>\n")
         sb.append("<gpx version=\"1.1\" creator=\"").append(esc(creator))
             .append("\" xmlns=\"http://www.topografix.com/GPX/1/1\"")
         val recorded = points.any { it.speed != null || it.course != null || it.accuracy != null || it.moto != null }
-        if (recorded) {
+        if (recorded || marks.any { it.kind != null }) {
             sb.append(" xmlns:gpxtpx=\"").append(NS_GARMIN).append("\" xmlns:moto=\"").append(NS_MOTO).append('"')
         }
         sb.append(">\n")
         sb.append("  <metadata><name>").append(esc(name)).append("</name>")
         if (desc.isNotBlank()) sb.append("<desc>").append(esc(desc)).append("</desc>")
         sb.append("</metadata>\n")
+        // Incidencias marcadas en marcha: puntos normales de GPX, antes del recorrido, que PlanRutero reconoce por el tipo
+        val isoMark = isoFormat("")
+        for (m in marks) {
+            sb.append("  <wpt lat=\"").append(fmt(m.lat)).append("\" lon=\"").append(fmt(m.lon)).append("\"><time>").append(isoMark.format(Date(m.time)))
+                .append("</time><name>Incidencia</name><type>incidencia</type>")
+            m.kind?.let { sb.append("<extensions><moto:incident kind=\"").append(esc(it)).append("\"/></extensions>") }
+            sb.append("</wpt>\n")
+        }
         sb.append("  <trk><name>").append(esc(name)).append("</name>")
         // La inclinación se calibra sola en marcha; dónde va el móvil no se sabe y no se pone
         if (recorded) sb.append("<extensions><moto:recording version=\"1\" calibration=\"auto\"")

@@ -13,6 +13,7 @@ import cuentas as C
 import retos as BOT
 import tiempo as TI
 from calor import Calor
+from incidencias import Incidencias
 from tramos import Tramos
 
 AQUI = Path(__file__).resolve().parent
@@ -54,7 +55,7 @@ class Grupo:
                       "pueblos": C.Sitios([(f"{x:.3f},{y:.3f}", x, y) for _, x, y in s["towns"]], 400)}
         self.cielo = TI.Tiempo(self.meta, self.lugares, ahora, cielo) if cielo else None
         self.nombres = {}      # hasta el primer repaso
-        self.calor, self.tramos = Calor(self), Tramos(self)
+        self.calor, self.tramos, self.incid = Calor(self), Tramos(self), Incidencias(self)
         self.abierto = float(self.meta("abierto", 0))
         if not self.abierto:
             self.abierto = self.ahora()
@@ -697,6 +698,8 @@ class Grupo:
             return 400, {"error": "quien"}
         if yo not in self.nombres and self.base.sql("SELECT 1 FROM moteros WHERE id=?", (yo,)):      # acaba de darse de alta
             self.repasa()
+        if p[:1] == ["incidencias"]:
+            return self.incid.pide(m, p[1:], yo, d)
         if m == "GET":
             if not p:
                 return 200, self.para(yo)

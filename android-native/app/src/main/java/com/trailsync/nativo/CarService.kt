@@ -9,6 +9,7 @@ import android.hardware.display.DisplayManager
 import android.hardware.display.VirtualDisplay
 import androidx.car.app.CarAppService
 import androidx.car.app.CarContext
+import androidx.car.app.CarToast
 import androidx.car.app.AppManager
 import androidx.car.app.Screen
 import androidx.car.app.Session
@@ -104,6 +105,16 @@ class TrailSyncCarScreen(ctx: CarContext) : Screen(ctx) {
         })
     }
 
+    /** El mismo botón de incidencia que en el móvil. */
+    private fun markIncident() {
+        val text = when (TrackRepository.mark()) {
+            TrackRepository.Marked.YES, TrackRepository.Marked.REPEATED -> "Incidencia marcada"
+            TrackRepository.Marked.NO_GPS -> "Sin buena señal de GPS"
+            TrackRepository.Marked.NOT_RECORDING -> "No se está grabando"
+        }
+        CarToast.makeText(carContext, text, CarToast.LENGTH_SHORT).show()
+    }
+
     private fun icon(res: Int) = CarIcon.Builder(IconCompat.createWithResource(carContext, res)).build()
 
     private fun distance(m: Double): Distance =
@@ -113,6 +124,7 @@ class TrailSyncCarScreen(ctx: CarContext) : Screen(ctx) {
         val n = NavState.state.value
         val strip = ActionStrip.Builder()
             .addAction(Action.Builder().setTitle(listOf("NORTE", "RUMBO", "3D")[renderer.viewMode]).setOnClickListener { renderer.cycleView(); invalidate() }.build())
+            .apply { if (TrackRepository.state.value.recording) addAction(Action.Builder().setTitle("Aviso").setOnClickListener { markIncident() }.build()) }
             .addAction(Action.Builder().setTitle("Centrar").setOnClickListener { renderer.recenter() }.build())
             .apply { if (n.points.isNotEmpty()) addAction(Action.Builder().setTitle("Terminar").setOnClickListener { NavState.stop() }.build()) }
             .build()

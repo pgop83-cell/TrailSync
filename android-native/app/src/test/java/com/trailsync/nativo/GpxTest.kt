@@ -99,4 +99,32 @@ class GpxTest {
         assertEquals("1,1 km", Geo.formatDistance(1112.0))
         assertEquals("1:01:05", Geo.formatDuration(3_665_000))
     }
+
+    @Test
+    fun writesIncidentMarksAsWaypoints() {
+        val pts = listOf(TrackPoint(40.0, -3.0, 650.0, 1777622400000L, 9f), TrackPoint(40.001, -3.0, 651.0, 1777622410000L, 9f))
+        val x = Gpx.write("Con avisos", pts, marks = listOf(Mark(40.0005, -3.0, 1777622405900L), Mark(40.0009, -3.0, 1777622409000L, "cortado")))
+        assertTrue(x.contains("<wpt lat=\"40.0005000\" lon=\"-3.0000000\"><time>2026-05-01T08:00:05Z</time><name>Incidencia</name><type>incidencia</type></wpt>"))
+        assertTrue(x.contains("<type>incidencia</type><extensions><moto:incident kind=\"cortado\"/></extensions></wpt>"))
+        assertTrue("en GPX los puntos van antes del recorrido", x.lastIndexOf("</wpt>") < x.indexOf("<trk>"))
+        val g = Gpx.parse(x)
+        assertEquals(2, g.waypoints.size)
+        assertEquals(2, g.allPoints.size)
+        assertTrue(!Gpx.write("Sin avisos", pts).contains("<wpt"))
+    }
+
+    @Test
+    fun marksOnlyWithGoodGpsAndOnce() {
+        val now = 1777622400000L
+        val rec = TrackState(recording = true)
+        val p = TrackPoint(40.0, -3.0, time = now - 2000, accuracy = 6f)
+        assertEquals(TrackRepository.Marked.YES, TrackRepository.canMark(rec, p, now))
+        assertEquals(TrackRepository.Marked.NOT_RECORDING, TrackRepository.canMark(TrackState(), p, now))
+        assertEquals(TrackRepository.Marked.NO_GPS, TrackRepository.canMark(rec, null, now))
+        assertEquals(TrackRepository.Marked.NO_GPS, TrackRepository.canMark(rec, p.copy(accuracy = 60f), now))
+        assertEquals(TrackRepository.Marked.NO_GPS, TrackRepository.canMark(rec, p.copy(time = now - 60_000), now))
+        val once = rec.copy(marks = listOf(Mark(40.0, -3.0, now - 1000)))
+        assertEquals(TrackRepository.Marked.REPEATED, TrackRepository.canMark(once, p, now))
+        assertEquals(TrackRepository.Marked.YES, TrackRepository.canMark(once, p, now + 10_000))
+    }
 }

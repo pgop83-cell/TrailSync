@@ -161,12 +161,17 @@ public class Salidas extends JobService {
         for (String n : z) if (new File(d, n + ".rd5").length() == 0) return null; return z.isEmpty() ? null : d;
     }
 
+    /** Si en marcha se marcó alguna incidencia, el aviso lo recuerda: al entrar se pregunta qué pasó. */
+    private String pregunta(String id) {
+        int n = 0; try { String g = gpx(this, id); int f = g.indexOf("<trk>"); g = f < 0 ? "" : g.substring(0, f); for (int i = -1; (i = g.indexOf("<type>incidencia</type>", i + 1)) >= 0; ) n++; } catch (IOException | RuntimeException e) { android.util.Log.w("PlanRutero", "incidencias", e); }
+        return n == 0 ? "" : n == 1 ? ". Marcaste una incidencia: cuenta qué pasó" : ". Marcaste " + n + " incidencias: cuenta qué pasó";
+    }
     private void avisa(JSONObject s, JSONObject d) {
         NotificationManager m = getSystemService(NotificationManager.class); if (MainActivity.delante || !m.areNotificationsEnabled()) return;
         m.createNotificationChannel(new NotificationChannel(CANAL, "Mis salidas analizadas", NotificationManager.IMPORTANCE_DEFAULT));
         JSONArray v = d.optJSONArray("med"); String[] t = {"de oro", "de plata", "de bronce"}; StringBuilder b = new StringBuilder(); for (int i = 0; i < 3; i++) if (v != null && v.optInt(i) > 0) b.append(b.length() > 0 ? ", " : "").append(v.optInt(i)).append(' ').append(t[i]);
         int n = s.optString("id").hashCode() | 1 << 30; Intent i = new Intent(this, MainActivity.class).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK | Intent.FLAG_ACTIVITY_SINGLE_TOP);
-        m.notify(n, new Notification.Builder(this, CANAL).setSmallIcon(R.drawable.aviso).setColor(0xFF0B4EA2).setContentTitle("Salida analizada: flow " + d.optInt("flow")).setContentText(s.optString("nombre") + ", " + Math.round(d.optDouble("km")) + " km" + (b.length() > 0 ? ". Medallas: " + b : ""))
+        m.notify(n, new Notification.Builder(this, CANAL).setSmallIcon(R.drawable.aviso).setColor(0xFF0B4EA2).setContentTitle("Salida analizada: flow " + d.optInt("flow")).setContentText(s.optString("nombre") + ", " + Math.round(d.optDouble("km")) + " km" + (b.length() > 0 ? ". Medallas: " + b : "") + pregunta(s.optString("id")))
             .setAutoCancel(true).setContentIntent(PendingIntent.getActivity(this, n, i, PendingIntent.FLAG_UPDATE_CURRENT | PendingIntent.FLAG_IMMUTABLE)).build());
     }
 

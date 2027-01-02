@@ -159,6 +159,7 @@ class MainActivity : ComponentActivity() {
     private val showLayers = mutableStateOf(false)
     private val pendingSaveName = mutableStateOf<String?>(null)
     private var lastRecorded: List<TrackPoint> = emptyList()
+    private var lastMarks: List<Mark> = emptyList()
 
     // ---- Navegación ----
     private val stops = mutableStateListOf<Pair<Double, Double>>()
@@ -1891,6 +1892,7 @@ class MainActivity : ComponentActivity() {
         val gap = (prog.offRouteM + 25.0).coerceAtLeast(35.0)
         val cut = route.pointAt(along + gap + 30.0)
         blockedNogos += Triple(cut.lat, cut.lon, 30.0)
+        TrackRepository.mark("cortado", TrackPoint(cut.lat, cut.lon))
         val nogos = blockedNogos.toList()
         val prof = profile.value
         val title = navTitle.value; val color = navColor.value; val stops = navStops
@@ -2035,6 +2037,7 @@ class MainActivity : ComponentActivity() {
     private fun toggleRecording() {
         if (TrackRepository.state.value.recording) {
             val pts = TrackRepository.stopRecording()
+            lastMarks = TrackRepository.state.value.marks
             TrackingService.start(this) // actualiza la notificación
             if (pts.size >= 2) {
                 lastRecorded = pts
@@ -2051,12 +2054,23 @@ class MainActivity : ComponentActivity() {
         }
     }
 
+    /** Un toque en marcha: se guarda el sitio y la hora, sin preguntar nada. Lo que ha pasado lo pregunta PlanRutero al analizar la salida. */
+    private fun markIncident() {
+        when (TrackRepository.mark()) {
+            TrackRepository.Marked.YES -> { speakAlert("Incidencia marcada"); toast("⚠️ Incidencia marcada. Al acabar, PlanRutero te pregunta qué ha pasado") }
+            TrackRepository.Marked.REPEATED -> {}
+            TrackRepository.Marked.NO_GPS -> { speakAlert("Sin señal de GPS"); toast("No hay buena señal de GPS. Prueba otra vez en unos segundos") }
+            TrackRepository.Marked.NOT_RECORDING -> toast("Solo se pueden marcar mientras se graba la salida")
+        }
+    }
+
     private fun saveRecorded(name: String, desc: String = "", upload: Boolean = false, mounted: Boolean = false) {
         val pts = lastRecorded
+        val marks = lastMarks
         val file = File(routesDir, safeFileName(name) + ".gpx")
         lifecycleScope.launch(Dispatchers.IO) {
             val id = Rides.newRideId()
-            val gpx = Gpx.write(name, pts, desc = desc, ride = Gpx.RideTag(id, mounted, upload))
+            val gpx = Gpx.write(name, pts, desc = desc, ride = Gpx.RideTag(id, mounted, upload), marks = marks)
             file.writeText(gpx)
             Rides.toCommonFolder(file.name, gpx)
             val sent = if (!upload) null else runCatching { Rides.enqueue(id, name, gpx, mounted) }.onFailure { AppLog.log("salidas", "No se pudo poner en cola: ${it.javaClass.simpleName}") }
@@ -2108,6 +2122,7 @@ class MainActivity : ComponentActivity() {
     /** Termina la salida: para la grabación y, si hay recorrido, pregunta si se guarda. */
     private fun finishRide(thenLobby: Boolean) {
         val pts = if (TrackRepository.state.value.recording) TrackRepository.stopRecording() else TrackRepository.state.value.points
+        lastMarks = TrackRepository.state.value.marks
         TrackingService.start(this)
         if (pts.size >= 5 || Geo.lengthM(pts) >= 200) {
             lastRecorded = pts
@@ -2591,6 +2606,14 @@ class MainActivity : ComponentActivity() {
                     }
                 }
             }
+            val incidentBtn: @Composable () -> Unit = {
+                RingButton(Ts.ringOrange, Modifier.semantics { contentDescription = "Marcar incidencia" }, size = btn, onClick = { markIncident() }) {
+                    Column(horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.Center) {
+                        Text("⚠️", fontSize = (btn.value * 0.30f).sp, lineHeight = (btn.value * 0.34f).sp)
+                        Text(if (s.marks.isEmpty()) "AVISO" else "AVISO ${s.marks.size}", fontSize = (btn.value * 0.15f).sp, fontWeight = FontWeight.ExtraBold, color = Ts.text, maxLines = 1)
+                    }
+                }
+            }
             val centerBtn: @Composable () -> Unit = {
                 RingButton(Ts.ringPurple, size = btn, onClick = { recenter() }) { Ico(R.drawable.ic_center, btn * 0.46f, Ts.purple) }
             }
@@ -2657,6 +2680,8 @@ class MainActivity : ComponentActivity() {
                         Text("−", Modifier.width(btn).clickable { zoomOut() }, fontSize = (btn.value * 0.5f).sp, fontWeight = FontWeight.Bold, textAlign = TextAlign.Center)
                     }
                 }
+                // La columna de la izquierda ya va llena: el botón de incidencia, junto al zoom
+                if (s.recording) Box(Modifier.align(Alignment.BottomEnd).padding(end = edge * 2 + btn * 2, bottom = edge)) { incidentBtn() }
                 // Telemetría y tarjeta de giro centrada encima
                 val teleLeft = left + btn + 8.dp
                 Column(
@@ -2679,7 +2704,7 @@ class MainActivity : ComponentActivity() {
                 if (navBusy.value == null) LegalStatusChip(Modifier.align(Alignment.TopCenter).padding(top = edge)
                     .let { if (obd) it.padding(start = teleLeft + card * 2 + 16.dp, end = btn + edge * 2) else it })
                 // Avisos de ruta (desvío, cálculo) sin tapar el mapa
-                if (!navigating) Box(Modifier.align(Alignment.BottomCenter).padding(start = teleLeft + (W * 0.42f).coerceIn(260.dp, 420.dp) + 8.dp, end = btn * 2 + edge * 2, bottom = edge)) { InfoStrip(gs) }
+                if (!navigating) Box(Modifier.align(Alignment.BottomCenter).padding(start = teleLeft + (W * 0.42f).coerceIn(260.dp, 420.dp) + 8.dp, end = btn * 3 + edge * 3, bottom = edge)) { InfoStrip(gs) }
                 else navBusy.value?.let { b -> Surface(Modifier.align(Alignment.TopCenter).padding(top = edge), shape = RoundedCornerShape(50), color = Ts.panel) { Text("⏳ $b", Modifier.padding(horizontal = 14.dp, vertical = 6.dp), color = Ts.accent, fontWeight = FontWeight.Bold) } }
             } else {
                 // Vertical: pantalla completa arriba a la izquierda, columna derecha, acciones abajo a la izquierda
@@ -2704,7 +2729,7 @@ class MainActivity : ComponentActivity() {
                 }
                 Column(Modifier.align(Alignment.BottomCenter).fillMaxWidth().padding(horizontal = edge).padding(bottom = edge)) {
                     Row(verticalAlignment = Alignment.Bottom) {
-                        Column(Modifier.onGloballyPositioned { leftButtonsTop.value = overlayCoords?.takeIf { o -> o.isAttached }?.localPositionOf(it, Offset.Zero)?.y ?: 0f }, verticalArrangement = Arrangement.spacedBy(gap)) { if (navigating) blockedBtn(); centerBtn(); stopBtn() }
+                        Column(Modifier.onGloballyPositioned { leftButtonsTop.value = overlayCoords?.takeIf { o -> o.isAttached }?.localPositionOf(it, Offset.Zero)?.y ?: 0f }, verticalArrangement = Arrangement.spacedBy(gap)) { if (s.recording) incidentBtn(); if (navigating) blockedBtn(); centerBtn(); stopBtn() }
                         Spacer(Modifier.weight(1f))
                         Surface(shape = RoundedCornerShape(btn * 0.32f), color = Ts.panel, contentColor = Ts.text, shadowElevation = 6.dp, border = BorderStroke(1.dp, Ts.border)) {
                             Column(Modifier.width(btn)) {
