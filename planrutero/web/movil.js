@@ -20,7 +20,7 @@ const inPas=([lon,lat])=>{const x=lon*.736;for(let i=1;i<PAS.length;i++){const[a
 const zonesOf=(a,b)=>{const s=new Set();for(let i=0;i<=20;i++)s.add(zone(a[0]+(b[0]-a[0])*i/20,a[1]+(b[1]-a[1])*i/20));return[...s]};
 let miss=new Set(),mt=0;
 function need(L){L.forEach(z=>miss.add(z));clearTimeout(mt);mt=setTimeout(()=>zonasTip('Para trazar por aquí hacen falta los caminos de esta zona. Se descargan una vez y luego funcionan sin cobertura.'),350)}
-// BRouter no conoce la base: se mira después por qué pistas va y, si pisa una prohibida, se buscan otros caminos y vale el que menos pise
+// El motor no entra en lo restringido ni donde lo cierra el mapa de normas (Ley.java). La base sabe más de cada pista: se mira después por cuáles va y, si pisa una que no toca, se buscan otros caminos y vale el que menos pise
 // Cada petición lleva el turno (gen) en que se pidió. Al cambiar algo de la ruta empieza otro turno: lo que esperaba en la cola no llega a calcularse y lo que calcula el móvil se corta.
 X.gen=0;const CANC='cancelada',viva=m=>m.gen===undefined||m.gen===X.gen;
 X.para=()=>{X.gen++;for(const c of[CM,CS,CW])c.limpia();try{N.routeStop()}catch{}};
@@ -29,17 +29,19 @@ const cola=max=>{let n=0,Q=[];const da=()=>{while(n<max&&Q.length){const t=Q.shi
 const CM=cola(2),CS=cola(6),CW=cola(2);
 X.leg=(m,ask)=>legX(m,ask).catch(e=>{if(e.message===CANC)return{err:CANC,canc:1};throw e});
 const legX=async(m,ask)=>{
-  if(inPas(m.a)&&inPas(m.b)){const r=await CW.pon(m,()=>ask(m));if(!r.err)return r}
-  let r=await legNat(m),o=r,av=m.o.av||[];const mira=q=>X.pis.leg(q).catch(e=>{console.error(e);return[]});if(r.err)return r;
-  for(let i=0,mal=await mira(r);mal.length&&i<4;i++){av=[...av,...mal];o=await legNat({...m,o:{...m.o,av}});if(o.err)break;mal=await mira(o);if(o.priv<r.priv)r=o}
+  const ley=m.o.ley||0,pisa=q=>q.priv+(ley&6?q.bd:0),mira=q=>X.pis.leg(q,ley).catch(e=>{console.error(e);return[]});
+  if(inPas(m.a)&&inPas(m.b)){let av=m.o.av||[];for(let i=0;i<5;i++){const q=i?{...m,o:{...m.o,av}}:m,r=await CW.pon(q,()=>ask(q));if(r.err)break;r.ley=ley;const mal=await mira(r);if(!mal.length)return r;av=[...av,...mal]}}
+  let r=await legNat(m),o=r,av=m.o.av||[];if(r.err)return r;const max=m.o.repa?0:Math.hypot((m.a[0]-m.b[0])*.76,m.a[1]-m.b[1])>1.3?2:6;
+  for(let i=0,mal=await mira(r);mal.length&&i<max;i++){av=[...av,...mal].slice(0,290);o=await legNat({...m,o:{...m.o,av}});if(o.err)break;mal=await mira(o);if(pisa(o)<pisa(r))r=o}
   return r};
 // El servidor del grupo lleva el mismo motor y los mismos perfiles. Se le pide a él si es más rápido que este móvil: los primeros tramos de cada semana los hacen los dos, se usa el que llegue antes y se comparan.
 // Si no contesta, las hace el móvil y no se vuelve a probar en cinco minutos. La posición no sale a ningún otro sitio.
 let MO={s:[],m:[],t:0},srvNo=0,juntos=0;try{MO=JSON.parse(localStorage.getItem('planrutero-motor'))||MO}catch{}
-const med=L=>{L=L.slice(2).sort((a,b)=>a-b);return L[L.length>>1]},pide=m=>({perfil:m.style,sen:!!m.o.sen,legal:!!m.o.legal,vet:!!m.o.vet,sinauto:!!m.o.sinauto,p:[...m.a,...m.b],av:(m.o.av||[]).flat()});
+const med=L=>{L=L.slice(2).sort((a,b)=>a-b);return L[L.length>>1]},pide=m=>({perfil:m.style,sen:!!m.o.sen,legal:!!m.o.legal,vet:!!m.o.vet,sinauto:!!m.o.sinauto,ley:m.o.ley||0,p:[...m.a,...m.b],av:(m.o.av||[]).flat()});
 const mide=(k,ms)=>{MO[k].push(Math.round(ms));if(MO.s.length>=10&&MO.m.length>=10)MO.t=Date.now();try{localStorage.setItem('planrutero-motor',JSON.stringify(MO))}catch{}};
 X.motor=()=>!srv.url?'':MO.t?`Las rutas las calcula ${med(MO.s)<med(MO.m)?'tu servidor':'este móvil'}, que es más rápido: ${(med(MO.s)/1e3).toFixed(1).replace('.',',')} s el servidor y ${(med(MO.m)/1e3).toFixed(1).replace('.',',')} s el móvil por tramo.`:'Las rutas las calcula tu servidor si contesta antes que este móvil. Se sabrá tras las primeras.';
-const legSrv=async m=>{const r=await CS.pon(m,()=>http('POST','/api/ruta',JSON.stringify(pide(m))));if(!r||!r.c&&/\.rd5 not found|^motor$|memory|timeout|watchdog/i.test(r.err||'motor'))throw Error(r?.err||'motor');return r};
+const legSrv=async m=>{const r=await CS.pon(m,()=>http('POST','/api/ruta',JSON.stringify(pide(m))));if(!r||!r.c&&/\.rd5 not found|^motor$|^normas$|memory|timeout|watchdog/i.test(r.err||'motor'))throw Error(r?.err||'motor');
+  if(r.c&&(r.ley||0)!==(m.o.ley||0))throw Object.assign(Error('servidor sin normas'),{s:404});return r};
 const legMov=async m=>{const f=zonesOf(m.a,m.b).filter(z=>!have.has(z));if(f.length){need(f);return{err:'falta zona'}}
   let r;for(;;){const g=X.gen;try{r=JSON.parse(await CM.pon(m,()=>nat('route',JSON.stringify(pide(m)))))}catch(e){if(e.message===CANC)throw e;r={err:e.message}}if(!r.err||g===X.gen)break;if(!viva(m))throw Error(CANC)} // se ha cortado para dejar paso a otra: si esta sigue haciendo falta, se repite
   const q=/datafile (\w+)\.rd5 not found/.exec(r.err||'');if(q)need([q[1]]);return r};
@@ -278,7 +280,7 @@ const cruza=(p,q,b)=>{let a=0,z=1;const d=[q[0]-p[0],q[1]-p[1]];for(const i of[0
 const vista=()=>{const w=innerWidth>=800?420:0,h=w?innerHeight:Math.max(90,innerHeight-$('#sheet').offsetHeight),P=[[w,64],[innerWidth,64],[w,h],[innerWidth,h]].map(p=>A.map.unproject(p));return[Math.min(...P.map(p=>p.lng)),Math.min(...P.map(p=>p.lat)),Math.max(...P.map(p=>p.lng)),Math.max(...P.map(p=>p.lat))]};
 const pasa=(r,b)=>box(r,b)&&r.c.some((p,i)=>i&&cruza(r.c[i-1],p,b));
 const lejos=(r,o)=>{const k=Math.cos(o[1]*Math.PI/180);return Math.min(...r.c.map(p=>Math.hypot((p[0]-o[0])*k,p[1]-o[1])))*111.3};
-const fila=(r,x='')=>`<div class="place${r.id===rmSel?' on':''}" data-prn="rsel" data-v="${esc(r.id)}"><div><b>${esc(r.n)}</b><small>${r.km} km, ${r.t}${r.r?', '+esc(r.r):''}${x}. ${r.at?`${esc(r.at)}. `:''}<a href="${esc(r.u)}" target="_blank">${r.at?'Ver su web':'Fuente'}</a></small></div><button data-prn="rget" data-v="${esc(r.id)}">Ver</button></div>`;
+const fila=(r,x='')=>`<div class="place${r.id===rmSel?' on':''}" data-prn="rsel" data-v="${esc(r.id)}"><div><b>${esc(r.n)}</b><small>${r.km} km, ${r.t}${r.r?', '+esc(r.r):''}${x}. ${r.at?`${esc(r.at)}. `:''}<a href="${esc(r.u)}" target="_blank">${r.at?'Ver su web':'Fuente'}</a></small>${r.no?`<small><b>${noVa(r)}.</b> Al abrirla se busca otro paso.</small>`:''}</div><button data-prn="rget" data-v="${esc(r.id)}">Ver</button></div>`;
 /** Pinta en el mapa la ruta elegida, por tipo de camino, en lugar de la anterior. Con ajusta, la encuadra sin que cambie la lista. */
 function rmElige(id,ajusta){rmSel=id;const r=cat.find(x=>x.id===id),m=A.map,n=Array(7).fill(0);m.getSource('rm1').setData({type:'FeatureCollection',features:(r?r.tz:[]).map(([v,c])=>{for(let i=1;i<c.length;i++)n[v]+=Math.hypot((c[i][0]-c[i-1][0])*.76,c[i][1]-c[i-1][1])*111.2;return{type:'Feature',properties:{col:A.NIV[v][1]},geometry:{type:'LineString',coordinates:c}}})});
   m.setPaintProperty('rm','line-opacity',r?.35:1);m.setPaintProperty('rm','line-width',r?2:3.4);m.setPaintProperty('rm-c','line-opacity',r?0:1);A.leyenda(r?n:null);for(const e of document.querySelectorAll('#rml .place'))e.classList.toggle('on',e.dataset.v===id);
@@ -290,11 +292,13 @@ function rmPinta(){if(!rmOn||rmFijo)return;const q=norm(cq),b=vista();let L,t,x=
   if(rmSel&&!L.some(r=>r.id===rmSel)&&!x?.some(e=>e[0].id===rmSel))rmElige('');L.sort((a,c)=>a.n.localeCompare(c.n,'es'));
   const k=t+rmSel+L.map(r=>r.id)+(x||[]).map(e=>e[0].id+Math.round(e[1]));if(k===rmKey)return;rmKey=k;$('#rmt').textContent=t;$('#rml').innerHTML=x?x.map(([r,d])=>fila(r,`, a ${Math.round(d)} km`)).join(''):L.map(r=>fila(r)).join('')}
 const rmPronto=()=>{if(rmOn&&!rmT)rmT=setTimeout(()=>{rmT=0;rmPinta()},120)};
-let catP=null;const catalogo=()=>catP??=(async()=>{const[I,T]=await Promise.all(['rutas/indice.json','rutas/trazos.json'].map(f=>fetch(U(f)).then(r=>r.json())));for(const r of I){r.tz=T[r.id];r.c=r.tz.flatMap(t=>t[1]);r.b=[0,1,2,3].map(i=>Math[i<2?'min':'max'](...r.c.map(p=>p[i%2])))}return I})().catch(e=>{catP=null;throw e});
+let catP=null;const catalogo=()=>catP??=(async()=>{const[I,T]=await Promise.all(['rutas/indice.json','rutas/trazos.json'].map(f=>fetch(U(f)).then(r=>r.json())));for(const r of I){r.tz=T[r.id];r.c=r.tz.flatMap(t=>t[1]);r.b=[0,1,2,3].map(i=>Math[i<2?'min':'max'](...r.c.map(p=>p[i%2])));r.no=r.du?'permiso':r.cl&NORMAS.ley([new Date().toLocaleDateString('sv')])?'cierre':''}return I})().catch(e=>{catP=null;throw e});
 const gpxRuta=async id=>new TextDecoder().decode(await gun(await(await fetch(U(`rutas/${id}.bin`))).arrayBuffer()));
 async function abreRuta(id){const r=(await catalogo()).find(x=>x.id===id),t=await gpxRuta(id),c=[...new DOMParser().parseFromString(t,'application/xml').getElementsByTagNameNS('*','trkpt')].map(p=>[+p.getAttribute('lon'),+p.getAttribute('lat')]);A.verRuta(c,r.n,{carretera:'carretera',trail:'trail'}[r.t]||'mixta')}
+/** Por qué una ruta del catálogo no se puede hacer hoy tal cual: r.no es 'permiso', 'cierre' o nada. */
+const noVa=r=>r.no==='cierre'?'Ahora está cerrada a las motos en parte, por la época de incendios':r.no?`En el ${r.du} % no nos consta permiso para motos`:'';
 // lo que usa cerca.js
-Object.assign(X,{catalogo,gpxRuta,lejos,async abreRuta(id){if(salOn)salVer(false);if(rmOn)rmVer(false);await abreRuta(id)}});
+Object.assign(X,{catalogo,noVa,gpxRuta,lejos,async abreRuta(id){if(salOn)salVer(false);if(rmOn)rmVer(false);await abreRuta(id)}});
 async function rutas(){A.untip();
   if(!cat){cat=await catalogo();
     const s=document.createElement('section');s.id='rm';s.innerHTML='<div class="row"><h2 class="grow">Rutas de moteros</h2><button data-prn="rfin">Cerrar</button></div><input type="search" id="rq" placeholder="Buscar por nombre o región" aria-label="Buscar por nombre o región"><p id="rmt" role="status"></p><div id="rml"></div><p class="mut">Toca una ruta y se pinta en el mapa; con «Ver» entras a editarla. Mueve el mapa y la lista cambia sola. Salen de foros y webs de moteros; el trazado lo hemos calculado nosotros con los lugares que citan. Las del Camino del Cid son del Consorcio Camino del Cid, tal como las publica.</p>';$('#sheet').append(s);

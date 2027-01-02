@@ -90,7 +90,9 @@ try:
     Q = dict(perfil="facil", legal=True, sen=False, vet=False, sinauto=True, p=[-3.315, 43.345, -3.46, 43.255], av=[]); J = lambda **k: json.dumps({**Q, **k}).encode()
     e, r = h("POST", "/api/ruta", J()); assert e == 200 and 10 < r["d"] < 60 and len(r["c"]) > 100 and r["niv"], r
     z = urllib.request.urlopen(urllib.request.Request("http://127.0.0.1:8799/api/ruta", J(), {"X-PlanRutero-Key": K, "Accept-Encoding": "gzip"}, method="POST")); assert z.headers["Content-Encoding"] == "gzip" and json.loads(gzip.decompress(z.read())) == r
-    for k in (dict(perfil="../mixta"), dict(p=[1, 2]), dict(p=[0, 0, 0, 0]), dict(av=["x"]), dict(p=[float("nan")] * 4)): assert h("POST", "/api/ruta", J(**k))[0] == 400, k
+    # con normas: en Gorbeia, que es parque y solo valen las pistas autorizadas, no entra; sin ellas, sí
+    gor = dict(perfil="trail", p=[-2.79, 43.03, -2.78, 43.05]); assert h("POST", "/api/ruta", J(ley=7, vet=True))[1]["ley"] == 7 and h("POST", "/api/ruta", J(**gor))[1]["d"] > 0 and "camino permitido" in h("POST", "/api/ruta", J(ley=7, **gor))[1]["err"]
+    for k in (dict(perfil="../mixta"), dict(p=[1, 2]), dict(p=[0, 0, 0, 0]), dict(av=["x"]), dict(ley=-1), dict(ley="7"), dict(ley=True), dict(p=[float("nan")] * 4)): assert h("POST", "/api/ruta", J(**k))[0] == 400, k
     assert h("POST", "/api/ruta", J(), T)[0] == 401 and h("POST", "/api/ruta", b"[]")[0] == 400 and h("GET", "/api/ruta")[0] == 404 and h("POST", "/api/plans", b"{}")[0] == 404
     # la 0.2.0 vuelve a guardar una salida sin perder lo del bot
     v = {k: x for k, x in R[0].items() if k not in ("bot", "_id")}; h("PUT", "/api/rides/" + R[0]["id"], json.dumps(v).encode()); assert any("bot" in r for r in h("GET", "/api/rides/" + R[0]["id"])[1])

@@ -96,7 +96,7 @@ const fits=()=>{if(calc)return'<p class="mut">Calculando la ruta con lo que has 
 // ---------- otra ruta ----------
 // Las propuestas hechas con las mismas opciones. Cada una guarda sus paradas y por dónde pasa (cuadros de unos 200 m, con los de al lado) para no repetirse.
 let VP={k:'',L:[]},buscando=0;
-const opciones=()=>JSON.stringify([P.id,P.mode,P.forma,P.meta,P.hours,P.kms,P.days,P.style,P.both,P.lunch,P.sleep,P.ritmo,P.sinauto,P.sen,P.legal,...[P.start,P.end,P.dest,...P.stops.filter(s=>s.mine)].map(q=>q&&[q.lon,q.lat])]);
+const opciones=()=>JSON.stringify([P.id,P.mode,P.forma,P.meta,P.hours,P.kms,P.days,P.style,P.both,P.lunch,P.sleep,P.ritmo,P.sinauto,leyes(),...[P.start,P.end,P.dest,...P.stops.filter(s=>s.mine)].map(q=>q&&[q.lon,q.lat])]);
 const firma=S=>JSON.stringify(S.map(s=>[s.type,s.lon,s.lat])),cuadro=(x,y)=>x*1e5+y,Cx=p=>[Math.floor(p[0]*370),Math.floor(p[1]*500)];
 const huella=c=>{const s=new Set();for(const p of c){const[x,y]=Cx(p);for(let i=-1;i<=1;i++)for(let j=-1;j<=1;j++)s.add(cuadro(x+i,y+j))}return s};
 /** Parte de la ruta c, de 0 a 1, que va por donde ya iba alguna de las propuestas de L. */
@@ -153,7 +153,8 @@ async function loop(ya){sinImp();delete P.fija;P.days=1;
   const traza=async S=>{const L=await Promise.all(S.slice(1).map((q,i)=>leg(S[i],q,P.style)));return L.some(x=>x.err)?null:L};
   const val=(S,L)=>kms?L.reduce((a,x)=>a+x.d,0):L.reduce((a,x)=>a+x.h,0)/R*1.12+S.slice(1,-1).filter(q=>q.type==='poi').length*.25;
   // el punto al azar puede caer en un callejón: se recorta la entrada y salida por el mismo camino
-  const poda=async(S,L)=>{let c=0;for(let i=1;i<S.length-1;i++){if(S[i].type!=='via'||S[i].mine)continue;const I=L[i-1].c,O=L[i].c;let q=0;while(q<I.length-2&&q<O.length-2&&I[I.length-1-q].join()===O[q].join())q++;if(q>1){S[i]={...S[i],lon:O[q-1][0],lat:O[q-1][1]};c=1}}return c?traza(S):L};
+  const poda=async(S,L)=>{let c=0;for(let i=1;i<S.length-1;i++){const f=L[i-1].c.at(-1);if(S[i].type==='poi'&&!S[i].mine&&H(ll(S[i]),f)>.6)S[i]={type:'via',name:'',lon:f[0],lat:f[1]}; // un sitio sin acceso permitido no se propone
+    if(S[i].type!=='via'||S[i].mine)continue;const I=L[i-1].c,O=L[i].c;let q=0;while(q<I.length-2&&q<O.length-2&&I[I.length-1-q].join()===O[q].join())q++;if(q>1){S[i]={...S[i],lon:O[q-1][0],lat:O[q-1][1]};c=1}}return c?traza(S):L};
   const comer=async(S,L)=>{if(!both||S.some(x=>x.type==='lunch'))return[S,L,0];const c=L.flatMap(x=>x.c),x=Plan.split(c,PRN.nearTowns(towns,c).filter(t=>t[3]>1&&H([t[1],t[2]],ll(s))>4),1,true).find(x=>x.type==='lunch');if(!x)return[S,L,1];let b=1e9,q=0,i=0;c.forEach((p,j)=>{const d=H(p,ll(x));if(d<b){b=d;q=j}});while(i<L.length-1&&q>=L[i].c.length)q-=L[i++].c.length;const S2=[...S.slice(0,i+1),x,...S.slice(i+1)],L2=await traza(S2);return L2?[S2,L2,0]:[S,L,1]};
   const nota=(S,L,no)=>{const h=val(S,L),g=goal||h;return Math.abs(h/g-1)*2+(h>g*1.05?(h/g-1)*6:0)+rizo(linea(L))*4+no+feo(L)+ov(L)};
   const feo=L=>{if(P.style!=='facil')return 0;const d=L.reduce((a,x)=>a+x.d,0)||1;return L.reduce((a,x)=>a+(x.nk?x.nk[3]+x.nk[4]*2+x.nk[6]*.4:0),0)/d*2.5};

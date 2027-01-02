@@ -31,7 +31,7 @@ Con `PLANRUTERO_SERVIDOR` (dirección https) y `PLANRUTERO_CLAVE` la APK sale ya
 
 ## Niveles
 0 autovía, 1 carretera, 2 off fácil (grade1 y grade2, o grava), 3 off medio (grade3 y grade4), 4 off difícil (grade5, muy mal piso, o piedra, barro y arena), 5 sendero y 6 pista sin datos. Los calcula `nivel()` en `Moto.java` y los colores están en `NIV`, en `planificador.js`. Casi la mitad de las pistas no tienen dificultad en OpenStreetMap: van en amarillo, como «sin saber», y no se inventa el nivel.
-Las opciones (senderos, solo permitido, sin restringidos, sin autovías) no se le pueden pasar a BRouter 1.6.1: `Moto.perfil()` escribe una copia del perfil con ellas en `perfiles/op/`. Hasta la 0.5.0 se ignoraban en el móvil.
+Las opciones del perfil (sin restringidos, sin autovías) no se le pueden pasar a BRouter 1.6.1: `Moto.perfil()` escribe una copia del perfil con ellas en `perfiles/op/`. Hasta la 0.5.0 se ignoraban en el móvil.
 Si se llega a un pico o a un sitio conocido, la ruta no usa accesos restringidos y para en el punto permitido más cercano.
 
 ## Carpeta de mapas
@@ -58,6 +58,17 @@ Con permiso de acceso a todos los archivos, los caminos van a `MapasMoto/rd5` en
 - `legNat` en `web/movil.js` decide. Cada semana, los primeros tramos los calculan los dos: se usa el que llega antes y se compara. Después, el servidor solo se usa si es más rápido que ese móvil, o si al móvil le falta la zona. Si falla, calcula el móvil y no se vuelve a probar en cinco minutos; si tarda, el móvil empieza también y vale el primero. El resultado de la comparación sale en «Tu servidor».
 - La posición va al servidor del grupo y a ningún otro. No uses brouter.de.
 - Si cambia un perfil o `Moto.java`, hay que poner al día el servidor a la vez que la aplicación (`bot/moto.jar` y `archivos.sha256`), o los dos darán rutas distintas.
+
+### Solo por donde se puede ir
+
+Ninguna ruta, ni pedida ni propuesta, pasa a propósito por una vía prohibida, privada, restringida o de «solo residentes», por un sendero, por un parque nacional, por una pista cerrada por incendios en los días del plan ni por una pista para la que haga falta un permiso que no consta. Lo último se puede aceptar en «¿Es legal?» (`P.dud`); lo demás, no.
+
+- `datos/normas.py` hace `motor/perfiles/normas.bin`, un mapa en cuadros de 0,002° con las normas de cada sitio: 1 parque nacional, 2 parque natural, 4 comunidad donde solo valen las pistas autorizadas, 8 y 16 cierres de Cantabria, 32 cierre de Andalucía. Las fechas están en `CIERRES`, en `web/normas.js`: **hay que repasarlas cada año** con el plan de incendios de cada comunidad. Los parques que faltaban en los datos están en `APROX`, como rectángulos.
+- `NORMAS.ley(fechas, dud)` da el número que va con cada petición (`ley`). En el móvil y en el servidor lo aplica `motor/btools/router/Ley.java`, dentro de BRouter; en el pasillo Santander-Barcelona, `cost()` de `router.js`. Las pistas asfaltadas cuentan como carretera, salvo en los parques nacionales. Lo restringido lo mira el perfil.
+- Con normas, `Moto.llega` lleva cada punto al camino abierto más cercano que esté unido a la red, hasta unos 6 km. Si queda lejos de donde se pidió, la aplicación lo dice (`aviLejos`); si no hay nada, da error en vez de pasar por donde no se puede.
+- Después `T.leg`, en `web/pistas.js`, lo repasa con la base de pistas, y `legX` rodea lo que no toque. Un servidor sin normas no vale: su respuesta no trae `ley` y calcula el móvil.
+- Del catálogo no se sugieren las rutas con tramos sin permiso conocido (`du`) ni las que estén en época de cierre (`cl`). Al abrirlas en el planificador se busca otro paso.
+- Lo que no se sabe: montes públicos con límites propios, vías pecuarias, Red Natura, grupos numerosos que necesitan autorización, cortes del día y señales que no estén en OpenStreetMap. La aplicación lo avisa.
 
 ### La ruta en segundo plano
 

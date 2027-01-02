@@ -54,12 +54,14 @@ class Rutas:
         """Devuelve (estado http, json en bytes)."""
         try:
             per, pts, av = d["perfil"], [float(x) for x in d["p"]], [float(x) for x in d.get("av") or []]
+            ley = d.get("ley", 0)      # qué normas se respetan (Ley.java). Las aplicaciones de antes de la 0.14.0 no lo mandan
+            assert type(ley) is int and 0 <= ley < 256
             assert per in PERFILES and len(pts) == 4 and len(av) % 3 == 0 and len(av) <= 900 and all(map(math.isfinite, pts + av))
             assert all(-20 < x < 6 for x in pts[::2]) and all(26 < y < 45 for y in pts[1::2])
         except (KeyError, TypeError, ValueError, AssertionError):
             return 400, b'{"error":"formato"}'
         i, lista = str(next(self.n)).encode(), lambda v: ",".join("%.6f" % x for x in v)
-        l = "\t".join([i.decode(), per, "".join("1" if d.get(k) is True else "0" for k in ("sen", "legal", "vet", "sinauto")), lista(pts), lista(av)])
+        l = "\t".join([i.decode(), per, "".join("1" if d.get(k) is True else "0" for k in ("sen", "legal", "vet", "sinauto")) + str(ley), lista(pts), lista(av)])
         with self.lock:
             if len(self.pide) >= COLA:
                 return 503, b'{"error":"ocupado"}'

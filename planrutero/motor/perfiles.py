@@ -2,7 +2,8 @@
 P={'carretera':[9,3.2,1.5,1,.95,1.15,1.7,4,40,None],'divertida':[6,2.4,1.1,1,1.15,1.5,2,5,60,None],'mixta':[14,6,2.4,1.45,1.1,1,1.7,1.9,.85,None],'facil':[18,8,3.2,1.9,1.4,1.1,1.9,1.6,.72,None],'dificil':[25,15,5.5,3.2,2.2,1.4,2.4,1.6,.62,None],'trail':[22,10,4.2,2.6,1.9,1.3,2.2,1.6,.62,None],'directa':[.55,.65,.85,1,1.15,1.5,2,4,60,None]}
 # cuánto cuesta cada nivel de pista: fácil, media, difícil y la que no se sabe cómo está. «facil» deja las medias para cuando no hay otra cosa. Los mismos niveles que pinta la aplicación (nivel() de Moto.java)
 N={'mixta':(1,1.2,1.8,1.2),'facil':(1,4,9,2.2),'trail':(1.3,1,1.5,1),'dificil':(1.9,1.1,1,1.1)}
-T='''---context:global
+T='''---model:btools.router.Ley
+---context:global
 assign downhillcost = 0
 assign uphillcost = 0
 assign downhillcutoff = 0
@@ -26,11 +27,11 @@ assign no_moto =
   switch motorcycle= switch motor_vehicle= switch vehicle= access=no
       vehicle=no motor_vehicle=no motorcycle=no
 assign restringido =
-  switch motorcycle= switch motor_vehicle= switch vehicle= or access=private or access=permit or access=customers or access=delivery or access=military access=agricultural
-      or vehicle=private or vehicle=permit or vehicle=military vehicle=agricultural
-      or motor_vehicle=private or motor_vehicle=permit motor_vehicle=agricultural
-      or motorcycle=private or motorcycle=permit motorcycle=agricultural
-assign permitido = or motorcycle=yes|designated|permissive|destination motor_vehicle=yes|designated|permissive|destination
+  switch motorcycle= switch motor_vehicle= switch vehicle= access=private|permit|customers|delivery|military|agricultural|destination|psv|hov
+      vehicle=private|permit|military|agricultural|destination|psv|hov|emergency
+      motor_vehicle=private|permit|agricultural|destination|psv|hov|emergency
+      motorcycle=private|permit|agricultural|destination
+assign permitido = or motorcycle=yes|designated|permissive motor_vehicle=yes|designated|permissive
 assign suelo = surface=unpaved|gravel|ground|dirt|grass|compacted|sand|fine_gravel|earth|mud|clay|rock|stone|pebblestone
 assign duro = or smoothness=very_bad|horrible|very_horrible|impassable or tracktype=grade5 and tracktype= surface=rock|stone|mud|sand
 assign facil = and not smoothness=bad or tracktype=grade1|grade2 and tracktype= surface=gravel|fine_gravel|compacted|pebblestone|asphalt|concrete|paved
@@ -56,6 +57,11 @@ assign costfactor
   switch restringido switch or legal vetado 10000 add 5 multiply base 5
   switch and duro not highway=track multiply base 1.6
   base
+# qué clase de pista es, para Ley.java: 0 no es pista, 1 asfaltada, 2 abierta a motos según el mapa, 3 las demás
+assign trafficsourcedensity =
+  switch highway=track switch surface=asphalt|concrete|paved|paving_stones|sett|cobblestone|metal|wood 1 switch moto 2 3
+  switch highway=path|bridleway switch moto 2 3
+  0
 assign priorityclassifier = 0
 assign isbadoneway = 0
 assign isgoodoneway = 0
@@ -71,7 +77,7 @@ assign onewaypenalty =
 ---context:node
 assign initialcost =
   switch motorcycle=yes|designated|permissive 0
-  switch or motorcycle=no|private or motor_vehicle=no|private access=no|private 1000000
+  switch or motorcycle=no|private or motor_vehicle=no|private|agricultural access=no|private 1000000
   switch barrier=bollard|block 1000000
   0
 '''
