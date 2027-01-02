@@ -26,7 +26,7 @@ const CUANDO=()=>{const H=today();return`<h2>¿Qué día la vais a hacer?</h2><d
 let cieN=0,cieM=[],cieC=[],cieH='',cieK='';
 /** Al repintar el panel se deja lo último que se sabía de ese día, para que no parpadee, y se vuelve a mirar. */
 const cieDe=()=>[P.id,P.date,calc,legs.length,...legs.map(l=>l.d)].join();
-const cieYa=()=>{const e=$('#pron');if(!e)return;if(cieK===cieDe())e.innerHTML=cieH;cielo()};
+const cieYa=()=>{const e=$('#pron');if(!e)return;e.innerHTML=cieK===cieDe()?cieH:P.date?'<h3>El tiempo en la ruta</h3><p class="mut">Mirando la previsión…</p>':'';cielo()};
 const resumen=(W,S)=>{if(W.length<S*.6)return'';const M=malTiempo(W,99),h=k=>M[k].reduce((a,[x,y])=>a+Math.max(.25,y.t-x.t),0),t=Math.round(Math.max(...W.map(s=>s.T)))+' °C';return h('nieve')?'Nieve':h('lluvia')?(h('lluvia')>1.5?'Lluvia':'Algo de lluvia'):h('hielo')?'Hielo':h('viento')?'Viento':h('niebla')?'Niebla':'Seco, '+t};
 /** Mira el tiempo de la ruta que se ve: lo pinta en el mapa y rellena #pron y los días de CUANDO. Se llama al dibujar y cuando llega la previsión. */
 async function cielo(){const my=++cieN;if(!map?.getSource('cielo'))return;const on=!panel&&legs.length&&!legs.some(l=>l.err)&&(P.date||sePide()),D=on?days():[],R=[];
