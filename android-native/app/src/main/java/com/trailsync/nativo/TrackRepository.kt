@@ -8,6 +8,9 @@ import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.update
 
+/** Punto marcado en marcha con el botón de incidencia. Qué ha pasado lo pregunta después PlanRutero; [kind] solo viene puesto si ya se sabe («cortado»). */
+data class Mark(val lat: Double, val lon: Double, val time: Long, val kind: String? = null)
+
 /** Estado de la grabación que comparten el servicio de GPS y la pantalla. */
 data class TrackState(
     val location: Location? = null,
@@ -17,6 +20,7 @@ data class TrackState(
     val distanceM: Double = 0.0,
     val elevationGainM: Double = 0.0,
     val maxSpeedMs: Float = 0f,
+    val marks: List<Mark> = emptyList(),
 )
 
 /**
@@ -67,7 +71,7 @@ object TrackRepository {
         val now = System.currentTimeMillis()
         file?.writeText("#$now\n")
         MotionRecorder.start()
-        _state.update { it.copy(recording = true, startedAt = now, points = emptyList(), distanceM = 0.0, elevationGainM = 0.0, maxSpeedMs = 0f) }
+        _state.update { it.copy(recording = true, startedAt = now, points = emptyList(), distanceM = 0.0, elevationGainM = 0.0, maxSpeedMs = 0f, marks = emptyList()) }
     }
 
     /** Para la grabación y devuelve los puntos grabados. */
@@ -80,7 +84,30 @@ object TrackRepository {
     }
 
     fun clearTrack() {
-        _state.update { it.copy(points = emptyList(), distanceM = 0.0, elevationGainM = 0.0, maxSpeedMs = 0f) }
+        _state.update { it.copy(points = emptyList(), distanceM = 0.0, elevationGainM = 0.0, maxSpeedMs = 0f, marks = emptyList()) }
+    }
+
+    enum class Marked { YES, REPEATED, NO_GPS, NOT_RECORDING }
+
+    private const val MARK_REPEAT_MS = 5_000L
+    private const val MARK_STALE_MS = 15_000L
+
+    /** Marca una incidencia donde está la moto, o en [at] si se sabe el sitio exacto. */
+    fun mark(kind: String? = null, at: TrackPoint? = null, now: Long = System.currentTimeMillis()): Marked {
+        val s = _state.value
+        val loc = s.location
+        val p = at ?: loc?.let { TrackPoint(it.latitude, it.longitude, accuracy = if (it.hasAccuracy()) it.accuracy else null, time = it.time) }
+        val r = canMark(s, p, now)
+        if (r == Marked.YES && p != null) _state.update { it.copy(marks = it.marks + Mark(p.lat, p.lon, now, kind)) }
+        return r
+    }
+
+    internal fun canMark(s: TrackState, p: TrackPoint?, now: Long): Marked = when {
+        !s.recording -> Marked.NOT_RECORDING
+        p == null || (p.accuracy ?: 0f) > MAX_ACCURACY_M || now - (p.time ?: now) > MARK_STALE_MS -> Marked.NO_GPS
+        // Con guantes es fácil pulsar dos veces
+        now - (s.marks.lastOrNull()?.time ?: 0L) < MARK_REPEAT_MS -> Marked.REPEATED
+        else -> Marked.YES
     }
 
     fun onLocation(fix: Location) {

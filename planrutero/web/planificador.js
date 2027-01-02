@@ -45,7 +45,7 @@ function corta(q,modo){const h=pegado(q);if(h.d>2)return say('Ese punto queda le
   if(P.mode==='dia'&&modo!=='giro'){P.forma='ida';P.dest={...P.end};P.meta='justo'}day=0;P.touched=true;
   return reroute().then(()=>{focus();const d=t0-total().d;tip(`<b>${modo==='fin'?'La ruta acaba':'La ruta empieza'} ahora en ${esc(o.name)}</b><p>${modo==='giro'?'Haces la vuelta entera desde ahí.':d>.5?`He quitado ${km(d)} km. Quedan ${km(total().d)}.`:`Son ${km(total().d)} km.`} Para añadir puntos nuevos, toca el mapa.</p><div class="opts">${modo!=='fin'?'<button data-a="desdeaqui">Ir hasta ahí desde donde estoy</button>':''}<button data-a="undo">Deshacer</button></div><button data-a="tipx" style="width:100%">Seguir</button>`)})}
 const cortes=(i='')=>`<div class="opts"><button class="go" data-a="corta" data-v="ini" data-i="${i}">Empezar la ruta aquí<small style="color:#dce9fa">Quita lo que queda antes</small></button><button data-a="corta" data-v="fin" data-i="${i}">Acabar la ruta aquí<small>Quita lo que queda después</small></button>${redonda()&&!nights(P.stops)?`<button data-a="corta" data-v="giro" data-i="${i}" style="grid-column:1/-1">Empezar aquí y dar la vuelta entera</button>`:''}</div>`;
-const editaIni=()=>`${PRN.sitios?.boton()||''}<div class="opts"><button data-a="eligeini">Elegir dónde empieza<small>Toca un punto de la ruta</small></button><button data-a="alreves">Hacerla al revés<small>Del final al principio</small></button></div>`;
+const editaIni=()=>`${PRN.inc?.aviso()||''}${PRN.sitios?.boton()||''}<div class="opts"><button data-a="eligeini">Elegir dónde empieza<small>Toca un punto de la ruta</small></button><button data-a="alreves">Hacerla al revés<small>Del final al principio</small></button></div>`;
 /** Cambia la salida o la llegada. Con la ruta ya hecha no se tocan sus puntos: solo se traza hasta el nuevo. */
 
 // ---------- sitios conocidos: picos, miradores, puertos, embalses, cascadas y ermitas ----------
@@ -91,7 +91,7 @@ const dayTime=()=>{const D=days()[0];return D?D.t1-D.t0:0};
 /** Si lo que sale se aparta de lo pedido, se dice. */
 const fits=()=>{if(calc)return'<p class="mut">Calculando la ruta con lo que has puesto. Puedes seguir contestando.</p>';if(falta()||!legs.length||legs.some(l=>l.err))return'';const t=dayTime(),d=total().d,q=P.meta==='kms'?[d,P.kms,v=>km(v)+' km']:[t,P.hours,hm],r=P.meta==='justo'?1:q[0]/q[1];if(!t)return'';
   const n=total().n,malo=n[3]+n[4],av=P.style==='facil'&&malo>d*.1?`<div class="warn">Por aquí no hay bastante pista fácil enlazada: lleva ${km(malo)} km más difíciles. Prueba «Otra ruta».</div>`:'';
-  return av+(r>(P.meta==='kms'?1.25:1.06)||r<.75?`<div class="warn">Pedíais ${q[2](q[1])} y esta sale a ${q[2](q[0])}. ${r>1&&(P.forma!=='circ'||visitas().length)?'Solo para llegar ya hace falta eso.':'Pide otra o cambia el tipo de camino.'}</div>`:`<p>Esta ruta son <b>${km(d)} km</b> y <b>${hm(t)}</b> con paradas.</p>`)};
+  return(PRN.inc?.aviso()||'')+av+(r>(P.meta==='kms'?1.25:1.06)||r<.75?`<div class="warn">Pedíais ${q[2](q[1])} y esta sale a ${q[2](q[0])}. ${r>1&&(P.forma!=='circ'||visitas().length)?'Solo para llegar ya hace falta eso.':'Pide otra o cambia el tipo de camino.'}</div>`:`<p>Esta ruta son <b>${km(d)} km</b> y <b>${hm(t)}</b> con paradas.</p>`)};
 
 // ---------- otra ruta ----------
 // Las propuestas hechas con las mismas opciones. Cada una guarda sus paradas y por dónde pasa (cuadros de unos 200 m, con los de al lado) para no repetirse.

@@ -94,6 +94,8 @@ adb shell input swipe 540 1800 540 300 300; sleep 2
 need "Ir al mapa sin grupo"; down "Grabando la salida"; shot moto-00-inicio 1
 tap "Ir al mapa sin grupo"; sleep 4
 ride 25
+# Una incidencia, con un solo toque
+tap "Marcar incidencia"; shot moto-06-incidencia 1; ride 2
 gps recta; sensor gyroscope 0:0.4:0; ride 6; gps curva; sensor gyroscope 0:0:0; ride 5
 sensor acceleration 0:0:0; sleep 0.5; sensor acceleration 0:28:0; sensor acceleration 0:9.81:0; ride 5; gps salto
 shot moto-01-mapa 1
@@ -123,4 +125,9 @@ print('hora de cada punto', [e.text[11:19] for e in r.iter('{http://www.topograf
 print('puntos', pts, 'lean', v('leanMax'), 'saltos', [e.attrib for e in r.iter(M + 'jump')])
 assert pts > 30 and -45 < min(v('leanMax')) < -25 and len(list(r.iter(M + 'jump'))) == 1
 print('TELEMETRÍA CORRECTA')
+G = '{http://www.topografix.com/GPX/1/1}'
+w = [x for x in r.iter(G + 'wpt') if x.findtext(G + 'type') == 'incidencia']
+print('incidencias', [(x.attrib, x.findtext(G + 'time')) for x in w])
+assert len(w) == 1 and abs(float(w[0].get('lon')) + 2.11439) < .001 and w[0].findtext(G + 'time')
+print('INCIDENCIA CORRECTA')
 PY

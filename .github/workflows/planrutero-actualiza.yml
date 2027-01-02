@@ -54,6 +54,7 @@ jobs:
           cd "$RUNNER_TEMP/srv" && awk '{print $1"  "$3}' "$GITHUB_WORKSPACE/planrutero/servidor/archivos.sha256" | sha256sum -c --quiet
           TZ=Europe/Madrid python3 "$GITHUB_WORKSPACE/planrutero/servidor/prueba_grupo.py" "$RUNNER_TEMP/srv"
           TZ=Europe/Madrid python3 "$GITHUB_WORKSPACE/planrutero/servidor/prueba_tramos.py" "$RUNNER_TEMP/srv"
+          TZ=Europe/Madrid python3 "$GITHUB_WORKSPACE/planrutero/servidor/prueba_incidencias.py" "$RUNNER_TEMP/srv"
       - name: Activar KVM
         run: |
           echo 'KERNEL=="kvm", GROUP="kvm", MODE="0666", OPTIONS+="static_node=kvm"' | sudo tee /etc/udev/rules.d/99-kvm4all.rules

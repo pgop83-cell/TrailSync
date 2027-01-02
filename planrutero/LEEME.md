@@ -6,6 +6,7 @@ La aplicación es la web de la previa dentro de un WebView, con un motor de ruta
 - `web/portada.js` y `portada.css`: lo primero que se ve. Perfil, rutas hechas y sin hacer, retos, medallas, garaje y los botones de abajo. Va encima del planificador, en su propio shadow, y usa `PRN.k` de `movil.js`. `mantenimiento.json` son los intervalos y manuales de cada moto.
 - `web/grupo.js`: la pestaña Grupo (muro, retos, ranking, medallas y mapa conquistado) y Navegar. Dibuja con las piezas de `portada.js` (`PRN.casa`) lo que calcula el servidor. `medallas.json` es el catálogo, el mismo para la aplicación y el servidor.
 - `web/tramos.js`: la pestaña Tramos, la ficha de cada tramo, las chapas (Seda, mejor flow; Rayo, mejor tiempo; Pleno, los dos) y el mapa de calor, en Grupo y como capa del planificador.
+- `web/incidencias.js`: la pregunta «¿Qué pasó aquí?» por cada punto marcado en marcha, la capa de incidencias del planificador, el aviso si la ruta pasa por alguna y el botón de rodearla.
 - `web/cerca.js`: ideas para salir cerca del GPS, en Yo, en el muro y en «Salidas del grupo». Solo salen si el grupo tiene menos de cuatro salidas en los últimos 30 días, y siempre como propuestas. Usa la última posición conocida; nunca pide el permiso sin que se pulse. Las imágenes son `datos/vistas`, hechas con `datos/herramientas/vistas.js`; una ruta sin imagen no se propone.
 - `web/planificador.js`: no es un archivo suelto de la web. `adaptar.py` lo mete dentro de `app.js`, en el sitio de la antigua `loop()`. Lleva los colores de la línea, el nuevo inicio, los sitios conocidos y la ruta de un día.
 - «Visitar» (`PRN.visitar` y `PRN.google`, en `movil.js`): abre el sitio en Google Maps buscándolo por nombre y pueblo, sin clave. En un alojamiento abre su página de Booking si la trae en la web (434 la traen); en los demás, «Buscar en Booking» busca por el nombre y puede no salir.
@@ -92,6 +93,23 @@ Se dejan en `fotos-motos`, junto al servidor, sueltas o en un zip, y no hay que 
 - `servidor/calor.py`: cuadros de unos 55 m con cuántas salidas han pasado, sin decir quién ni cuándo. Se tapa 1 km alrededor de donde empieza o acaba cualquier salida, con el centro corrido al azar una sola vez; hasta 2,5 km todo vale una pasada.
 - `GET /api/grupo/tramos`, `GET /api/grupo/tramos/<id>`, `PUT /api/grupo/tramos/<id>` (`{"cerrado": true}`) y `GET /api/grupo/calor` (`&de=yo`, solo lo propio).
 - `servidor/prueba_tramos.py` prueba las normas y que no se pueda sacar dónde vive nadie.
+
+## Incidencias en la ruta
+
+En marcha solo se guarda el sitio y la hora, con un toque. Cada marca va en el GPX, antes de `<trk>`, para cualquier aplicación que grabe:
+
+```xml
+<wpt lat="42.773950" lon="-0.879350"><time>2026-05-01T08:00:05Z</time><name>Incidencia</name><type>incidencia</type></wpt>
+```
+
+Si ya se sabe qué es, se añade dentro `<extensions><moto:incident kind="cortado"/></extensions>` (`xmlns:moto="urn:moto-telemetry:1"`). Como mucho, 60 por salida.
+
+- `servidor/incidencias.py` guarda las marcas y decide quién ve cada una. Sin contestar, solo quien la marcó. Contestada, todo el grupo, sin decir quién avisó. Lo que está a menos de 1 km de donde empieza o acaba una salida solo lo ve quien lo marcó.
+- Cada tipo caduca a los días que dice `DIAS`, que son los mismos que en `TIPOS` de `web/incidencias.js`. A quien pasa después se le pregunta si sigue: «sí» vuelve a contar el plazo y «ya no está» la quita.
+- `GET /api/grupo/incidencias`, `PUT /api/grupo/incidencias/<salida>-<n>` con `{tipo, nota, p, t}` de quien la marcó, y `PUT /api/grupo/incidencias/<número>` con `{e: si|no|nose}` de quien ha pasado.
+- Rodearla añade un corte de 60 m a los del plan (`P.inc`), que ya usan los dos motores. Deja de contar al caducar.
+- Sin conexión se contesta igual: las marcas se leen de la salida guardada en el móvil y las respuestas esperan allí.
+- `servidor/prueba_incidencias.py` prueba las normas y la privacidad.
 
 ### Actualizaciones y página de descarga
 Las APK publicadas están en `apps`, junto al servidor, con `apps.json`. `servidor/publicar.py` prepara la carpeta y comprueba las firmas. Se copian primero las APK y al final `apps.json`; no hay que reiniciar nada, y una APK a medio copiar no se ofrece.

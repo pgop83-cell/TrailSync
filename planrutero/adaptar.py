@@ -14,7 +14,7 @@ for p in G: shutil.copy(p,out/'pois'/(p.stem+'.bin'))
 shutil.copy(sit/'towns.json',out);shutil.copy(aqui/'datos/es.json',out)
 # motos añadidas después de la previa
 M=json.load(open(out/'motos.json'));M['motos']+=[m for m in json.load(open(aqui/'datos/motos-nuevas.json')) if m['id'] not in {x['id'] for x in M['motos']}];(out/'motos.json').write_text(json.dumps(M,ensure_ascii=False))
-for f in('movil.js','movil.css','pistas.js','portada.js','portada.css','grupo.js','tramos.js','cerca.js','sitios.js','medallas.json','mantenimiento.json'): shutil.copy(aqui/'web'/f,out/f)
+for f in('movil.js','movil.css','pistas.js','portada.js','portada.css','grupo.js','tramos.js','cerca.js','sitios.js','incidencias.js','medallas.json','mantenimiento.json'): shutil.copy(aqui/'web'/f,out/f)
 shutil.copytree(aqui/'web/fuente',out/'fuente');
 runpy.run_path(str(aqui/'analisis.py')) # analizar las salidas en el móvil
 shutil.copy(aqui/'web/trailsync-icono.webp',out)
@@ -97,7 +97,10 @@ r("${P.mode==='dia'?again():''}<h3>Llévatela","<h3>Llévatela")
 # zona y motor
 r("bottom:{low:140,mid:innerHeight*.46+25,high:innerHeight*.5}[$('#sheet').dataset.h]","bottom:PRN.panel()??{low:140,mid:innerHeight*.46+25,high:innerHeight*.5}[$('#sheet').dataset.h]")
 r("const mark=()=>{","const mark=PRN.mark=()=>{")
-r("map.on('click',e=>tap(e))","map.on('click',e=>PRN.tap(e)||!pick&&(PRN.sitios.tap(e)||PRN.tramos.tap(e,tap))||tap(e))")
+# las incidencias del grupo que se rodean: dejan de contar al caducar y tienen su propio dibujo
+r("const CUT=x=>x.cut;","const CUT=x=>x.cut&&!(x.fin<new Date().toISOString().slice(0,10));")
+r("if(showInc)P.inc.forEach((x,i)=>{","if(showInc)P.inc.forEach((x,i)=>{if(x.ic)return;")
+r("map.on('click',e=>tap(e))","map.on('click',e=>PRN.tap(e)||!pick&&(PRN.inc.tap(e)||PRN.sitios.tap(e)||PRN.tramos.tap(e,tap))||tap(e))")
 r("const Z={w:-4.05,e:2.3,s:41.3,n:43.6}","const Z={w:-18.4,e:4.5,s:27.4,n:43.95}")
 r("memo.set(k,ask({a:[a.lon,a.lat],b:[b.lon,b.lat],style,o}))","memo.set(k,PRN.leg({a:[a.lon,a.lat],b:[b.lon,b.lat],style,o},ask))")
 r("await ask({match:I.map(i=>[S.q[i].lon,S.q[i].lat])})","await PRN.match(I.map(i=>[S.q[i].lon,S.q[i].lat]),ask)")
@@ -226,7 +229,7 @@ r("if(m.buf){parse(m.buf);","if(m.buf){parse(m.buf);if(m.nv&&m.nv.byteLength===G
 (out/'niveles.bin').write_bytes((aqui/'datos/niveles.bin.gz').read_bytes());(out/'lugares.bin').write_bytes((aqui/'datos/lugares.json.gz').read_bytes());shutil.copytree(aqui/'datos/pistas',out/'pistas')
 h=(out/'index.html').read_text()
 h=re.sub(r'<link rel="stylesheet" href="https://fonts[^>]*>','<link rel="stylesheet" href="fuente/overpass.css">',h);h=re.sub(r'<meta name="claude:search"[^>]*>\n','',h)
-for a,b in [('<link rel="stylesheet" href="app.css">','<link rel="stylesheet" href="app.css"><link rel="stylesheet" href="movil.css">'),('<script src="plan.js">','<script src="movil.js"></script><script src="pistas.js"></script><script src="portada.js"></script><script src="grupo.js"></script><script src="tramos.js"></script><script src="cerca.js"></script><script src="sitios.js"></script><script src="plan.js">'),('width=device-width,initial-scale=1"','width=device-width,initial-scale=1,viewport-fit=cover"'),('Previa: Cantabria a Barcelona por el Pirineo','Planificador de rutas en moto')]:
+for a,b in [('<link rel="stylesheet" href="app.css">','<link rel="stylesheet" href="app.css"><link rel="stylesheet" href="movil.css">'),('<script src="plan.js">','<script src="movil.js"></script><script src="pistas.js"></script><script src="portada.js"></script><script src="grupo.js"></script><script src="tramos.js"></script><script src="cerca.js"></script><script src="sitios.js"></script><script src="incidencias.js"></script><script src="plan.js">'),('width=device-width,initial-scale=1"','width=device-width,initial-scale=1,viewport-fit=cover"'),('Previa: Cantabria a Barcelona por el Pirineo','Planificador de rutas en moto')]:
     if a not in h: sys.exit('index.html ha cambiado: '+a)
     h=h.replace(a,b)
 (out/'index.html').write_text(h)
