@@ -227,6 +227,12 @@ class Grupo:
         L = self.cielo and not self.base.sql("SELECT 1 FROM botretos WHERE per=?", (f"s{s}",)) and self.base.sql("SELECT per, ini FROM botretos WHERE per LIKE 's%' AND fin=? LIMIT 1", (ts(s),))
         if not L or date.fromtimestamp(L[0][1]) < s - timedelta(14) or not self.cielo.finde_malo(s - timedelta(2)):
             return
+        # si en esa semana de más se cierra algún sitio, o Cantabria cierra sus pistas, no sigue: salen retos nuevos
+        ini, fin = date.fromtimestamp(L[0][1]), s + timedelta(6)
+        D = {p["id"]: p for p in self.lugares}
+        Q = [json.loads(j).get("lugar") for j, in self.base.sql("SELECT json FROM botretos WHERE per=?", (L[0][0],))]
+        if BOT.cierra(fin) and not BOT.cierra(ini) or any(i and (i not in D or not BOT.abierto(D[i], ini, fin)) for i in Q):
+            return
         self.base.sql("UPDATE botretos SET fin=? WHERE per=?", (ts(s + timedelta(7)), L[0][0]))
         self.avisa("*", "Los retos siguen otra semana", "El fin de semana ha hecho malo, así que tenéis una semana más para los mismos retos.", "retos", f"sigue:{s}")
 
@@ -600,7 +606,7 @@ class Grupo:
                 sab = hoy if hoy.weekday() == 6 else hoy + timedelta(5 - hoy.weekday())
                 hechos, visto = T.get(yo, set()), {x[2:] for r in e["S"].get(yo, []) for x in r["lug"] if x[:2] == "l:"}
                 R = {q["lugar"]: q["n"] for q in e["res"].values() if q.get("lugar") and q["id"] not in hechos and q["ini"] <= ahora < q["fin"]}
-                L = [p for p in self.lugares if BOT.abierto(p, sab)]
+                L = [p for p in self.lugares if BOT.abierto(p, sab, sab if hoy.weekday() == 6 else sab + timedelta(1))]
                 C2 = [{**p, "por": R[p["id"]]} for p in L if p["id"] in R] + [p for pista, n in ((True, 3), (False, 1)) for p in sorted((p for p in L if bool(p.get("pista")) == pista and p["id"] not in R and p["id"] not in visto and p["km"][1] < 130), key=lambda p: sum(map(ord, p["id"])) * sab.toordinal() % 997)[:n]]
                 finde = {"dias": [str(sab)] if hoy.weekday() == 6 else [str(sab), str(sab + timedelta(1))], "l": [{k: p[k] for k in ("id", "n", "p", "km", "alt", "por") if k in p} for p in C2]}
             return {"yo": yo, "t": round(ahora), "gente": e["gente"], "det": e["det"], "bot": bot, "finde": finde, "piques": self.mis_piques(yo, e), "muro": self.mira_muro(e), "cerca": self.cerca.get(yo, []), "act": [i for i, m in self.med.items() if m["cat"] != "raras"],
@@ -811,7 +817,7 @@ class Grupo:
         q = {"tipo": tipo, "dato": dato, "ambito": amb, "de": yo, "frase": frase, "meta": 1, "si": {}}
         if tipo == "lugar":
             p = next((p for p in self.lugares if p["id"] == d.get("lugar")), None)
-            if not p:
+            if not p or not BOT.abierto(p, date.fromtimestamp(self.ahora())):
                 return 400, {"error": "lugar"}
             q.update({"n": tit.format(BOT.al(p["n"])), "lugar": p["id"], "si": {"sitio": "l:" + p["id"]}})
         elif tipo == "libre":
@@ -831,7 +837,10 @@ class Grupo:
         if CORRER.search(q["n"] + " " + frase):
             return 422, {"error": "correr"}
         dias = max(1, min(60, int(d["dias"]) if str(d.get("dias", "")).isdigit() else 14))
-        fin = ts(date.fromtimestamp(self.ahora()) + timedelta(dias))
+        hoy = date.fromtimestamp(self.ahora())
+        if tipo == "lugar":     # si el sitio se cierra antes, el reto acaba la víspera
+            dias = next((k for k in range(1, dias) if not BOT.abierto(p, hoy + timedelta(k))), dias)
+        fin = ts(hoy + timedelta(dias))
         self.base.sql("INSERT INTO piques VALUES(?,?,?,?,?)", (i, yo, self.ahora(), fin, json.dumps(q, ensure_ascii=False)))
         for x in para:
             self.base.sql("INSERT INTO picados VALUES(?,?,'nuevo',?)", (i, x, self.ahora()))

@@ -29,10 +29,12 @@ def nota_off(ini, fin):
 
 
 def abierto(p, ini, fin=None):
-    """Si a ese sitio se puede ir entre esos dos días: ni nieve ni pistas cerradas."""
-    fin = fin or ini
-    return all(not p.get("meses") or p["meses"][0] <= d.month <= p["meses"][1] for d in (ini, fin)) and not (
-        p.get("cierre") and (cierra(ini) or cierra(fin)) or p.get("cierre") == 2 and any(801 <= d.month * 100 + d.day <= 1015 for d in (ini, fin)))
+    """Si a ese sitio se puede ir todos los días entre esos dos: ni nieve ni pistas cerradas."""
+    for i in range(((fin or ini) - ini).days + 1):
+        d = ini + timedelta(i)
+        if p.get("meses") and not p["meses"][0] <= d.month <= p["meses"][1] or p.get("cierre") and cierra(d) or p.get("cierre") == 2 and 801 <= d.month * 100 + d.day <= 1015:
+            return False
+    return True
 
 
 def sitios(L, ini, fin, usados, rnd, ok):
@@ -136,8 +138,8 @@ def semana(ini, L, usados, activos, cielo=None, hoy=None):
     R.append(al_sitio(c, "fácil", ["Conquista {el}", "Hasta {el} y vuelta", "Uno de carretera: {N}"] if not c.get("d") else ["Descubre {el}", "Hasta {el} y vuelta"], r))
     f = r.choice([70, 72, 75])
     X = [{"n": "Media y media", "tx": "Una salida con 20 km de asfalto y 10 de off. " + nota_off(ini, fin), "dato": "salidas", "meta": 1, "si": {"road_min": 20, "off_min": 10}},
-         {"n": "Camino nuevo", "tx": "Haz 15 km por donde no habías pasado nunca.", "dato": "km_nuevos", "meta": 15},
-         {"n": "Colonizador", "tx": "Pisa 5 cuadros del mapa en los que nunca habías estado.", "dato": "cuadros_nuevos", "meta": 5},
+         {"n": "Camino nuevo", "tx": "Haz 15 km por donde no habías pasado nunca, siempre por vías abiertas a las motos.", "dato": "km_nuevos", "meta": 15},
+         {"n": "Colonizador", "tx": "Pisa 5 cuadros del mapa en los que nunca habías estado, siempre por vías abiertas a las motos.", "dato": "cuadros_nuevos", "meta": 5},
          {"n": "Fino en el barro", "tx": f"Flow de {f} o más en una salida con 10 km de off. " + nota_off(ini, fin), "dato": "flow", "meta": f, "ambito": "salida", "si": {"off_min": 10}},
          {"n": "Cuesta arriba", "tx": "Suma 800 m de subida.", "dato": "subida", "meta": 800}]
     if activos > 1 and not mal:
@@ -172,17 +174,17 @@ def mes(ini, fin, L, usados, activos):
     R = Q + [
         {"n": "Mes de barro", "tx": f"{off} km de off en el mes. " + nota, "dif": "difícil", "dato": "off_km", "meta": off},
         {"n": f"{una} km de pistas del tirón", "tx": f"Una sola salida con {una} km de off, a tu ritmo y con las paradas que quieras. " + nota, "dif": "medio", "dato": "off_km", "meta": una, "ambito": "salida"},
-        {"n": f"Por encima de {a}", "tx": f"Sube con la moto a {a} m de altitud, por donde quieras. El bot lo mira en el mapa." + ("" if verano else " Mira antes si hay nieve o hielo."), "dif": "medio", "dato": "alt_max", "meta": a, "ambito": "salida"}]
+        {"n": f"Por encima de {a}", "tx": f"Sube con la moto a {a} m de altitud, por cualquier vía abierta a las motos. El bot lo mira en el mapa." + ("" if verano else " Mira antes si hay nieve o hielo."), "dif": "medio", "dato": "alt_max", "meta": a, "ambito": "salida"}]
     f, u = r.choice([78, 80, 82]), min(una, 25)
     X = [{"n": "Fino en el monte", "tx": f"Flow de {f} o más en una salida con {u} km de off. " + nota, "dif": "difícil", "dato": "flow", "meta": f, "ambito": "salida", "si": {"off_min": u}},
          {"n": "Escalera al cielo", "tx": "1.500 m de subida en una sola salida.", "dif": "medio", "dato": "subida", "meta": 1500, "ambito": "salida"},
-         {"n": "Mapa en blanco", "tx": "Pisa 15 cuadros nuevos del mapa.", "dif": "medio", "dato": "cuadros_nuevos", "meta": 15},
-         {"n": "Terreno desconocido", "tx": "Haz 40 km por donde no habías pasado nunca.", "dif": "medio", "dato": "km_nuevos", "meta": 40}]
+         {"n": "Mapa en blanco", "tx": "Pisa 15 cuadros nuevos del mapa, siempre por vías abiertas a las motos.", "dif": "medio", "dato": "cuadros_nuevos", "meta": 15},
+         {"n": "Terreno desconocido", "tx": "Haz 40 km por donde no habías pasado nunca, siempre por vías abiertas a las motos.", "dif": "medio", "dato": "km_nuevos", "meta": 40}]
     if activos > 1:
         X.append({"n": "Cuadrilla", "tx": "Una salida de 30 km de off o más con alguien del grupo." if una >= 30 else "Una salida con alguien del grupo y 15 km de off o más.", "dif": "medio", "dato": "grupo_salidas", "meta": 1, "si": {"off_min": 30 if una >= 30 else 15}})
     R.append(r.choice(X))
     R.append({**r.choice([{"n": "Todos al monte", "tx": f"{una * n} km de off entre todo el grupo. " + nota, "dato": "off_km", "meta": una * n}] * 2 + [
-        {"n": "A pintar el mapa", "tx": f"{15 * n} cuadros nuevos entre todo el grupo.", "dato": "cuadros_nuevos", "meta": 15 * n}]), "dif": "medio", "equipo": 1})
+        {"n": "A pintar el mapa", "tx": f"{15 * n} cuadros nuevos entre todo el grupo, siempre por vías abiertas a las motos.", "dato": "cuadros_nuevos", "meta": 15 * n}]), "dif": "medio", "equipo": 1})
     for q in R:
         q["pts"] = PTS[q["dif"]]
         if q["n"] != "Mes de barro":
