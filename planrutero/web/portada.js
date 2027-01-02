@@ -196,9 +196,10 @@ const CONS=[['Motor',[['aceite','Aceite y filtro',1],['aceite_solo','Aceite de m
  ['Frenos',[['pastillas','Pastillas delanteras',1],['pastillas_t','Pastillas traseras',1],['discos','Discos de freno',1],['frenos','Líquido de frenos',1],['latiguillos','Latiguillos de freno',0]]],
  ['Suspensión',[['horquilla','Aceite de horquilla',0]]],
  ['Electricidad',[['bateria','Batería',1]]]];
+const CARDAN=/^(bmw-(r-|hp2)|moto-guzzi)/;
 const RUEDA=['trasero','delantero'],AIRE=/^(bmw-r-12-g-s|bmw-r-ninet|ducati-scrambler|moto-guzzi|royal-enfield-(himalayan-411|scram-411)|suzuki-(vanvan|dr-650))/;
 /** Cada consumible con lo que dura: lo que hayas puesto tú, lo que pide el fabricante o una estimación general. */
-const consumibles=()=>{const q=plan(),g=G(),P=Object.fromEntries(q.P.map(p=>[p.id,p])),ev=A.bikeOf(yo())?.ev,sinCad=q.P.length&&!P.arrastre&&!P.tension&&!P.cadena;
+const consumibles=()=>{const q=plan(),g=G(),P=Object.fromEntries(q.P.map(p=>[p.id,p])),ev=A.bikeOf(yo())?.ev,sinCad=!!P.cardan||CARDAN.test(yo().moto||'');
  return CONS.map(([gr,L])=>[gr,L.filter(([id,,b])=>{const p=P[id];if(ev&&(gr==='Motor'||['cambio','dct','embrague'].includes(id)))return false;if(id==='aceite'&&P.aceite_solo||id==='arrastre'&&sinCad||id==='refrigerante'&&!p&&AIRE.test(yo().moto||''))return false;return b||p?.accion==='cambiar'}).map(([id,n])=>{const p=P[id],e=MT.est[id]||{},v=g?.iv?.[id],o={id,n,con:1,p,e};
   if(v)return{...o,src:'tuyo',K:v.km?[v.km,v.km]:null,M:v.meses?[v.meses,v.meses]:null};if(p?.accion==='cambiar'&&(p.km||p.meses))return{...o,src:'fab',K:p.km?[p.km,p.km]:null,M:p.meses?[p.meses,p.meses]:null};
   return{...o,src:'est',K:e.km_estimado||null,M:e.meses_estimado||null}})])};
