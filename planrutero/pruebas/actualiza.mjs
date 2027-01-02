@@ -7,7 +7,7 @@ fs.mkdirSync(out,{recursive:true});const foto=n=>fs.writeFileSync(`${out}/${n}.p
 fs.mkdirSync(D+'/apps');fs.writeFileSync(D+'/clave.txt',K);fs.writeFileSync(D+'/config.json',JSON.stringify({apps:D+'/apps',node:process.execPath,tiempo:false,sitios:false}));fs.copyFileSync(v2,D+'/apps/PlanRutero-0.4.1.apk');
 const buf=fs.readFileSync(v2),sha=crypto.createHash('sha256').update(buf).digest('hex'),app={nombre:'PlanRutero',paquete:P,codigo:401,version:'0.4.1',archivo:'PlanRutero-0.4.1.apk',sha256:sha,novedades:''};
 fs.writeFileSync(D+'/apps/apps.json',JSON.stringify({planrutero:app}));
-const s=spawn('python3',[srv,'--datos',D,'--puerto','8765','--solo-local'],{stdio:'inherit'});
+const s=spawn('python3',['-u',srv,'--datos',D,'--puerto','8765','--solo-local'],{stdio:'inherit'});
 // un intermediario que corta la primera descarga por la mitad
 const rangos=[];let corta=true;http.createServer((q,r)=>{const apk=q.url.endsWith('.apk');if(apk)rangos.push(q.headers.range||'');const p=http.request({port:8765,path:q.url,method:q.method,headers:q.headers},x=>{if(apk&&corta){corta=false;r.writeHead(x.statusCode,x.headers);let n=0;x.on('data',b=>{if(n<0)return;n+=b.length;if(n>buf.length/2){n=-1;r.write(b,()=>r.destroy());x.destroy()}else r.write(b)});return}r.writeHead(x.statusCode,x.headers);x.pipe(r)});p.on('error',()=>r.destroy());p.end()}).listen(8766);
 const nodos=()=>{for(let i=0;i<4;i++)try{sh('uiautomator','dump','/sdcard/u.xml');return[...sh('cat','/sdcard/u.xml').matchAll(/<node [^>]*>/g)].map(m=>{const g=k=>(m[0].match(new RegExp(`\\b${k}="([^"]*)"`))||[])[1]||'',b=g('bounds').match(/\d+/g).map(Number);return{t:g('text')||g('content-desc'),c:g('class'),x:(b[0]+b[2])>>1,y:(b[1]+b[3])>>1}})}catch{}return[]};
@@ -88,6 +88,7 @@ let mal=0;try{
     sh('am','start','-n',P+'/.MainActivity');await espera(4000);await conecta();const l=JSON.parse(await js('PRNative.rides()'));ok(l.length===1&&l[0].estado==='lista'&&!l[0].enviada&&l[0].doc.bot.mapa&&l[0].doc.bot.off!=null&&l[0].doc.sec.length>0,'la web la ve con los caminos del mapa: '+JSON.stringify(l[0].doc?.bot).slice(0,300));
     ok((await js(`nat('rideGpx','${ID}')`))[1].length>1000,'y su recorrido');const sirve=async p=>(await fetch('http://127.0.0.1:8765/api/'+p,{headers:{'X-PlanRutero-Key':K}})).json();ok(!(await sirve('salidas')).length,'el servidor aún no la tiene');
     sh('cmd','connectivity','airplane-mode','disable');await espera(8000);let d=[];for(let i=0;i<30&&!d.length;i++){if(i%5===4)try{sh('cmd','jobscheduler','run','-f',P,'9')}catch{}await espera(2000);d=await sirve('rides')}
+    console.log('en el servidor:',JSON.stringify(d).slice(0,500),JSON.stringify(await sirve('salidas')));console.log(adb('logcat','-d','-s','PlanRutero').split('\n').slice(-25).join('\n'));
     ok(d.length===1&&d[0].bot.movil&&d[0].bot.mapa&&d[0].by==='ana1'&&d[0].flow===l[0].doc.flow,'llega al servidor, que da por bueno el análisis del móvil');
     await espera(2000);ok(JSON.parse(await js('PRNative.rides()'))[0].enviada,'queda como entregada');await js(`PRNative.rideSeen('${ID}')`);ok(await js('PRNative.rides()')==='[]','y se olvida cuando la web ya la tiene del servidor')}
   ok(!/com\.planrutero/.test(caidas()),'no se ha cerrado sola en ningún momento');
